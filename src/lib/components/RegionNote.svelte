@@ -203,12 +203,12 @@
 			<Icon name="grip" size={14} />
 		</button>
 		{#if edit.mode === 'drawing'}
-			<div class="actions row">
+			<div class="row">
 				<p class="status">{e.drawing}</p>
 				<button type="button" class="act" onclick={() => edit.cancel()}>{e.cancel}</button>
 			</div>
 		{:else if edit.mode === 'adjusting'}
-			<div class="actions row">
+			<div class="row">
 				<p class="status">{e.adjusting(isMac ? '⇧' : m.keys.shift)}</p>
 				<button type="button" class="act strong" onclick={() => void edit.done()}>{e.done}</button>
 				<button type="button" class="act" onclick={() => edit.cancel()}>{e.cancel}</button>
@@ -368,18 +368,15 @@
 		outline-color: var(--on-stage);
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
 		gap: var(--space-1);
 		margin-top: var(--space-2);
 	}
 	/* While a box is drawn or adjusted: what to do and the way out, close together, so the
 	   card covers as little of the page as it can. */
-	.actions.row {
-		align-items: center;
-		margin-top: 0;
+	.row {
+		gap: var(--space-1);
 	}
-	.actions.row .status {
+	.row .status {
 		flex: 1 1 16rem;
 		margin: 0;
 	}

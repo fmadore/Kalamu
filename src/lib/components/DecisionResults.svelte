@@ -111,7 +111,7 @@
 				</label>
 				<button class="btn" disabled={action.busy} onclick={exportTo}>{t.exportButton}</button>
 			</div>
-			{#if written !== null}<p class="muted small" role="status">{t.exported(written)}</p>{/if}
+			{#if written !== null}<p class="muted caption" role="status">{t.exported(written)}</p>{/if}
 		</section>
 	{/if}
 {/if}
@@ -126,8 +126,6 @@
 		gap: var(--space-2);
 	}
 	.row {
-		display: flex;
-		flex-wrap: wrap;
 		gap: var(--space-3);
 		align-items: end;
 	}

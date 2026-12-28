@@ -13,11 +13,8 @@ import {
 	documentExtensions,
 	draftsOf,
 	followingAnalysis,
-	forgetForm,
 	formPipeline,
-	formToOpen,
 	jobSettings,
-	keepForm,
 	LAYOUT_FORMATS,
 	nameOfFile,
 	pagesPerCallOf,
@@ -33,11 +30,11 @@ import {
 	taskOf,
 	TIMED_FORMATS,
 	togetherOf,
-	type NewJobForm,
 	videoTask,
 	YOUTUBE_ASKS,
 	youtubePreset
 } from './newJob.js';
+import { forgetForm, formToOpen, keepForm, type NewJobForm } from './newJobForm.svelte.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 
 /** The engine's rules for the bundled catalogue, written by `cargo test`. */

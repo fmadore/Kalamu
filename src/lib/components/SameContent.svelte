@@ -42,12 +42,10 @@
 
 <style>
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
 	.path {
-		overflow-wrap: anywhere;
 		color: var(--text-secondary);
 	}
 	.same {
@@ -62,17 +60,5 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2) var(--space-3);
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 </style>

@@ -1,11 +1,13 @@
 // Thousands of rows, for timing the long tables and a large job's page in the mock
 // (`?mock&rows=3000`): jobs on the Jobs page, documents in the sample project, names in its
-// dictionary, files in the sample job and files a job wrote, added to what the mock answers
-// (`mockDecisions.ts` adds a quick decision's). Also the engine's counting of a job's pieces
-// (`job_progress`), which the mock answers like the store.
+// dictionary, files in the sample job, files a job wrote and files added to New job, added to
+// what the mock answers (`mockDecisions.ts` adds a quick decision's). Also the engine's counting
+// of a job's pieces (`job_progress`), which the mock answers like the store.
 
 import type { DictionaryView } from '../bindings/DictionaryView.js';
+import type { Expanded } from '../bindings/Expanded.js';
 import type { FailureReason } from '../bindings/FailureReason.js';
+import type { InspectedFile } from '../bindings/InspectedFile.js';
 import type { Job } from '../bindings/Job.js';
 import type { JobOutputs } from '../bindings/JobOutputs.js';
 import type { JobProgress } from '../bindings/JobProgress.js';
@@ -103,6 +105,27 @@ export function enlarge(
 				}))
 			];
 		}
+		// Files added to New job, as from a large folder.
+		case 'expand_paths': {
+			const expanded = result as Expanded;
+			return {
+				...expanded,
+				paths: [
+					...expanded.paths,
+					...Array.from(
+						{ length: n },
+						(_, i) => `C:\\Archives\\Fonds\\page-${String(i + 1).padStart(5, '0')}.pdf`
+					)
+				]
+			};
+		}
+		// One of them in five hundred cannot be opened, so has nothing for the job to read.
+		case 'inspect_files':
+			return (result as InspectedFile[]).map((file) =>
+				/\\Fonds\\page-\d*(437|937)\.pdf$/.test(file.path)
+					? { ...file, source: null, warnings: [], error: { id: 'media.pdf' } }
+					: file
+			);
 		case 'get_job': {
 			if (a.id !== sample.id) return result;
 			const job = result as Job;

@@ -254,11 +254,14 @@
 		<div class="ask card">
 			<p>
 				{p.plan(fieldLabel, plan.rows, plan.sources.length)}
-				<button class="link" onclick={() => go({ name: 'prompts', presetId: 'dictionary.merges' })}>
+				<button
+					class="text-link"
+					onclick={() => go({ name: 'prompts', presetId: 'dictionary.merges' })}
+				>
 					{p.prompt}
 				</button>
 			</p>
-			<div class="pickers">
+			<div class="row">
 				<label class="pick">
 					<span>{m.newJob.provider}</span>
 					<select
@@ -329,7 +332,7 @@
 	{/if}
 
 	{#each requests as r (r.id)}
-		<p class="request muted">
+		<p class="row request muted">
 			<span>
 				{p.request(m.status[r.status], r.answered, r.groups, r.proposals, formatDate(r.created_at))}
 			</span>
@@ -356,7 +359,7 @@
 		{#each open as x (own(x))}
 			<li class="proposal card">
 				<form onsubmit={(e) => merge(e, x)}>
-					<div class="top">
+					<div class="row top">
 						<input
 							type="text"
 							dir="auto"
@@ -364,7 +367,7 @@
 							oninput={(e) => (labels[own(x)] = e.currentTarget.value)}
 							aria-label={m.dictionary.mergeLabel}
 						/>
-						<span class="chip certainty {x.certainty}" title={p.certaintyHint}>
+						<span class="chip" title={p.certaintyHint}>
 							{p.certainty[x.certainty as keyof typeof p.certainty] ?? x.certainty}
 						</span>
 					</div>
@@ -458,13 +461,6 @@
 		gap: var(--space-2);
 		margin-block: var(--space-3);
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
 	h3 {
 		margin: 0;
 	}
@@ -478,18 +474,6 @@
 		gap: var(--space-2);
 	}
 	.ask p {
-		margin: 0;
-	}
-	.pickers,
-	.actions,
-	.request,
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.request {
 		margin: 0;
 	}
 	.pick,
@@ -530,17 +514,6 @@
 	}
 	.forms {
 		overflow-wrap: anywhere;
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
 	}
 	.dismissed li {
 		display: flex;

@@ -55,7 +55,7 @@
 				byHand(f.key, r.value, models)
 			)}{#if k > 0}<span class="sep">{m.common.semicolon}</span>{/if}<button
 				type="button"
-				class={['item', { yours, partial: comparing && r.sigla.length < count }]}
+				class={['item', { yours }]}
 				data-item={r.value}
 				title={yours ? m.review.yoursHint : undefined}
 				aria-label={yours

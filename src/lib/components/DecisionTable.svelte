@@ -94,7 +94,7 @@
 						{const id = $derived(rowId(row))}
 						{const unread = $derived(unreadPieces(row))}
 						{const isOpen = $derived(open.has(id))}
-						<tr class={{ open: isOpen }} data-row={i} aria-rowindex={places.at[i]}>
+						<tr data-row={i} aria-rowindex={places.at[i]}>
 							<th scope="row">
 								<button
 									class="file"

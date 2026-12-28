@@ -52,5 +52,5 @@ MAXQDA or ATLAS.ti.
 
 ## Take it further
 
-**Export matrix…** and **Export quotations…** write tables for Excel, with a CSV beside them. **Export project (.qdpx)…** carries the texts, the coded
-quotations and your memos into your [qualitative analysis software](export.md#for-nvivo-maxqda-or-atlasti).
+The **Export** button holds three exports. **Export matrix…** and **Export quotations…** write tables for Excel, with a CSV beside them.
+**Export project (.qdpx)…** carries the texts, the coded quotations and your memos into your [qualitative analysis software](export.md#for-nvivo-maxqda-or-atlasti).

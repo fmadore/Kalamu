@@ -206,7 +206,7 @@
 	{const { run } = $derived(entry)}
 	{const summary = $derived(runSummary(entry))}
 	<li>
-		<button class="row" onclick={() => go({ name: 'workflows', runId: run.id })}>
+		<button class="entry" onclick={() => go({ name: 'workflows', runId: run.id })}>
 			<span class="name">
 				<span class="ellipsis">{shownName(run.name)}</span>
 				<span class="chip {summary.chipTone}">{summary.chipLabel}</span>
@@ -248,10 +248,7 @@
 	{/if}
 
 	<details class="concepts">
-		<summary>
-			<Icon name="chevron" size={14} />
-			<span>{w.concepts.toggle}</span>
-		</summary>
+		<summary>{w.concepts.toggle}</summary>
 		<div class="concepts-body">
 			<p class="concepts-lead">{w.concepts.lead}</p>
 			<dl class="concepts-list">
@@ -294,7 +291,7 @@
 			<ul class="list">
 				{#each workflows as workflow (workflow.id)}
 					<li>
-						<button class="row" onclick={() => open(workflow.id)} disabled={!fits(workflow)}>
+						<button class="entry" onclick={() => open(workflow.id)} disabled={!fits(workflow)}>
 							<span class="name">
 								<Icon name="workflow" size={16} />
 								<span class="ellipsis">{shownName(workflow.name)}</span>
@@ -394,29 +391,15 @@
 		font-size: var(--type-sm);
 	}
 	.concepts summary {
-		display: flex;
-		align-items: center;
 		gap: var(--space-2);
+		width: auto;
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-control);
-		color: var(--text-secondary);
+		font-size: inherit;
 		font-weight: 500;
-		cursor: pointer;
-		list-style: none;
-	}
-	.concepts summary::-webkit-details-marker {
-		display: none;
 	}
 	.concepts summary:hover {
-		color: var(--text-bright);
 		background: var(--wash);
-	}
-	.concepts summary :global(.icon) {
-		flex: none;
-		transition: transform 120ms ease-out;
-	}
-	.concepts[open] summary :global(.icon) {
-		transform: rotate(90deg);
 	}
 	.concepts-body {
 		display: grid;
@@ -459,7 +442,7 @@
 		display: grid;
 		border-top: 1px solid var(--line);
 	}
-	.row {
+	.entry {
 		display: grid;
 		gap: var(--space-1);
 		width: 100%;
@@ -470,10 +453,10 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.row:hover:not(:disabled) {
+	.entry:hover:not(:disabled) {
 		background: var(--wash);
 	}
-	.row:disabled {
+	.entry:disabled {
 		cursor: default;
 		opacity: 0.55;
 	}
@@ -541,10 +524,5 @@
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 		overflow-wrap: anywhere;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.concepts summary :global(.icon) {
-			transition: none;
-		}
 	}
 </style>

@@ -68,9 +68,6 @@
 {/if}
 
 <style>
-	.small {
-		font-size: var(--type-sm);
-	}
 	/* With the rows above it, not set apart like the next engine. */
 	.add-language {
 		display: grid;

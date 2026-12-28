@@ -348,7 +348,7 @@
 {#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
 {#if project?.kept_here != null}
-	<p class="notice banner kept">
+	<p class="notice banner">
 		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}<TermLink
 			term="keptHere"
 		/>
@@ -366,159 +366,161 @@
 {/if}
 
 {#if view}
-	<div class="workspace">
-		<ProjectSections
-			{view}
-			{pane}
-			{collectionId}
-			bind:naming
-			onshow={show}
-			onpane={showPane}
-			onname={saveCollection}
-		/>
+	<div class="frame">
+		<div class="workspace">
+			<ProjectSections
+				{view}
+				{pane}
+				{collectionId}
+				bind:naming
+				onshow={show}
+				onpane={showPane}
+				onname={saveCollection}
+			/>
 
-		<section class="main">
-			{#if pane === 'activity'}
-				<ProjectActivity jobs={view.jobs} />
-			{:else if pane === 'search'}
-				<h2 class="sr-only">{m.search.title}</h2>
-				<ProjectSearch
-					{projectId}
-					collections={view.collections}
-					tags={view.tags}
-					ontimeline={() => showPane('timeline')}
-					unread={view.documents.every((d) => d.tasks.length === 0)}
-				/>
-			{:else if pane === 'timeline'}
-				<h2 class="sr-only">{m.timeline.title}</h2>
-				<TimelineView
-					{projectId}
-					projectName={view.project.name}
-					collections={view.collections}
-					tags={view.tags}
-				/>
-			{:else if pane === 'map'}
-				<h2 class="sr-only">{m.meaning.map.title}</h2>
-				<ProjectMap
-					{projectId}
-					collections={view.collections}
-					onsearch={() => showPane('search')}
-				/>
-			{:else if pane === 'queue'}
-				{#key selection.join(',')}
-					<ReviewQueue
+			<section class="main">
+				{#if pane === 'activity'}
+					<ProjectActivity jobs={view.jobs} />
+				{:else if pane === 'search'}
+					<h2 class="sr-only">{m.search.title}</h2>
+					<ProjectSearch
 						{projectId}
-						projectName={view.project.name}
-						collections={view.collections}
-						{selection}
-					/>
-				{/key}
-			{:else if pane === 'dictionary'}
-				<DictionaryView
-					{projectId}
-					projectName={view.project.name}
-					collections={view.collections}
-				/>
-			{:else if pane === 'themes'}
-				<ThemesView
-					{projectId}
-					projectName={view.project.name}
-					keptHere={view.project.kept_here != null}
-				/>
-			{:else}
-				<div class="toolbar">
-					{#if collection}
-						{#if naming?.id === collection.collection.id}
-							<form class="naming" onsubmit={saveCollection}>
-								<!-- svelte-ignore a11y_autofocus -->
-								<input
-									type="text"
-									bind:value={naming.name}
-									aria-label={m.projects.collectionName}
-									autofocus
-									onkeydown={(e) => e.key === 'Escape' && (naming = null)}
-								/>
-							</form>
-						{:else}
-							<h2>{collection.collection.name}</h2>
-							<button
-								class="btn ghost sm"
-								onclick={() =>
-									(naming = { id: collection.collection.id, name: collection.collection.name })}
-							>
-								{m.projects.renameCollection}
-							</button>
-							<button class="btn ghost danger sm" onclick={removeCollection}>
-								{m.projects.deleteCollection}
-							</button>
-						{/if}
-					{:else}
-						<h2>{m.projects.allDocuments}</h2>
-					{/if}
-					<span class="grow"></span>
-					<div class="add-actions">
-						<button
-							type="button"
-							class="btn sm"
-							disabled={adding}
-							onclick={async () => addPaths(await pickDocuments())}
-						>
-							<Icon name="add-file" size={14} />{m.projects.addFiles}
-						</button>
-						<ProjectActionMenu
-							label={m.projects.addMenu}
-							menuLabel={m.projects.addMenuLabel}
-							items={[
-								{
-									id: 'folder',
-									label: m.projects.addFolder,
-									icon: 'folder',
-									disabled: adding,
-									run: () => void addFolder()
-								},
-								{
-									id: 'library',
-									label: m.library.open,
-									icon: 'download',
-									title: m.library.openHint,
-									disabled: adding,
-									run: () => (fromLibrary = true)
-								},
-								{
-									id: 'attach',
-									label: m.projects.attachJob,
-									icon: 'link',
-									run: () => (attaching = true)
-								}
-							]}
-						/>
-					</div>
-				</div>
-				{#if missing > 0}
-					<p class="notice missing">
-						<span>{m.originals.notice(missing)}</span>
-						<button type="button" class="btn sm" onclick={() => (finding = true)}>
-							<Icon name="folder" size={14} />{m.originals.find}
-						</button>
-					</p>
-				{/if}
-				{#if view.documents.length === 0}
-					<ProjectStart />
-				{:else}
-					<DocumentTable
-						{projectId}
-						projectName={view.project.name}
-						rows={view.documents}
 						collections={view.collections}
 						tags={view.tags}
-						choices={view.choices}
-						{collectionId}
-						onchange={load}
-						onerror={(e) => (action.error = e)}
+						ontimeline={() => showPane('timeline')}
+						unread={view.documents.every((d) => d.tasks.length === 0)}
 					/>
+				{:else if pane === 'timeline'}
+					<h2 class="sr-only">{m.timeline.title}</h2>
+					<TimelineView
+						{projectId}
+						projectName={view.project.name}
+						collections={view.collections}
+						tags={view.tags}
+					/>
+				{:else if pane === 'map'}
+					<h2 class="sr-only">{m.meaning.map.title}</h2>
+					<ProjectMap
+						{projectId}
+						collections={view.collections}
+						onsearch={() => showPane('search')}
+					/>
+				{:else if pane === 'queue'}
+					{#key selection.join(',')}
+						<ReviewQueue
+							{projectId}
+							projectName={view.project.name}
+							collections={view.collections}
+							{selection}
+						/>
+					{/key}
+				{:else if pane === 'dictionary'}
+					<DictionaryView
+						{projectId}
+						projectName={view.project.name}
+						collections={view.collections}
+					/>
+				{:else if pane === 'themes'}
+					<ThemesView
+						{projectId}
+						projectName={view.project.name}
+						keptHere={view.project.kept_here != null}
+					/>
+				{:else}
+					<div class="toolbar">
+						{#if collection}
+							{#if naming?.id === collection.collection.id}
+								<form class="naming" onsubmit={saveCollection}>
+									<!-- svelte-ignore a11y_autofocus -->
+									<input
+										type="text"
+										bind:value={naming.name}
+										aria-label={m.projects.collectionName}
+										autofocus
+										onkeydown={(e) => e.key === 'Escape' && (naming = null)}
+									/>
+								</form>
+							{:else}
+								<h2>{collection.collection.name}</h2>
+								<button
+									class="btn ghost sm"
+									onclick={() =>
+										(naming = { id: collection.collection.id, name: collection.collection.name })}
+								>
+									{m.projects.renameCollection}
+								</button>
+								<button class="btn ghost danger sm" onclick={removeCollection}>
+									{m.projects.deleteCollection}
+								</button>
+							{/if}
+						{:else}
+							<h2>{m.projects.allDocuments}</h2>
+						{/if}
+						<span class="grow"></span>
+						<div class="add-actions">
+							<button
+								type="button"
+								class="btn sm"
+								disabled={adding}
+								onclick={async () => addPaths(await pickDocuments())}
+							>
+								<Icon name="add-file" size={14} />{m.projects.addFiles}
+							</button>
+							<ProjectActionMenu
+								label={m.projects.addMenu}
+								menuLabel={m.projects.addMenuLabel}
+								items={[
+									{
+										id: 'folder',
+										label: m.projects.addFolder,
+										icon: 'folder',
+										disabled: adding,
+										run: () => void addFolder()
+									},
+									{
+										id: 'library',
+										label: m.library.open,
+										icon: 'download',
+										title: m.library.openHint,
+										disabled: adding,
+										run: () => (fromLibrary = true)
+									},
+									{
+										id: 'attach',
+										label: m.projects.attachJob,
+										icon: 'link',
+										run: () => (attaching = true)
+									}
+								]}
+							/>
+						</div>
+					</div>
+					{#if missing > 0}
+						<p class="notice missing">
+							<span>{m.originals.notice(missing)}</span>
+							<button type="button" class="btn sm" onclick={() => (finding = true)}>
+								<Icon name="folder" size={14} />{m.originals.find}
+							</button>
+						</p>
+					{/if}
+					{#if view.documents.length === 0}
+						<ProjectStart />
+					{:else}
+						<DocumentTable
+							{projectId}
+							projectName={view.project.name}
+							rows={view.documents}
+							collections={view.collections}
+							tags={view.tags}
+							choices={view.choices}
+							{collectionId}
+							onchange={load}
+							onerror={(e) => (action.error = e)}
+						/>
+					{/if}
 				{/if}
-			{/if}
-		</section>
+			</section>
+		</div>
 	</div>
 {/if}
 
@@ -586,6 +588,11 @@
 	.banner {
 		margin: var(--space-3) var(--space-5) 0;
 	}
+	/* Measured on itself, whether the app's sidebar is open or folded: `ProjectSections` follows it
+	   too. */
+	.frame {
+		container: project / inline-size;
+	}
 	/* Down to the foot of the window, so the column of sections keeps its rule. */
 	.workspace {
 		display: grid;
@@ -644,7 +651,7 @@
 	.missing button {
 		flex: none;
 	}
-	@media (max-width: 900px) {
+	@container project (max-width: 64rem) {
 		.workspace {
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto 1fr;

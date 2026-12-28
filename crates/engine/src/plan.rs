@@ -2,7 +2,7 @@
 //! set-up recorded in the store before anything is sent, so totals and the resume screen are
 //! right at once and a piece already answered under the same key is not sent again.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kalamu_core::identity::root_of;
@@ -518,6 +518,35 @@ fn stored_pieces_for(existing: &Existing, setup: SetupId, source: &SourceFile) -
         .filter(|p| p.setup_id == setup && p.source_id == source.id)
         .collect();
     gapless_segments_of(mine, source)
+}
+
+/// The sources of a job with nothing left to read: each set-up has its pieces of theirs, which
+/// are recorded all together, every one is read, and none was made from another read again
+/// since. So what brought a text's parts together must be of those parts
+/// ([`crate::contents::step_stands`]), and pages each read with the page before are always gone
+/// through again ([`crate::page_before`]), as a recording whose segments leave a gap is planned
+/// again ([`stored_pieces_for`]).
+pub(crate) fn read_whole(job: &Job, pieces: &[PieceState]) -> HashSet<SourceId> {
+    let mut held: HashMap<(SourceId, SetupId), Vec<&PieceState>> = HashMap::new();
+    for piece in pieces {
+        let key = (piece.source_id, piece.setup_id);
+        held.entry(key).or_default().push(piece);
+    }
+    let segment = |p: &&PieceState| matches!(p.piece, PieceRef::Segment { .. });
+    let read = |source: &SourceFile, setup: &Setup| {
+        let Some(mine) = held.get(&(source.id, setup.id)) else {
+            return false;
+        };
+        mine.iter().all(|p| p.status.is_finished())
+            && (!mine.iter().any(segment) || !gapless_segments_of(mine.clone(), source).is_empty())
+            && !crate::page_before::chained(setup, source)
+            && crate::contents::step_stands(job, source, setup, mine)
+    };
+    job.sources
+        .iter()
+        .filter(|source| job.setups.iter().all(|setup| read(source, setup)))
+        .map(|source| source.id)
+        .collect()
 }
 
 /// Complete, gapless audio segments for `setup` on `source` among `pieces`.

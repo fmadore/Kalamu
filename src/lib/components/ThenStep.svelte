@@ -61,8 +61,7 @@
 </section>
 
 <style>
-	section {
-		display: grid;
+	.block {
 		gap: var(--space-2);
 	}
 	.check {

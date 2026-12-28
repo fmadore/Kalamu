@@ -185,7 +185,7 @@
 				aria-hidden="true"
 				data-testid="region-picture"
 			></canvas>
-			<figcaption class="muted small">{r.picture}</figcaption>
+			<figcaption class="muted caption">{r.picture}</figcaption>
 		</figure>
 	{:else}
 		<p class="muted">{r.noPicture}</p>
@@ -260,7 +260,7 @@
 		</p>{/if}
 	<p class="sr-only" aria-live="polite">{request.said}</p>
 
-	<div class="actions">
+	<div class="actions end">
 		{#if request.stage === 'ask'}
 			<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 			<button
@@ -292,7 +292,7 @@
 			<button class="btn primary" onclick={() => request.discard(onclose)}>{r.lookAgain}</button>
 		{/if}
 	</div>
-	{#if request.stopped && request.stage === 'ask'}<p class="muted small" role="status">
+	{#if request.stopped && request.stage === 'ask'}<p class="muted caption" role="status">
 			{r.stopped}
 		</p>{/if}
 </Dialog>
@@ -347,16 +347,6 @@
 	}
 	.waiting {
 		color: var(--text-secondary);
-	}
-	.small {
-		margin: 0;
-		font-size: var(--type-xs);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 	p {
 		margin: 0;

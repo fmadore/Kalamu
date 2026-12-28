@@ -156,7 +156,7 @@
 		<ul class="parts" aria-label={m.storage.listLabel}>
 			{#each report.measured.parts as part (part.part)}
 				<li>
-					<span class="name small">{m.storage.parts[part.part]}</span>
+					<span class="small">{m.storage.parts[part.part]}</span>
 					<span class="size small">{size(part.bytes)}</span>
 					<span class="cost muted small">{m.storage.costs[part.part]}</span>
 				</li>
@@ -223,28 +223,13 @@
 	/* One section like the others in General: a heading, a line of text, a short list. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
 	}
 	.block > * {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.sub {
 		font-size: var(--type-md);
 		margin-top: var(--space-2);
-	}
-	.path {
-		overflow-wrap: anywhere;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 	/* Each part on a line: its name and size, then what clearing it costs below. */
 	.parts {

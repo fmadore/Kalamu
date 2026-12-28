@@ -223,7 +223,7 @@
 				</select>
 			</label>
 			{#if current}
-				<div class="row">
+				<div class="actions">
 					<button class="btn ghost sm" disabled={action.busy} onclick={edit}>
 						<Icon name="edit" size={14} />{p.edit}
 					</button>
@@ -236,7 +236,7 @@
 					</button>
 				</div>
 			{/if}
-			<div class="row">
+			<div class="actions">
 				<button class="btn ghost sm" disabled={action.busy} onclick={() => start('every')}>
 					{p.newProfile} · {p.starters.every}
 				</button>
@@ -394,7 +394,7 @@
 
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		{#if draft}
 			<button class="btn" onclick={() => (draft = null)}>{p.cancel}</button>
 			<button class="btn primary" disabled={action.busy || problem !== null} onclick={save}>
@@ -428,11 +428,6 @@
 		max-width: 100%;
 		width: 100%;
 	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 	td input,
 	td select {
 		width: 100%;
@@ -458,10 +453,5 @@
 		display: flex;
 		gap: var(--space-2);
 		align-items: center;
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

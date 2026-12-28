@@ -21,6 +21,7 @@ use ts_rs::TS;
 
 mod concordance;
 mod fold;
+mod listing;
 pub mod meaning;
 mod passages;
 mod query;

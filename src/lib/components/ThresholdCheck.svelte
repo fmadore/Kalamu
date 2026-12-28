@@ -241,10 +241,6 @@
 	dt {
 		color: var(--text-muted);
 	}
-	summary {
-		cursor: pointer;
-		font-size: var(--type-sm);
-	}
 	.scroll {
 		overflow-x: auto;
 		margin-top: var(--space-2);

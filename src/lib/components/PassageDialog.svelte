@@ -137,7 +137,7 @@
 <Dialog labelledby="passage-title" size="medium" onescape={() => request.escape(onclose)}>
 	<h2 id="passage-title">{p.title}</h2>
 
-	<figure class="sent">
+	<figure>
 		<figcaption class="muted">
 			{p.passage} · <span class="num">{p.chars(length)}</span>
 		</figcaption>
@@ -149,7 +149,7 @@
 			</mark>{#if around.after}<span class="context" title={p.context}>{around.after}</span>{/if}
 		</blockquote>
 		{#if around.before || around.after}
-			<p class="muted small"><span class="swatch" aria-hidden="true"></span>{p.context}</p>
+			<p class="muted caption"><span class="swatch" aria-hidden="true"></span>{p.context}</p>
 		{/if}
 	</figure>
 
@@ -196,7 +196,7 @@
 					lang=""></textarea>
 			</label>
 		{:else}
-			<figure class="proposal">
+			<figure>
 				<figcaption class="muted">{p.proposal}</figcaption>
 				<!-- prettier-ignore -->
 				<p class="diff own-direction" lang=""><DiffSpans spans={request.spans} answer={proposal.answer ?? ''} removed={p.removed} added={p.added} /></p>
@@ -215,7 +215,7 @@
 		</p>{/if}
 	<p class="sr-only" aria-live="polite">{request.said}</p>
 
-	<div class="actions">
+	<div class="actions end">
 		{#if request.stage === 'ask'}
 			<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 			<button
@@ -247,7 +247,7 @@
 			<button class="btn primary" onclick={() => request.discard(onclose)}>{p.lookAgain}</button>
 		{/if}
 	</div>
-	{#if request.stopped && request.stage === 'ask'}<p class="muted small" role="status">
+	{#if request.stopped && request.stage === 'ask'}<p class="muted caption" role="status">
 			{p.stopped}
 		</p>{/if}
 </Dialog>
@@ -294,10 +294,6 @@
 		border-radius: 2px;
 		background: var(--text-faint);
 	}
-	.small {
-		margin: 0;
-		font-size: var(--type-xs);
-	}
 	textarea {
 		width: 100%;
 		font-family: var(--font-text);
@@ -306,12 +302,6 @@
 	}
 	.waiting {
 		color: var(--text-secondary);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 	p {
 		margin: 0;

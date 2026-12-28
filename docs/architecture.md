@@ -35,7 +35,8 @@ entry true in the pull request that changes its crate.
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).
-- What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
+- What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
+  (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - The key an answer that came in a project file is kept under, which no request made here gives
@@ -207,7 +208,8 @@ entry true in the pull request that changes its crate.
 
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
-- The word search's index and the vector index, each a file of its own.
+- The word search's index and the vector index, each a file of its own. The vectors of passages
+  (`vectors.rs`) and those of pages and recordings (`vectors/media.rs`) are a table each.
 - A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
   its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
   its own (`readable.rs`), what it may bring in (`foreign.rs`), what its paths, names and
@@ -225,12 +227,15 @@ entry true in the pull request that changes its crate.
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
   engine writes after staying on the writer.
 - One job's line and the jobs' own rows are read without the whole list (`job_summary`,
-  `job_heads`).
+  `job_heads`), and how much each project holds, one document's links and a project's tags without
+  reading the project (`documents.rs`).
 
 ## `projects`
 
 - Project workspaces: documents, collections, tags, their links to jobs, preferred results,
   whether a project is kept on this computer.
+- What a document's page shows of its project, its name, collections and tags, without its table
+  (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
   where the values came from.
 - What a project's coded export holds, gathered from its theme matrix, with the text of the documents
@@ -253,7 +258,8 @@ entry true in the pull request that changes its crate.
 ## `search`
 
 - Project search: the corrected text of every result, kept in a derived local index and searched
-  with the project's filters, each match placed in the text shown.
+  with the project's filters, each match placed in the text shown. Passages are read one after
+  another, every match counted and only those the list can show kept (`listing.rs`).
 - And by meaning: that text cut into chunks, what a preparation must embed, chunks ranked
   against a question's vector, documents' vectors, their neighbours and their map.
 - The texts read as a whole, each document once (`texts.rs`): a word in context with its counts
@@ -307,6 +313,9 @@ entry true in the pull request that changes its crate.
 - Job orchestration: queue, splitting, calls, retries (one policy and one loop for every call
   that waits on its answer, `retry`, `retry::send`, and one way to keep its answer,
   `Engine::keep_answer`), caching, resume, progress events, cost.
+- One pool of calls for a whole job, fed document after document (`run/sources.rs`): a document's
+  pieces, then what brings them together, a table of contents' pages combined or a long text's
+  parts, while the others go on (`run/opened.rs`).
 - One pace per provider for every call to it (`gate`), a records document's pages read in order,
   each with the page before's last entry and keyed by it (`page_before`), and a job paused by
   Kalamu with its reason (`held`).
@@ -349,6 +358,9 @@ entry true in the pull request that changes its crate.
   one that no job's record lists as it now is (`output/there.rs`).
 - Every file Kalamu leaves in the researcher's folders, written whole or not at all through one of
   its own beside it (`output/whole.rs`), for the shells too.
+- What a retry or a resume leaves as it is: the documents with nothing left to read, not opened,
+  and their files, kept when the record beside them says they follow from what is stored and lists
+  what stands (`output/untouched.rs`).
 - The formats that need the text's place on the page, and the set-ups or files that have none of
   them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder
@@ -357,6 +369,10 @@ entry true in the pull request that changes its crate.
 - The files that jobs with a pipeline's models and prompts have read (`given.rs`), and those that
   Kalamu wrote from a job's files, known by the record beside them (`output/written.rs`), for the
   command line's `--only-new` and `watch`.
+- A result's text as the researcher left it, frozen for later work to read (`snapshot.rs`), with a
+  fingerprint of what it was made from, its pieces' answers, corrections and names, which reads no
+  answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
+  text made again only when it differs (`snapshot/freshness.rs`).
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, and how long a Word file's text is (`facts.rs`).
 - Photographs' preparations kept, given back to a source, and made for its every page at once

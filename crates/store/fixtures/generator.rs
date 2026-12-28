@@ -5,7 +5,10 @@
 // The lines between a pair of markers are for the releases that can write them, and `make.sh`
 // leaves them out for the others: READ-ON (a result's `read_on`), RECORDS-1.15 (a failed
 // piece's reason, a speaker's role, a memo, a name left as written), WITH-PAGE (1.16.0's set-up
-// option) and DECISIONS (2.0.0's questions, answers and a memo on a job).
+// option), DECISIONS (2.0.0's questions, answers and a memo on a job) and RECORDS-2.3 (the
+// pipeline a job was made with, how its text is read, its glossary, a model's page read as
+// blocks, what an answer lacks, a batch's estimate, a document's reference and a name's
+// translations).
 //
 // Not compiled here: `src/` does not include it.
 
@@ -44,6 +47,16 @@ fn write_fixture() -> Result<(), StoreError> {
             job
         };
         // DECISIONS-END
+        // RECORDS-2.3-BEGIN
+        let job = {
+            let mut job = job;
+            job.settings.pipeline = Some("letters".into());
+            job.sources[0].read_as = Some(kalamu_core::TextReading::Windows1252);
+            job.setups[0].options.glossary = Some("cadi = qadi".into());
+            job.setups[0].options.page_blocks = true;
+            job
+        };
+        // RECORDS-2.3-END
         store.create_job(&job)?;
         for index in 0..2u32 {
             store.put_result(&kalamu_core::StoredResult {
@@ -58,6 +71,9 @@ fn write_fixture() -> Result<(), StoreError> {
                         answer: kalamu_core::Probabilities::YesNo { yes: 0.75 },
                     }],
                     // DECISIONS-END
+                    // RECORDS-2.3-BEGIN
+                    warnings: vec![kalamu_core::ResultWarning::BadTimestamps],
+                    // RECORDS-2.3-END
                     ..Default::default()
                 },
                 request: Vec::new(),
@@ -100,6 +116,23 @@ fn write_fixture() -> Result<(), StoreError> {
             },
         )?;
         // RECORDS-1.15-END
+        // RECORDS-2.3-BEGIN
+        store.put_batch(&kalamu_core::BatchRecord {
+            id: "batch-1".into(),
+            job_id: job.id,
+            setup_id: job.setups[0].id,
+            provider: kalamu_core::ProviderId::new("gemini"),
+            remote_id: Some("batches/1".into()),
+            phase: kalamu_core::BatchPhase::Collected,
+            items: Vec::new(),
+            submitted_at: kalamu_core::Timestamp(1_790_000_000_000),
+            updated_at: kalamu_core::Timestamp(1_790_000_000_000),
+            cleanup: None,
+            uploaded: Vec::new(),
+            requests_file: None,
+            estimate_usd: Some(0.03),
+        })?;
+        // RECORDS-2.3-END
         store.set_job_status(job.id, kalamu_core::JobStatus::Completed)?;
         // PROJECTS-BEGIN
         let p = project("Mission archives");
@@ -107,6 +140,30 @@ fn write_fixture() -> Result<(), StoreError> {
         let letters = collection(&p, "Letters");
         store.put_collection(&letters)?;
         let doc = document(&p, &job);
+        // RECORDS-2.3-BEGIN
+        let doc = {
+            let mut doc = doc;
+            doc.reference = Some(kalamu_core::DocumentReference {
+                key: Some("mission1915".into()),
+                csl: serde_json::json!({ "type": "letter", "title": "Letter of 1915" }),
+            });
+            doc
+        };
+        kalamu_core::DictionaryStore::put_entry(
+            &store,
+            &kalamu_core::Entry {
+                id: kalamu_core::EntryId::new(),
+                project_id: p.id,
+                namespace: "people".into(),
+                label: "Awa".into(),
+                forms: vec!["Awa".into(), "Aoua".into()],
+                reviewed: true,
+                translations: [("en".to_string(), "Hawa".to_string())].into(),
+                created_at: kalamu_core::Timestamp(7),
+                updated_at: kalamu_core::Timestamp(7),
+            },
+        )?;
+        // RECORDS-2.3-END
         store.put_document(&doc)?;
         store.add_member(letters.id, doc.id)?;
         store.put_link(&kalamu_core::DocumentLink {

@@ -6,15 +6,13 @@ why it is built as it is in the [decisions](decisions/). A finished item leaves 
 
 ## Where things stand
 
-On 23 December 2026:
+On 27 December 2026:
 
 | Where | Version |
 | --- | --- |
-| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.2.0](release-2.2.0.md), since 23 December |
+| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.3.0](release-2.3.0.md), since 27 December |
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 submitted on 23 December |
 | Mac App Store | No version yet; 2.2.0 submitted on 23 December |
-
-**Built, not published yet:** 2.3.0, whose [notes](release-2.3.0.md) are written.
 
 What was tried by hand on real machines is in the test passes for
 [Windows](windows-test-pass.md#results) and the [Mac](mac-test-day.md#results), and what was run
@@ -26,10 +24,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **2.3.0**: a green live check, a release candidate, [what to try by hand](hand-test.md), then
-  [the release](development.md#releases).
-- **2.2.0 in the stores**: submitted to both on 23 December; follow Microsoft's certification and
-  Apple's review.
+- **The stores**: 2.2.0 was submitted to both on 23 December. Follow Microsoft's certification and
+  Apple's review, then submit 2.3.0 ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
@@ -116,16 +112,12 @@ Proposed by the audit, not decided: reading with the researcher's corrected page
 
 ### 5. Smaller open items
 
-- **From the audit**: speed ([#584](https://github.com/fmadore/Kalamu/issues/584)), the screens
-  ([#585](https://github.com/fmadore/Kalamu/issues/585)) and upkeep
-  ([#586](https://github.com/fmadore/Kalamu/issues/586)).
 - **YouTube**: live run on long/multilingual videos and of the visual notes, description and
   summary (whether notes keep the `[Visual:` mark, small text at low resolution), `countTokens` pre-run estimates, and clipped
   segments once Gemini supports audio clipping on YouTube links again.
 - **Native French review**: proofread the translated default prompts added in `#435`.
-- **UI polish**: job-page collation table (pieces × set-ups) and progress-bar red contrast in both
-  themes (left from `#1`); splitting `DictionaryView.svelte`; the usability sessions of the
-  [interface plan](design/ui-evolution.md), none held yet.
+- **UI polish**: job-page collation table (pieces × set-ups, left from `#1`); the usability sessions
+  of the [interface plan](design/ui-evolution.md), none held yet.
 
 ## Toward the Store release
 

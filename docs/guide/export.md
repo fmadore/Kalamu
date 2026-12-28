@@ -92,8 +92,8 @@ qualitative analysis software, as a REFI-QDA project (`.qdpx`), the open format 
 
 - **From one job**: on its page, under **For NVivo, MAXQDA or ATLAS.ti**, choose **Export as a REFI-QDA
   project…**. The file holds each document's text and its coded quotations.
-- **From a whole project**: under **Themes**, choose **Export project (.qdpx)…**. Every document is in the
-  file, one you have not analysed with its text alone. It adds the codes your dictionary brought together,
+- **From a whole project**: under **Themes**, choose **Export**, then **Export project (.qdpx)…**. Every
+  document is in the file, one you have not analysed with its text alone. It adds the codes your dictionary brought together,
   the descriptions of your sources as variables, one case for each document, your memos as notes, and your
   collections and tags as sets.
 

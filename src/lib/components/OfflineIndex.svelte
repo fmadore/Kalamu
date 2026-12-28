@@ -312,9 +312,6 @@
 {/if}
 
 <style>
-	.small {
-		font-size: var(--type-sm);
-	}
 	.downloads {
 		display: grid;
 		gap: var(--space-1);

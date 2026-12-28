@@ -60,9 +60,6 @@
 {@render children?.()}
 
 <style>
-	.small {
-		font-size: var(--type-sm);
-	}
 	.warning {
 		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--warn-border);

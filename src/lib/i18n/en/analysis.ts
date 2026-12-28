@@ -268,6 +268,9 @@ export const themes = {
 	quotationsFor: (theme: string) => `Quotations for “${theme}”`,
 	closeDrawer: 'Close',
 	openReview: 'Open in review',
+	/** The button whose menu holds the exports below, and the menu's name. */
+	exportMenu: 'Export',
+	exportMenuLabel: 'Export the project’s themes',
 	exportMatrix: 'Export matrix…',
 	exportQuotations: 'Export quotations…',
 	exportQda: 'Export project (.qdpx)…',

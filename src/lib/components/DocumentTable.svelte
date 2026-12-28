@@ -15,6 +15,8 @@
 	import DocumentSelectionBar from './DocumentSelectionBar.svelte';
 	import Icon from './Icon.svelte';
 	import MoreRows from './MoreRows.svelte';
+	import ResultMarks from './ResultMarks.svelte';
+	import TagFilter from './TagFilter.svelte';
 	import type { ChoiceAnswers } from '#lib/bindings/ChoiceAnswers.js';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
@@ -92,8 +94,6 @@
 	/** The answer filtered on, as `answerKey` names it; empty for none. */
 	let answer = $state('');
 	$effect(() => keepFor(VIEW_KEY, projectId, { sort, tag }, 100));
-	/** The new name typed for the tag filtered on, while renaming it. */
-	let renaming = $state<string | null>(null);
 
 	// A tag no document carries any longer stops filtering; so does an answer no longer given.
 	const filterTag = $derived(tags.some((t) => t.name === tag) ? tag : '');
@@ -131,23 +131,6 @@
 	/** Where each document's row stands, the row of its answer counted after it. */
 	const places = $derived(rowPlaces(shown, (r) => !!rowAnswered?.has(r.document.id)));
 
-	/** Renames the tag filtered on across the project, and keeps filtering on it. */
-	async function renameTag(e: SubmitEvent) {
-		e.preventDefault();
-		const from = filterTag;
-		const to = renaming?.trim() ?? '';
-		renaming = null;
-		if (!from || !to || to === from) return;
-		await action.run(
-			() => api.renameTag(projectId, from, to),
-			async (renamed) => {
-				tag = renamed.name;
-				await onchange();
-				toast(m.projects.tagRenamed(renamed.changed));
-			}
-		);
-	}
-
 	/** Keep or Set aside one document from its row, in whatever language its decision was given
 	 *  (Rust reads and gives it): the same again takes it off; the other, or either on a
 	 *  conflict, leaves one decision tag. */
@@ -176,7 +159,6 @@
 		query = '';
 		tag = '';
 		answer = '';
-		renaming = null;
 		searchInput?.focus({ preventScroll: true });
 	}
 
@@ -277,32 +259,14 @@
 				aria-label={m.projects.search}
 			/>
 		</label>
-		{#if tags.length > 0}
-			<select bind:value={() => filterTag, (v) => (tag = v)} aria-label={m.projects.tagFilter}>
-				<option value="">{m.projects.anyTag}</option>
-				{#each tags as t (t.name)}
-					<option value={t.name}>{m.projects.tagCount(t.name, t.documents)}</option>
-				{/each}
-			</select>
-			{#if filterTag && renaming !== null}
-				<form class="rename-tag" onsubmit={renameTag}>
-					<!-- svelte-ignore a11y_autofocus -->
-					<input
-						type="text"
-						bind:value={renaming}
-						aria-label={m.projects.renameTagTo(filterTag)}
-						placeholder={m.projects.renameTagTo(filterTag)}
-						autofocus
-						onkeydown={(e) => e.key === 'Escape' && (renaming = null)}
-					/>
-					<button class="btn sm" disabled={!renaming.trim()}>{m.projects.renameTag}</button>
-				</form>
-			{:else if filterTag}
-				<button type="button" class="btn ghost sm" onclick={() => (renaming = filterTag)}>
-					<Icon name="edit" size={14} />{m.projects.renameTag}
-				</button>
-			{/if}
-		{/if}
+		<TagFilter
+			{projectId}
+			{tags}
+			value={filterTag}
+			{action}
+			onpick={(name) => (tag = name)}
+			{onchange}
+		/>
 		<AnswerFilter
 			{projectId}
 			{projectName}
@@ -440,42 +404,7 @@
 							{#if row.tasks.length === 0}
 								<span class="muted">{m.projects.noResults}</span>
 							{:else}
-								{#each row.tasks as t (t.task)}
-									{const said = $derived(
-										m.projects.taskResults(m.task[t.task], t.results, t.reviewed, t.preferred)
-									)}
-									<!-- Each mark says what it counts on pointing. The whole is a button that opens
-									     the document: named by the sentence, which it also shows when the keyboard
-									     reaches it. -->
-									<button
-										class={['result', { reviewed: t.reviewed > 0 }]}
-										title={said}
-										aria-label={said}
-										data-said={said}
-										onclick={() => open(doc.id)}
-									>
-										<span class="mark" aria-hidden="true" title={m.task[t.task]}>
-											<Icon name={t.task} size={13} />
-										</span>
-										<span class="num" aria-hidden="true" title={m.projects.resultCount(t.results)}>
-											{t.results}
-										</span>
-										{#if t.reviewed > 0}<span
-												class="mark"
-												aria-hidden="true"
-												title={m.projects.reviewedMark(t.reviewed)}
-											>
-												<Icon name="check" size={12} />
-											</span>{/if}
-										{#if t.preferred}<span
-												class="mark"
-												aria-hidden="true"
-												title={m.projects.preferredMark}
-											>
-												<Icon name="star" size={12} filled />
-											</span>{/if}
-									</button>
-								{/each}
+								<ResultMarks tasks={row.tasks} onopen={() => open(doc.id)} />
 							{/if}
 						</td>
 						<td class="num muted date" title={formatDateTime(doc.created_at)}>
@@ -528,16 +457,6 @@
 		max-width: 100%;
 	}
 	.table-filters :global(select) {
-		min-width: 0;
-	}
-	.rename-tag {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		max-width: 100%;
-	}
-	.rename-tag input {
-		width: min(14rem, 100%);
 		min-width: 0;
 	}
 	.sort {
@@ -598,18 +517,7 @@
 	}
 	.link {
 		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font-weight: 500;
-		text-align: left;
 		overflow-wrap: anywhere;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 	button.row-menu {
 		flex: none;
@@ -637,50 +545,9 @@
 		white-space: nowrap;
 	}
 	/* From three kinds of result on, they wrap, two or so to a line. */
-	.results:has(.result:nth-child(3)) {
+	.results:has(> :global(:nth-child(3))) {
 		min-width: 8.5rem;
 		white-space: normal;
-	}
-	.result {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		margin-right: var(--space-2);
-		padding: 1px 3px;
-		border: 0;
-		border-radius: var(--radius-tag);
-		background: none;
-		color: var(--text-secondary);
-		font: inherit;
-		cursor: pointer;
-	}
-	.result:hover {
-		background: var(--wash);
-	}
-	/* Reached from the keyboard, the marks say in words what they count, under them. */
-	.result:focus-visible::after {
-		content: attr(data-said);
-		position: absolute;
-		top: calc(100% + 4px);
-		right: 0;
-		z-index: 2;
-		width: max-content;
-		max-width: 20rem;
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-tag);
-		background: var(--surface-2);
-		box-shadow: var(--shadow-flyout);
-		color: var(--text-bright);
-		font-size: var(--type-xs);
-		white-space: normal;
-		text-align: left;
-	}
-	.result.reviewed {
-		color: var(--ok-text);
-	}
-	.result .mark {
-		display: inline-grid;
 	}
 	.date {
 		white-space: nowrap;

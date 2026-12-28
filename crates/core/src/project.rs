@@ -7,7 +7,7 @@
 //! touches the files or the results; a job keeps the sources it was started with, so later
 //! changes to a collection leave past runs as they were.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -286,6 +286,15 @@ pub struct PreferredResult {
     pub setup_id: SetupId,
 }
 
+/// How much a project holds, as the list of projects says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ProjectCounts {
+    pub documents: u32,
+    pub collections: u32,
+    /// Jobs that read at least one of its documents.
+    pub jobs: u32,
+}
+
 #[derive(Debug, Error)]
 pub enum ProjectError {
     #[error("Project not found")]
@@ -328,6 +337,8 @@ pub trait ProjectStore: Send + Sync {
     fn put_project(&self, project: &Project) -> Result<(), StoreError>;
     fn projects(&self) -> Result<Vec<Project>, StoreError>;
     fn project(&self, id: ProjectId) -> Result<Project, StoreError>;
+    /// What each project holds, counted where it is kept: no document is read for it.
+    fn project_counts(&self) -> Result<HashMap<ProjectId, ProjectCounts>, StoreError>;
     /// Removes the project with its collections, documents, links and preferences; the jobs
     /// and their results stay.
     fn delete_project(&self, id: ProjectId) -> Result<(), StoreError>;
@@ -344,6 +355,15 @@ pub trait ProjectStore: Send + Sync {
     fn put_decided(&self, documents: &[Document], records: &[Memo]) -> Result<(), StoreError>;
     fn documents(&self, project: ProjectId) -> Result<Vec<Document>, StoreError>;
     fn document(&self, id: DocumentId) -> Result<Document, StoreError>;
+    /// The documents of a project whose file holds what `sha256` is the hash of.
+    fn documents_holding(
+        &self,
+        project: ProjectId,
+        sha256: &str,
+    ) -> Result<Vec<Document>, StoreError>;
+    /// The tags a project's documents carry, in the documents' order, each as many times as it
+    /// is carried.
+    fn tags(&self, project: ProjectId) -> Result<Vec<String>, StoreError>;
     /// Removes the document, its memberships, links and preferences; the jobs that read it and
     /// their results stay.
     fn delete_document(&self, id: DocumentId) -> Result<(), StoreError>;
@@ -356,6 +376,8 @@ pub trait ProjectStore: Send + Sync {
     ) -> Result<(), StoreError>;
     /// Every `(collection, document)` pair of a project.
     fn members(&self, project: ProjectId) -> Result<Vec<(CollectionId, DocumentId)>, StoreError>;
+    /// The collections one document is in.
+    fn document_collections(&self, document: DocumentId) -> Result<Vec<CollectionId>, StoreError>;
 
     fn put_link(&self, link: &DocumentLink) -> Result<(), StoreError>;
     /// Writes what adding files or attaching jobs makes, all or none: new documents, their
@@ -374,6 +396,8 @@ pub trait ProjectStore: Send + Sync {
         source: SourceId,
     ) -> Result<(), StoreError>;
     fn links(&self, project: ProjectId) -> Result<Vec<DocumentLink>, StoreError>;
+    /// The links of one document, oldest first.
+    fn document_links(&self, document: DocumentId) -> Result<Vec<DocumentLink>, StoreError>;
     /// The links to one source of one job, in every project, oldest first: what each export
     /// of that source names, found without reading every project's links.
     fn links_of(&self, job: JobId, source: SourceId) -> Result<Vec<DocumentLink>, StoreError>;

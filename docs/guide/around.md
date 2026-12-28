@@ -40,7 +40,7 @@ A job that was paused or cut short is listed under **To resume**. Choose its nam
 
 ### Several jobs at once
 
-In **All jobs**, tick the jobs you want and choose **Add to a project…** to put their documents in a project. The menu of a job renames it, or deletes it.
+In **All jobs**, tick the jobs you want and choose **Add to a project…** to put their documents in a project. The **⋯** menu of a job, here and at the top of its own page, renames it, adds it to a project or deletes it.
 
 ## From the keyboard
 

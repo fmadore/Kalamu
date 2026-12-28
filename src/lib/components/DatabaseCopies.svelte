@@ -104,28 +104,13 @@
 	/* One section like the others in General: a heading, a line of text, a short list. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
 	}
 	.block > * {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.summary-label {
 		color: var(--text-secondary);
 		font-weight: 500;
-	}
-	.path {
-		overflow-wrap: anywhere;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 	.copies {
 		list-style: none;

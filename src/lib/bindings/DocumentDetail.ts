@@ -4,6 +4,7 @@ import type { Described } from "./Described";
 import type { Document } from "./Document";
 import type { DocumentBrief } from "./DocumentBrief";
 import type { DocumentResult } from "./DocumentResult";
+import type { ProjectOutline } from "./ProjectOutline";
 
 export type DocumentDetail = { document: Document, 
 /**
@@ -13,4 +14,4 @@ described: Array<Described>, collections: Array<CollectionId>, missing: boolean,
 /**
  * Every result, newest job first.
  */
-results: Array<DocumentResult>, };
+results: Array<DocumentResult>, project: ProjectOutline, };

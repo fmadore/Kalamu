@@ -129,23 +129,11 @@
 </div>
 
 <style>
-	.small {
-		font-size: var(--type-sm);
-	}
 	.sub {
 		font-size: var(--type-md);
 		margin: var(--space-2) 0 0;
 	}
 	p {
 		margin: 0;
-	}
-	.path {
-		overflow-wrap: anywhere;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 </style>

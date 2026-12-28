@@ -200,9 +200,6 @@
 		align-items: center;
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 		align-self: end;
 	}
 	/* As the documents' table marks a decision given. */

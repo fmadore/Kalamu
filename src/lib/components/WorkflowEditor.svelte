@@ -353,20 +353,16 @@
 <header class="masthead">
 	<div class="title">
 		<button
-			class="btn ghost sm"
+			type="button"
+			class="back"
 			onclick={() => returnTo({ name: 'workflows', paths, sources, project })}
 		>
-			<Icon name="back" />{w.back}
+			<Icon name="back" size={14} />{w.back}
 		</button>
-		<!-- The page's heading, for a screen reader: the name field under it shows it. -->
-		<h1 class="sr-only">{workflow.name || w.title}</h1>
-		<label class="field name">
-			<span>{w.name}</span>
-			<input type="text" bind:value={workflow.name} />
-		</label>
-		{#if workflow.version > 0}<p class="muted num">{w.version(workflow.version)}</p>{/if}
+		<h1>{workflow.name || w.title}</h1>
+		{#if workflow.version > 0}<p class="lede num">{w.version(workflow.version)}</p>{/if}
 	</div>
-	<div class="buttons">
+	<div class="actions">
 		{#if workflow.id}
 			<button class="btn ghost" onclick={duplicate}>{w.duplicate}</button>
 			<button class="btn ghost" onclick={exportFile}><Icon name="download" />{w.export}</button>
@@ -386,6 +382,11 @@
 <div class="sheet">
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 
+	<label class="field name">
+		<span>{w.name}</span>
+		<input type="text" bind:value={workflow.name} />
+	</label>
+
 	<section aria-labelledby="workflow-steps">
 		<h2 id="workflow-steps">{w.stepsTitle}<TermLink term="workflow" /></h2>
 		{#if workflow.steps.length > 0}
@@ -401,7 +402,7 @@
 			<p class="muted">{w.noSteps}</p>
 		{/if}
 		{#each notices as [key, notice] (key)}
-			<p class="warning small">
+			<p class="warning caption">
 				<strong>{notice.steps.map((index) => w.stepNumber(index + 1)).join(' · ')}</strong>
 				{notice.text}
 			</p>
@@ -573,20 +574,16 @@
 </div>
 
 <style>
+	/* Narrows before the buttons go under it. */
 	.title {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-		min-width: min(28rem, 100%);
+		flex: 1 1 14rem;
+	}
+	.title h1 {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.name {
-		width: 100%;
-	}
-	.buttons {
-		display: flex;
-		gap: var(--space-2);
-		flex-wrap: wrap;
-		align-items: flex-start;
+		max-width: 36rem;
 	}
 	section {
 		display: grid;
@@ -602,11 +599,6 @@
 	.step {
 		display: grid;
 		gap: var(--space-2);
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
 	}
 	.what {
 		display: flex;
@@ -654,8 +646,6 @@
 	}
 	.hint {
 		display: block;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.add {
 		display: flex;

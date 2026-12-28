@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What a project's word search found: how many matches and in what it looked, then each
 	// document's matches by reading, each opening its review where it stands.
+	import PreferredMark from './PreferredMark.svelte';
 	import type { Hit } from '#lib/bindings/Hit.js';
 	import type { ResultHits } from '#lib/bindings/ResultHits.js';
 	import type { SearchView } from '#lib/bindings/SearchView.js';
@@ -107,7 +108,7 @@
 			<div class="result">
 				<p class="result-name">
 					<span>{resultName(r, d.results, m)}</span>
-					{#if r.preferred}<span class="chip ok">{m.search.preferred}</span>{/if}
+					{#if r.preferred}<PreferredMark />{/if}
 					{#if writtenByModel(r)}<span class="chip">{m.search.generatedResult}</span>{/if}
 					{#if r.stale}
 						<span class="chip warn" title={m.search.staleHint}>{m.search.stale}</span>
@@ -250,20 +251,6 @@
 	.state {
 		display: flex;
 		gap: var(--space-1);
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 	@media (max-width: 640px) {
 		.hit {

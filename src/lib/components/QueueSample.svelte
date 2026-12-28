@@ -76,7 +76,7 @@
 		<label>
 			<span>{s.seedField}</span>
 			<input
-				class="seed num"
+				class="num"
 				type="text"
 				inputmode="numeric"
 				autocomplete="off"
@@ -140,8 +140,6 @@
 	.hint {
 		margin: 0;
 		max-width: 48rem;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.draw {
 		display: flex;

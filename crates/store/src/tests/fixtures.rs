@@ -2,12 +2,13 @@
 //! store crate (`fixtures/make.sh`): migrated to the current schema, then their job, its
 //! answers, its correction and, from 1.1.0, its project read back whole; and, from the release
 //! that first wrote each, a failed piece's reason, a speaker's role, a memo, a name left as
-//! written (1.15.0), a set-up's page sent with its text (1.16.0), and a quick decision's
-//! questions, answers and memo (2.0.0).
+//! written (1.15.0), a set-up's page sent with its text (1.16.0), a quick decision's
+//! questions, answers and memo (2.0.0), and a document's reference, a name's translations and what
+//! a job, an answer and a batch keep besides (2.3.0).
 
 use kalamu_core::{
     CacheKey, DictionaryStore, MemoTarget, PieceStatus, Probabilities, ProjectArchive,
-    ProjectFileError, ProjectStore, SpeakerRole,
+    ProjectFileError, ProjectStore, ResultWarning, SpeakerRole, TextReading,
 };
 
 use super::*;
@@ -16,7 +17,7 @@ use super::*;
 /// either adds its fixture (`fixtures/make.sh <tag>`) and its version here.
 const FIXTURES: &[&str] = &[
     "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0",
-    "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "2.0.0",
+    "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "2.0.0", "2.3.0",
 ];
 
 /// The first release with projects.
@@ -28,6 +29,8 @@ const RECORDS_FROM: &str = "1.15.0";
 const WITH_PAGE_FROM: &str = "1.16.0";
 /// The first release with quick decisions.
 const DECISIONS_FROM: &str = "2.0.0";
+/// The first release with references, names' translations, glossaries and the way a text is read.
+const REFERENCES_FROM: &str = "2.3.0";
 
 fn fixture(version: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -95,10 +98,52 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
             decisions.then_some("low"),
             "{version}"
         );
+        let references = !version_before(version, REFERENCES_FROM);
+        assert_eq!(
+            (
+                job.settings.pipeline.as_deref(),
+                job.sources[0].read_as,
+                job.setups[0].options.glossary.as_deref(),
+                job.setups[0].options.page_blocks,
+            ),
+            if references {
+                (
+                    Some("letters"),
+                    Some(TextReading::Windows1252),
+                    Some("cadi = qadi"),
+                    true,
+                )
+            } else {
+                (None, None, None, false)
+            },
+            "{version}"
+        );
+        assert_eq!(
+            store
+                .batches(job.id)?
+                .iter()
+                .map(|b| b.estimate_usd)
+                .collect::<Vec<_>>(),
+            if references {
+                vec![Some(0.03)]
+            } else {
+                Vec::new()
+            },
+            "{version}"
+        );
         let answer = store
             .finished_result(&pieces[0])?
             .ok_or(StoreError::NotFound)?;
         assert_eq!(answer.output.text, "Page 1", "{version}");
+        assert_eq!(
+            answer.output.warnings,
+            if references {
+                vec![ResultWarning::BadTimestamps]
+            } else {
+                Vec::new()
+            },
+            "{version}"
+        );
         assert_eq!(
             answer
                 .output
@@ -172,6 +217,30 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         assert_eq!(documents.len(), 1, "{version}");
         assert_eq!(documents[0].title, "Letter of 1915", "{version}");
         assert_eq!(documents[0].tags, vec!["Letters".to_string()], "{version}");
+        assert_eq!(
+            documents[0]
+                .reference
+                .as_ref()
+                .map(|r| (r.key.as_deref(), r.csl["title"].as_str())),
+            references.then_some((Some("mission1915"), Some("Letter of 1915"))),
+            "{version}"
+        );
+        assert_eq!(
+            store
+                .entries(project.id)?
+                .iter()
+                .map(|e| (
+                    e.label.as_str(),
+                    e.translations.get("en").map(String::as_str)
+                ))
+                .collect::<Vec<_>>(),
+            if references {
+                vec![("Awa", Some("Hawa"))]
+            } else {
+                Vec::new()
+            },
+            "{version}"
+        );
         assert_eq!(
             store.collections(project.id)?[0].name,
             "Letters",
@@ -296,6 +365,24 @@ fn every_release_s_project_is_saved_and_opened() -> Result<(), ProjectFileError>
         assert_eq!(
             there.memos(opened.project_id)?.len(),
             store.memos(project)?.len(),
+            "{version}"
+        );
+        assert_eq!(
+            there.documents(opened.project_id)?[0].reference,
+            store.documents(project)?[0].reference,
+            "{version}"
+        );
+        assert_eq!(
+            there
+                .entries(opened.project_id)?
+                .iter()
+                .map(|e| (e.label.clone(), e.translations.clone()))
+                .collect::<Vec<_>>(),
+            store
+                .entries(project)?
+                .iter()
+                .map(|e| (e.label.clone(), e.translations.clone()))
+                .collect::<Vec<_>>(),
             "{version}"
         );
     }

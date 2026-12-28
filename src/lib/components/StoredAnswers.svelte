@@ -68,18 +68,6 @@
 	/* The same rhythm as the other sections of the tab (`SettingsView.svelte`). */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 	/* A long button label wraps in a narrow window. */
 	.row .btn {

@@ -283,12 +283,6 @@
 		padding: var(--space-3) var(--space-4) var(--space-4);
 		min-width: 0;
 	}
-	.head {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--space-2);
-	}
 	legend {
 		float: left;
 		padding: 0;
@@ -340,11 +334,6 @@
 	}
 	small {
 		font-size: var(--type-sm);
-	}
-	summary {
-		cursor: pointer;
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
 	}
 	details[open] summary {
 		margin-bottom: var(--space-2);

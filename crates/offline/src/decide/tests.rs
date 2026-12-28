@@ -609,7 +609,9 @@ fn the_catalogue_matches_what_the_model_reads() {
     let catalog = kalamu_catalog::Catalog::bundled();
     for file in &DECISION_MODELS {
         let model = catalog
-            .decision_model(&kalamu_core::ProviderId::new(crate::LLM_ID), file.id)
+            .decision_models()
+            .iter()
+            .find(|m| m.0.provider.as_str() == crate::LLM_ID && m.0.id == file.id)
             .unwrap_or_else(|| panic!("{} is not a decision model in the catalogue", file.id))
             .0
             .clone();

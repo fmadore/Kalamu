@@ -414,8 +414,9 @@ kalamu-cli retry 3f2a91c0
   What was read comes from what Kalamu kept, and is never sent or paid for twice. `--ceiling <USD>`
   gives the job a new ceiling, and `--allow-send` agrees to its providers for this run.
 - `retry <JOB>` is **Retry failed pages**: the pieces that failed are put back and the job is
-  followed to its end, with `resume`'s options and refusals. A job with no failed pieces is refused
-  (exit `2`).
+  followed to its end, with `resume`'s options and refusals. The files of the documents they belong
+  to are written again; those of the other documents stay as they are. A job with no failed pieces
+  is refused (exit `2`).
 
 A job paused by <kbd>Ctrl</kbd>+<kbd>C</kbd> (exit `130`), at its ceiling or past its estimate
 (exit `7`) is resumed with `resume`, or with **Resume** in the app.

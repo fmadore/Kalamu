@@ -4,14 +4,16 @@
 //! Deleting a job removes its links and preferences (foreign keys), never a document; deleting
 //! a project or a document removes what organises it, never a job or a result.
 
+use std::collections::HashMap;
+
 use kalamu_core::{
     Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, KeptAside,
-    PreferredResult, Project, ProjectId, ProjectStore, SampleSpec, SetupId, SourceId, StoreError,
-    Task, Timestamp,
+    PreferredResult, Project, ProjectCounts, ProjectId, ProjectStore, SampleSpec, SetupId,
+    SourceId, StoreError, Task, Timestamp,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use super::{Cached, SqliteStore, checks, corrupt, db, to_json};
+use super::{Cached, SqliteStore, checks, corrupt, db, documents, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE projects (
@@ -77,7 +79,7 @@ ALTER TABLE documents ADD COLUMN reference TEXT;
 "#;
 
 /// The links `filter` keeps (`l` is `document_links`), oldest first.
-fn links_where(
+pub(crate) fn links_where(
     conn: &Connection,
     filter: &str,
     args: &[String],
@@ -110,7 +112,7 @@ fn links_where(
     .collect()
 }
 
-fn id<T: std::str::FromStr>(s: &str) -> Result<T, StoreError>
+pub(crate) fn id<T: std::str::FromStr>(s: &str) -> Result<T, StoreError>
 where
     T::Err: std::fmt::Display,
 {
@@ -163,7 +165,7 @@ fn project(
     })
 }
 
-type DocumentRow = (
+pub(crate) type DocumentRow = (
     String,
     String,
     String,
@@ -174,10 +176,10 @@ type DocumentRow = (
     Option<String>,
 );
 
-const DOCUMENT_COLUMNS: &str =
+pub(crate) const DOCUMENT_COLUMNS: &str =
     "id, project_id, title, source, created_at, tags, source_description, reference";
 
-fn document_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentRow> {
+pub(crate) fn document_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentRow> {
     Ok((
         row.get(0)?,
         row.get(1)?,
@@ -190,7 +192,7 @@ fn document_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentRow> {
     ))
 }
 
-fn document(
+pub(crate) fn document(
     (did, pid, title, source, created, tags, description, reference): DocumentRow,
 ) -> Result<Document, StoreError> {
     Ok(Document {
@@ -307,6 +309,10 @@ impl ProjectStore for SqliteStore {
         project(row.ok_or(StoreError::NotFound)?)
     }
 
+    fn project_counts(&self) -> Result<HashMap<ProjectId, ProjectCounts>, StoreError> {
+        documents::counts(self)
+    }
+
     fn delete_project(&self, pid: ProjectId) -> Result<(), StoreError> {
         let changed = self
             .conn()
@@ -415,6 +421,18 @@ impl ProjectStore for SqliteStore {
         document(row.ok_or(StoreError::NotFound)?)
     }
 
+    fn documents_holding(
+        &self,
+        project: ProjectId,
+        sha256: &str,
+    ) -> Result<Vec<Document>, StoreError> {
+        documents::holding(self, project, sha256)
+    }
+
+    fn tags(&self, project: ProjectId) -> Result<Vec<String>, StoreError> {
+        documents::tags(self, project)
+    }
+
     fn delete_document(&self, did: DocumentId) -> Result<(), StoreError> {
         let changed = self
             .conn()
@@ -455,6 +473,10 @@ impl ProjectStore for SqliteStore {
             Ok((id(&c)?, id(&d)?))
         })
         .collect()
+    }
+
+    fn document_collections(&self, document: DocumentId) -> Result<Vec<CollectionId>, StoreError> {
+        documents::collections(self, document)
     }
 
     fn put_link(&self, link: &DocumentLink) -> Result<(), StoreError> {
@@ -498,6 +520,10 @@ impl ProjectStore for SqliteStore {
             "JOIN documents d ON d.id = l.document_id WHERE d.project_id = ?1",
             &[pid.to_string()],
         )
+    }
+
+    fn document_links(&self, document: DocumentId) -> Result<Vec<DocumentLink>, StoreError> {
+        documents::links(self, document)
     }
 
     fn links_of(&self, job: JobId, source: SourceId) -> Result<Vec<DocumentLink>, StoreError> {

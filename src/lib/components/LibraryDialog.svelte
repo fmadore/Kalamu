@@ -189,10 +189,10 @@
 				</button>
 			</div>
 		</form>
-		<p class="muted small">{t.privacy}</p>
+		<p class="muted caption">{t.privacy}</p>
 		{#if reading.busy}<p class="muted" role="status">{t.reading}</p>{/if}
 		{#if reading.error}<p class="chip danger" role="alert">{reading.error}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose}>{t.cancel}</button>
 		</div>
 	{:else if !volume && collection}
@@ -202,14 +202,14 @@
 				<li>
 					<button class="btn ghost" disabled={reading.busy} onclick={() => void read(part.address)}>
 						<Icon name={part.collection ? 'collection' : 'glossary'} size={14} />{part.label}
-						{#if part.collection}<span class="muted small">{t.collectionWithin}</span>{/if}
+						{#if part.collection}<span class="muted caption">{t.collectionWithin}</span>{/if}
 					</button>
 				</li>
 			{/each}
 		</ul>
 		{#if reading.busy}<p class="muted" role="status">{t.reading}</p>{/if}
 		{#if reading.error}<p class="chip danger" role="alert">{reading.error}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={back} disabled={reading.busy}>
 				<Icon name="back" size={14} />{t.back}
 			</button>
@@ -234,13 +234,13 @@
 				</p>
 			{/if}
 			{#if !volume.rights.statement && !volume.rights.licence}<p>{t.rightsNone}</p>{/if}
-			<p class="muted small">{t.responsible}</p>
+			<p class="muted caption">{t.responsible}</p>
 		</section>
 
 		{#if describe && volume.offered.length > 0}
 			<section aria-labelledby="library-described">
 				<h3 id="library-described">{t.descriptionTitle}</h3>
-				<p class="muted small">{t.useDescription}</p>
+				<p class="muted caption">{t.useDescription}</p>
 				<ul class="offered">
 					{#each volume.offered as offered (offered.field)}
 						<li>
@@ -253,7 +253,7 @@
 								<span>
 									<strong>{m.projects.describe.fields[offered.field]}</strong>
 									{offered.value}
-									<span class="muted small">{offeredFrom(offered, m)}</span>
+									<span class="muted caption">{offeredFrom(offered, m)}</span>
 								</span>
 							</label>
 						</li>
@@ -300,14 +300,14 @@
 						<span class="num">{i + 1}</span>
 						<span class="page-label">{page.label}</span>
 						{#if !page.image}
-							<span class="chip warn small">{t.noImage}</span>
+							<span class="chip warn caption">{t.noImage}</span>
 						{:else if page.images > 1}
-							<span class="muted small">{t.pieces(page.images)}</span>
+							<span class="muted caption">{t.pieces(page.images)}</span>
 						{/if}
 					</li>
 				{/each}
 			</ol>
-			<p class="muted small">{t.sizeNote}</p>
+			<p class="muted caption">{t.sizeNote}</p>
 		</section>
 
 		{#if askedToConfirm !== null}
@@ -338,7 +338,7 @@
 			{/if}
 		{/if}
 
-		<div class="actions">
+		<div class="actions end">
 			{#if fetching.busy}
 				<button class="btn ghost" disabled={stopping} onclick={stop}>
 					<Icon name="pause" size={14} />{t.stop}
@@ -371,7 +371,7 @@
 
 <style>
 	.address .row {
-		display: flex;
+		flex-wrap: nowrap;
 		gap: var(--space-2);
 	}
 	.address input {
@@ -459,10 +459,6 @@
 		padding-left: var(--space-4);
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>

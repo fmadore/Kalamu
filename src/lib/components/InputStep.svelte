@@ -53,11 +53,9 @@
 {#if choices.mode === 'youtube'}
 	<LinkList
 		bind:links={() => files.list, (list) => (files.list = list)}
-		onadd={(added) => {
-			const titled = added.find((l) => l.source?.title)?.source?.title;
-			if (titled) files.suggest(titled);
-		}}
-		{onerror}
+		bind:pasted={() => files.typedLinks, (typed) => (files.typedLinks = typed)}
+		checking={files.inspecting}
+		onadd={() => files.addLinks()}
 	/>
 {:else}
 	<FileList

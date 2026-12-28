@@ -71,7 +71,6 @@ export const search = {
 			: `${n} documents have several readings and none preferred: every reading was searched.`,
 	absence:
 		'Finding nothing does not mean the documents never mention it: only the text read and kept is searched, and a model may have misread a name.',
-	preferred: 'Preferred',
 	generatedResult: 'Written by a model',
 	writtenByYou: 'Written by you',
 	writtenByYouHint: 'You added this name to the answers, or wrote it in your own form.',

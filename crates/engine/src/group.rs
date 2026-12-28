@@ -47,7 +47,8 @@ fn request_bytes(file: usize, prompts: usize) -> u64 {
 /// Pages of one set-up gathered for a call, in order.
 type Gathering = (Arc<Setup>, Vec<(PieceState, CacheKey)>);
 
-/// What the run loop sends: one piece, or several pages of one set-up together.
+/// What the run loop sends: one piece, several pages of one set-up together, or the step that
+/// follows a source's pieces.
 pub(crate) enum Unit {
     /// Boxed: a piece's state is large beside a group's list.
     One(Box<Work>),
@@ -55,6 +56,9 @@ pub(crate) enum Unit {
     /// Every page of a document for a set-up that reads each with the page before, in order,
     /// sent one after another ([`crate::page_before`]).
     Chain(Arc<Setup>, Vec<PieceState>),
+    /// What brings a source's pieces together for a set-up, sent once they are all back
+    /// ([`crate::contents::SecondStep`]).
+    Together(Arc<Setup>),
 }
 
 /// The most pages `setup`'s model reads in one call: as many as its answer has room for, within

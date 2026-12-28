@@ -7,7 +7,9 @@
 //! follow the order they are asked for alone, never what is on disk.
 //!
 //! What a record gives as a name is one name here, never a path ([`is_one`]), and what stands in
-//! the middle of one (a set-up's label) holds no character a system refuses ([`label`]).
+//! the middle of one (a set-up's label) holds no character a system refuses ([`label`]). What
+//! Windows or macOS refuses in a name, or keeps for itself, is said once, here ([`refused`],
+//! [`is_device`]); what each caller writes in its place is its own.
 
 use std::collections::HashSet;
 use std::path::{Component, Path};
@@ -19,6 +21,34 @@ use unicode_normalization::UnicodeNormalization;
 pub fn is_one(name: &str) -> bool {
     let mut parts = Path::new(name).components();
     matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name)
+}
+
+/// The characters Windows or macOS refuses in a file's name, control characters aside. The
+/// interface reads them from `src/lib/coreLists.json`.
+pub const REFUSED: &str = "<>:\"/\\|?*";
+
+/// Whether Windows or macOS refuses a character in a file's name.
+pub fn refused(c: char) -> bool {
+    c.is_control() || REFUSED.contains(c)
+}
+
+/// Whether Windows keeps a name for a device, whatever its case and what follows its first dot:
+/// `CON`, `nul.txt`, `COM1`. A name with anything more before the dot (`CON 2`) is a file's.
+pub fn is_device(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default();
+    let stem = stem.trim_end().to_uppercase();
+    let port = stem
+        .strip_prefix("COM")
+        .or_else(|| stem.strip_prefix("LPT"));
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || port.is_some_and(|n| {
+            let mut n = n.chars();
+            // ¹, ² and ³ count as 1, 2 and 3 there.
+            matches!(
+                (n.next(), n.next()),
+                (Some('0'..='9' | '¹' | '²' | '³'), None)
+            )
+        })
 }
 
 /// Whether a character stands in a set-up's label as it is.
@@ -118,6 +148,36 @@ mod tests {
         }
         for name in ["", ".", "..", "/", "a/b", "a/", "/a", "./a", "../a", "a/.."] {
             assert!(!is_one(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_a_system_refuses_or_keeps_is_known() {
+        for c in "<>:\"/\\|?*\0\n\u{7f}\u{9f}".chars() {
+            assert!(refused(c), "{c:?}");
+        }
+        for c in " .,;'’-_()[]&éñس中".chars() {
+            assert!(!refused(c), "{c:?}");
+        }
+        for name in [
+            "CON",
+            "con",
+            "Prn",
+            "aux.pdf",
+            "NUL.tar.gz",
+            "nul .txt",
+            "COM1",
+            "lpt9.txt",
+            "COM0",
+            "COM²",
+            "lpt¹.pdf",
+        ] {
+            assert!(is_device(name), "{name}");
+        }
+        for name in [
+            "", ".", ".con", "CON 2", "console", "COM", "COM10", "LPT", "LPTé", "com-1", "lettre",
+        ] {
+            assert!(!is_device(name), "{name}");
         }
     }
 

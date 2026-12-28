@@ -78,7 +78,7 @@
 			>
 				{#if named.length > 1}<i class="siglum">{s}</i>{/if}
 				{#each labels as label (label)}
-					<div class="row">
+					<div class="speaker">
 						<span class="label-name mono">{label}</span>
 						<input
 							type="text"
@@ -89,7 +89,6 @@
 							oninput={(e) => typed.typeName(setup.id, label, e.currentTarget.value)}
 						/>
 						<select
-							class="role-select"
 							aria-label={m.review.speakerRole(label)}
 							value={typed.role(view, label)}
 							onchange={(e) => typed.chooseRole(setup.id, label, e.currentTarget.value as Role)}
@@ -125,7 +124,6 @@
 		margin-bottom: var(--space-1);
 	}
 	.hint {
-		font-size: var(--type-xs);
 		margin-bottom: var(--space-3);
 	}
 	.witness {
@@ -133,14 +131,14 @@
 		gap: var(--space-2);
 		margin-bottom: var(--space-4);
 	}
-	.row {
+	.speaker {
 		display: grid;
 		grid-template-columns: minmax(5.5rem, 8.5rem) minmax(10rem, 1fr) minmax(8.5rem, 11.5rem);
 		gap: var(--space-2) var(--space-3);
 		align-items: center;
 	}
-	.row input,
-	.row select {
+	.speaker input,
+	.speaker select {
 		min-width: 0;
 		width: 100%;
 	}
@@ -149,14 +147,8 @@
 		color: var(--text-secondary);
 		overflow-wrap: anywhere;
 	}
-	.actions {
-		display: flex;
-	}
-	.error {
-		color: var(--danger-text);
-	}
 	@container (max-width: 30rem) {
-		.row {
+		.speaker {
 			grid-template-columns: minmax(9rem, 1fr) minmax(8.5rem, 11rem);
 			gap: var(--space-1) var(--space-2);
 		}
@@ -165,13 +157,13 @@
 		}
 	}
 	@container (max-width: 20rem) {
-		.row {
+		.speaker {
 			grid-template-columns: 1fr;
 			gap: var(--space-1);
 		}
 	}
 	@media (max-width: 820px) {
-		.row {
+		.speaker {
 			grid-template-columns: 1fr;
 			gap: var(--space-1);
 		}

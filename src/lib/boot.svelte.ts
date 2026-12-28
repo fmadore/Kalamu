@@ -6,6 +6,7 @@ import type { AtWork } from './bindings/AtWork.js';
 import type { StateChanged } from './bindings/StateChanged.js';
 import { tellUnreadable, watchDatabase } from './databaseCopies.js';
 import { describeError } from './errors.js';
+import { samePlace } from './history.js';
 import { messages } from './i18n/index.js';
 import { forgetBrief } from './interviewBrief.svelte.js';
 import { forget, go, leaveThen } from './nav.svelte.js';
@@ -171,8 +172,11 @@ export class Boot {
 			// Jobs the database holds that this version cannot read, named once (#275).
 			tellUnreadable(info.unreadable_jobs);
 			// Jobs cut short by the last close: show them first.
-			if (this.#startView) go(this.#startView);
-			else if (info.interrupted.length > 0) go({ name: 'jobs', jobId: info.interrupted[0] });
+			if (this.#startView) {
+				// New job is on view since the first reading: opened again, it would take the place of
+				// a form already being filled in.
+				if (!samePlace(app.view, this.#startView)) go(this.#startView);
+			} else if (info.interrupted.length > 0) go({ name: 'jobs', jobId: info.interrupted[0] });
 			// Nothing to work with yet, neither a key nor anything installed offline: Settings,
 			// which opens with a welcome offering both.
 			else if (!readyToWork()) go({ name: 'settings' });

@@ -226,12 +226,12 @@
 			</div>
 		</div>
 		{#if pager}<div class="pager">{@render pager()}</div>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<ReportLink iconOnly />
 			{#if original}
 				{const file = $derived(original)}
 				<button
-					class="btn ghost sm original"
+					class="btn ghost sm"
 					title={m.review.originalHint}
 					onclick={() =>
 						api
@@ -418,9 +418,7 @@
 	}
 	.actions {
 		flex: none;
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
+		flex-wrap: nowrap;
 	}
 	/* The steps of `fitRow`, each keeping the one before. 1: the shortcut beside "Mark as
 	   reviewed" leaves the eye (its tooltip says it). 2: so do the labels of the buttons with an
@@ -461,7 +459,6 @@
 		border-color: var(--control-line-hover);
 	}
 	.error {
-		color: var(--danger-text);
 		padding: var(--space-2) var(--space-5);
 	}
 	.text {

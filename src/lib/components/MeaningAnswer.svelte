@@ -184,7 +184,7 @@
 	{#if !open}
 		<div class="offer">
 			<button class="btn sm" onclick={() => (open = true)}>{t.open}</button>
-			<p class="muted small">{t.openHint}</p>
+			<p class="muted caption">{t.openHint}</p>
 		</div>
 	{:else}
 		<h3 id="answer-title">{t.title}</h3>
@@ -198,10 +198,10 @@
 				<p class="notice" role="status">{m.projects.keptNone}</p>
 			{:else}
 				<ModelPickers {choice} prompts={false} />
-				{#if sent}<p class="muted small">{sent}</p>{/if}
+				{#if sent}<p class="muted caption">{sent}</p>{/if}
 				<AskStatus {choice} {estimate} texts={t} testid="answer-cost" />
 			{/if}
-			{#if stopped}<p class="muted small" role="status">{t.stopped}</p>{/if}
+			{#if stopped}<p class="muted caption" role="status">{t.stopped}</p>{/if}
 			{#if estimateError}<p class="chip danger" role="alert">{estimateError}</p>{/if}
 			{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 			<div class="actions">
@@ -224,25 +224,25 @@
 				<button class="btn sm" onclick={stop}>{t.stop}</button>
 			</div>
 		{:else if answer}
-			<div class="head">
+			<div class="row">
 				<h4>{t.heading}</h4>
-				<p class="muted small num">
+				<p class="muted caption num">
 					{#if answer.cached}{t.cached}{:else if answer.cost_usd !== null}{t.cost(
 							formatUsd(answer.cost_usd)
 						)}{/if}
 				</p>
 			</div>
-			<p class="muted small">{t.note(answer.passages.length)}</p>
+			<p class="muted caption">{t.note(answer.passages.length)}</p>
 
 			{#if answer.outcome === 'model_said_no'}
 				<div class="none" data-testid="answer-outcome">
 					<p class="said">{t.notAnswered(answerModel)}</p>
-					<p class="muted small">{t.notAnsweredHint}</p>
+					<p class="muted caption">{t.notAnsweredHint}</p>
 				</div>
 			{:else if answer.outcome === 'none_checked'}
 				<div class="none" data-testid="answer-outcome">
 					<p class="said">{t.noneChecked(answerModel)}</p>
-					<p class="muted small">{t.noneCheckedHint}</p>
+					<p class="muted caption">{t.noneCheckedHint}</p>
 				</div>
 			{:else}
 				<ol class="sentences">
@@ -277,7 +277,7 @@
 					</ul>
 				</div>
 			{/if}
-			{#if answer.left_out > 0}<p class="muted small">{t.leftOut(answer.left_out)}</p>{/if}
+			{#if answer.left_out > 0}<p class="muted caption">{t.leftOut(answer.left_out)}</p>{/if}
 
 			<h4>{t.passages}</h4>
 			<ol class="passages">
@@ -333,15 +333,11 @@
 	p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-xs);
+	.caption {
 		max-width: 44rem;
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
+	.row {
 		align-items: baseline;
-		gap: var(--space-3);
 	}
 	.said {
 		color: var(--text-bright);
@@ -436,11 +432,6 @@
 	}
 	.strong {
 		font-weight: 600;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 	@media (max-width: 640px) {
 		.quote,

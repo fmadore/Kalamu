@@ -103,7 +103,7 @@
 	</p>
 	<div class="table" bind:this={list}>
 		{#each drawn as source, i (source.id)}
-			<div class="row" data-row={i}>
+			<div class="document" data-row={i}>
 				<span class="file mono">{source.file_name}</span>
 				<div class="progress">
 					{#each job.setups as setup, i (setup.id)}
@@ -155,7 +155,7 @@
 		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
-	.row {
+	.document {
 		display: grid;
 		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
 		gap: var(--space-3) var(--space-5);
@@ -163,7 +163,7 @@
 		padding: var(--space-3) var(--space-4);
 		border-top: 1px solid var(--line-soft);
 	}
-	.row:first-child {
+	.document:first-child {
 		border-top: 0;
 	}
 	.file {
@@ -198,10 +198,10 @@
 		color: var(--text-muted);
 	}
 	@media (max-width: 820px) {
-		.row {
+		.document {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.row .btn {
+		.document .btn {
 			justify-self: start;
 		}
 	}

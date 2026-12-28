@@ -205,7 +205,7 @@
 	{:else}
 		{#if shown.truncated}<p class="notice">{m.review.truncated}</p>{/if}
 		{#if context}
-			<p class="muted small context">
+			<p class="muted caption">
 				{m.pageBefore.readWith[context.before]}
 				{#if context.left_out}{m.pageBefore.leftOut(context.left_out)}{/if}
 			</p>
@@ -230,7 +230,7 @@
 								<tr class="continues">
 									<td></td>
 									<td colspan={columns.length}>
-										<span class="small">{m.pageBefore.continues(before)}</span>
+										<span class="caption">{m.pageBefore.continues(before)}</span>
 										<button
 											class="btn sm ghost"
 											onclick={() => void edit({ kind: 'continues', value: false })}
@@ -276,7 +276,7 @@
 												}}></textarea>
 										{/if}
 										{#if inferred}
-											<p class="inferred small">
+											<p class="inferred caption">
 												<span>
 													<strong>{m.pageBefore.inferred}{m.common.colon}</strong>
 													<span dir="auto">{inferred.value}</span>,
@@ -328,15 +328,12 @@
 			<button class="btn add" onclick={() => addRow(rows.length)}>
 				<Icon name="plus" size={14} />{m.review.addRow}
 			</button>
-			<p class="muted small">{m.review.rowsKept}</p>
+			<p class="muted caption">{m.review.rowsKept}</p>
 		</div>
 	{/if}
 </ReviewFrame>
 
 <style>
-	.error {
-		color: var(--danger-text);
-	}
 	.notice {
 		margin-bottom: var(--space-3);
 	}

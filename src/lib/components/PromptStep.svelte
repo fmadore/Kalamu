@@ -67,7 +67,7 @@
 		<p class="none">{t.none(listNames(without), without.length)}</p>
 	{:else}
 		{#if without.length > 0}
-			<p class="muted small">{t.some(listNames(without), without.length)}</p>
+			<p class="muted caption">{t.some(listNames(without), without.length)}</p>
 		{/if}
 		<!-- One button, its words changing, so the focus stays on it as the choice splits or joins. -->
 		{#if takers.length > 1}
@@ -125,10 +125,6 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.none {
 		margin: 0;
 		max-width: 70ch;

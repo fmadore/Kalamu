@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recounted, warningText } from './fileNotes.js';
+import { countsBySource, recounted, warningText } from './fileNotes.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import { en, fr } from './i18n/index.js';
@@ -57,11 +57,12 @@ describe('new job form', () => {
 			pieces: 8
 		};
 		// Before the estimate, twenty minutes a piece, as the file was added.
-		expect(recounted(file, [])).toBe(file);
-		const counted = recounted(file, [{ source_id: 'rec', pieces: 3, piece_minutes: 60 }]);
+		const of = (id: string) => countsBySource([{ source_id: id, pieces: 3, piece_minutes: 60 }]);
+		expect(recounted(file, countsBySource([]))).toBe(file);
+		const counted = recounted(file, of('rec'));
 		expect(counted.pieces).toBe(3);
 		expect(warningText(counted.warnings[0], en)).toContain('sent in 3 pieces');
 		// Another file's count leaves it as it was.
-		expect(recounted(file, [{ source_id: 'other', pieces: 3, piece_minutes: 60 }])).toBe(file);
+		expect(recounted(file, of('other'))).toBe(file);
 	});
 });

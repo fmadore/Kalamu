@@ -43,12 +43,12 @@ pub struct TagView {
     pub documents: u32,
 }
 
-/// Every tag of the documents, counted, sorted without regard to capitals.
-fn tags_of(documents: &[Document]) -> Vec<TagView> {
+/// The tags documents carry, each once and counted, sorted without regard to capitals.
+fn tags_of<'a>(carried: impl IntoIterator<Item = &'a String>) -> Vec<TagView> {
     let mut tags: Vec<TagView> = Vec::new();
     // Two tags are one as `same_tag` says, each looked up by the words it compares.
     let mut places: HashMap<String, usize> = HashMap::new();
-    for tag in documents.iter().flat_map(|d| &d.tags) {
+    for tag in carried {
         let place = *places.entry(tag.to_lowercase()).or_insert_with(|| {
             tags.push(TagView {
                 name: tag.clone(),
@@ -145,6 +145,18 @@ pub struct DocumentDetail {
     pub same_content: Vec<DocumentBrief>,
     /// Every result, newest job first.
     pub results: Vec<DocumentResult>,
+    pub project: ProjectOutline,
+}
+
+/// What a document's page shows of its project, which it never reads whole: the name and the
+/// description its documents share, with the collections and tags there are to choose from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProjectOutline {
+    pub project: Project,
+    pub collections: Vec<Collection>,
+    /// Sorted as a reader sorts.
+    pub tags: Vec<String>,
 }
 
 /// One set-up of one job over the document: a result, with where it stands.
@@ -183,40 +195,46 @@ struct Loaded {
 }
 
 impl Loaded {
-    /// With `answers`, the pieces and corrections of each analysis that asked a choice are
-    /// read too, for the project's table to read its answers.
+    /// For the `whole` project, every result of a job is counted, and the pieces and
+    /// corrections of each analysis that asked a choice are read too, for the project's table
+    /// to read its answers; for one document, the results of the files it is linked to alone.
     fn read(
         projects: &Projects,
         links: &[DocumentLink],
-        answers: bool,
+        whole: bool,
     ) -> Result<Self, ProjectError> {
-        let mut jobs = HashMap::new();
+        let store = projects.jobs.as_ref();
+        let mut jobs = LoadedJobs::new();
         let mut gone = HashSet::new();
         for link in links {
-            if jobs.contains_key(&link.job_id) || gone.contains(&link.job_id) {
-                continue;
-            }
-            match projects.jobs.job(link.job_id) {
-                Ok(job) => {
-                    let counts = projects.jobs.result_counts(job.id)?;
-                    let reading = if answers && asks_a_choice(&job) {
-                        Some(JobReading::read(projects.jobs.as_ref(), job.id)?)
-                    } else {
-                        None
-                    };
-                    jobs.insert(
-                        job.id,
-                        LoadedJob {
+            let id = link.job_id;
+            if !jobs.contains_key(&id) && !gone.contains(&id) {
+                match store.job(id) {
+                    Ok(job) => {
+                        let read = LoadedJob {
+                            counts: if whole {
+                                store.result_counts(id, None)?
+                            } else {
+                                HashMap::new()
+                            },
+                            reading: if whole && asks_a_choice(&job) {
+                                Some(JobReading::read(store, id)?)
+                            } else {
+                                None
+                            },
                             job,
-                            counts,
-                            reading,
-                        },
-                    );
+                        };
+                        jobs.insert(id, read);
+                    }
+                    Err(kalamu_core::StoreError::NotFound) => {
+                        gone.insert(id);
+                    }
+                    Err(e) => return Err(e.into()),
                 }
-                Err(kalamu_core::StoreError::NotFound) => {
-                    gone.insert(link.job_id);
-                }
-                Err(e) => return Err(e.into()),
+            }
+            if let Some(read) = jobs.get_mut(&id).filter(|_| !whole) {
+                read.counts
+                    .extend(store.result_counts(id, Some(link.source_id))?);
             }
         }
         Ok(Self { jobs })
@@ -358,7 +376,7 @@ impl Projects {
                     collection,
                 })
                 .collect(),
-            tags: tags_of(&documents),
+            tags: tags_of(documents.iter().flat_map(|d| &d.tags)),
             documents: rows,
             jobs: jobs.into_iter().map(|(_, id)| id).collect(),
             choices,
@@ -373,12 +391,7 @@ impl Projects {
         id: DocumentId,
     ) -> Result<DocumentDetail, ProjectError> {
         let document = self.document_in(project, id)?;
-        let links: Vec<DocumentLink> = self
-            .store
-            .links(project)?
-            .into_iter()
-            .filter(|l| l.document_id == id)
-            .collect();
+        let links = self.store.document_links(id)?;
         let preferred = self.store.preferred(project)?;
         let loaded = Loaded::read(self, &links, false)?;
         let mut results = Vec::new();
@@ -398,24 +411,28 @@ impl Projects {
             }
         }
         results.sort_by_key(|r| std::cmp::Reverse(r.created_at));
-        let others = self.store.documents(project)?;
-        let defaults = self
+        let alike = self
             .store
-            .project(project)
-            .map_err(missing)?
-            .source_defaults;
+            .documents_holding(project, &document.source.sha256)?;
+        let outline = ProjectOutline {
+            project: self.store.project(project).map_err(missing)?,
+            collections: self.store.collections(project)?,
+            tags: tags_of(&self.store.tags(project)?)
+                .into_iter()
+                .map(|t| t.name)
+                .collect(),
+        };
         Ok(DocumentDetail {
-            described: described(&document, &defaults),
-            collections: Memberships::new(&self.store.members(project)?)
-                .of(id)
-                .to_vec(),
+            described: described(&document, &outline.project.source_defaults),
+            collections: self.store.document_collections(id)?,
             missing: is_missing(&document.source),
-            same_content: others
+            same_content: alike
                 .iter()
-                .filter(|d| d.id != id && d.source.sha256 == document.source.sha256)
+                .filter(|d| d.id != id)
                 .map(DocumentBrief::of)
                 .collect(),
             results,
+            project: outline,
             document,
         })
     }

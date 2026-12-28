@@ -71,12 +71,12 @@
 							<tr class={{ preferred: r.preferred }}>
 								<td>
 									<span class="job">{r.job_name}</span>
-									{#if file}<span class="file muted small">{file}</span>{/if}
-									<span class="muted small num">
+									{#if file}<span class="file muted caption">{file}</span>{/if}
+									<span class="muted caption num">
 										{formatDateTime(r.created_at)} · {m.status[r.job_status]}
 									</span>
 								</td>
-								<td class="mono small">{r.model}</td>
+								<td class="mono caption">{r.model}</td>
 								<td class="num">
 									{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
 								</td>
@@ -88,7 +88,7 @@
 								</td>
 								<td>
 									<button
-										class={['btn ghost sm', { on: r.preferred }]}
+										class="btn ghost sm"
 										aria-pressed={r.preferred}
 										title={m.projects.document.preferHint}
 										onclick={() => onprefer(r)}
@@ -139,7 +139,6 @@
 
 <style>
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
@@ -163,10 +162,7 @@
 		overflow-wrap: anywhere;
 	}
 	tr.preferred td {
-		background: var(--hand-wash);
-	}
-	.on {
-		color: var(--hand);
+		background: var(--wash);
 	}
 	/* The result's actions: on one line when the pane allows, else wrapping between buttons
 	   rather than widening the table past the pane. */

@@ -156,29 +156,13 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 60ch;
 	}
 	.warn-text {
 		color: var(--warn-text);
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 		white-space: nowrap;
-		font-size: var(--type-sm);
 	}
 </style>

@@ -262,7 +262,7 @@
 		{/if}
 
 		{#if narrow.current}
-			<div class="settings-nav narrow-nav">
+			<div class="settings-nav">
 				<div class="nav-row">
 					<select
 						id="settings-section-picker"
@@ -426,8 +426,5 @@
 	/* The tabs' own line already sits above the first section (Offline models' included). */
 	.panel > :global(.card:first-child) {
 		border-top: 0;
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 </style>

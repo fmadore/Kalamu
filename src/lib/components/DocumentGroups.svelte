@@ -2,7 +2,7 @@
 	// The collections a document is in and its tags, each changed here.
 	import Icon from './Icon.svelte';
 	import TagInput from './TagInput.svelte';
-	import type { ProjectView } from '#lib/bindings/ProjectView.js';
+	import type { ProjectOutline } from '#lib/bindings/ProjectOutline.js';
 	import { messages } from '#lib/i18n/index.js';
 
 	let {
@@ -13,7 +13,8 @@
 		ontag,
 		onuntag
 	}: {
-		project: ProjectView;
+		/** The collections and tags there are to choose from. */
+		project: ProjectOutline;
 		/** The collections the document is in, by their ids. */
 		collections: string[];
 		tags: string[];
@@ -32,15 +33,11 @@
 		<p class="muted">{m.projects.document.notInCollection}</p>
 	{:else}
 		<div class="memberships">
-			{#each project.collections as c (c.collection.id)}
-				{const member = $derived(collections.includes(c.collection.id))}
+			{#each project.collections as c (c.id)}
+				{const member = $derived(collections.includes(c.id))}
 				<label class="member">
-					<input
-						type="checkbox"
-						checked={member}
-						onchange={() => oncollection(c.collection.id, member)}
-					/>
-					{c.collection.name}
+					<input type="checkbox" checked={member} onchange={() => oncollection(c.id, member)} />
+					{c.name}
 				</label>
 			{/each}
 		</div>
@@ -68,12 +65,11 @@
 			{/each}
 		</ul>
 	{/if}
-	<TagInput known={project.tags.map((t) => t.name)} onadd={ontag} />
+	<TagInput known={project.tags} onadd={ontag} />
 </section>
 
 <style>
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}

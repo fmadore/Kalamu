@@ -281,12 +281,6 @@
 	/* Room below as above, so the next section's line does not touch the last one's text. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 	.key {
 		display: grid;
@@ -322,12 +316,6 @@
 	.key p,
 	.key .more {
 		grid-column: 2;
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.more > .field {
 		margin-top: var(--space-2);

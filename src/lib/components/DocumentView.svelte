@@ -14,7 +14,6 @@
 	import SameContent from './SameContent.svelte';
 	import type { DocumentDetail } from '#lib/bindings/DocumentDetail.js';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
-	import type { ProjectView } from '#lib/bindings/ProjectView.js';
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -28,11 +27,12 @@
 	const m = messages();
 
 	let detail = $state<DocumentDetail | null>(null);
-	let project = $state<ProjectView | null>(null);
+	const project = $derived(detail?.project.project);
 	const action = new Action({
 		after: async () => {
 			await load();
-			// The sidebar counts each project's documents: one merged into another goes there too.
+			// The sidebar counts each project's documents, one merged into another then gone from
+			// them, and lists the project changed last first.
 			void refreshProjects();
 		}
 	});
@@ -70,10 +70,7 @@
 	async function load(fresh = false) {
 		const keep = !fresh && describing;
 		try {
-			[detail, project] = await Promise.all([
-				api.documentDetail(projectId, documentId),
-				api.projectView(projectId)
-			]);
+			detail = await api.documentDetail(projectId, documentId);
 			if (!keep) draftDescription = { ...detail.document.source_description };
 		} catch (e) {
 			action.fail(e);
@@ -161,7 +158,7 @@
 			class="back"
 			onclick={() => returnTo({ name: 'projects', projectId, collectionId: from })}
 		>
-			<Icon name="back" size={14} />{project?.project.name ?? m.projects.back}
+			<Icon name="back" size={14} />{project?.name ?? m.projects.back}
 		</button>
 		{#if draftTitle !== null}
 			<!-- svelte-ignore a11y_autofocus -->
@@ -205,7 +202,7 @@
 	<div class="sheet">
 		<DocumentResults
 			results={detail.results}
-			project={{ id: projectId, name: project.project.name }}
+			project={{ id: projectId, name: project.name }}
 			bind:heading={resultsHeading}
 			onopen={openReview}
 			onprefer={prefer}
@@ -239,11 +236,8 @@
 			<h2 id="description-title">{m.projects.describe.title}</h2>
 			<p class="muted lede">{m.projects.describe.lede}</p>
 			<form class="describe" onsubmit={saveDescription}>
-				<DescriptionFields
-					bind:value={draftDescription}
-					inherited={project.project.source_defaults}
-				/>
-				<div class="row">
+				<DescriptionFields bind:value={draftDescription} inherited={project.source_defaults} />
+				<div class="actions end">
 					<button class="btn primary sm" disabled={!describing}>{m.projects.describe.save}</button>
 				</div>
 			</form>
@@ -262,7 +256,7 @@
 		</section>
 
 		<DocumentGroups
-			{project}
+			project={detail.project}
 			collections={detail.collections}
 			tags={detail.document.tags}
 			oncollection={toggleCollection}
@@ -280,16 +274,12 @@
 
 		<MemoPanel
 			{projectId}
-			projectName={project?.project.name ?? ''}
+			projectName={project.name}
 			target={{ kind: 'document', document_id: documentId }}
 			showExport
 		/>
 
-		<PseudonymisedCopy
-			{projectId}
-			{documentId}
-			project={project ? { id: projectId, name: project.project.name } : undefined}
-		/>
+		<PseudonymisedCopy {projectId} {documentId} project={{ id: projectId, name: project.name }} />
 	</div>
 {/if}
 
@@ -313,10 +303,6 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.describe .row {
-		display: flex;
-		justify-content: flex-end;
-	}
 	.banner {
 		margin: var(--space-3) var(--space-5) 0;
 	}
@@ -333,12 +319,10 @@
 		}
 	}
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
 	.path {
-		overflow-wrap: anywhere;
 		color: var(--text-secondary);
 	}
 	.facts {

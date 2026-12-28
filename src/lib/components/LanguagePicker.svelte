@@ -120,7 +120,7 @@
 		onenter={takeFirst}
 	>
 		{#if found.length === 0}
-			<p class="muted small none">{m.newJob.noLanguageFound}</p>
+			<p class="muted caption none">{m.newJob.noLanguageFound}</p>
 		{/if}
 		{#if starred.length > 0}
 			<p class="group">{m.newJob.favouriteLanguages}</p>
@@ -135,7 +135,7 @@
 			</ul>
 		{/if}
 		{#if favourites.length === 0 && found.length > 0}
-			<p class="muted small hint">{m.newJob.favouritesHint}</p>
+			<p class="muted caption hint">{m.newJob.favouritesHint}</p>
 		{/if}
 	</FindBox>
 
@@ -228,7 +228,6 @@
 	.none,
 	.hint {
 		margin: var(--space-2) var(--space-3);
-		font-size: var(--type-xs);
 	}
 	.hint {
 		padding-top: var(--space-2);

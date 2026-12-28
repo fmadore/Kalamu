@@ -16,6 +16,17 @@ fn repeat(pairs: &[(usize, &'static str, &'static str)]) -> Vec<(&'static str, &
         .collect()
 }
 
+/// The agreement and the kappa of pairs of choices, one pair per piece.
+fn choice_agreement(
+    choices: impl IntoIterator<Item = (&'static str, &'static str)>,
+) -> (Option<f64>, Option<f64>) {
+    let mut counts = ChoiceCounts::default();
+    for (a, b) in choices {
+        counts.add(a, b);
+    }
+    (counts.agreement(), counts.kappa())
+}
+
 #[test]
 fn kappa_matches_the_published_example() {
     // Wikipedia's "Cohen's kappa", first worked example: 50 grant proposals, two readers

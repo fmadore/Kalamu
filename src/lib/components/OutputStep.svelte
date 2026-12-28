@@ -109,7 +109,7 @@
 	{/if}
 	<fieldset>
 		<legend class="label">{m.newJob.formats}<TermLink term="formats" /></legend>
-		<div class="row wrap">
+		<div class="row">
 			{#each offered as f (f)}
 				<label class="inline">
 					<input
@@ -143,7 +143,7 @@
 	{#if mode === 'youtube' || fetched}
 		<!-- A video, or pages fetched from a library, have no folder of their own to write beside,
 		     so a folder must be chosen. -->
-		<div class="row wrap">
+		<div class="row">
 			<span class="label">{m.newJob.saveIn}</span>
 			{#if destination.kind === 'folder'}
 				<span class="path mono">{destination.path}</span>
@@ -156,7 +156,7 @@
 			<p class="notice">{fetched ? m.newJob.libraryFolder : m.newJob.linkFolder}</p>
 		{/if}
 	{:else}
-		<div class="row wrap">
+		<div class="row">
 			<label class="inline">
 				<input
 					type="radio"
@@ -182,27 +182,13 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.row {
-		display: flex;
-		gap: var(--space-3);
-		align-items: center;
-	}
-	.row.wrap {
-		flex-wrap: wrap;
+		row-gap: var(--space-3);
 	}
 	.inline {
-		display: inline-flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
 	}
 	.path {
-		overflow-wrap: anywhere;
 		font-size: var(--type-xs);
 	}
 	fieldset {

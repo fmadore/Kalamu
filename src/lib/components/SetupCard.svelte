@@ -194,7 +194,7 @@
 			{/if}
 		</div>
 		{#if translates(info, task) && d.translate}
-			<p class="muted small wide">{m.newJob.translateHint}</p>
+			<p class="muted caption wide">{m.newJob.translateHint}</p>
 		{/if}
 		{#if takesVocabulary(info, task)}
 			<label class="field wide">
@@ -219,7 +219,7 @@
 		{const own = $derived(ownOf(catalog, info.provider))}
 		<!-- Its tier in words (the field shows its bars), then what it is for; for a server's model,
 		     which no tier describes, what serves it and where. -->
-		<p class="muted small desc">
+		<p class="muted caption desc">
 			{#if own}
 				{serverSummary(m, own)}
 			{:else}
@@ -235,7 +235,7 @@
 	{#if info && secondsPerPage(info.id) !== undefined}
 		{const seconds = $derived(secondsPerPage(info.id))}
 		<!-- An offline OCR model: how long a page takes here, measured, not promised. -->
-		<p class="muted small desc">
+		<p class="muted caption desc">
 			{seconds ? m.settings.ocrSpeed(seconds, onGraphics(info.id)) : m.settings.ocrNotTimed}
 		</p>
 	{/if}
@@ -245,8 +245,8 @@
 		)}
 		<!-- The languages its maker documents, for a model that lists them. -->
 		<details class="langs">
-			<summary class="small">{m.newJob.modelLanguages(names.length)}</summary>
-			<p class="muted small">{names.join(', ')}</p>
+			<summary class="caption">{m.newJob.modelLanguages(names.length)}</summary>
+			<p class="muted caption">{names.join(', ')}</p>
 		</details>
 	{/if}
 	{#if task === 'contents'}
@@ -266,19 +266,19 @@
 				bind:provider={d.mergeProvider}
 				bind:model={d.mergeModel}
 			/>
-			<p class="muted small desc">{m.newJob.mergeHint}</p>
+			<p class="muted caption desc">{m.newJob.mergeHint}</p>
 			{#if d.mergeProvider && !hasKey(d.mergeProvider)}
-				<p class="warning small">
+				<p class="warning caption">
 					{m.newJob.noKey(providerNameOf(catalog, d.mergeProvider))}
 				</p>
 			{/if}
 			{#if mergeInfo(catalog, d)?.costly}
-				<p class="warning small">{m.newJob.costly}</p>
+				<p class="warning caption">{m.newJob.costly}</p>
 			{/if}
 		</div>
 	{/if}
 	{#if replaced}
-		<p class="warning small">
+		<p class="warning caption">
 			{replaced.retired
 				? m.newJob.modelRetired(replaced.model.name)
 				: m.newJob.modelReplaced(replaced.model.name, replaced.replacement?.name ?? '')}
@@ -291,13 +291,13 @@
 		</p>
 	{/if}
 	{#if info?.costly}
-		<p class="warning small">{m.newJob.costly}</p>
+		<p class="warning caption">{m.newJob.costly}</p>
 	{/if}
 	{#if d.model && blocked('unavailable')}
-		<p class="warning small">{m.newJob.cannotRunHere}</p>
+		<p class="warning caption">{m.newJob.cannotRunHere}</p>
 	{/if}
 	{#if d.model && blocked('not_downloaded')}
-		<p class="warning small">
+		<p class="warning caption">
 			{m.newJob.notDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 				{m.newJob.openSettings}
@@ -305,7 +305,7 @@
 		</p>
 	{/if}
 	{#if blocked('speakers_not_downloaded')}
-		<p class="warning small">
+		<p class="warning caption">
 			{m.newJob.diarisationNotDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 				{m.newJob.openSettings}
@@ -313,7 +313,7 @@
 		</p>
 	{/if}
 	{#if d.provider && !hasKey(d.provider)}
-		<p class="warning small">
+		<p class="warning caption">
 			{m.newJob.noKey(providerNameOf(catalog, d.provider))}
 		</p>
 	{/if}
@@ -326,11 +326,6 @@
 		color: var(--text-secondary);
 		font-weight: 500;
 		white-space: nowrap;
-	}
-	.row {
-		display: flex;
-		gap: var(--space-3);
-		align-items: center;
 	}
 	/* The fields share the card's width, wrapping below 10rem each; what spans the set-up (its
 	   description, its switches, the second step) takes a line of its own. A grid of auto-fit
@@ -385,11 +380,6 @@
 		grid-column: 1 / -1;
 		flex-basis: 100%;
 	}
-	.langs summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		cursor: pointer;
-	}
 	.langs p {
 		margin: var(--space-1) 0 0;
 		max-width: 75ch;
@@ -424,7 +414,6 @@
 	.opts {
 		grid-column: 1 / -1;
 		flex-basis: 100%;
-		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-4);
 		min-height: var(--control-md);
 	}
@@ -456,10 +445,6 @@
 		resize: vertical;
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 		white-space: nowrap;
-		font-size: var(--type-sm);
 	}
 </style>

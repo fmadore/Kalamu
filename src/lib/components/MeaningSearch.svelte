@@ -260,7 +260,7 @@
 			</select>
 		</label>
 		{#if status?.media?.supported && (status.media.ready || status.media.prepared > 0)}
-			<label class="pick inline-check">
+			<label class="pick">
 				<input type="checkbox" bind:checked={request.include_media} onchange={refilter} />
 				<span>{m.meaning.includeMedia}</span>
 			</label>
@@ -369,7 +369,7 @@
 					{#if alike[d.document_id] && alike[d.document_id] !== 'loading'}
 						{const near = $derived(alike[d.document_id] as Neighbour[])}
 						{#if near.length === 0}
-							<p class="muted small">{m.meaning.map.noNeighbours}</p>
+							<p class="muted caption">{m.meaning.map.noNeighbours}</p>
 						{:else}
 							<ol class="alike">
 								{#each near.slice(0, 5) as n (n.document_id)}
@@ -445,9 +445,8 @@
 		font-size: var(--type-sm);
 	}
 	.hint,
-	.small {
+	.caption {
 		max-width: 44rem;
-		font-size: var(--type-xs);
 	}
 	.documents {
 		display: grid;
@@ -532,20 +531,6 @@
 		display: flex;
 		gap: var(--space-1);
 		align-items: baseline;
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 	@media (max-width: 640px) {
 		.hit {

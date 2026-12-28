@@ -141,6 +141,12 @@ pub struct DerivedFrom {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub upstream_sha256: Option<String>,
+    /// A fingerprint of what the text was made from when it was frozen (its pieces' answers,
+    /// the corrections, the speakers' names), read without reading any answer: while it is the
+    /// same, so is the text. None for a unit's pages, and for a text frozen before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub made_from: Option<String>,
     /// The snapshot kept page text positions (`Snapshot::page_regions`), so a correction of it
     /// can write ALTO, PAGE XML and a searchable PDF (#262).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

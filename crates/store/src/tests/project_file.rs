@@ -300,6 +300,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             pseudonymised: false,
             made_with: None,
             upstream_sha256: None,
+            made_from: None,
             placed: false,
             has_pages: false,
         }),

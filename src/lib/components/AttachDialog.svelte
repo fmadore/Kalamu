@@ -119,7 +119,7 @@
 
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn" onclick={() => onclose(0)}>{m.projects.cancel}</button>
 		<button class="btn primary" disabled={action.busy || chosenCount === 0} onclick={confirm}>
 			{m.projects.attach.confirm}
@@ -147,10 +147,5 @@
 	}
 	.file {
 		overflow-wrap: anywhere;
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

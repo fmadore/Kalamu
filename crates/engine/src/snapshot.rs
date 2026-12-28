@@ -17,46 +17,29 @@
 //! words, or each paragraph, sit in the text, read from the export document's parts with the
 //! text itself ([`kalamu_core::snapshot::build_with_turns`]), so the two cannot disagree.
 
-use std::collections::hash_map::Entry;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use kalamu_core::snapshot::{
     Built, PartText, SnapshotPageRegions, TimedPart, build_with_turns, plain, turns_of,
 };
 use kalamu_core::{
     DerivedFrom, InputKind, Job, JobId, PieceRef, PieceStatus, SetupId, Snapshot, SourceFile,
-    SourceId, SpeakerIndex, SpeakerRole, Task, Timestamp,
+    SourceId, SpeakerRole, Task, Timestamp,
 };
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
+use crate::document::Rows;
 use crate::{Engine, EngineError};
 
-/// Whether the result a source was frozen from has changed since.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum Freshness {
-    /// The corrected text is still the one frozen.
-    Current,
-    /// Corrected or read further since: this job read an earlier version.
-    Changed,
-    /// The job it came from was deleted; the frozen copy still stands.
-    Gone,
-}
+mod freshness;
 
-/// A source of a job that read a snapshot, and how its snapshot stands.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct DerivedState {
-    pub source_id: SourceId,
-    pub from: DerivedFrom,
-    pub freshness: Freshness,
-}
+pub(crate) use freshness::Remade;
+pub use freshness::{DerivedState, Freshness};
 
 /// A result's corrected text as a snapshot keeps it.
 struct Frozen {
     text: String,
+    /// What the text was made from ([`DerivedFrom::made_from`]).
+    made_from: String,
     parts: Vec<kalamu_core::SnapshotPart>,
     missing: Vec<u32>,
     task: Task,
@@ -84,7 +67,9 @@ impl Engine {
         if !job.task.yields_text() {
             return Err(EngineError::NotText);
         }
-        let doc = self.export_document(job, setup_id, source_id)?;
+        let rows = Rows::of(self.store.as_ref(), job.id, setup_id, source_id)?;
+        let made_from = rows.made_from()?;
+        let doc = self.document_from(job, &rows)?;
         // Each part with its segments, on the recording's clock as the export document gives
         // them, so the turns are read with the text and cannot disagree with it.
         let texts: Vec<TimedPart<'_>> = doc
@@ -102,17 +87,12 @@ impl Engine {
             })
             .collect();
         let Built { text, parts, turns } = build_with_turns(job.task, &texts);
-        let speakers = SpeakerIndex::new(
-            self.store
-                .source_speaker_names(job.id, setup_id, source_id)?,
-        );
         let speaker_roles = kalamu_core::speakers::resolved_speaker_roles(
-            speakers.of(setup_id, source_id),
-            speakers.roles_of(setup_id, source_id),
+            rows.names(),
+            rows.speakers.roles_of(setup_id, source_id),
         );
-        let missing = self
-            .store
-            .source_pieces(job.id, setup_id, source_id)?
+        let missing = rows
+            .states
             .iter()
             .filter(|p| !p.status.is_finished() || p.status == PieceStatus::Failed)
             .map(|p| p.index + 1)
@@ -141,6 +121,7 @@ impl Engine {
         .then(|| layout_src.clone());
         Ok(Frozen {
             text,
+            made_from,
             parts,
             missing,
             task: job.task,
@@ -184,6 +165,7 @@ impl Engine {
         {
             let Frozen {
                 text,
+                made_from,
                 parts,
                 missing,
                 task,
@@ -259,6 +241,7 @@ impl Engine {
                     pseudonymised: false,
                     made_with: None,
                     upstream_sha256: None,
+                    made_from: Some(made_from),
                     placed,
                     has_pages,
                 }),
@@ -304,9 +287,8 @@ impl Engine {
         if pseudonymised_text.trim().is_empty() {
             return Err(EngineError::NothingRead);
         }
-        let upstream_sha256 = kalamu_core::fingerprint::sha256_hex(
-            self.frozen_text(&job, setup_id, source_id)?.text.as_bytes(),
-        );
+        let upstream = self.frozen_text(&job, setup_id, source_id)?;
+        let upstream_sha256 = kalamu_core::fingerprint::sha256_hex(upstream.text.as_bytes());
         let (text, parts) = plain(&pseudonymised_text);
         let turns = turns_of(job.task, &text, &parts);
         let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
@@ -361,6 +343,7 @@ impl Engine {
                 pseudonymised: true,
                 made_with: Some(made_with),
                 upstream_sha256: Some(upstream_sha256),
+                made_from: Some(upstream.made_from),
                 placed: false,
                 has_pages: false,
             }),
@@ -476,66 +459,6 @@ impl Engine {
                 origin_sha256: None,
                 origin_path: None,
                 read_as: Some(kalamu_core::TextReading::Utf8),
-            });
-        }
-        Ok(out)
-    }
-
-    /// For each source of a job read from a snapshot, whether the text it was frozen from has
-    /// changed since.
-    pub fn derived_states(&self, job_id: JobId) -> Result<Vec<DerivedState>, EngineError> {
-        let job = self.store.job(job_id)?;
-        let mut out = Vec::new();
-        // The jobs read from, each read once however many of this job's sources it gave.
-        let mut upstream: HashMap<JobId, Option<Job>> = HashMap::new();
-        for source in &job.sources {
-            let Some(from) = &source.derived_from else {
-                continue;
-            };
-            // A unit's pages are out of date when the unit now has other pages; its title only
-            // names the files.
-            if let Some(frozen) = &from.unit {
-                let freshness = match self.store.unit(frozen.id) {
-                    Ok(unit) if unit.pages == frozen.pages => Freshness::Current,
-                    Ok(_) => Freshness::Changed,
-                    Err(kalamu_core::StoreError::NotFound) => Freshness::Gone,
-                    Err(e) => return Err(e.into()),
-                };
-                out.push(DerivedState {
-                    source_id: source.id,
-                    from: from.clone(),
-                    freshness,
-                });
-                continue;
-            }
-            let read_from = match upstream.entry(from.job_id) {
-                Entry::Occupied(entry) => entry.into_mut(),
-                Entry::Vacant(entry) => entry.insert(match self.store.job(from.job_id) {
-                    Ok(job) => Some(job),
-                    Err(kalamu_core::StoreError::NotFound) => None,
-                    Err(e) => return Err(e.into()),
-                }),
-            };
-            let frozen = match read_from {
-                Some(read_from) => self.frozen_text(read_from, from.setup_id, from.source_id),
-                None => Err(EngineError::Store(kalamu_core::StoreError::NotFound)),
-            };
-            let freshness = match frozen {
-                Ok(Frozen { text, .. }) => {
-                    let expected = from.upstream_sha256.as_deref().unwrap_or(&source.sha256);
-                    if kalamu_core::fingerprint::sha256_hex(text.as_bytes()) == expected {
-                        Freshness::Current
-                    } else {
-                        Freshness::Changed
-                    }
-                }
-                Err(EngineError::Store(kalamu_core::StoreError::NotFound)) => Freshness::Gone,
-                Err(e) => return Err(e),
-            };
-            out.push(DerivedState {
-                source_id: source.id,
-                from: from.clone(),
-                freshness,
             });
         }
         Ok(out)

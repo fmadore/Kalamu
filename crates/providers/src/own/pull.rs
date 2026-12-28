@@ -102,15 +102,6 @@ impl PullError {
         }
     }
 
-    /// Ollama could not reach ollama.com: the fault is on the side of the computer Ollama runs
-    /// on, which the shell names (this computer, or the server).
-    pub fn registry_unreachable(&self) -> bool {
-        matches!(
-            self,
-            Self::RegistryLookup { .. } | Self::RegistryUnreachable { .. }
-        )
-    }
-
     /// A failure Ollama gave in its own `words`, told apart where it says Ollama could not
     /// reach ollama.com's registry (Go's `dial tcp` before `registry.ollama.ai` or
     /// `ollama.com`): its name lookup failed, or the connection did.

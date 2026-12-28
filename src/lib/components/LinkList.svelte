@@ -7,51 +7,32 @@
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { openLink } from '#lib/toast.svelte.js';
-	import { api } from '#lib/tauri.js';
-	import { splitLinks } from '#lib/youtube.js';
 
 	let {
 		links = $bindable(),
-		onadd,
-		onerror
+		pasted = $bindable(),
+		checking,
+		onadd
 	}: {
 		links: InspectedFile[];
-		/** The links just added, to name the job after the first video. */
-		onadd?: (added: InspectedFile[]) => void;
-		onerror: (message: string) => void;
+		/** The links in the field, not added yet. */
+		pasted: string;
+		checking: boolean;
+		/** Lists the videos of the links in the field once they are checked, and gives back those
+		 * listed; `null` when nothing was typed or the check failed. */
+		onadd: () => Promise<InspectedFile[] | null>;
 	} = $props();
 
 	const m = messages();
-	let pasted = $state('');
-	let checking = $state(false);
 	/** Said to screen readers once links are checked. */
 	let status = $state('');
 
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
-		const known = new Set(links.map((l) => l.source?.path ?? l.path));
-		const fresh = splitLinks(pasted);
-		if (fresh.length === 0) return;
-		checking = true;
-		try {
-			const checked = await api.inspectLinks(fresh);
-			// The same video pasted twice, under any form of its link, is added once.
-			const added = checked.filter((l) => {
-				const key = l.source?.path ?? l.path;
-				if (known.has(key)) return false;
-				known.add(key);
-				return true;
-			});
-			links = [...links, ...added];
-			pasted = '';
-			const refused = added.filter((l) => l.error).length;
-			status = m.newJob.linksAdded(added.length - refused, refused);
-			onadd?.(added);
-		} catch (err) {
-			onerror(describeError(err, m));
-		} finally {
-			checking = false;
-		}
+		const added = await onadd();
+		if (!added) return;
+		const refused = added.filter((l) => l.error).length;
+		status = m.newJob.linksAdded(added.length - refused, refused);
 	}
 
 	/** The address without its scheme, as it is shown. */
@@ -123,7 +104,7 @@
 		</ul>
 	{/if}
 	<details class="tips">
-		<summary><Icon name="chevron" size={14} />{m.tips.title}</summary>
+		<summary>{m.tips.title}</summary>
 		<ul>
 			<li>{m.tips.youtubePublic}</li>
 			<li>{m.tips.youtubePreview}</li>
@@ -133,10 +114,6 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.paste {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -148,8 +125,6 @@
 		font-size: var(--type-sm);
 	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 60ch;
 	}
 	/* The videos as a table, like the files of other jobs: link, open, remove. */
@@ -219,27 +194,9 @@
 		font-size: var(--type-xs);
 	}
 	.tips summary {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
 		min-height: var(--control-sm);
-		list-style: none;
-		color: var(--text-secondary);
 		font-size: var(--type-xs);
 		font-weight: 500;
-		cursor: pointer;
-	}
-	.tips summary::-webkit-details-marker {
-		display: none;
-	}
-	.tips summary:hover {
-		color: var(--text-bright);
-	}
-	.tips summary :global(.icon) {
-		transition: transform 120ms ease-out;
-	}
-	.tips[open] summary :global(.icon) {
-		transform: rotate(90deg);
 	}
 	.tips ul {
 		margin: var(--space-1) 0 0;

@@ -121,7 +121,7 @@
 		</tbody>
 	</table>
 {:else if kind === 'link'}
-	<div class="link"><Icon name="link" size={14} /><span class="mono">{video}</span></div>
+	<div class="address"><Icon name="link" size={14} /><span class="mono">{video}</span></div>
 {:else if kind === 'send'}
 	<!-- The two icons and the wire share the first row, the names the second, so a name that
 	     wraps (This computer, Cet ordinateur) never moves an icon off the wire's line. -->
@@ -258,7 +258,7 @@
 		width: 80%;
 	}
 
-	.link {
+	.address {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
@@ -271,7 +271,7 @@
 		font-size: 0.75rem;
 	}
 
-	.link span {
+	.address span {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

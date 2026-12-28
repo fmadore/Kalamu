@@ -130,7 +130,7 @@
 		{/if}
 	</section>
 
-	<div class="actions">
+	<div class="actions end">
 		<button type="button" class="btn ghost sm" disabled={busy} onclick={onclose}>
 			{m.common.close}
 		</button>
@@ -171,10 +171,5 @@
 		width: auto;
 		min-height: var(--control-sm);
 		font-size: var(--type-xs);
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

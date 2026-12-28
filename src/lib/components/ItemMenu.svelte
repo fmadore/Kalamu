@@ -72,7 +72,7 @@
 				<input bind:this={field} bind:value={draft} type="text" dir="auto" spellcheck="false" />
 			</label>
 			<p class="hint">{m.review.itemEverywhere}</p>
-			<div class="actions">
+			<div class="actions end">
 				<button type="button" class="btn ghost sm" onclick={close}>{m.common.cancel}</button>
 				<button type="submit" class="btn primary sm" disabled={!draft.trim()}>
 					{m.common.save}
@@ -124,7 +124,7 @@
 		outline-offset: calc(-1 * var(--focus-width));
 	}
 	.danger {
-		color: var(--warn-text);
+		color: var(--danger-text);
 	}
 	form {
 		display: grid;
@@ -133,12 +133,5 @@
 	}
 	.hint {
 		margin: 0;
-		font-size: var(--type-xs);
-		color: var(--text-muted);
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

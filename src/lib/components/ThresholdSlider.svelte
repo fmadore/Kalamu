@@ -74,9 +74,7 @@
 		color: var(--text-secondary);
 	}
 	.row {
-		display: flex;
-		gap: var(--space-3);
-		align-items: center;
+		flex-wrap: nowrap;
 	}
 	input[type='range'] {
 		flex: 1;

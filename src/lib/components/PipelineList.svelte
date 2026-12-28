@@ -97,13 +97,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-1) var(--space-3);
-	}
 	.head h2 {
 		display: inline-flex;
 		align-items: center;

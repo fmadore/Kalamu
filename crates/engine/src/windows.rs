@@ -121,6 +121,9 @@ impl Quotable {
     }
 }
 
+/// The name the step that brings a long text's parts together is keyed under.
+pub(crate) const PARTS: &str = "cited_parts";
+
 /// The parts of a long text, brought together.
 pub(crate) struct BringTogether<'a> {
     pub(crate) source: &'a SourceFile,
@@ -129,7 +132,7 @@ pub(crate) struct BringTogether<'a> {
 
 impl SecondStep for BringTogether<'_> {
     fn kind(&self) -> &'static str {
-        "cited_parts"
+        PARTS
     }
 
     fn waits_for_failed(&self) -> Option<Failure> {

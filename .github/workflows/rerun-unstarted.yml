@@ -7,11 +7,12 @@ name: Run again what never started
 # docs/decisions/2026-12-23-fewer-macs-in-ci.md).
 #
 # It runs from `main` whatever the run it answers, so no pull request's code reaches its token.
-# A release run again still waits at *Publish the release* for the maintainer's approval.
+# A release run again still waits at *Publish the release* for the maintainer's approval. The live
+# check run again spends nothing twice: a job that never began sent nothing.
 
 on:
   workflow_run:
-    workflows: [CI, App driven, Release, Mac App Store]
+    workflows: [CI, App driven, Release, Mac App Store, Live check]
     types: [completed]
 
 permissions: {}

@@ -46,7 +46,7 @@
 		</div>
 	{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn primary" onclick={onclose} disabled={action.busy}>{t.close}</button>
 	</div>
 </Dialog>
@@ -54,7 +54,6 @@
 <style>
 	.path {
 		font-size: var(--type-sm);
-		overflow-wrap: anywhere;
 	}
 	.progress {
 		display: grid;
@@ -62,9 +61,6 @@
 		margin-top: var(--space-3);
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>

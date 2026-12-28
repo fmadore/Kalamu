@@ -76,6 +76,9 @@ export const review = {
 	cutOtherwise: 'Cut the recording at other times: its text is not compared with this part',
 	showItsText: 'Show its text',
 	showDiff: 'Highlight differences',
+	/** The same for a screen reader, with the count that the switch shows. */
+	showDifferences: (n: number) =>
+		n === 1 ? 'Highlight 1 difference' : `Highlight ${n} differences`,
 	scores: 'Scores',
 	cer: 'Character error rate',
 	wer: 'Word error rate',

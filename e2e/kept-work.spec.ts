@@ -52,7 +52,8 @@ test('Back goes past the pages of a job deleted', async ({ page }) => {
 	await page.keyboard.press('Alt+ArrowLeft');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText(name);
 	const asked = answer(page, true);
-	await main.getByRole('button', { name: 'Delete', exact: true }).first().click();
+	await main.getByRole('button', { name: `Actions for “${name}”` }).click();
+	await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
 	expect(await asked).toContain(name);
 	await expect(main.getByRole('heading', { level: 1 })).not.toHaveText(name);
 	await page.keyboard.press('Alt+ArrowLeft');

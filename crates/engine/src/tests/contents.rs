@@ -19,6 +19,8 @@ struct Structured {
     inputs: Mutex<Vec<String>>,
     /// Pages that fail, until the list is cleared.
     failing: Mutex<Vec<u32>>,
+    /// Where a combining call waits for the test, when it is to.
+    combining: Mutex<Option<Arc<tokio::sync::Semaphore>>>,
 }
 
 impl Structured {
@@ -28,6 +30,7 @@ impl Structured {
             calls: AtomicUsize::new(0),
             inputs: Mutex::new(Vec::new()),
             failing: Mutex::new(Vec::new()),
+            combining: Mutex::new(None),
         })
     }
 
@@ -154,6 +157,17 @@ impl Provider for Structured {
             // The pages combined: one entry per title, with its pages.
             "entries" => {
                 assert_eq!(input.piece, PieceRef::Whole);
+                let held = self
+                    .combining
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone();
+                if let Some(held) = held {
+                    held.acquire()
+                        .await
+                        .unwrap_or_else(|e| panic!("{e}"))
+                        .forget();
+                }
                 let pages: serde_json::Value =
                     serde_json::from_str(&read).unwrap_or_else(|e| panic!("{e}"));
                 let mut titles: Vec<(String, Vec<String>)> = Vec::new();
@@ -486,6 +500,73 @@ async fn a_page_that_fails_holds_the_combining_until_it_is_retried() {
     }
     assert_eq!(t.small.calls(), 1);
     assert!(t.read("issue.contents.md").contains("## Le Hajj"));
+}
+
+/// Combining an issue is one call among the job's: the pages of the others go on being read
+/// meanwhile, and combined in their turn.
+#[tokio::test]
+async fn an_issue_being_combined_does_not_hold_up_the_others() {
+    let t = two();
+    let held = Arc::new(tokio::sync::Semaphore::new(0));
+    *t.small.combining.lock().unwrap_or_else(|p| p.into_inner()) = Some(held.clone());
+    let pdf = |name: &str, pages: usize| {
+        let bytes = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        t.file(name, &bytes)
+    };
+    // More pages than calls at once, so that some are still to send when the first is combined.
+    let job = t.job(
+        Task::Contents,
+        vec![pdf("first.pdf", 1), pdf("second.pdf", 12)],
+        "contents.periodical",
+        Some("tiny"),
+    );
+    let mut events = t.engine.subscribe();
+    t.engine.start(job.id).unwrap_or_else(|e| panic!("{e}"));
+    let all_sent = async {
+        while (t.reader.calls(), t.small.calls()) != (13, 2) {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    };
+    let sent = tokio::time::timeout(Duration::from_secs(5), all_sent).await;
+    let calls = (t.reader.calls(), t.small.calls());
+    held.add_permits(2);
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert!(sent.is_ok(), "sent while the first was combined: {calls:?}");
+    assert!(t.read("first.contents.md").contains("## Le Hajj"));
+    assert!(t.read("second.contents.md").contains("## Fatwa"));
+}
+
+/// An issue already combined is not opened when a page of another is retried.
+#[tokio::test]
+async fn an_issue_combined_is_left_alone_when_another_is_retried() {
+    let t = two();
+    let pdf = |name: &str, pages: usize| {
+        let bytes = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        t.file(name, &bytes)
+    };
+    t.reader
+        .failing
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .push(3);
+    let sources = vec![pdf("first.pdf", 2), pdf("second.pdf", 3)];
+    let job = t.job(Task::Contents, sources, "contents.periodical", Some("tiny"));
+    assert_eq!(t.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert_eq!((t.reader.calls(), t.small.calls()), (5, 1));
+
+    t.reader
+        .failing
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clear();
+    std::fs::remove_file(t.dir.path().join("first.pdf")).unwrap_or_else(|e| panic!("{e}"));
+    let mut events = t.engine.subscribe();
+    t.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert_eq!((t.reader.calls(), t.small.calls()), (6, 2));
+    assert!(t.read("second.contents.md").contains("## Fatwa"));
 }
 
 #[tokio::test]

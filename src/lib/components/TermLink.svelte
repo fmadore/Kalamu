@@ -87,7 +87,7 @@
 			{/each}
 		</span>
 	{:else}
-		<span class="text">{m.glossary.terms[term].text}</span>
+		<span>{m.glossary.terms[term].text}</span>
 	{/if}
 	<span class="links">
 		{#if kept === 'prompts'}

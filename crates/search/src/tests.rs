@@ -9,7 +9,7 @@ use std::sync::Arc;
 use kalamu_core::{
     AnalysisSchema, Collection, CollectionId, Correction, Document, DocumentId, DocumentLink,
     Field, FieldAnswer, FieldKind, FieldValue, InputKind, Job, JobId, JobSettings, JobStatus,
-    JobStore, OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput, Project,
+    JobStore, OutputSettings, Passage, PieceRef, PieceState, PieceStatus, ProcessOutput, Project,
     ProjectStore, PromptSnapshot, ProviderId, SearchIndex, Segment, Setup, SetupId, SetupOptions,
     SourceFile, SourceId, SpeakerNames, StoredResult, Task, Timestamp,
 };
@@ -295,6 +295,19 @@ impl Fixture {
         self.search
             .search(self.project, request, &never, &quiet)
             .unwrap()
+    }
+
+    /// The passages whose indexed text holds `term`, as the index holds it.
+    fn indexed(&self, term: &str) -> Vec<Passage> {
+        let jobs = self.index.indexed_jobs().unwrap();
+        let mut found = Vec::new();
+        self.index
+            .visit(&[vec![term.to_string()]], &jobs, &mut |passage| {
+                found.push(passage);
+                true
+            })
+            .unwrap();
+        found
     }
 }
 
@@ -593,26 +606,11 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
     assert_eq!(f.find(&request("bamako")).matches, 1);
     // The passage as the previous version indexed it: folded but not spaced, so ` ba ` is not
     // in it.
-    let mut old = f
-        .index
-        .find(
-            &[vec!["bamako".to_string()]],
-            &f.index.indexed_jobs().unwrap(),
-        )
-        .unwrap()
-        .remove(0);
+    let mut old = f.indexed("bamako").remove(0);
     old.stamp = format!("2:{}", old.stamp.split_once(':').unwrap().1);
     let text = folded(&old.parts[0].text);
     f.index.put_passages(&[(old, text)]).unwrap();
-    assert!(
-        f.index
-            .find(
-                &[vec![" ba ".to_string()]],
-                &f.index.indexed_jobs().unwrap()
-            )
-            .unwrap()
-            .is_empty()
-    );
+    assert!(f.indexed(" ba ").is_empty());
     // The next search makes it again from the store, with nothing asked of the researcher.
     assert_eq!(
         listed(&f.find(&request("Bâ"))),
@@ -655,13 +653,11 @@ fn an_index_prepared_before_drawn_letters_were_found_is_made_again() {
     f.extraction(&doc, &["الشيخ ﻣﺤﻤﺪ"]);
     assert_eq!(f.find(&request("محمد")).matches, 1);
     // The passage as the previous version indexed it: its letters as the text stores them.
-    let jobs = f.index.indexed_jobs().unwrap();
-    let find = |word: &str| f.index.find(&[vec![word.to_string()]], &jobs).unwrap();
-    let mut old = find("محمد").remove(0);
+    let mut old = f.indexed("محمد").remove(0);
     old.stamp = format!("6:{}", old.stamp.split_once(':').unwrap().1);
     let text = format!(" {} ", old.parts[0].text);
     f.index.put_passages(&[(old, text)]).unwrap();
-    assert!(find("محمد").is_empty() && find("ﻣﺤﻤﺪ").len() == 1);
+    assert!(f.indexed("محمد").is_empty() && f.indexed("ﻣﺤﻤﺪ").len() == 1);
     assert_eq!(f.find(&request("محمد")).matches, 1);
 }
 
@@ -680,4 +676,65 @@ fn documents_are_counted_past_the_matches_listed() {
     assert_eq!(view.listed as usize, crate::MAX_LISTED);
     assert_eq!(view.documents.len(), 1, "only A's matches are listed");
     assert_eq!(view.documents_matched, 2);
+}
+
+/// The matches listed are the first by title and in reading order, whatever the order in which
+/// the index gives the passages, and every other is counted.
+#[test]
+fn the_first_matches_by_title_are_listed_in_whatever_order_documents_are_read() {
+    let f = Fixture::new();
+    let mut expected = Vec::new();
+    let mut titles: Vec<String> = (0..40).map(|d| format!("Lettre {d:02}")).collect();
+    // Made in another order than their titles', so that each may be read before or after.
+    titles.sort_by_key(|t| fold::folded(t).chars().rev().collect::<String>());
+    for (d, title) in titles.iter().enumerate() {
+        let doc = f.document(title, InputKind::Pdf);
+        let counts: Vec<usize> = (0..3).map(|p| (d * 7 + p * 13) % 40).collect();
+        let pages: Vec<String> = counts
+            .iter()
+            .map(|n| format!("Rapport. {}", "La Mission, la mission. ".repeat(*n)))
+            .collect();
+        f.extraction(&doc, &pages.iter().map(String::as_str).collect::<Vec<_>>());
+        for (p, n) in counts.into_iter().enumerate() {
+            for nth in 0..n * 2 {
+                let words = ["Mission", "mission"][nth % 2];
+                expected.push(format!("{title} | {} | {nth} | {words}", p + 1));
+            }
+        }
+    }
+    // By title, a page's matches staying as they are read.
+    expected.sort_by_key(|line| {
+        let mut parts = line.split(" | ").map(str::to_string);
+        (
+            parts.next(),
+            parts.next(),
+            parts.next().and_then(|n| n.parse::<u32>().ok()),
+        )
+    });
+    assert!(expected.len() > crate::MAX_LISTED * 2);
+    let view = f.find(&request("mission"));
+    assert_eq!(view.matches as usize, expected.len());
+    assert_eq!(view.listed as usize, crate::MAX_LISTED);
+    assert_eq!(view.documents_matched, 40);
+    assert_eq!(listed(&view), expected[..crate::MAX_LISTED]);
+}
+
+/// A newer search stops one that is still reading its passages.
+#[test]
+fn a_search_stops_while_it_reads_when_a_newer_one_has_begun() {
+    let f = Fixture::new();
+    let doc = f.document("Le Musulman 12", InputKind::Pdf);
+    f.extraction(&doc, &["La mission.", "La mission.", "La mission."]);
+    f.search.prepare(f.project, &never, &quiet).unwrap();
+    // Asked once for the job, then as each passage comes: true from the second passage on.
+    let asked = std::cell::Cell::new(0);
+    let newer = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 2
+    };
+    let ended = f
+        .search
+        .search(f.project, &request("mission"), &newer, &quiet);
+    assert!(matches!(ended, Err(SearchError::Stopped)));
+    assert_eq!(asked.get(), 3, "the third passage is not read");
 }

@@ -138,7 +138,7 @@
 		<p class="muted lede">{m.pseudonyms.copyLede}</p>
 		<p class="notice" role="note">{m.pseudonyms.notice}</p>
 		{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
-		<div class="row">
+		<div class="actions">
 			{#if shown === null}
 				<button class="btn sm" disabled={action.busy} onclick={show}>{m.pseudonyms.show}</button>
 			{:else}
@@ -173,7 +173,7 @@
 
 			{#if copy.remains.length > 0}
 				<h3 id="pseudonymised-remains">{m.pseudonyms.remainsTitle}</h3>
-				<p class="muted small lede">{m.pseudonyms.remainsHint}</p>
+				<p class="muted caption lede">{m.pseudonyms.remainsHint}</p>
 				<ul class="found" aria-labelledby="pseudonymised-remains">
 					{#each copy.remains as r (r.written)}
 						<li>
@@ -196,13 +196,13 @@
 			{/if}
 
 			<h3>{m.pseudonyms.textTitle}</h3>
-			{#if copy.found.length > 0}<p class="muted small">{m.pseudonyms.textHint}</p>{/if}
+			{#if copy.found.length > 0}<p class="muted caption">{m.pseudonyms.textHint}</p>{/if}
 			<!-- The text's own spaces and line breaks are shown as they are (pre-wrap): nothing of
 			     the template may stand between its pieces, so Prettier leaves these lines alone. -->
 			<!-- prettier-ignore -->
 			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else if piece.kind === 'part'}<mark>{piece.written}</mark>{:else}<button class={['name', { kept: piece.kept }]} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
-			<p class="muted small">{m.pseudonyms.voice}</p>
-			<div class="row">
+			<p class="muted caption">{m.pseudonyms.voice}</p>
+			<div class="actions">
 				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>
 					<Icon name="download" size={14} />{m.pseudonyms.export}
 				</button>
@@ -237,7 +237,6 @@
 
 <style>
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
@@ -254,11 +253,6 @@
 		background: var(--warn-wash);
 		color: var(--warn-text);
 		font-size: var(--type-sm);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 	h3 {
 		margin: var(--space-2) 0 0;

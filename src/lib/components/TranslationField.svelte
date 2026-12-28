@@ -126,7 +126,5 @@
 	}
 	.hint {
 		margin: var(--space-1) 0 0;
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 	}
 </style>

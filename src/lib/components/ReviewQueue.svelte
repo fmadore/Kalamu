@@ -10,6 +10,7 @@
 	// scope are kept with the project, as its sample is.
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
+	import QueueReasons from './QueueReasons.svelte';
 	import QueueRow from './QueueRow.svelte';
 	import QueueSample from './QueueSample.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
@@ -17,13 +18,11 @@
 	import type { QueueSelection } from '#lib/bindings/QueueSelection.js';
 	import type { QueueView } from '#lib/bindings/QueueView.js';
 	import type { ResultKey } from '#lib/bindings/ResultKey.js';
-	import type { Signal } from '#lib/bindings/Signal.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
 	import {
 		DEFAULT_FILTER,
-		REASONS,
 		grouped,
 		itemKey,
 		keyOf,
@@ -75,7 +74,7 @@
 	const initialLimit = kept && kept.at >= PAGE ? Math.ceil((kept.at + 1) / PAGE) * PAGE : PAGE;
 	let limit = $state({ processing: initialLimit, answers: initialLimit });
 	let queueEl = $state<HTMLElement | null>(null);
-	let filterEl = $state<HTMLElement | null>(null);
+	let reasonsEl = $state<QueueReasons | null>(null);
 
 	const items = $derived(view?.queue.items ?? []);
 	const counts = $derived(view?.queue.counts);
@@ -186,19 +185,11 @@
 		}
 	}
 
-	function toggleReason(reason: Signal['kind']) {
-		filter.reasons = filter.reasons.includes(reason)
-			? filter.reasons.filter((r) => r !== reason)
-			: [...filter.reasons, reason];
-	}
-
 	async function focusRecovered(preferItem: boolean) {
 		await tick();
-		const target = preferItem
-			? (queueEl?.querySelector<HTMLElement>('.item') ??
-				filterEl?.querySelector<HTMLElement>('input'))
-			: filterEl?.querySelector<HTMLElement>('input');
-		target?.focus();
+		const item = preferItem ? queueEl?.querySelector<HTMLElement>('.item') : null;
+		if (item) item.focus();
+		else reasonsEl?.focus();
 	}
 
 	function resetFilters(fromEmpty = false) {
@@ -269,48 +260,17 @@
 		</div>
 	</div>
 	<p class="muted lede">{q.lede}</p>
-	{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
 	{#if view}
-		<fieldset class="reasons-filter" bind:this={filterEl}>
-			<legend class="sr-only">{q.show}</legend>
-			<div class="reason-controls">
-				{#each REASONS as r (r)}
-					{const n = $derived(tally?.[r] ?? 0)}
-					{const active = $derived(filter.reasons.includes(r))}
-					<label
-						class={[
-							'reason-toggle',
-							{
-								active,
-								'has-items': n > 0,
-								zero: n === 0,
-								failed: r === 'failed',
-								truncated: r === 'truncated',
-								stale: r === 'stale',
-								disagrees: r === 'disagrees',
-								'not-read': r === 'not_read',
-								'not-reviewed': r === 'not_reviewed'
-							}
-						]}
-					>
-						<input type="checkbox" checked={active} onchange={() => toggleReason(r)} />
-						<span class="swatch" aria-hidden="true"></span>
-						<span>{q.reason[r]}</span>
-						<span class="count num">{n}</span>
-					</label>
-				{/each}
-				<label class="toggle resolved-toggle">
-					<input type="checkbox" bind:checked={filter.resolved} />
-					<span>{q.showResolved}</span>
-				</label>
-				{#if customFilter && (shown.length > 0 || counts?.results === 0)}
-					<button type="button" class="btn ghost sm" onclick={() => resetFilters(false)}>
-						{q.resetFilters}
-					</button>
-				{/if}
-			</div>
-		</fieldset>
+		<QueueReasons
+			bind:this={reasonsEl}
+			bind:filter
+			{tally}
+			onreset={customFilter && (shown.length > 0 || counts?.results === 0)
+				? () => resetFilters(false)
+				: undefined}
+		/>
 
 		<div class="summary-strip">
 			{#if counts}
@@ -463,13 +423,6 @@
 		min-width: 0;
 		container-type: inline-size;
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-3);
-	}
 	.head-controls {
 		display: flex;
 		flex-wrap: wrap;
@@ -505,137 +458,6 @@
 		max-width: 100%;
 		min-width: 0;
 	}
-	.reasons-filter {
-		margin: var(--space-1) 0 0;
-		padding: 0;
-		border: 0;
-		min-width: 0;
-	}
-	.reason-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-2);
-	}
-	.reason-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		min-height: var(--control-sm);
-		padding: 0 var(--space-2);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-tag);
-		background: var(--surface-0);
-		color: var(--text-secondary);
-		font-size: var(--type-xs);
-		font-weight: 500;
-		cursor: pointer;
-		transition:
-			background-color 120ms ease-out,
-			border-color 120ms ease-out;
-	}
-	.reason-toggle:hover {
-		border-color: var(--line-hover);
-		color: var(--text-bright);
-	}
-	.reason-toggle input {
-		margin: 0;
-		flex: none;
-	}
-	.reason-toggle.zero {
-		border-color: transparent;
-		background: transparent;
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-	.reason-toggle.zero:hover {
-		border-color: var(--line);
-		color: var(--text-secondary);
-	}
-	.reason-toggle .count {
-		color: var(--text-muted);
-	}
-	.reason-toggle.active.has-items.failed {
-		background: var(--danger-wash);
-		border-color: var(--danger-border);
-		color: var(--danger-text);
-	}
-	.reason-toggle.active.has-items.failed .count {
-		color: var(--danger-text);
-	}
-	.reason-toggle.active.has-items.truncated,
-	.reason-toggle.active.has-items.stale {
-		background: var(--warn-wash);
-		border-color: var(--warn-border);
-		color: var(--warn-text);
-	}
-	.reason-toggle.active.has-items.truncated .count,
-	.reason-toggle.active.has-items.stale .count {
-		color: var(--warn-text);
-	}
-	.reason-toggle.active.has-items.disagrees {
-		background: color-mix(in srgb, var(--marker) 28%, var(--surface-0));
-		border-color: color-mix(in srgb, var(--marker) 70%, var(--line-strong));
-		color: var(--text-bright);
-	}
-	:global([data-theme='dark']) .reason-toggle.active.has-items.disagrees {
-		background: color-mix(in srgb, var(--marker) 16%, var(--surface-0));
-		border-color: color-mix(in srgb, var(--marker) 45%, var(--line-strong));
-	}
-	.reason-toggle.active.has-items.disagrees .count {
-		color: var(--text-bright);
-	}
-	.reason-toggle.active.has-items.not-read,
-	.reason-toggle.active.has-items.not-reviewed {
-		background: var(--chrome);
-		border-color: var(--line-strong);
-		color: var(--text-bright);
-	}
-	:global([data-theme='dark']) .reason-toggle.active.has-items.not-read,
-	:global([data-theme='dark']) .reason-toggle.active.has-items.not-reviewed {
-		background: var(--surface-2);
-	}
-	.reason-toggle.active.has-items.not-read .count,
-	.reason-toggle.active.has-items.not-reviewed .count {
-		color: var(--text-secondary);
-	}
-	.swatch {
-		width: 6px;
-		height: 6px;
-		border-radius: 3px;
-		flex: none;
-	}
-	.failed .swatch {
-		background: var(--danger);
-	}
-	.truncated .swatch,
-	.stale .swatch {
-		background: var(--warn);
-	}
-	.disagrees .swatch {
-		width: 7px;
-		height: 7px;
-		border-radius: 2px;
-		background: var(--marker);
-		box-shadow: inset 0 0 0 1px rgba(23, 22, 18, 0.22);
-	}
-	.not-read .swatch,
-	.not-reviewed .swatch {
-		background: transparent;
-		border: 1.5px solid var(--text-muted);
-	}
-	.reason-toggle.zero .swatch {
-		background: transparent;
-		border: 1px solid var(--line-hover);
-		box-shadow: none;
-	}
-	.resolved-toggle {
-		min-height: var(--control-sm);
-		padding: 0 var(--space-1);
-		color: var(--text-secondary);
-		font-size: var(--type-xs);
-		cursor: pointer;
-	}
 	.summary-strip {
 		display: grid;
 		gap: var(--space-1);
@@ -653,18 +475,12 @@
 	.hint {
 		margin: 0 0 var(--space-2);
 		max-width: 48rem;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.results {
 		font-size: var(--type-xs);
 	}
-	.results summary {
-		cursor: pointer;
-		color: var(--text-secondary);
-	}
 	.results summary .chip {
-		margin-left: var(--space-2);
+		margin-left: var(--space-1);
 	}
 	.results ul {
 		display: grid;
@@ -673,8 +489,7 @@
 		padding: 0;
 		list-style: none;
 	}
-	.results label,
-	.toggle {
+	.results label {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -697,27 +512,5 @@
 		padding: 0;
 		list-style: none;
 		border-top: 1px solid var(--line);
-	}
-	@media (forced-colors: active) {
-		.reason-toggle {
-			border-color: ButtonBorder;
-		}
-		.reason-toggle.active.has-items {
-			border-color: Highlight;
-		}
-		.swatch {
-			forced-color-adjust: none;
-			background: CanvasText;
-		}
-		.disagrees .swatch {
-			background: Highlight;
-			border: 1px solid CanvasText;
-		}
-		.not-read .swatch,
-		.not-reviewed .swatch,
-		.reason-toggle.zero .swatch {
-			background: transparent;
-			border-color: CanvasText;
-		}
 	}
 </style>

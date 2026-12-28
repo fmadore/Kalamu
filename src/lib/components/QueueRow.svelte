@@ -5,6 +5,7 @@
 	// to their job to recover, and any item can be kept aside with a note or put back, which
 	// changes no answer and resolves nothing.
 	import Icon from './Icon.svelte';
+	import PreferredMark from './PreferredMark.svelte';
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { isKept, itemKey, placeOf, reasonText } from '#lib/queue.js';
@@ -58,7 +59,7 @@
 	}
 </script>
 
-<li class={['row', { writing: draft !== null }]}>
+<li class={['entry', { writing: draft !== null }]}>
 	<button
 		type="button"
 		class={['item', { resolved: !item.open }]}
@@ -76,9 +77,7 @@
 					<span dir="auto">{item.job_name}</span>
 				</span>
 				{#if item.preferred}
-					<span class="chip preferred" id="{id}-preferred">
-						<Icon name="star" size={11} />{q.preferredBadge}
-					</span>
+					<PreferredMark id="{id}-preferred" />
 				{/if}
 			</span>
 			<span class="line" id="{id}-why">
@@ -171,7 +170,7 @@
 </li>
 
 <style>
-	.row {
+	.entry {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
@@ -269,11 +268,6 @@
 	.chip.stale {
 		box-shadow: inset 0 0 0 1px var(--warn-border);
 	}
-	.chip.preferred {
-		background: var(--surface-1);
-		color: var(--text-secondary);
-		box-shadow: inset 0 0 0 1px var(--line);
-	}
 	.chip.sample {
 		border: 1px dashed var(--line-strong);
 	}
@@ -281,19 +275,16 @@
 		font-size: var(--type-xs);
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
 		gap: var(--space-1);
 		padding: 0 var(--space-2);
 	}
 	/* The note box on a line of its own under the item: beside it, it took the room the item's
 	   lines need, squeezing them to a word a line and, in WebKit, drawing them over the line
 	   above. */
-	.row.writing {
+	.entry.writing {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.row.writing .actions {
+	.entry.writing .actions {
 		padding: 0 var(--space-2) var(--space-2);
 	}
 	.keep {
@@ -318,7 +309,7 @@
 		}
 	}
 	@container (max-width: 34rem) {
-		.row {
+		.entry {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.actions {
@@ -326,7 +317,7 @@
 		}
 	}
 	@media (max-width: 40rem) {
-		.row {
+		.entry {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.actions {

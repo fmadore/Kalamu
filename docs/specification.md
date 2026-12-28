@@ -852,7 +852,10 @@ paying twice.
   the words of its reason, and `provenance.json` lists them, those a filter stopped apart. A piece that still fails does not keep its document from disk:
   the files are written with `[Not read: reason]` in its place, `provenance.json` lists it, and
   retrying it writes them again, whole (a table of contents, which has nothing to write without
-  its combined entries, waits for all its pages).
+  its combined entries, waits for all its pages). A retry or a resume leaves the job's other
+  documents alone: one with nothing left to read is not opened, so its original may have been
+  moved since, and its files stay as they are, with what the researcher changed in them, unless
+  one is missing, could not be written, or is older than what is stored.
 - **Exports come from the cache.** Choosing another output format later regenerates the file
   from stored results, without calling the provider again.
 - **A job's files stay at hand.** Its page lists the files it wrote that are still on disk,

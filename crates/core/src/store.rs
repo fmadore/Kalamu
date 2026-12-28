@@ -288,14 +288,18 @@ pub trait JobStore: Send + Sync {
     }
     /// Each result of a job, a set-up over a source, counted ([`crate::ResultCounts`]): its
     /// pieces without a long text's parts, those read and those failed, and its corrections
-    /// that mark a piece reviewed or change it. A result with no piece and no correction is
-    /// left out. Only counts are read where the store can count: no piece, no corrected text.
+    /// that mark a piece reviewed or change it; those of one source alone when it is given. A
+    /// result with no piece and no correction is left out. Only counts are read where the store
+    /// can count: no piece, no corrected text.
     fn result_counts(
         &self,
         job: JobId,
+        source: Option<SourceId>,
     ) -> Result<std::collections::HashMap<(SetupId, SourceId), crate::ResultCounts>, StoreError>
     {
-        Ok(crate::JobReading::read(self, job)?.counts())
+        let mut counts = crate::JobReading::read(self, job)?.counts();
+        counts.retain(|(_, s), _| source.is_none_or(|only| *s == only));
+        Ok(counts)
     }
     /// What one result's own calls cost, as the job's cost counts them: the answers its pieces
     /// stored, not those taken from the cache; `None` when none of them is priced. Only costs

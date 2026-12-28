@@ -101,7 +101,9 @@ cargo run -p kalamu-cli -- --data-dir /tmp/kalamu-try pipelines
 
 ## Checks
 
-Run before every commit; CI runs the same.
+Run before every commit; CI runs the same, on each pull request, on `main` after a merge (without
+the Mac when the pull request passed on it with the same files) and on `main` whole every Sunday
+([decision](decisions/2026-12-28-a-merge-asks-for-no-mac.md)).
 
 ```bash
 cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
@@ -319,7 +321,8 @@ piece already answered in it is taken from its cache and reads *skipped*.
 to type in. `build` compiles the tool with a read-only token and no secret; `check`, the only
 job with the keys, runs the compiled program on `samples/` and nothing else; `report` opens the
 issue *Weekly live check failed* when a weekly run fails, comments on it while it stays open, and
-closes it once a weekly run passes. The job summary holds the table.
+closes it once a weekly run passes. A run GitHub had no machine for is asked for again, and is a
+failure only at its last attempt. The job summary holds the table.
 
 Once, in the repository's settings on GitHub:
 

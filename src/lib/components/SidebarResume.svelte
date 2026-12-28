@@ -135,7 +135,7 @@
 		{const job = $derived(jobs[0])}
 		<button
 			bind:this={buttons[job.id]}
-			class="tool resume-icon"
+			class="resume-icon"
 			aria-label={m.shell.resumeJob(job.name)}
 			aria-disabled={busy === job.id}
 			title="{m.shell.resumeJob(job.name)} · {m.status[job.status]} · {m.jobs.progress(
@@ -182,7 +182,7 @@
 								<span class="num">{m.jobs.progress(job.pieces_finished, job.pieces_total)}</span>
 							</span>
 						{:else}
-							<div class="row">
+							<div class="entry">
 								<button
 									class={['job', { current: openJob === job.id }]}
 									data-job={job.id}
@@ -249,9 +249,6 @@
 		border-bottom: 1px solid var(--line);
 	}
 	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 		min-height: 1.5rem;
 		padding: 0 0 0 var(--space-2);
 	}
@@ -277,7 +274,7 @@
 		display: grid;
 		gap: 0.2rem;
 	}
-	.row {
+	.entry {
 		position: relative;
 		min-width: 0;
 	}
@@ -308,13 +305,13 @@
 		opacity: 0;
 		transition: opacity 120ms ease-out;
 	}
-	.row:hover .more,
-	.row:focus-within .more,
+	.entry:hover .more,
+	.entry:focus-within .more,
 	li.menu-open .more {
 		opacity: 1;
 	}
-	.row:hover .job,
-	.row:focus-within .job,
+	.entry:hover .job,
+	.entry:focus-within .job,
 	li.menu-open .job {
 		padding-right: calc(var(--control-sm) + var(--space-1));
 	}

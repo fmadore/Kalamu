@@ -22,7 +22,9 @@ entretien.
 
 Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les vidéos et les
 textes (TXT, Markdown, Word, CSV). **Ajouter des fichiers** prend des fichiers un à un, et **Ajouter un
-dossier** un dossier entier.
+dossier** un dossier entier. Au-delà de 200 fichiers, la liste montre les 200 premiers, et **Afficher 200
+de plus** ajoute les suivants ; un fichier que Kalamu ne peut pas lire, ou dont il a quelque chose à dire,
+est montré dès le début.
 
 Un fichier Word est lu avec ses tableaux, ses zones de texte et ses notes. `[^1]` se trouve là où le texte
 appelle une note, et les notes suivent le texte, celles de fin de document numérotées à la suite de celles

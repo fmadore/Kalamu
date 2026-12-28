@@ -257,17 +257,6 @@ impl SearchIndex for SqliteIndex {
         tx.commit().map_err(db)
     }
 
-    fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError> {
-        let mut out = Vec::new();
-        if !terms.is_empty() {
-            self.visit(terms, jobs, &mut |passage| {
-                out.push(passage);
-                true
-            })?;
-        }
-        Ok(out)
-    }
-
     fn visit(
         &self,
         terms: &[Vec<String>],

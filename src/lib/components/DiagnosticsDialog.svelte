@@ -63,7 +63,7 @@
 
 	{#if savedPath}
 		<p class="done" role="status">{t.saved(savedPath)}</p>
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={() => savedPath && void revealInFolder(savedPath)}>
 				<Icon name="folder" size={14} />{forSystem(t.show)}
 			</button>
@@ -71,7 +71,7 @@
 		</div>
 	{:else if !entries}
 		{#if !action.error}<p class="muted" role="status">{t.reading}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose}>{t.cancel}</button>
 		</div>
 	{:else}
@@ -81,7 +81,7 @@
 				{#each entries as entry (entry.name)}
 					<li>
 						<span>{label(entry)}</span>
-						<span class="muted small">
+						<span class="muted caption">
 							<span class="mono">{entry.name}</span>, {t.bytes(entry.bytes)}
 						</span>
 					</li>
@@ -92,7 +92,7 @@
 		<p class="size num">{t.size(t.bytes(size))}</p>
 		{#if action.busy}<p class="muted" role="status">{t.saving}</p>{/if}
 
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose} disabled={action.busy}>{t.cancel}</button>
 			<button class="btn primary" onclick={save} disabled={action.busy}>
 				<Icon name="download" size={14} />{t.saveButton}
@@ -122,9 +122,6 @@
 		overflow-wrap: anywhere;
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>

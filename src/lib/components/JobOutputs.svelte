@@ -109,16 +109,9 @@
 		margin: 0;
 	}
 	.link {
+		font-weight: inherit;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		cursor: pointer;
-		padding: 0;
-	}
-	.link:hover {
-		text-decoration: underline;
 	}
 </style>

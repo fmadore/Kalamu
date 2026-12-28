@@ -4,11 +4,11 @@
 //! says beside the index (analyses of text corrected since). The app opens them at launch, the
 //! command line only for the commands that need them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use kalamu_core::{Embedder, JobId, SearchIndex, StoreError, Task, VectorIndex};
+use kalamu_core::{Embedder, JobId, SearchIndex, SourceId, StoreError, Task, VectorIndex};
 use kalamu_engine::{Engine, Freshness};
 use kalamu_offline::LocalEmbedder;
 use kalamu_search::{Search, SearchView};
@@ -81,18 +81,28 @@ pub fn embedders(
     embedders
 }
 
-/// Marks the analyses that read text corrected since, as the job's page does.
+/// Marks the analyses that read text corrected since, as the job's page does. Only the
+/// documents listed are looked at, not every one their jobs hold.
 pub fn mark_stale(engine: &Engine, view: &mut SearchView) {
-    let mut checked: HashMap<JobId, Vec<kalamu_engine::DerivedState>> = HashMap::new();
-    for result in view.documents.iter_mut().flat_map(|d| d.results.iter_mut()) {
-        if result.task != Task::Analysis {
-            continue;
-        }
-        let states = checked
-            .entry(result.job_id)
-            .or_insert_with(|| engine.derived_states(result.job_id).unwrap_or_default());
-        result.stale = states
+    let analyses = || {
+        view.documents
             .iter()
-            .any(|s| s.source_id == result.source_id && s.freshness != Freshness::Current);
+            .flat_map(|d| &d.results)
+            .filter(|r| r.task == Task::Analysis)
+    };
+    let mut listed: HashMap<JobId, HashSet<SourceId>> = HashMap::new();
+    for result in analyses() {
+        let sources = listed.entry(result.job_id).or_default();
+        sources.insert(result.source_id);
+    }
+    let mut stale: HashSet<(JobId, SourceId)> = HashSet::new();
+    for (job, sources) in &listed {
+        let states = engine.derived_states_of(*job, sources).unwrap_or_default();
+        let changed = states.iter().filter(|s| s.freshness != Freshness::Current);
+        stale.extend(changed.map(|s| (*job, s.source_id)));
+    }
+    for result in view.documents.iter_mut().flat_map(|d| &mut d.results) {
+        result.stale =
+            result.task == Task::Analysis && stale.contains(&(result.job_id, result.source_id));
     }
 }

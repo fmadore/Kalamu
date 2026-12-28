@@ -130,8 +130,9 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	summary {
-		cursor: pointer;
+	summary,
+	summary:hover {
+		color: inherit;
 		padding-block: var(--space-1);
 	}
 	details p {
@@ -154,7 +155,6 @@
 	}
 	.error {
 		display: block;
-		color: var(--danger-text);
 	}
 	@media (max-width: 760px) {
 		.step-banner {

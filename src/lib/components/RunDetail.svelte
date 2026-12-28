@@ -86,17 +86,17 @@
 	{const { run, status, steps } = $derived(view)}
 	<header class="masthead">
 		<div class="title">
-			<button class="btn ghost sm" onclick={() => returnTo({ name: 'workflows' })}>
-				<Icon name="back" />{w.back}
+			<button type="button" class="back" onclick={() => returnTo({ name: 'workflows' })}>
+				<Icon name="back" size={14} />{w.back}
 			</button>
 			<h1>{shownName(run.name)}</h1>
+			<span class="chip {tone(status)}">{w.runStatus[status]}</span>
 			<p class="lede">
-				<span class="chip {tone(status)}">{w.runStatus[status]}</span>
 				{w.runOf(shownName(run.workflow_name), run.version)} · {w.files(run.sources.length)} ·
 				{w.started(formatDateTime(run.created_at))}
 			</p>
 		</div>
-		<div class="buttons">
+		<div class="actions">
 			{#if status === 'running' || status === 'needs_you'}
 				<button class="btn ghost danger" onclick={cancel} disabled={action.busy}>{w.cancel}</button>
 			{/if}
@@ -174,21 +174,9 @@
 {/if}
 
 <style>
+	/* Narrows before the buttons go under it. */
 	.title {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-	}
-	.lede {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		flex-wrap: wrap;
-	}
-	.buttons {
-		display: flex;
-		gap: var(--space-2);
-		align-items: flex-start;
+		flex: 1 1 14rem;
 	}
 	.steps {
 		list-style: none;
@@ -201,11 +189,6 @@
 		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-3);
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
 	}
 	.what {
 		display: flex;
@@ -220,11 +203,6 @@
 	.approved {
 		margin: 0;
 		font-size: var(--type-sm);
-	}
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		flex-wrap: wrap;
 	}
 	.actions:empty {
 		display: none;

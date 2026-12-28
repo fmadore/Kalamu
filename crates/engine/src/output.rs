@@ -8,8 +8,8 @@ use std::sync::Arc;
 use kalamu_core::file_names::folded;
 use kalamu_core::provenance::ProvenanceFile;
 use kalamu_core::{
-    ExportError, ExportFormat, Job, JobId, PieceRef, PieceState, PieceStatus, ProgressEvent,
-    Provenance, Setup, SetupId, SourceFile, SourceId, Task,
+    ExportError, ExportFormat, Job, JobId, OutdatedFiles, PieceRef, PieceState, PieceStatus,
+    ProgressEvent, Provenance, Setup, SetupId, SourceFile, SourceId, StoreError, Task,
 };
 
 use crate::control::lock;
@@ -19,6 +19,7 @@ mod again;
 mod names;
 mod there;
 mod unplaced;
+mod untouched;
 mod whole;
 mod written;
 
@@ -26,35 +27,34 @@ pub use again::Exported;
 pub(crate) use names::OutputNames;
 use there::PROVENANCE;
 pub use unplaced::Unplaced;
+pub(crate) use untouched::Found;
 pub(crate) use whole::write_atomic;
 pub use whole::write_whole;
 pub use written::{WrittenFrom, written_from};
 
 impl Engine {
-    /// Writes the outputs of each set-up whose pieces of a source are all settled, done or failed
-    /// after their retries, with at least one done; true when one could not be written. A table
-    /// of contents waits for all of them: without its combined entries it has nothing to write.
-    /// `names` are the job's, worked out once for every source it writes.
+    /// Writes the outputs of each set-up whose pieces of a source are [`settled`]; true when one
+    /// could not be written. Files that already say what the pieces hold, as the run `found` the
+    /// job, are left as they are ([`Found::leaves`]). `names` are the job's, worked out once for
+    /// every source it writes.
     pub(crate) fn export_finished(
         &self,
         job: &Job,
         names: &OutputNames,
+        found: &Found,
         source_id: SourceId,
         setups: &[&Setup],
     ) -> Result<bool, EngineError> {
         let mut failed = false;
         for setup in setups {
             let mine = self.store.source_pieces(job.id, setup.id, source_id)?;
-            let settled = |p: &PieceState| {
-                p.status.is_finished()
-                    || (p.status == PieceStatus::Failed && job.task != Task::Contents)
-            };
-            // A text read in parts has nothing to write until they are brought together.
-            let together = !mine.iter().any(|p| p.piece.is_window())
-                || mine
-                    .iter()
-                    .any(|p| p.piece == PieceRef::Whole && p.status.is_finished());
-            if together && mine.iter().all(settled) && mine.iter().any(|p| p.status.is_finished()) {
+            let source = job.sources.iter().find(|s| s.id == source_id);
+            if source.is_some_and(|source| found.leaves(job, names, source, setup, &mine))
+                && self.outdated(job.id, setup.id, source_id)?.is_none()
+            {
+                continue;
+            }
+            if settled(job, &mine) {
                 match self.write_each_output(job, names, setup.id, source_id) {
                     Ok((files, problems)) => {
                         self.emit(ProgressEvent::SourceExported {
@@ -97,17 +97,18 @@ impl Engine {
         self: &Arc<Self>,
         job: &Arc<Job>,
         names: &Arc<OutputNames>,
+        found: &Arc<Found>,
         source_id: SourceId,
         setups: Vec<SetupId>,
     ) -> tokio::task::JoinHandle<Result<bool, EngineError>> {
-        let (engine, job, names) = (self.clone(), job.clone(), names.clone());
+        let (engine, job, names, found) = (self.clone(), job.clone(), names.clone(), found.clone());
         tokio::task::spawn_blocking(move || {
             let setups: Vec<&Setup> = job
                 .setups
                 .iter()
                 .filter(|s| setups.contains(&s.id))
                 .collect();
-            engine.export_finished(&job, &names, source_id, &setups)
+            engine.export_finished(&job, &names, &found, source_id, &setups)
         })
     }
 
@@ -141,11 +142,7 @@ impl Engine {
         let _writing = lock(&self.writing);
         // The mark is read under the lock every write takes, before what is written is read:
         // a save after this raises it, and clearing this generation leaves that save's mark.
-        let outdated = self
-            .store
-            .outdated_files(Some(job.id))?
-            .into_iter()
-            .find(|m| m.setup_id == setup_id && m.source_id == source_id);
+        let outdated = self.outdated(job.id, setup_id, source_id)?;
         let (written, problems) = self.write_files(job, names, setup_id, source_id)?;
         if problems.is_empty()
             && let Some(mark) = outdated
@@ -158,6 +155,17 @@ impl Engine {
         self.store
             .set_unwritten(job.id, setup_id, source_id, unwritten.as_deref())?;
         Ok((written, problems))
+    }
+
+    /// The mark that says a source's files under a set-up are out of date, when there is one.
+    fn outdated(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        source: SourceId,
+    ) -> Result<Option<OutdatedFiles>, StoreError> {
+        let mut marks = self.store.outdated_files(Some(job))?.into_iter();
+        Ok(marks.find(|m| m.setup_id == setup && m.source_id == source))
     }
 
     /// [`Engine::write_each_output`]'s files, with the lock held.
@@ -273,6 +281,18 @@ impl Engine {
             tracing::warn!(job = %job_id, error = %e, "files out of date not written");
         }
     }
+}
+
+/// Whether a source's pieces under one set-up give files to write: each done, or failed after its
+/// retries, with at least one done. A table of contents waits for all of them, since it has
+/// nothing to write without its combined entries, and a text read in parts for what brings them
+/// together.
+fn settled(job: &Job, pieces: &[PieceState]) -> bool {
+    let done = |p: &PieceState| p.status.is_finished();
+    let failed = |p: &PieceState| p.status == PieceStatus::Failed && job.task != Task::Contents;
+    let together = !pieces.iter().any(|p| p.piece.is_window())
+        || pieces.iter().any(|p| p.piece == PieceRef::Whole && done(p));
+    together && pieces.iter().all(|p| done(p) || failed(p)) && pieces.iter().any(done)
 }
 
 /// A file written: where, and as the record beside it lists it.

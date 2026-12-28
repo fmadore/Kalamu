@@ -172,26 +172,11 @@ impl JobReading {
             .map(|r| crate::speakers::rename_text(&r.output.text, names)))
     }
 
-    /// The answers of a set-up over one source, corrected: those of its first piece read (an
-    /// analysis reads a document whole, in one piece; a long one in parts, whose answers stand
-    /// only through the step that brought them together, after them).
-    pub fn first_answers<S: JobStore + ?Sized>(
-        &self,
-        store: &S,
-        setup: SetupId,
-        source: SourceId,
-    ) -> Result<Option<Vec<FieldAnswer>>, StoreError> {
-        for piece in self.finished(setup, source) {
-            if let Some(answers) = self.answers(store, piece)? {
-                return Ok(Some(answers));
-            }
-        }
-        Ok(None)
-    }
-
-    /// [`Self::first_answers`] of each of `results`, the model's answers they need read from
-    /// the store together ([`JobStore::stored_fields`]) rather than result by result. A result
-    /// with no answer is left out.
+    /// The answers of each of `results`, a set-up over one source, corrected: those of its first
+    /// piece read (an analysis reads a document whole, in one piece; a long one in parts, whose
+    /// answers stand only through the step that brought them together, after them). The model's
+    /// answers they need are read from the store together ([`JobStore::stored_fields`]) rather
+    /// than result by result. A result with no answer is left out.
     pub fn first_answers_of<S: JobStore + ?Sized>(
         &self,
         store: &S,

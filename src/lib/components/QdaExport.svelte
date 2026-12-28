@@ -37,7 +37,7 @@
 	<section aria-labelledby="qda-head" class="qda">
 		<h2 id="qda-head">{m.qda.title}</h2>
 		<p class="muted small">{m.qda.lede}</p>
-		<div class="row">
+		<div class="actions">
 			{#each setups as setup (setup.id)}
 				<button
 					class="btn sm"
@@ -61,13 +61,5 @@
 	}
 	.qda > * {
 		margin: 0;
-	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 </style>

@@ -67,6 +67,42 @@ test('a project’s Search, Timeline and Map have a heading to jump to', async (
 	}
 });
 
+test('the tag filtered on is renamed across the project, and only that one', async ({ page }) => {
+	await openView(page, 'project');
+	const main = page.getByRole('main');
+	const table = main.getByRole('table');
+	const filter = main.getByRole('combobox', { name: en.tagFilter, exact: true });
+	const rename = main.getByRole('button', { name: en.renameTag });
+	const newName = (tag: string) =>
+		main.getByRole('textbox', { name: en.renameTagTo(tag), exact: true });
+
+	// A name typed for one tag is given up when another is filtered on, not given to that one.
+	await expect(rename).toHaveCount(0);
+	await filter.selectOption('Pilgrimage');
+	await rename.click();
+	await newName('Pilgrimage').fill('Hajj');
+	await filter.selectOption('Interviews');
+	await expect(rename).toBeVisible();
+	await expect(newName('Interviews')).toHaveCount(0);
+
+	// Renamed, the tag stays the one filtered on.
+	await filter.selectOption('Pilgrimage');
+	await rename.click();
+	await expect(newName('Pilgrimage')).toHaveValue('Pilgrimage');
+	await expect(newName('Pilgrimage')).toBeFocused();
+	await newName('Pilgrimage').fill('Hajj');
+	await page.keyboard.press('Enter');
+	await expect(page.getByText(en.tagRenamed(1))).toBeVisible();
+	await expect(filter).toHaveValue('Hajj');
+	await expect(table.getByRole('button', { name: /^Hajj/ })).toBeVisible();
+	await expect(filter.getByRole('option')).toHaveText([
+		en.anyTag,
+		en.tagCount('Dakar', 2),
+		en.tagCount('Hajj', 1),
+		en.tagCount('Interviews', 1)
+	]);
+});
+
 test('what to check says why each page is there after its name', async ({ page }) => {
 	await openView(page, 'queue');
 	const main = page.getByRole('main');

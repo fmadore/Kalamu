@@ -31,7 +31,6 @@ import {
 	hasPagesForCorrection,
 	jobSettings,
 	type Mode,
-	type NewJobForm,
 	pagesPerCallOf,
 	readsKind,
 	rulesFor,
@@ -43,6 +42,7 @@ import {
 	type YoutubeAsk,
 	youtubePreset
 } from './newJob.js';
+import type { NewJobForm } from './newJobForm.svelte.js';
 import type { JobFiles } from './newJobFiles.svelte.js';
 import {
 	acceptsPrompt,

@@ -105,6 +105,48 @@ async fn provenance_names_the_project_document_as_it_stands_when_written() {
     assert_eq!(f.fake.calls(), calls);
 }
 
+/// A description changed while the job reads another document: its files are written already, and
+/// the run leaves them as they are, so their record is written again at once. The document still
+/// being read is left to the run.
+#[tokio::test]
+async fn a_document_described_while_its_job_runs_is_told_at_once_or_by_the_run() {
+    let f = fixture();
+    let described = Arc::new(Described(Mutex::new("19G 1".into())));
+    f.engine.set_source_documents(described.clone());
+    f.fake.fail(2, vec![ProviderError::blocked("refused")]);
+    let sources = vec![f.pdf("letter.pdf", 1), f.pdf("report.pdf", 2)];
+    let job = f.new_job(sources, &["fake-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
+    let shelfmark = |name: &str| {
+        let record = std::fs::read(f.dir.path().join(format!("{name}.provenance.json")));
+        let record: serde_json::Value =
+            serde_json::from_slice(&record.unwrap_or_default()).unwrap_or_default();
+        record["documents"][0]["description"]["shelfmark"]["value"].clone()
+    };
+    assert_eq!(shelfmark("letter"), "19G 1");
+
+    f.fake.slow_ms.store(200, Ordering::SeqCst);
+    let calls = f.fake.calls();
+    let mut events = f.engine.subscribe();
+    f.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    while f.fake.calls() == calls {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    *described.0.lock().unwrap_or_else(|p| p.into_inner()) = "19G 2".into();
+    let told = |n: usize| {
+        let files = f.engine.rewrite_provenance(job.id, job.sources[n].id);
+        files.unwrap_or_else(|e| panic!("{e}")).len()
+    };
+    assert_eq!((told(0), told(1)), (2, 0));
+    assert!(f.engine.is_running(job.id));
+    assert_eq!(shelfmark("letter"), "19G 2");
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert_eq!(shelfmark("letter"), "19G 2");
+    assert_eq!(shelfmark("report"), "19G 2");
+}
+
 /// Provenance lists what was done to a source, not every fix its settings allowed: a spread
 /// split where one was found, no sample of a document shorter than it.
 #[tokio::test]

@@ -94,15 +94,6 @@
 <style>
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.path {
-		overflow-wrap: anywhere;
 	}
 	/* Report a problem and the diagnostics file beside it, wrapping in a narrow window. */
 	.report {

@@ -243,5 +243,5 @@ export const unexpected: Messages['unexpected'] = {
 export const support: Messages['support'] = {
 	title: 'Soutenir le développement',
 	note: 'Kalamu est un projet de {author} (Université de Bayreuth). S’il vous est utile, vous pouvez contribuer à financer son développement. Ce soutien est entièrement facultatif et ne débloque aucune fonction supplémentaire.',
-	link: 'Offrez-moi un café'
+	link: 'Offrir un café'
 };

@@ -105,7 +105,7 @@
 		</div>
 	{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn ghost" onclick={onclose} disabled={busy}>{t.close}</button>
 		<button
 			class={['btn', { primary: !search || search.found.length === 0 }]}
@@ -144,12 +144,8 @@
 	}
 	.path {
 		font-size: var(--type-sm);
-		overflow-wrap: anywhere;
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>

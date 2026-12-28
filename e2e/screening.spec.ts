@@ -46,7 +46,7 @@ test('the dialog asks one question, leaves out what has no text, and starts the 
 		'lettre-gouverneur-1956'
 	);
 	await expect(dialog.getByText(/^Model: /)).toBeVisible();
-	await expect(dialog.locator('details.more')).not.toHaveAttribute('open', '');
+	await expect(dialog.locator('details[data-more]')).not.toHaveAttribute('open', '');
 	const start = dialog.getByRole('button', { name: 'Start', exact: true });
 	await expect(start).toBeDisabled();
 
@@ -84,7 +84,7 @@ test('the estimate prices the model the dialog names, and again when it is chang
 	// Every estimate asked for so far is the named model's: none for another default first.
 	expect(new Set(await estimated())).toEqual(new Set(['gemini-helium']));
 
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await dialog.getByRole('combobox', { name: /^Model/ }).click();
 	await page.getByRole('option', { name: /^Gemini 3\.5 Flash-Lite/ }).click();
 	await expect(dialog.getByText(/^Model: Gemini 3\.5 Flash-Lite/)).toBeVisible();
@@ -115,7 +115,7 @@ test('a model on this computer says nothing to pay rather than $0.000', async ({
 	const dialog = page.getByRole('dialog', {
 		name: 'Which of these documents speak of my question?'
 	});
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await dialog.getByRole('combobox', { name: /^Model/ }).click();
 	await page
 		.getByRole('listbox', { name: 'Model' })

@@ -406,7 +406,6 @@
 	}
 	.hint {
 		max-width: 44rem;
-		font-size: var(--type-xs);
 	}
 	.preparing {
 		display: grid;
@@ -425,27 +424,9 @@
 		border-top: 1px solid var(--line);
 		font-size: var(--type-sm);
 	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-	}
 	.rebuild {
 		font-size: var(--type-xs);
 		max-width: 44rem;
-	}
-	.rebuild summary {
-		cursor: pointer;
-		width: fit-content;
 	}
 	.rebuild p {
 		margin-block: var(--space-2);

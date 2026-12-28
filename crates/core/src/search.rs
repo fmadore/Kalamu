@@ -92,15 +92,15 @@ pub trait SearchIndex: Send + Sync {
     /// The jobs that have passages, so that those of deleted jobs can be forgotten.
     fn indexed_jobs(&self) -> Result<Vec<JobId>, StoreError>;
     fn forget_job(&self, job: JobId) -> Result<(), StoreError>;
-    /// Every passage of `jobs` whose indexed text holds, for each group of `terms`, one of its
-    /// terms at least: the groups are all required, the terms of a group alternatives. Every
-    /// term is in the form the text is indexed in and three characters at least. Only the
-    /// passages of `jobs` are read, so a search costs what its project holds, not what every
-    /// project does.
-    fn find(&self, terms: &[Vec<String>], jobs: &[JobId]) -> Result<Vec<Passage>, StoreError>;
-    /// Hands `each` the passages [`SearchIndex::find`] finds, or every one of `jobs` when
-    /// `terms` is empty, one at a time and always in the same order: a source's pieces follow
-    /// each other. `each` returns false to stop.
+    /// Hands `each` every passage of `jobs` whose indexed text holds, for each group of `terms`,
+    /// one of its terms at least: the groups are all required, the terms of a group alternatives.
+    /// Every term is in the form the text is indexed in and three characters at least; without
+    /// any, every passage of `jobs` is given. Only the passages of `jobs` are read, so a search
+    /// costs what its project holds, not what every project does.
+    ///
+    /// They come one at a time, so that a word on every page of a large project is never held in
+    /// memory whole, and always in the same order: a source's pieces follow each other, the
+    /// first first. `each` returns false to stop.
     fn visit(
         &self,
         terms: &[Vec<String>],

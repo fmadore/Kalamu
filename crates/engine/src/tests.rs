@@ -40,6 +40,7 @@ mod economy_priced;
 mod estimates;
 mod every_page;
 mod folded_regions;
+mod freshness;
 mod full;
 mod given;
 mod given_back;
@@ -91,6 +92,7 @@ mod subtitles;
 mod support;
 mod turns;
 mod unread;
+mod untouched;
 mod workflow;
 mod youtube;
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests scripts/rerun-unstarted.sh with a stand-in for `gh` that answers from files. Run by CI's
-# `scripts` job, and locally (it needs `jq`):
+# Tests scripts/rerun-unstarted.sh, and the rule it asks (scripts/unstarted.sh), with a stand-in
+# for `gh` that answers from files. Run by CI's `scripts` job, and locally (it needs `jq`):
 #
 #   bash scripts/rerun-unstarted.test.sh
 set -euo pipefail
@@ -36,6 +36,7 @@ passed='{"id":2,"name":"frontend","conclusion":"success","steps":[{"name":"x"}]}
 behind='{"id":3,"name":"Disk image","conclusion":"skipped","steps":[]}'
 broken='{"id":4,"name":"rust (ubuntu)","conclusion":"failure","steps":[{"name":"cargo test"}]}'
 stopped='{"id":5,"name":"webkit","conclusion":"cancelled","steps":[]}'
+asking='{"id":6,"name":"report","conclusion":null,"steps":[{"name":"Open, update or close"}]}'
 
 # expect <again|left> <case name> <attempt> <jobs…>
 expect() {
@@ -62,5 +63,8 @@ expect left "at the last attempt" 6 "$mac"
 expect left "a test failed beside it" 1 "$mac" "$broken"
 expect left "a job stopped by a newer push" 1 "$mac" "$stopped"
 expect left "everything passed" 1 "$passed" "$behind"
+# The live check's report asks from within the run it asks about.
+expect again "asked by a job of the run itself" 1 "$passed" "$mac" "$asking"
+expect left "a test failed, asked from within" 1 "$broken" "$asking"
 
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

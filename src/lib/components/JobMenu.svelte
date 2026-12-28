@@ -173,7 +173,7 @@
 		cursor: default;
 	}
 	.danger:not(:disabled) {
-		color: var(--warn-text);
+		color: var(--danger-text);
 	}
 	.group {
 		display: grid;

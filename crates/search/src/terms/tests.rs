@@ -102,11 +102,10 @@ fn passage(texts: &[&str]) -> Passage {
 /// Each match listed as `term#nth: words [marked]`.
 fn shown(texts: &[&str], query: &str, mode: MatchMode, near: u32) -> Vec<String> {
     let q = parse(query, mode);
-    let mut found = hits(&passage(texts), &q, mode, near, &HashMap::new());
-    found.sort_by_key(|f| f.order);
-    found
+    let passage = passage(texts);
+    let found = matches(&passage, &q, mode, near);
+    listed(&passage, &q, found, &HashMap::new())
         .into_iter()
-        .map(Found::listed)
         .map(|h| {
             let chars: Vec<char> = h.words.chars().collect();
             let marked: Vec<String> = h

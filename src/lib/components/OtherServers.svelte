@@ -262,7 +262,7 @@
 				{:else}
 					{const own = $derived(ownOf(app.catalog, server.id))}
 					<li class="server" aria-labelledby="server-{server.id}">
-						<div class="head">
+						<div class="row">
 							<h4 id="server-{server.id}">{server.name}</h4>
 							{#if own}
 								<span class="chip">
@@ -375,15 +375,9 @@
 <style>
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
 	}
 	.block > p {
 		margin: 0;
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 	.intro {
 		max-width: 44rem;
@@ -410,9 +404,7 @@
 	.server p {
 		margin: 0;
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
+	.row {
 		align-items: baseline;
 		gap: var(--space-2);
 	}
@@ -464,9 +456,6 @@
 		flex: none;
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 		margin-top: var(--space-1);
 	}
 </style>

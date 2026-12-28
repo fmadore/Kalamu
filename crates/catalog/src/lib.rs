@@ -322,19 +322,6 @@ impl Catalog {
             .find(|m| &m.provider == provider && m.id == id)
     }
 
-    /// Units of `currency` (ISO 4217 code, case-insensitive) per 1 US dollar, as listed in this
-    /// catalogue: `Some(1.0)` for `USD`, `None` when the catalogue carries no rate for it.
-    pub fn exchange_rate(&self, currency: &str) -> Option<f64> {
-        let code = currency.trim().to_ascii_uppercase();
-        if code == "USD" {
-            return Some(1.0);
-        }
-        self.exchange_rates
-            .get(&code)
-            .copied()
-            .filter(|r| r.is_finite() && *r > 0.0)
-    }
-
     /// English name of a language, for prompts; the code itself when unknown.
     pub fn language_name(&self, code: &LanguageCode) -> String {
         self.languages

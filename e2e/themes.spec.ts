@@ -73,7 +73,8 @@ async function themes(page: Page, collections: string, button: string) {
 
 test('a project exported for QDA software names the documents left out', async ({ page }) => {
 	const main = await themes(page, 'Collections', 'Themes');
-	await main.getByRole('button', { name: 'Export project (.qdpx)…' }).click();
+	await main.getByRole('button', { name: 'Export', exact: true }).click();
+	await main.getByRole('menuitem', { name: 'Export project (.qdpx)…' }).click();
 	await expect(page.getByText('REFI-QDA project package saved.')).toBeVisible();
 	const note = main.getByRole('status').filter({ hasText: 'Saved without 2 documents:' });
 	await expect(note.getByRole('listitem')).toHaveText([
@@ -87,7 +88,8 @@ test.describe('in French', () => {
 
 	test('the documents left out are named in French', async ({ page }) => {
 		const main = await themes(page, 'Collections', 'Thèmes');
-		await main.getByRole('button', { name: 'Exporter le projet (.qdpx)…' }).click();
+		await main.getByRole('button', { name: 'Exporter', exact: true }).click();
+		await main.getByRole('menuitem', { name: 'Exporter le projet (.qdpx)…' }).click();
 		const note = main.getByRole('status').filter({ hasText: 'Enregistré sans 2 documents :' });
 		await expect(note.getByRole('listitem').first()).toContainText('sans lecture retenue');
 	});

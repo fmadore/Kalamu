@@ -3,7 +3,7 @@
 //! so by listing [`YOUTUBE_LINK`] among its catalogue inputs.
 
 use crate::fingerprint::sha256_hex;
-use crate::{InputKind, SourceFile, SourceId};
+use crate::{InputKind, SourceFile, SourceId, file_names};
 
 /// The form a YouTube video is sent in: not a real MIME type, but the address of the video,
 /// carried as the prepared input's bytes. A provider that lists it in its accepted inputs sends
@@ -113,8 +113,8 @@ fn file_safe(title: &str) -> String {
     let cleaned: String = title
         .chars()
         .map(|c| match c {
-            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '-',
             c if c.is_control() => ' ',
+            c if file_names::refused(c) => '-',
             c => c,
         })
         .take(100)

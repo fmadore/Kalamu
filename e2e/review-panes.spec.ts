@@ -172,3 +172,45 @@ test('the difference shortcut reveals the result when the source has the whole p
 	);
 	await expect(page.locator('.readings')).toBeVisible();
 });
+
+test('a compared page marked reviewed keeps its differences, not worked out again', async ({
+	page
+}) => {
+	await open(page, 'review', 1280, 800);
+	const main = page.getByRole('main');
+	const places = main.locator('.page [data-entry]');
+	await expect(places.first()).toBeVisible();
+	const shown = await places.count();
+	// The app's own calls, counted from here on (#584).
+	await page.evaluate(() => {
+		const w = window as unknown as {
+			__TAURI_INTERNALS__: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
+			__compared: number;
+		};
+		w.__compared = 0;
+		const { invoke } = w.__TAURI_INTERNALS__;
+		w.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+			if (cmd === 'diff_texts') w.__compared++;
+			return invoke(cmd, args);
+		};
+	});
+	const compared = () =>
+		page.evaluate(() => (window as unknown as { __compared: number }).__compared);
+
+	const mark = main.getByRole('button', { name: /^(Mark as reviewed|Reviewed)\s*(Ctrl|⌘)/ });
+	const was = await mark.getAttribute('aria-pressed');
+	for (const now of [was === 'true' ? 'false' : 'true', was!]) {
+		await mark.click();
+		await expect(mark).toHaveAttribute('aria-pressed', now);
+		await expect(places).toHaveCount(shown);
+	}
+	await page.waitForLoadState('networkidle');
+	expect(await compared()).toBe(0);
+
+	// A correction changes the text, and is compared.
+	await main.getByRole('button', { name: 'Correct', exact: true }).first().click();
+	const editor = main.getByRole('textbox', { name: /^Correct / });
+	await editor.fill(`${await editor.inputValue()} Revu.`);
+	await main.getByRole('button', { name: /^Save correction/ }).click();
+	await expect.poll(compared).toBeGreaterThan(0);
+});

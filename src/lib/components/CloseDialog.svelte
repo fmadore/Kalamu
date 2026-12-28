@@ -85,7 +85,7 @@
 	<p id="close-body" aria-live="polite">
 		{quitting && inFlight > 0 ? m.close.waiting(inFlight) : words.body(osNames().tray)}
 	</p>
-	<div class="actions">
+	<div class="actions end">
 		{#if quitting}
 			<button class="btn" onclick={quitNow}>{m.close.quitNow}</button>
 		{:else}
@@ -95,12 +95,3 @@
 		{/if}
 	</div>
 </Dialog>
-
-<style>
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-2);
-	}
-</style>

@@ -100,7 +100,7 @@ fn a_read_sees_the_write_before_it() -> Result<(), StoreError> {
         store.upsert_piece(&piece(&job, index, PieceStatus::Done))?;
         let progress = store.job_progress(job.id, &[job.sources[0].id])?;
         assert_eq!(progress.files[0].done, index + 1);
-        let counted = store.result_counts(job.id)?;
+        let counted = store.result_counts(job.id, None)?;
         assert_eq!(
             counted[&(job.setups[0].id, job.sources[0].id)].finished,
             index + 1
@@ -128,7 +128,7 @@ fn a_read_sees_the_write_before_it() -> Result<(), StoreError> {
 
     store.delete_job(job.id)?;
     assert!(store.list_jobs()?.is_empty());
-    assert!(store.result_counts(job.id)?.is_empty());
+    assert!(store.result_counts(job.id, None)?.is_empty());
     Ok(())
 }
 

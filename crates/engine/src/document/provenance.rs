@@ -101,23 +101,23 @@ impl Told {
 }
 
 impl Engine {
-    /// The provenance of a document whose pieces are `states`, from what they `told`.
+    /// The provenance of a document, from what its pieces `told`.
     pub(super) fn provenance(
         &self,
         read: &Read<'_>,
-        states: &[PieceState],
         told: Told,
     ) -> Result<Provenance, EngineError> {
         let Read {
             job,
             setup,
             source,
-            speaker_names,
+            rows,
             snapshot: source_snapshot,
             windowed,
             ..
         } = *read;
         let (setup_id, source_id) = (setup.id, source.id);
+        let states = rows.states.as_slice();
         let Told {
             usage,
             cost,
@@ -215,7 +215,7 @@ impl Engine {
             failed,
             lines_changed,
             preprocessing,
-            renamed_speakers: renamed_labels(speaker_names),
+            renamed_speakers: renamed_labels(rows.names()),
             listed_by_hand,
             cited,
             passages: self.passages_accepted(job, setup_id, source_id, states)?,

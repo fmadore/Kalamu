@@ -299,9 +299,6 @@
 		display: grid;
 		min-height: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.pad {
 		padding: 0 var(--space-3);
 	}

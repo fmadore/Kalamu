@@ -40,7 +40,7 @@ Un traitement en pause ou interrompu est listé sous **À reprendre**. Cliquez s
 
 ### Plusieurs traitements à la fois
 
-Dans **Tous les traitements**, cochez ceux que vous voulez et choisissez **Ajouter à un projet…** pour mettre leurs documents dans un projet. Le menu d’un traitement permet de le renommer, ou de le supprimer.
+Dans **Tous les traitements**, cochez ceux que vous voulez et choisissez **Ajouter à un projet…** pour mettre leurs documents dans un projet. Le menu **⋯** d’un traitement, ici et en haut de sa propre page, permet de le renommer, de l’ajouter à un projet ou de le supprimer.
 
 ## Au clavier
 

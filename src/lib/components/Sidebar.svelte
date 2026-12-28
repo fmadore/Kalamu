@@ -101,7 +101,7 @@
 		{#if !collapsed}
 			<!-- The app icon's small drawing (src-tauri/icons/small.svg): a handwritten sheet
 			     behind its transcription, one line under the highlighter. -->
-			<svg class="mark" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+			<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
 				<rect width="22" height="22" rx="5" class="mark-ground" />
 				<rect x="0.4" y="0.4" width="21.2" height="21.2" rx="4.6" class="mark-rim" />
 				<g transform="rotate(-9 8.5 11)">
@@ -147,7 +147,7 @@
 	<div class="nav-group">
 		<div class="tool-row">
 			<button
-				class={['tool projects', { current: app.view.name === 'projects' && !openProject }]}
+				class={['tool', { current: app.view.name === 'projects' && !openProject }]}
 				aria-current={app.view.name === 'projects' && !openProject ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.projects : undefined}
 				title={collapsed ? m.nav.projects : undefined}

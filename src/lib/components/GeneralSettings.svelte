@@ -116,7 +116,7 @@
 		<button type="button" id="settings-catalog-refresh" class="btn sm" onclick={refreshCatalog}>
 			{m.settings.catalogRefresh}
 		</button>
-		<label class="inline small">
+		<label class="inline">
 			<input
 				id="settings-catalog-auto"
 				type="checkbox"
@@ -135,30 +135,13 @@
 	/* Room below as above, so the next section's line does not touch the last one's text. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 	.narrow {
 		max-width: 18rem;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 	/* A long button label wraps in a narrow window. */
 	.row .btn {
 		white-space: normal;
 		text-align: left;
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 	}
 </style>

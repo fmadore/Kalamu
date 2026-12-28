@@ -185,9 +185,6 @@
 	.trial p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.reason {
 		overflow-wrap: anywhere;
 	}

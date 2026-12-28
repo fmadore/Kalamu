@@ -357,6 +357,7 @@ impl Engine {
         let job = Arc::new(self.store.job(job_id)?);
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
+        let found = Arc::new(crate::output::Found::of(self.store.as_ref(), &job)?);
         // Counted against the month's ceiling, as they are on their way back.
         let estimate = self.store.job_limits(job_id)?.and_then(|l| l.estimate_usd);
         self.count_batches_out(job_id, estimate)?;
@@ -368,7 +369,7 @@ impl Engine {
         // Written off the runtime's threads, as a run writes them, and waited for here.
         for source in &job.sources {
             failed |= self
-                .export_finished_apart(&job, &names, source.id, setups.clone())
+                .export_finished_apart(&job, &names, &found, source.id, setups.clone())
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))??;
         }

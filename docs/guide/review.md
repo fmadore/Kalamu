@@ -118,7 +118,7 @@ From the keyboard, press **Draw a region** twice to place a box in the middle of
 
 ## What can go wrong, and how Kalamu tells you
 
-- **A page failed.** The provider refused it, or the connection dropped. The page is marked, with the reason, and **Retry failed pages** sends only those again.
+- **A page failed.** The provider refused it, or the connection dropped. The page is marked, with the reason, and **Retry failed pages** sends only those again. The files of the documents they belong to are then written again; those of the other documents stay as they are.
 - **An answer was cut off** at the longest text the model can write. The page says so. Send fewer pages at a time, or take a model that writes longer answers.
 - **A word holds letters of another alphabet**, such as a Cyrillic *а* in a Yoruba word, or a Romanian *ș* for its *ṣ*. It looks right, and no search finds it. The page names such words, in a text read, a transcript or a correction, until you correct them or mark the page as reviewed. Choose the **Language** in New job, so that Kalamu knows which letters to expect: with **Detect automatically**, it names only the words that mix alphabets which look alike.
 - **A translation came back as it was**, word for word. Above the text, the page says so. It is right when the page was already in the language you asked for. When it was not, the page is not translated: [name its language](offline.md#texts-in-african-languages) in the prompt, or try another model.

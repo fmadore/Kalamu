@@ -152,7 +152,7 @@
 
 <div class="layout">
 	<section class="list" aria-labelledby="questions-title">
-		<div class="row">
+		<div class="actions">
 			<button class="btn sm primary" onclick={() => leaveThen(create)}>
 				<Icon name="plus" size={14} />{q.newSet}
 			</button>
@@ -343,14 +343,6 @@
 		gap: var(--space-2);
 		align-content: start;
 	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	ul,
 	ol {
 		list-style: none;
@@ -399,12 +391,6 @@
 		display: block;
 		color: var(--danger-text);
 		font-size: var(--type-sm);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
 	}
 	@media (max-width: 1000px) {
 		.layout {

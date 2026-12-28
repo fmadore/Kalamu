@@ -34,7 +34,7 @@
 	{#each MODES as t (t)}
 		{const fits = $derived(suggestedSet.has(t))}
 		<button
-			class={['task', { selected: mode === t, fits, other: hasSuggestions && !fits && mode !== t }]}
+			class={['task', { selected: mode === t, other: hasSuggestions && !fits && mode !== t }]}
 			aria-pressed={mode === t}
 			onclick={() => onpick(t)}
 		>

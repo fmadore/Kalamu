@@ -7,7 +7,7 @@
 //! is read in English, since a project file passes between colleagues and the language
 //! changes. This crate knows no language; the shell hands the words in ([`DecisionWords`]).
 
-use kalamu_core::{Document, DocumentId, ProjectError, ProjectId, tag_name};
+use kalamu_core::{DocumentId, ProjectError, ProjectId, tag_name};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -84,14 +84,13 @@ pub(crate) fn key(tag: &str) -> String {
     tag_name(tag).unwrap_or_default().to_lowercase()
 }
 
-/// How the project's documents already spell `word`, if one carries it: one label is never
+/// How `carried`, the project's tags, already spell `word`, if one does: one label is never
 /// split in two by its capitals, as `tag_documents` keeps it.
-pub(crate) fn spelled_in(documents: &[Document], word: &str) -> Option<String> {
-    documents
-        .iter()
-        .flat_map(|d| &d.tags)
-        .find(|t| key(t) == key(word))
-        .cloned()
+pub(crate) fn spelled_in<'a>(
+    carried: impl IntoIterator<Item = &'a String>,
+    word: &str,
+) -> Option<String> {
+    carried.into_iter().find(|t| key(t) == key(word)).cloned()
 }
 
 /// The decision `tags` carry, in whatever language it was given.
@@ -176,7 +175,7 @@ impl Projects {
                     &words.set_aside
                 };
                 let word = tag_name(word).ok_or(ProjectError::NoTag)?;
-                Some(spelled_in(&self.store.documents(project)?, &word).unwrap_or(word))
+                Some(spelled_in(&self.store.tags(project)?, &word).unwrap_or(word))
             }
         };
         let mut decided = Decided {

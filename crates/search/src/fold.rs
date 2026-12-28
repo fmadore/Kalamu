@@ -12,12 +12,14 @@
 //! or a space set between spaces, and a space at either end ([`index_text`]): a word of two
 //! letters then always stands between two spaces there, and is looked for as ` ab `.
 
+use std::sync::LazyLock;
+
 use kalamu_core::letters::joined;
 use kalamu_core::table_tags::blanked;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
-use crate::words::{line, shown};
+use crate::words::line;
 
 /// The fewest characters a term may fold to: two, a word on its own; three or more are found
 /// anywhere.
@@ -43,8 +45,33 @@ pub const UNSPACED: [(u32, u32); 10] = [
 /// the text it came from.
 pub(crate) struct Folded {
     pub text: Vec<char>,
-    from: Vec<usize>,
-    to: Vec<usize>,
+    from: Vec<u32>,
+    to: Vec<u32>,
+}
+
+/// The letters of the alphabets most texts are in, past ASCII: Latin with its accents, Greek,
+/// Cyrillic, Hebrew and Arabic.
+const COMMON: std::ops::Range<u32> = 0xC0..0x700;
+
+/// What each of [`COMMON`] folds to when that is one character, as [`fold`] works it out for any;
+/// none for the others. Worked out once: taking a letter apart costs more than all the rest of
+/// folding it, and one letter in twenty of a French text has an accent.
+static ONE: LazyLock<Vec<Option<char>>> = LazyLock::new(|| {
+    COMMON
+        .map(|code| {
+            let c = char::from_u32(code).filter(|c| !c.is_whitespace() && !joined(*c))?;
+            let mut folded = folds_to(c);
+            folded.next().filter(|_| folded.next().is_none())
+        })
+        .collect()
+});
+
+/// What a letter folds to: its accents and capitals set aside, and the way it is drawn.
+fn folds_to(c: char) -> impl Iterator<Item = char> {
+    letters(c)
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .map(|c| if c == 'ſ' { 's' } else { c })
 }
 
 pub(crate) fn fold(text: &str) -> Folded {
@@ -53,7 +80,8 @@ pub(crate) fn fold(text: &str) -> Folded {
         from: Vec::with_capacity(text.len()),
         to: Vec::with_capacity(text.len()),
     };
-    for (i, ch) in blanked(text).chars().enumerate() {
+    let one = &*ONE;
+    for (i, ch) in (0u32..).zip(blanked(text).chars()) {
         let next = i + 1;
         if ch.is_whitespace() {
             // A run of white space is one space.
@@ -75,6 +103,12 @@ pub(crate) fn fold(text: &str) -> Folded {
             out.to.push(next);
             continue;
         }
+        if let Some(Some(c)) = one.get((ch as usize).wrapping_sub(COMMON.start as usize)) {
+            out.text.push(*c);
+            out.from.push(i);
+            out.to.push(next);
+            continue;
+        }
         if joined(ch) {
             // A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before,
             // as does what shows nothing.
@@ -83,11 +117,8 @@ pub(crate) fn fold(text: &str) -> Folded {
             }
             continue;
         }
-        for c in letters(ch)
-            .filter(|c| !is_combining_mark(*c))
-            .flat_map(char::to_lowercase)
-        {
-            out.text.push(if c == 'ſ' { 's' } else { c });
+        for c in folds_to(ch) {
+            out.text.push(c);
             out.from.push(i);
             out.to.push(next);
         }
@@ -220,7 +251,7 @@ pub(crate) fn spots(hay: &Folded, needle: &[char]) -> Vec<Spot> {
         if hay.text[at] == first && hay.text[at..at + n] == *needle {
             let end = hay.to[at + n - 1];
             out.push(Spot {
-                span: (hay.from[at], end),
+                span: (hay.from[at] as usize, end as usize),
                 alone: !joined(at.checked_sub(1).and_then(|b| hay.text.get(b)))
                     && !joined(hay.text.get(at + n)),
             });
@@ -246,10 +277,10 @@ pub(crate) fn find(text: &str, needle: &[char]) -> Vec<(usize, usize)> {
 }
 
 /// A match with some of the words around it, on one line, cut at word boundaries: the words
-/// before, the words found and the words after.
-pub(crate) fn context(text: &str, (start, end): (usize, usize)) -> (String, String, String) {
+/// before, the words found and the words after. `chars` are those of the text
+/// ([`shown`](crate::words::shown)).
+pub(crate) fn context(chars: &[char], (start, end): (usize, usize)) -> (String, String, String) {
     const AROUND: usize = 48;
-    let chars = shown(text);
     let slice = |a: usize, b: usize| line(&chars[a..b]);
     let mut from = start.saturating_sub(AROUND);
     if from > 0
@@ -488,7 +519,7 @@ mod tests {
                     cercle, qui annonçait la visite prochaine du gouverneur général.";
         let needle: Vec<char> = folded("mission catholique").chars().collect();
         let m = find(text, &needle)[0];
-        let (before, words, after) = context(text, m);
+        let (before, words, after) = context(&crate::words::shown(text), m);
         assert_eq!(words, "mission catholique");
         assert_eq!(before, "Au début de l'année, la ");
         assert!(after.starts_with(" de Koupéla a reçu une lettre"));

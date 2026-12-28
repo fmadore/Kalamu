@@ -74,10 +74,4 @@
 		margin: 0;
 		max-width: 70ch;
 	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
-	}
 </style>

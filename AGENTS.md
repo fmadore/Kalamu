@@ -132,7 +132,10 @@ Rules that keep this modular:
   gives values (no file, no database, no network, no clock but the one it is handed) and that
   more than one crate above `core` needs, or both shells, belongs in `core`. A rule one crate
   alone uses stays in that feature's crate, and moves down to `core` the day a second crate
-  needs it, never by one crate depending on another beside it.
+  needs it, never by one crate depending on another beside it. A crate whose tests hold to the
+  rule needs it: what the engine asks a model and reads back, which the providers' recorded
+  answers are checked against (`project_answer`), and what it hands an exporter, which the golden
+  files are made from (`aligned`, `regions/export`).
 - **A server of the researcher's own earns each task in a trial.** Its models' catalogue entries
   are written from what a few small requests showed (an answer, a bundled picture read, a form
   of two fields filled, a bundled page's blocks placed), never from its name nor from what the
@@ -181,6 +184,9 @@ Rules that keep this modular:
 - **No hard-coded interface text.** The interface ships in English first, but every visible
   string, including error messages and tips, goes through translation files from the first
   screen, so French and German are added without touching code.
+- **A style that several components need is written once, in `src/app.css`.** A component's own
+  styles keep only what differs. Every class the markup names is styled in one of the two, and
+  what only a script looks for is a `data-` attribute (`src/lib/classes.test.ts`).
 - **The front end only talks to `app` through typed commands and events**, with types generated
   from Rust so both sides cannot drift. No business logic in the front end: whether a model can run now, and what keeps a set-up from starting, are read from `task_choices` and `resolve_setups` (`src/lib/taskChoices.svelte.ts`), never worked out from the key list or the offline status. A command has four
   places, held together by tests: its handler, `COMMANDS`, its capability, and the bridge's

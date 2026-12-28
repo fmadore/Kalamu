@@ -111,13 +111,13 @@
 			<p class="notice" role="status">{t.nothing}</p>
 		{/if}
 		{#if s.noText.length > 0}
-			<p class="left small muted">{t.noText(listNames(s.noText), s.noText.length)}</p>
+			<p class="left caption muted">{t.noText(listNames(s.noText), s.noText.length)}</p>
 		{/if}
 		{#if s.undecided.length > 0}
-			<p class="left small muted">{t.undecided(listNames(s.undecided))}</p>
+			<p class="left caption muted">{t.undecided(listNames(s.undecided))}</p>
 		{/if}
 		{#if s.tooLong}
-			<p class="left small muted">{s.tooLong.said}</p>
+			<p class="left caption muted">{s.tooLong.said}</p>
 		{/if}
 	{/if}
 
@@ -150,7 +150,7 @@
 		</p>
 	{/if}
 
-	<details class="more">
+	<details data-more>
 		<summary>{t.more}</summary>
 		<div class="choices">
 			<ModelPicker
@@ -174,9 +174,9 @@
 	</details>
 
 	{#if s.error}<p class="chip danger" role="alert">{s.error}</p>{/if}
-	{#if !s.sources && !s.error}<p class="muted small" role="status">{t.preparing}</p>{/if}
+	{#if !s.sources && !s.error}<p class="muted caption" role="status">{t.preparing}</p>{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button class="btn primary" disabled={!s.ready} onclick={start}>{t.start}</button>
 	</div>
@@ -240,21 +240,9 @@
 		font-weight: 500;
 		color: var(--text-secondary);
 	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
-	}
 	.choices {
 		display: grid;
 		gap: var(--space-4);
 		margin-top: var(--space-3);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

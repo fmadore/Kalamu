@@ -112,7 +112,7 @@
 		width="21rem"
 		onclose={() => (menu = null)}
 	>
-		<p class="head">{m.cited.addQuotation}</p>
+		<p class="menu-title">{m.cited.addQuotation}</p>
 		{#each groups as group (group.field.key)}
 			{#if group.cards.length > 0 || onaddnew}
 				<p class="group">{group.field.label}</p>
@@ -148,7 +148,7 @@
 {/if}
 
 <style>
-	.head {
+	.menu-title {
 		margin: 0;
 		padding: var(--space-1) var(--space-2);
 		font-weight: 600;

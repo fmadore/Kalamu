@@ -54,5 +54,5 @@ NVivo, MAXQDA ou ATLAS.ti.
 
 ## Aller plus loin
 
-**Exporter la matrice…** et **Exporter les citations…** écrivent des tableaux pour Excel, accompagnés d’un CSV. **Exporter le projet (.qdpx)…** emporte les
-textes, les citations codées et vos mémos dans votre [logiciel d’analyse qualitative](export.md#pour-nvivo-maxqda-ou-atlasti).
+Le bouton **Exporter** réunit trois exports. **Exporter la matrice…** et **Exporter les citations…** écrivent des tableaux pour Excel, accompagnés d’un CSV.
+**Exporter le projet (.qdpx)…** emporte les textes, les citations codées et vos mémos dans votre [logiciel d’analyse qualitative](export.md#pour-nvivo-maxqda-ou-atlasti).

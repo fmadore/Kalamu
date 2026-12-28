@@ -63,8 +63,4 @@
 	.found p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-		margin: 0;
-	}
 </style>

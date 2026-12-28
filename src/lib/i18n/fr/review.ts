@@ -83,6 +83,8 @@ export const review: Messages['review'] = {
 		'A découpé l’enregistrement à d’autres moments : son texte n’est pas comparé à cette partie',
 	showItsText: 'Afficher son texte',
 	showDiff: 'Mettre en évidence les différences',
+	showDifferences: (n: number) =>
+		n <= 1 ? `Mettre en évidence ${n} différence` : `Mettre en évidence ${n} différences`,
 	scores: 'Scores',
 	cer: 'Taux d’erreur par caractère',
 	wer: 'Taux d’erreur par mot',

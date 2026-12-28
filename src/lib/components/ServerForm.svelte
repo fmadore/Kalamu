@@ -207,7 +207,7 @@
 				{/if}
 			</div>
 			{#if form.slow}
-				<div class="slow" role="status">
+				<div class="row slow" role="status">
 					<p class="muted small">{s.stillConnecting}</p>
 					<button type="button" class="btn sm" onclick={form.stopSearch}>{s.stop}</button>
 				</div>
@@ -218,8 +218,8 @@
 
 	{#if form.found}
 		{const at = $derived(form.found)}
-		<div class="part what">
-			<p class="found"><strong>{foundWords(m, at)}</strong></p>
+		<div class="part">
+			<p><strong>{foundWords(m, at)}</strong></p>
 			{#if unencrypted(at)}
 				<p class="notice" role="note">{form.asksKey ? s.unencryptedKey : s.unencrypted}</p>
 			{/if}
@@ -328,7 +328,7 @@
 			{/if}
 		</div>
 
-		<div class="part go">
+		<div class="part">
 			{#if form.error}<p class="err small" role="alert">{form.error}</p>{/if}
 			{#if form.saved}
 				<p class="ok small" role="status">{s.saved(form.saved.name)}</p>
@@ -384,24 +384,10 @@
 	.who .field {
 		max-width: 28rem;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.row,
-	.slow {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-	}
 	.slow p {
 		margin: 0;
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
 		width: fit-content;
 	}
 	.err {
@@ -458,12 +444,6 @@
 	}
 	.model > .changed {
 		margin-left: calc(1rem + var(--space-2));
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.more > .field {
 		margin-top: var(--space-3);

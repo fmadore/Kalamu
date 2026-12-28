@@ -302,9 +302,6 @@
 		padding-top: var(--space-3);
 		border-top: 1px solid var(--line);
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.rows-switch {
 		display: grid;
 		gap: var(--space-1);
@@ -352,12 +349,6 @@
 	textarea {
 		font-size: var(--type-sm);
 		min-height: 3.25rem;
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
 	}
 	.add {
 		display: flex;

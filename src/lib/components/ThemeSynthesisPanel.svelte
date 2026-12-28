@@ -135,7 +135,7 @@
 				{t.counterReading}
 			</label>
 			{#if estimate}
-				<p class="muted small">
+				<p class="muted caption">
 					{t.estimateLine(
 						estimate.items,
 						numberFormat.format(estimate.chars),
@@ -173,7 +173,7 @@
 					<p class="chip warn">{t.uncheckedWarning(result.unchecked.length)}</p>
 				{/if}
 				{#if result.left_out > 0}
-					<p class="muted small">{t.leftOut(result.left_out)}</p>
+					<p class="muted caption">{t.leftOut(result.left_out)}</p>
 				{/if}
 			</div>
 		{/if}
@@ -181,11 +181,6 @@
 {/if}
 
 <style>
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 	.synth-box,
 	.synth-result {
 		display: grid;

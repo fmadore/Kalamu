@@ -5,7 +5,7 @@ use kalamu_core::Correction;
 
 use super::*;
 
-fn analysis_of(f: &Fixture, sources: Vec<SourceFile>) -> Job {
+pub(super) fn analysis_of(f: &Fixture, sources: Vec<SourceFile>) -> Job {
     f.engine
         .create_job(NewJob {
             name: "People and places".into(),

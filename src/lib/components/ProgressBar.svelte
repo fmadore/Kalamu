@@ -19,7 +19,9 @@
 	aria-valuenow={done}
 >
 	<span class="done" style:width="{pct(done)}%"></span>
-	<span class="failed" style:width="{pct(failed)}%"></span>
+	{#if failed > 0}
+		<span class={['failed', { beside: done > 0 }]} style:width="{pct(failed)}%"></span>
+	{/if}
 </div>
 
 <style>
@@ -34,8 +36,15 @@
 		background: var(--ink);
 		transition: width 0.3s ease;
 	}
+	/* One failure among a thousand pages still shows. */
 	.failed {
+		min-width: 3px;
 		background: var(--danger);
+	}
+	/* The red is under 3:1 beside the ink, and over 5:1 on the track, in both themes: the track
+	   shows between the two. */
+	.beside {
+		margin-left: 2px;
 	}
 	/* A contrast theme repaints the grounds: the bar keeps its edge, what is done is filled in the
 	   text's colour, what failed in a stripe of it. */

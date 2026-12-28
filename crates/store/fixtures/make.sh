@@ -51,6 +51,8 @@ for tag in "$@"; do
         || drop="$drop -e /WITH-PAGE-BEGIN/,/WITH-PAGE-END/d"
     [ -f "$src/crates/core/src/decision.rs" ] \
         || drop="$drop -e /DECISIONS-BEGIN/,/DECISIONS-END/d"
+    [ -f "$src/crates/core/src/reference.rs" ] \
+        || drop="$drop -e /RECORDS-2.3-BEGIN/,/RECORDS-2.3-END/d"
     if [ -f "$src/crates/store/src/tests/projects.rs" ]; then
         test=tests::projects::write_fixture
         into="$src/crates/store/src/tests/projects.rs"
