@@ -230,7 +230,7 @@
 									: m.fields.kinds.cited}
 							</span>
 						</p>
-					{:else}<label class="field">
+					{:else}<label class="field kind">
 							<span>{m.fields.kind}</span>
 							<select
 								value={picked}
@@ -419,6 +419,12 @@
 		min-height: var(--control-md);
 		font-size: var(--type-sm);
 		color: var(--text-body);
+	}
+	/* As wide as the answer chosen, not as the longest there is, so a list's "At most" keeps its
+	   place on the line. */
+	.kind select {
+		min-width: 12.375rem;
+		field-sizing: content;
 	}
 	.max input {
 		width: 5rem;

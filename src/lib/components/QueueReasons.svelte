@@ -33,13 +33,13 @@
 
 <fieldset class="reasons" bind:this={root}>
 	<legend class="sr-only">{q.show}</legend>
-	<div class="toggles">
+	<div class="facets">
 		{#each REASONS as r (r)}
 			{const n = $derived(tally?.[r] ?? 0)}
 			{const active = $derived(filter.reasons.includes(r))}
 			<label
 				class={[
-					'toggle',
+					'facet',
 					{
 						on: active && n > 0,
 						zero: n === 0,

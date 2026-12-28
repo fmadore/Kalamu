@@ -102,10 +102,10 @@
 {#if all.length > 1}
 	<div class="analyses" role="group" aria-labelledby="compared-analyses">
 		<span class="named" id="compared-analyses">{t.analyses}</span>
-		<div class="toggles">
+		<div class="facets">
 			{#each all as of (of.analysis.id)}
 				{const { shown: on, counts } = $derived(of.analysis)}
-				<label class={['toggle', { on }]}>
+				<label class={['facet', { on }]}>
 					<input
 						type="checkbox"
 						checked={on}

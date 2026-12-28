@@ -856,13 +856,13 @@ summary:not(.btn)::before {
 
 /* A filter that counts what it lists: a box to tick, a dot for the state it is about, its words
    and how many. Ticked, it takes the state's ground; one that lists nothing is quiet. */
-.toggles {
+.facets {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-1) var(--space-2);
 }
-.toggle {
+.facet {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.375rem;
@@ -880,72 +880,72 @@ summary:not(.btn)::before {
 		background-color 120ms ease-out,
 		border-color 120ms ease-out;
 }
-.toggle:hover {
+.facet:hover {
 	border-color: var(--line-hover);
 	color: var(--text-bright);
 }
-.toggle input {
+.facet input {
 	margin: 0;
 	flex: none;
 }
-.toggle .count {
+.facet .count {
 	color: var(--text-muted);
 }
-.toggle .dot {
+.facet .dot {
 	width: 6px;
 	height: 6px;
 	border: 1.5px solid var(--text-muted);
 	border-radius: 3px;
 	flex: none;
 }
-.toggle.ok .dot {
+.facet.ok .dot {
 	border: 0;
 	background: var(--ok);
 }
-.toggle.warn .dot {
+.facet.warn .dot {
 	border: 0;
 	background: var(--warn);
 }
-.toggle.danger .dot {
+.facet.danger .dot {
 	border: 0;
 	background: var(--danger);
 }
-.toggle.on {
+.facet.on {
 	background: var(--chrome);
 	border-color: var(--line-strong);
 	color: var(--text-bright);
 }
-[data-theme='dark'] .toggle.on {
+[data-theme='dark'] .facet.on {
 	background: var(--surface-2);
 }
-.toggle.on .count {
+.facet.on .count {
 	color: var(--text-secondary);
 }
-.toggle.on.warn {
+.facet.on.warn {
 	background: var(--warn-wash);
 	border-color: var(--warn-border);
 	color: var(--warn-text);
 }
-.toggle.on.danger {
+.facet.on.danger {
 	background: var(--danger-wash);
 	border-color: var(--danger-border);
 	color: var(--danger-text);
 }
-.toggle.on.warn .count,
-.toggle.on.danger .count {
+.facet.on.warn .count,
+.facet.on.danger .count {
 	color: inherit;
 }
-.toggle.zero {
+.facet.zero {
 	border-color: transparent;
 	background: transparent;
 	color: var(--text-muted);
 	font-weight: 400;
 }
-.toggle.zero:hover {
+.facet.zero:hover {
 	border-color: var(--line);
 	color: var(--text-secondary);
 }
-.toggle.zero .dot {
+.facet.zero .dot {
 	background: transparent;
 	border: 1px solid var(--line-hover);
 	box-shadow: none;
@@ -1191,17 +1191,17 @@ summary:not(.btn)::before {
 		background: CanvasText;
 	}
 	/* A filter that counts what it lists: its ground is an edge, its dot in the text's colour. */
-	.toggle {
+	.facet {
 		border-color: ButtonBorder;
 	}
-	.toggle.on {
+	.facet.on {
 		border-color: Highlight;
 	}
-	.toggle:is(.ok, .warn, .danger) .dot {
+	.facet:is(.ok, .warn, .danger) .dot {
 		forced-color-adjust: none;
 		background: CanvasText;
 	}
-	.toggle.zero .dot {
+	.facet.zero .dot {
 		background: transparent;
 		border-color: CanvasText;
 	}

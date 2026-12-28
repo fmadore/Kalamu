@@ -84,11 +84,11 @@
 
 	<fieldset>
 		<legend class="sr-only">{t.statesLegend}</legend>
-		<div class="toggles">
+		<div class="facets">
 			{#each states as s (s)}
 				{const on = $derived(c.filter.states.includes(s))}
 				<label
-					class={['toggle', TONE[s], { on, zero: page.states[s] === 0 }]}
+					class={['facet', TONE[s], { on, zero: page.states[s] === 0 }]}
 					title={t.stateHints[s]}
 				>
 					<input type="checkbox" checked={on} onchange={() => c.toggleState(s)} />
