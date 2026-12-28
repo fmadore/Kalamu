@@ -136,7 +136,4 @@
 	.again input {
 		max-width: 9rem;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 </style>

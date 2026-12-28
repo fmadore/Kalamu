@@ -75,7 +75,5 @@
 	.hint {
 		margin-top: var(--space-1);
 		font-family: var(--font-ui);
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 	}
 </style>

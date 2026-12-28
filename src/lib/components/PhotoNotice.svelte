@@ -41,7 +41,7 @@
 	const jpeg = (data: string) => `data:image/jpeg;base64,${data}`;
 </script>
 
-<div class="problem photo" role="group" aria-label={title}>
+<div class="photo" role="group" aria-label={title}>
 	<p class="title">{title}</p>
 	<div class={['photos', { pair: shown.length === 2 }]}>
 		{#each shown as id (id)}
@@ -153,10 +153,5 @@
 		align-items: center;
 		overflow-wrap: anywhere;
 		color: var(--text-bright);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 </style>

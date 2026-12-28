@@ -59,9 +59,6 @@
 	.narrow {
 		max-width: 18rem;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	/* A line set as the text being read is, to see the size chosen. */
 	.sample {
 		max-width: 40rem;

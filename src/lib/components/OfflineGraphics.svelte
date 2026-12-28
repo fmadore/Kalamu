@@ -50,7 +50,7 @@
 
 {#if app.settings}
 	<div class="graphics">
-		<label class="inline small">
+		<label class="inline">
 			<input
 				type="checkbox"
 				bind:checked={app.settings.ocr_graphics_processor}
@@ -84,17 +84,9 @@
 		display: grid;
 		gap: var(--space-1);
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	/* Wide enough for a card's full name, as narrow as Settings' other choices otherwise. */
 	.device {
 		max-width: 24rem;
 		margin-top: var(--space-2);
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 	}
 </style>

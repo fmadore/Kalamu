@@ -269,7 +269,7 @@
 		</div>
 	</div>
 	<p class="muted lede">{q.lede}</p>
-	{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
 	{#if view}
 		<fieldset class="reasons-filter" bind:this={filterEl}>
@@ -463,13 +463,6 @@
 		min-width: 0;
 		container-type: inline-size;
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-3);
-	}
 	.head-controls {
 		display: flex;
 		flex-wrap: wrap;
@@ -653,8 +646,6 @@
 	.hint {
 		margin: 0 0 var(--space-2);
 		max-width: 48rem;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.results {
 		font-size: var(--type-xs);

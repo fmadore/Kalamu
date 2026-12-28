@@ -220,7 +220,7 @@
 			{#if nearOn}
 				<label>
 					<input
-						class="num small"
+						class="num words"
 						type="number"
 						min="0"
 						max="50"
@@ -242,7 +242,7 @@
 			<label>
 				{t.context}
 				<input
-					class="num small"
+					class="num words"
 					type="number"
 					min="1"
 					max="30"
@@ -287,7 +287,7 @@
 				{#if exporting.error}<p class="chip danger" role="alert">{exporting.error}</p>{/if}
 
 				<section aria-label={t.overTime}>
-					<div class="titled">
+					<div class="row">
 						<h3>{t.overTime}</h3>
 						<label class="step">
 							<span class="muted">{t.step}</span>
@@ -317,7 +317,7 @@
 				</section>
 
 				<section aria-label={t.lines}>
-					<div class="titled">
+					<div class="row">
 						<h3>{t.lines}</h3>
 						<label class="step">
 							<span class="muted">{t.order}</span>
@@ -479,7 +479,7 @@
 		gap: var(--space-2);
 		font-size: var(--type-sm);
 	}
-	.small {
+	.words {
 		width: 4.5rem;
 	}
 	.summary {
@@ -489,13 +489,6 @@
 	.total {
 		color: var(--text-bright);
 		font-weight: 500;
-	}
-	.actions,
-	.titled {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-4);
 	}
 	h3 {
 		font-size: var(--type-lg);
@@ -594,17 +587,7 @@
 		text-align: end;
 	}
 	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: start;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
+		font-weight: inherit;
 	}
 	.company {
 		display: flex;

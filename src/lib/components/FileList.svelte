@@ -85,7 +85,9 @@
 		await tick();
 		const at = files.findIndex((f) => f.source?.id === sourceId);
 		const row = drawn.findLast((d) => d.at <= at);
-		list?.querySelector<HTMLButtonElement>(`li[data-row="${row?.at}"] .remove`)?.focus();
+		list
+			?.querySelector<HTMLButtonElement>(`li[data-row="${row?.at}"] button[data-remove]`)
+			?.focus();
 	}
 
 	/** Leaves a photograph out of this job's list, the toast offering to put it back. The focus
@@ -186,7 +188,7 @@
 				</span>
 			</span>
 		{/if}
-		<div class="row file-actions">
+		<div class="actions file-actions">
 			<button class="btn sm" onclick={async () => onadd(await pickFiles(task))}>
 				<Icon name="plus" size={14} />{m.newJob.addFiles}
 			</button>
@@ -256,7 +258,8 @@
 								</button>
 							{/if}
 							<button
-								class="btn sm icon ghost remove"
+								class="btn sm icon ghost"
+								data-remove
 								aria-label="{m.newJob.remove} {fileName}"
 								title={m.newJob.remove}
 								onclick={() => (files = files.filter((_, j) => j !== at))}
@@ -374,16 +377,6 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-	}
 	.head h2 {
 		flex: 1 1 auto;
 	}
@@ -395,12 +388,6 @@
 	}
 	.inactive {
 		visibility: hidden;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
 	}
 	/* The files as a table: name, size, remove; a check's fix right under its file. */
 	.files {
@@ -512,10 +499,8 @@
 		}
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 		white-space: nowrap;
+		font-size: inherit;
 		font-weight: 500;
 	}
 	.tips summary {

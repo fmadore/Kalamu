@@ -33,7 +33,7 @@
 </script>
 
 <li class="card">
-	<p class="head">
+	<p class="row small">
 		<span class="chip {tone[q.verdict]}" title={t.verdictHints[q.verdict]}>
 			{t.verdicts[q.verdict]}
 		</span>
@@ -101,7 +101,7 @@
 			{#each q.others as o, i (o.document_id)}
 				<button
 					type="button"
-					class="link"
+					class="text-link"
 					data-return-target={`quotation:${q.number}:${i}`}
 					onclick={() => onopen(o, `quotation:${q.number}:${i}`)}
 				>
@@ -119,12 +119,8 @@
 		padding-block: var(--space-3);
 		border-top: 1px solid var(--line);
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+	.row {
 		gap: var(--space-2);
-		font-size: var(--type-sm);
 	}
 	.title {
 		color: var(--text-bright);
@@ -173,15 +169,8 @@
 	.cited {
 		display: grid;
 	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
+	.text-link {
+		font-weight: inherit;
 	}
 	@media (max-width: 640px) {
 		dl {

@@ -58,7 +58,7 @@
 	}
 </script>
 
-<li class={['row', { writing: draft !== null }]}>
+<li class={['entry', { writing: draft !== null }]}>
 	<button
 		type="button"
 		class={['item', { resolved: !item.open }]}
@@ -171,7 +171,7 @@
 </li>
 
 <style>
-	.row {
+	.entry {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
@@ -281,19 +281,16 @@
 		font-size: var(--type-xs);
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
 		gap: var(--space-1);
 		padding: 0 var(--space-2);
 	}
 	/* The note box on a line of its own under the item: beside it, it took the room the item's
 	   lines need, squeezing them to a word a line and, in WebKit, drawing them over the line
 	   above. */
-	.row.writing {
+	.entry.writing {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.row.writing .actions {
+	.entry.writing .actions {
 		padding: 0 var(--space-2) var(--space-2);
 	}
 	.keep {
@@ -318,7 +315,7 @@
 		}
 	}
 	@container (max-width: 34rem) {
-		.row {
+		.entry {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.actions {
@@ -326,7 +323,7 @@
 		}
 	}
 	@media (max-width: 40rem) {
-		.row {
+		.entry {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.actions {

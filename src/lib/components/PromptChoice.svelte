@@ -90,7 +90,7 @@
 	{#if chosen && linked}
 		{const id = $derived(chosen.id)}
 		<p class="open">
-			<button class="link" onclick={() => go({ name: 'prompts', presetId: id })}>
+			<button class="text-link small" onclick={() => go({ name: 'prompts', presetId: id })}>
 				{m.newJob.promptStep.open}
 			</button>
 			<span class="muted">{m.newJob.promptStep.kept}</span>
@@ -195,17 +195,6 @@
 		align-items: baseline;
 		margin: 0;
 		font-size: var(--type-xs);
-	}
-	.link {
-		border: 0;
-		background: none;
-		padding: 0;
-		color: var(--text-bright);
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
-		font-size: var(--type-sm);
-		font-weight: 500;
 	}
 	/* Contrast themes drop the ring of the card chosen: an edge in the theme's highlight. */
 	@media (forced-colors: active) {

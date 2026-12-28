@@ -107,23 +107,8 @@
 	/* A section like the others in General: a heading, lines of text, a row of buttons. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
 	}
 	.block > * {
 		margin: 0;
-	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.path {
-		overflow-wrap: anywhere;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 </style>

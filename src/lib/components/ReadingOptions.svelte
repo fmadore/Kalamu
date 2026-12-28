@@ -141,13 +141,7 @@
 	.field.pages {
 		max-width: 10rem;
 	}
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 60ch;
 	}
 </style>

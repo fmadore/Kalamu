@@ -142,7 +142,7 @@
 			<button type="button" class="btn sm" disabled={busy} onclick={checkFile}>{t.draft}</button>
 		</div>
 		<p class="muted note">{t.draftHint}</p>
-		<div class="picks">
+		<div class="row">
 			<ScopePicks bind:scope {collections} {tags} onchange={() => {}} />
 		</div>
 	</form>
@@ -216,13 +216,6 @@
 		max-width: 44rem;
 		font-family: var(--font-text);
 		resize: vertical;
-	}
-	.actions,
-	.picks {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
 	}
 	.verdict[aria-pressed='true'] {
 		background: var(--wash);

@@ -121,7 +121,7 @@
 <section class={['card block', { compact }]} aria-label={m.memos.title}>
 	<div class="head">
 		<h2>{m.memos.title}</h2>
-		<div class="tools">
+		<div class="actions">
 			{#if showExport && memos.length > 0}
 				<button class="btn ghost sm" disabled={action.busy} onclick={exportMarkdown}>
 					<Icon name="download" size={14} />{m.memos.exportAll}
@@ -156,7 +156,7 @@
 					bind:value={editing.body}
 					placeholder={m.memos.bodyPlaceholder}></textarea>
 			</label>
-			<div class="row">
+			<div class="actions">
 				<button type="button" class="btn sm" onclick={() => (editing = null)}>
 					{m.memos.cancel}
 				</button>
@@ -172,19 +172,19 @@
 	{/if}
 
 	{#if memos.length === 0 && !editing}
-		<p class="muted small">{m.memos.empty}</p>
+		<p class="muted caption">{m.memos.empty}</p>
 	{:else if memos.length > 0}
 		<ul class="list">
 			{#each memos as memo (memo.id)}
 				<li class="memo">
 					<div class="memo-head">
 						<strong dir="auto">{memo.title}</strong>
-						<span class="muted small num">{formatDateTime(memo.updated_at)}</span>
+						<span class="muted caption num">{formatDateTime(memo.updated_at)}</span>
 					</div>
 					{#if memo.body}
 						<p class="body own-direction" dir="auto">{memo.body}</p>
 					{/if}
-					<div class="memo-actions">
+					<div class="actions end">
 						<button class="btn ghost sm" disabled={action.busy} onclick={() => startEdit(memo)}>
 							<Icon name="edit" size={12} />{m.memos.edit}
 						</button>
@@ -199,19 +199,8 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.compact {
 		padding: var(--space-3);
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
 	}
 	h2 {
 		margin: 0;
@@ -219,14 +208,6 @@
 	}
 	.compact h2 {
 		font-size: var(--type-sm);
-	}
-	.tools,
-	.row,
-	.memo-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
 	}
 	.form {
 		display: grid;
@@ -262,8 +243,5 @@
 		white-space: pre-wrap;
 		font-size: var(--type-sm);
 		color: var(--text-body);
-	}
-	.memo-actions {
-		justify-content: flex-end;
 	}
 </style>

@@ -154,7 +154,6 @@
 	}
 	.error {
 		display: block;
-		color: var(--danger-text);
 	}
 	@media (max-width: 760px) {
 		.step-banner {

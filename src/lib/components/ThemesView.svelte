@@ -265,7 +265,7 @@
 							<th scope="col" class="case-col">
 								<span dir="auto">{doc.title}</span>
 								{#if doc.interlocutor || doc.site}
-									<span class="muted small">
+									<span class="muted caption">
 										{[doc.interlocutor, doc.site].filter(Boolean).join(' · ')}
 									</span>
 								{/if}
@@ -286,12 +286,12 @@
 									{row.name}
 								</button>
 							</th>
-							<td class="num small muted">
+							<td class="num caption muted">
 								{row.document_count} · {t.quotesColumn(row.quotation_count)}
 							</td>
 							{#each matrix.documents as doc (doc.id)}
 								{const cell = $derived(row.cells[doc.id])}
-								<td class="cell">
+								<td>
 									{#if cell}
 										<button
 											type="button"
@@ -322,7 +322,7 @@
 					{#each absentEntries as [theme, docIds] (theme)}
 						<li>
 							<strong dir="auto">{theme}</strong>
-							<span class="muted small">· {t.absentIn(docIds.length)}</span>
+							<span class="muted caption">· {t.absentIn(docIds.length)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -331,8 +331,8 @@
 	{/if}
 
 	{#if selectedTheme}
-		<section class="card block drawer" aria-label={t.quotationsFor(selectedTheme.name)}>
-			<div class="drawer-head">
+		<section class="card block" aria-label={t.quotationsFor(selectedTheme.name)}>
+			<div class="head">
 				<h3>{t.quotationsFor(selectedTheme.name)}</h3>
 				<div class="actions">
 					<button class="btn sm" onclick={() => exportQuotations(selectedTheme?.name ?? null)}>
@@ -373,11 +373,11 @@
 					<li class="quote-item">
 						<div class="quote-meta">
 							<strong dir="auto">{qt.document_name}</strong>
-							{#if meta}<span class="muted small">{meta}</span>{/if}
+							{#if meta}<span class="muted caption">{meta}</span>{/if}
 							<span class="chip">{qt.origin === 'guide' ? t.originGuide : t.originEmerged}</span>
 						</div>
 						{#if qt.description}
-							<p class="muted small own-direction" dir="auto">{qt.description}</p>
+							<p class="muted caption own-direction" dir="auto">{qt.description}</p>
 						{/if}
 						<blockquote dir="auto">{qt.words}</blockquote>
 						<div class="quote-actions">
@@ -434,13 +434,8 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	.head,
-	.drawer-head {
-		display: flex;
-		flex-wrap: wrap;
+	.head {
 		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--space-3);
 	}
 	h2,
 	h3 {
@@ -450,11 +445,6 @@
 		max-width: 58ch;
 		font-size: var(--type-sm);
 		margin-top: var(--space-1);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 	.filter-bar {
 		display: flex;
@@ -507,10 +497,6 @@
 	.cell-btn.active {
 		border-color: var(--text-bright);
 		background: var(--wash);
-	}
-	.block {
-		display: grid;
-		gap: var(--space-3);
 	}
 	.quote-list {
 		list-style: none;

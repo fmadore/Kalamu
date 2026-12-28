@@ -151,7 +151,7 @@
 				<button class="btn primary" onclick={make} disabled={action.busy}>
 					<Icon name="plus" size={14} />{u.make}
 				</button>
-				<p class="muted small">{u.makeHint}</p>
+				<p class="muted caption">{u.makeHint}</p>
 			{:else}
 				<p class="muted">{u.notCombined}</p>
 			{/if}
@@ -166,7 +166,7 @@
 					indeterminate={chosen.length > 0 && chosen.length < units.length}
 					onchange={() => selection.toggleAll(units.map((v) => v.unit.id))}
 				/>
-				<span class="muted small">
+				<span class="muted caption">
 					{chosen.length > 0 ? u.selected(chosen.length, units.length) : u.count(units.length)}
 				</span>
 			</label>
@@ -197,7 +197,7 @@
 				</button>
 			</div>
 		</div>
-		{#if !view.readable}<p class="muted small">{u.pdfOnly}</p>{/if}
+		{#if !view.readable}<p class="muted caption">{u.pdfOnly}</p>{/if}
 
 		<ol class="list">
 			{#each units as { unit, pages, shared }, i (unit.id)}
@@ -223,7 +223,7 @@
 							</button>
 						</div>
 						{#each shared as s (pieceLabel(s.page, m))}
-							<p class="shared small">{u.shares(pieceLabel(s.page, m), sharedWith(s.with))}</p>
+							<p class="shared caption">{u.shares(pieceLabel(s.page, m), sharedWith(s.with))}</p>
 						{/each}
 						<div class="actions">
 							<button
@@ -290,7 +290,7 @@
 				<Icon name="plus" size={14} />{u.add}
 			</button>
 		{/if}
-		{#if units.some((v) => v.shared.length > 0)}<p class="muted small">{u.precision}</p>{/if}
+		{#if units.some((v) => v.shared.length > 0)}<p class="muted caption">{u.precision}</p>{/if}
 	{/if}
 </section>
 
@@ -310,7 +310,7 @@
 			<label class="field">
 				<span class="field-label">{u.pages}</span>
 				<input type="text" class="mono" bind:value={editing.pages} aria-describedby="pages-hint" />
-				<span class="muted small" id="pages-hint">{u.pagesHint}</span>
+				<span class="muted caption" id="pages-hint">{u.pagesHint}</span>
 			</label>
 			<div class="actions">
 				<button class="btn primary sm" type="submit" disabled={action.busy}>{u.save}</button>
@@ -329,7 +329,6 @@
 	}
 	.error {
 		margin: 0;
-		color: var(--danger-text);
 	}
 	.note {
 		margin: 0;
@@ -385,7 +384,7 @@
 		box-shadow: inset 3px 0 0 var(--marker);
 	}
 	.head {
-		display: flex;
+		flex-wrap: nowrap;
 		align-items: baseline;
 		gap: var(--space-2);
 	}
@@ -427,9 +426,6 @@
 		font-family: var(--font-ui);
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
 		gap: var(--space-1);
 		margin-top: var(--space-2);
 		font-family: var(--font-ui);

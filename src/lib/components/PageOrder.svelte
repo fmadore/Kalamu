@@ -207,8 +207,7 @@
 						class={{
 							dragging: dragged === i,
 							over: over === i && dragged !== null && dragged > i,
-							under: over === i && dragged !== null && dragged < i,
-							noted: notes.length > 0
+							under: over === i && dragged !== null && dragged < i
 						}}
 						onpointerdown={(e) => grab(e, i)}
 						onpointermove={carry}
@@ -279,13 +278,7 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 75ch;
 	}
 	.field {

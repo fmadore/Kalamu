@@ -83,7 +83,7 @@
 	{/if}
 	{#if single && model}
 		<!-- The only model: named, and the key it needs asked for, as a set-up's card does. -->
-		<p class="muted small">{t.modelOne(model.name)}</p>
+		<p class="muted caption">{t.modelOne(model.name)}</p>
 		{#if !hasKey(model.provider)}
 			<p class="notice" role="status">
 				{m.newJob.noKey(providerNameOf(catalog, model.provider))}
@@ -110,10 +110,6 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.empty,
 	.hint {
 		margin: 0;
@@ -122,10 +118,6 @@
 	}
 	.hint {
 		display: block;
-		font-size: var(--type-xs);
-	}
-	.small {
-		margin: 0;
 		font-size: var(--type-xs);
 	}
 	.sets {

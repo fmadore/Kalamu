@@ -790,9 +790,6 @@
 		white-space: nowrap;
 		color: var(--text-secondary);
 	}
-	.error {
-		color: var(--danger-text);
-	}
 	/* The model stopped at its length limit: the end of the page may be missing. */
 	.cut-off {
 		display: flex;

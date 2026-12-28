@@ -262,8 +262,7 @@
 	}
 	.head {
 		flex: none;
-		display: flex;
-		align-items: center;
+		flex-wrap: nowrap;
 		gap: var(--space-2);
 		margin: calc(-1 * var(--space-1)) 0;
 		font-size: var(--type-xs);

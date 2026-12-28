@@ -36,7 +36,7 @@
 		<p class="muted hint">{m.projects.describe.projectLede}</p>
 		<DescriptionFields bind:value={defaults} />
 	</fieldset>
-	<div class="row">
+	<div class="actions end">
 		<button type="button" class="btn ghost" onclick={oncancel}>{m.projects.cancel}</button>
 		<button class="btn primary" disabled={!name.trim()}>{m.projects.save}</button>
 	</div>
@@ -65,10 +65,5 @@
 	}
 	.defaults .hint {
 		font-size: var(--type-xs);
-	}
-	.row {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

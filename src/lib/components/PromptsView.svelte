@@ -198,7 +198,7 @@
 	{:else}
 		<div class="layout">
 			<section class="list" aria-labelledby="prompts-title">
-				<div class="row">
+				<div class="actions">
 					<button class="btn sm" onclick={() => leaveThen(create)}>
 						<Icon name="plus" size={14} />{m.prompts.newPrompt}
 					</button>
@@ -314,7 +314,7 @@
 								<Icon name="translation" size={14} />
 								<span>{m.prompts.translated} {m.prompts.translatedMarks}</span>
 							</p>
-							<div class="row">
+							<div class="actions">
 								<button
 									class="btn sm"
 									aria-pressed={showOriginal}
@@ -561,20 +561,6 @@
 		overflow: auto;
 		max-height: 100%;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 	.task-of {
 		display: flex;
 		align-items: center;
@@ -662,11 +648,6 @@
 		gap: var(--space-2);
 		align-items: baseline;
 		margin: 0;
-	}
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
 	}
 	@media (max-width: 1000px) {
 		.layout {

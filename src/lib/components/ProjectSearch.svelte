@@ -406,7 +406,6 @@
 	}
 	.hint {
 		max-width: 44rem;
-		font-size: var(--type-xs);
 	}
 	.preparing {
 		display: grid;
@@ -424,20 +423,6 @@
 		padding-top: var(--space-4);
 		border-top: 1px solid var(--line);
 		font-size: var(--type-sm);
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 	.rebuild {
 		font-size: var(--type-xs);

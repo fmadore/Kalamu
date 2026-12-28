@@ -57,7 +57,7 @@
 					</label>
 				</span>
 			{:else if !v && elsewhere?.(s)}
-				<span class="note muted">{m.review.cutOtherwise}</span>
+				<span class="muted">{m.review.cutOtherwise}</span>
 				<span class="tools">
 					<button class="btn sm" aria-describedby="witness-{i}" onclick={() => onshow?.(s)}>
 						{m.review.showItsText}

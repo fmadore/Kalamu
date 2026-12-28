@@ -92,7 +92,7 @@
 					: t.filledNone}
 		</p>
 		{#if filled.length > 0 && undone == null}<p class="muted">{t.undoLede}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			{#if filled.length > 0 && undone == null}
 				<button class="btn ghost" onclick={undo} disabled={action.busy}>{t.undo}</button>
 			{/if}
@@ -102,7 +102,7 @@
 		<p>{forSystem(t.lede)}</p>
 		<p class="muted">{t.privacy}</p>
 		{#if action.busy}<p class="muted" role="status">{t.reading}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose} disabled={action.busy}>{t.cancel}</button>
 			<button class="btn primary" onclick={choose} disabled={action.busy}>
 				<Icon name="file" size={14} />{t.choose}
@@ -119,8 +119,8 @@
 				<ul class="matches">
 					{#each read.matches as match (match.document.id)}
 						{const can = $derived(fillable(match))}
-						<li class={{ still: !can }}>
-							<label class="head">
+						<li>
+							<label class="row">
 								<input
 									type="checkbox"
 									checked={can && ticks.has(match.document.id)}
@@ -221,7 +221,7 @@
 			</details>
 		{/if}
 
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={choose} disabled={action.busy}>{t.chooseAnother}</button>
 			<span class="grow"></span>
 			<button class="btn ghost" onclick={onclose} disabled={action.busy}>{t.cancel}</button>
@@ -240,9 +240,6 @@
 	p {
 		overflow-wrap: anywhere;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.matches {
 		list-style: none;
 		margin: var(--space-2) 0;
@@ -259,9 +256,7 @@
 	.matches > li > p {
 		margin: 0;
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
+	.row {
 		align-items: baseline;
 		gap: var(--space-2);
 	}
@@ -307,11 +302,7 @@
 		font-weight: 600;
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
-		justify-content: flex-end;
 	}
 	.grow {
 		flex: 1;

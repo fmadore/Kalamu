@@ -470,9 +470,6 @@
 		border-top: 1px solid var(--line);
 		min-width: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	@media (max-width: 480px) {
 		.facts {
 			grid-template-columns: minmax(0, 1fr);

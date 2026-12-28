@@ -419,16 +419,6 @@
 		font-size: var(--type-sm);
 	}
 	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: start;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
+		font-weight: inherit;
 	}
 </style>

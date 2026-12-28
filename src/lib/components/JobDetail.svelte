@@ -356,7 +356,7 @@
 				</span>
 			{/if}
 		</div>
-		<div class="actions">
+		<div class="actions end">
 			{#if running}
 				<!-- Pressed again while the pages in flight finish, Pause stops them at once (#388). -->
 				<button class="btn" disabled={cancelling} onclick={() => act(() => api.pauseJob(jobId))}>
@@ -373,9 +373,9 @@
 					{m.jobs.cancel}
 				</button>
 				{#if cancelling}
-					<p class="muted small" role="status">{m.jobs.cancelling}</p>
+					<p class="muted caption" role="status">{m.jobs.cancelling}</p>
 				{:else if pausing}
-					<p class="muted small" role="status">{m.jobs.pausing}</p>
+					<p class="muted caption" role="status">{m.jobs.pausing}</p>
 				{/if}
 			{:else}
 				{#if summary.pieces_failed > 0}
@@ -578,12 +578,6 @@
 {/if}
 
 <style>
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		flex-wrap: wrap;
-		justify-content: flex-end;
-	}
 	.banner {
 		padding: var(--space-3) var(--space-5);
 		background: var(--warn-wash);

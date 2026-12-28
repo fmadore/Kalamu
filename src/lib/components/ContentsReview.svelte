@@ -245,12 +245,12 @@
 			{/each}
 		</ul>
 	{:else if shownPage?.status === 'failed'}
-		<p class="error small">{failureText(shownPage.error, shownPage.reason, m)}</p>
+		<p class="error caption">{failureText(shownPage.error, shownPage.reason, m)}</p>
 	{/if}
 	{#if typeof noteHere === 'string' && noteHere}
-		<p class="muted small">{m.review.pageNote}{m.common.colon} {noteHere}</p>
+		<p class="muted caption">{m.review.pageNote}{m.common.colon} {noteHere}</p>
 	{/if}
-	{#if cost > 0}<p class="muted small mono">{formatUsd(cost)}</p>{/if}
+	{#if cost > 0}<p class="muted caption mono">{formatUsd(cost)}</p>{/if}
 {/snippet}
 
 {#snippet strip()}
@@ -399,9 +399,6 @@
 </ReviewFrame>
 
 <style>
-	.error {
-		color: var(--danger-text);
-	}
 	/* A view that is on reads as pressed in, not as an action. */
 	.toggle[aria-pressed='true'] {
 		background: var(--wash);

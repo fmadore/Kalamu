@@ -206,7 +206,7 @@
 	{const { run } = $derived(entry)}
 	{const summary = $derived(runSummary(entry))}
 	<li>
-		<button class="row" onclick={() => go({ name: 'workflows', runId: run.id })}>
+		<button class="entry" onclick={() => go({ name: 'workflows', runId: run.id })}>
 			<span class="name">
 				<span class="ellipsis">{shownName(run.name)}</span>
 				<span class="chip {summary.chipTone}">{summary.chipLabel}</span>
@@ -294,7 +294,7 @@
 			<ul class="list">
 				{#each workflows as workflow (workflow.id)}
 					<li>
-						<button class="row" onclick={() => open(workflow.id)} disabled={!fits(workflow)}>
+						<button class="entry" onclick={() => open(workflow.id)} disabled={!fits(workflow)}>
 							<span class="name">
 								<Icon name="workflow" size={16} />
 								<span class="ellipsis">{shownName(workflow.name)}</span>
@@ -459,7 +459,7 @@
 		display: grid;
 		border-top: 1px solid var(--line);
 	}
-	.row {
+	.entry {
 		display: grid;
 		gap: var(--space-1);
 		width: 100%;
@@ -470,10 +470,10 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.row:hover:not(:disabled) {
+	.entry:hover:not(:disabled) {
 		background: var(--wash);
 	}
-	.row:disabled {
+	.entry:disabled {
 		cursor: default;
 		opacity: 0.55;
 	}

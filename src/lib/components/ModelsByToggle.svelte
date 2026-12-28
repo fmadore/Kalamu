@@ -10,7 +10,7 @@
 </script>
 
 <div class="by" role="group" aria-label={m.newJob.tiers.listBy}>
-	<span class="label small" aria-hidden="true">{m.newJob.tiers.listBy}</span>
+	<span class="label caption" aria-hidden="true">{m.newJob.tiers.listBy}</span>
 	<div class="strip">
 		{#each options as option (option)}
 			<button

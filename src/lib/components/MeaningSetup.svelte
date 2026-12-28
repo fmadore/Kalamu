@@ -128,14 +128,14 @@
 			{#if status.blocked === 'provider.not_installed'}
 				<p class="notice">
 					{s.notInstalled}
-					<button class="link" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+					<button class="text-link" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 						{s.openOffline}
 					</button>
 				</p>
 			{:else if status.blocked === 'provider.missing_key'}
 				<p class="notice">
 					{s.missingKey}
-					<button class="link" onclick={() => go({ name: 'settings', tab: 'keys' })}>
+					<button class="text-link" onclick={() => go({ name: 'settings', tab: 'keys' })}>
 						{s.openKeys}
 					</button>
 				</p>
@@ -163,7 +163,7 @@
 			</div>
 		{/if}
 		{#if model && !model.local && status.choice?.consented_at}
-			<p class="muted small">
+			<p class="muted caption">
 				{own
 					? s.consentedServer(
 							providerName(model.provider),
@@ -182,7 +182,7 @@
 					total={Math.max(status.running.total, 1)}
 					label={s.title}
 				/>
-				<div class="row">
+				<div class="actions">
 					<button class="btn sm" onclick={() => act(() => api.pauseMeaning(projectId))}>
 						{s.pause}
 					</button>
@@ -224,8 +224,8 @@
 							</li>
 						{/if}
 					</ul>
-					{#if counts.skipped > 0}<p class="muted small">{s.skipped(counts.skipped)}</p>{/if}
-					<p class="muted small">{model.local ? s.localNote : s.estimateNote}</p>
+					{#if counts.skipped > 0}<p class="muted caption">{s.skipped(counts.skipped)}</p>{/if}
+					<p class="muted caption">{model.local ? s.localNote : s.estimateNote}</p>
 					<button
 						class="btn sm"
 						disabled={busy}
@@ -248,16 +248,16 @@
 				<div class="estimate">
 					<h3>{s.media.title}</h3>
 					{#if !status.media.ready}
-						<p class="muted small">{s.media.notDownloaded}</p>
+						<p class="muted caption">{s.media.notDownloaded}</p>
 						<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 							{s.openOffline}
 						</button>
 					{:else}
-						<p class="muted small num">
+						<p class="muted caption num">
 							{s.media.counts(status.media.prepared, status.media.items, status.media.missing)}
 						</p>
 						{#if status.media.missing_files > 0}
-							<p class="muted small">{s.media.missingFiles(status.media.missing_files)}</p>
+							<p class="muted caption">{s.media.missingFiles(status.media.missing_files)}</p>
 						{/if}
 						{#if status.media.missing > 0}
 							<button
@@ -318,7 +318,7 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="muted small">{s.lostNote}</p>
+				<p class="muted caption">{s.lostNote}</p>
 			{/if}
 		</details>
 	{/if}
@@ -383,10 +383,6 @@
 		list-style: none;
 		padding: 0;
 	}
-	.row {
-		display: flex;
-		gap: var(--space-2);
-	}
 	.notice {
 		font-size: var(--type-sm);
 	}
@@ -405,16 +401,5 @@
 	}
 	.danger-text {
 		color: var(--danger-text);
-	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
 	}
 </style>

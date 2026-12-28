@@ -241,7 +241,7 @@
 			{/if}
 		</div>
 		<p class="muted small">{m.spending.monthCeilingHint}</p>
-		<label class="inline small">
+		<label class="inline">
 			<input
 				type="checkbox"
 				id="spending-past-estimate"
@@ -356,15 +356,9 @@
 	/* Sections like the others in Settings: a heading, a line of text, a short table. */
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
 	}
 	.block > * {
 		margin: 0;
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 	.narrow {
 		max-width: 18rem;
@@ -392,17 +386,6 @@
 	.summary-label {
 		color: var(--text-secondary);
 		font-weight: 500;
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
 	}
 	.months {
 		border-collapse: collapse;

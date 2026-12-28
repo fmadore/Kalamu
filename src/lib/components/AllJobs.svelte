@@ -425,13 +425,6 @@
 		display: inline-flex;
 		align-items: baseline;
 		gap: var(--space-2);
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
 	}
 	.link :global(.icon) {
 		align-self: center;

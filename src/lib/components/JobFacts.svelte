@@ -63,7 +63,7 @@
 		</dd>
 	</div>
 	{#if totals.some((t) => t !== null) || scores?.against}
-		<div class="row">
+		<div class="errors">
 			<dt>{m.scores.title}<TermLink term="errorRates" /></dt>
 			<dd class="scores">
 				{#each totals as total, i (i)}
@@ -131,7 +131,7 @@
 		flex: 2 1 14rem;
 	}
 	/* The error rates are sentences: a row of their own, across the strip, under the short facts. */
-	.facts > .row {
+	.facts > .errors {
 		order: 1;
 		flex-basis: 100%;
 	}

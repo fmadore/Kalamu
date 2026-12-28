@@ -566,28 +566,92 @@ textarea:focus-visible {
 	color: var(--text-muted);
 }
 
-/* A line under what it explains, and a hint beside a control: smaller than the text round them.
-   A component whose own differ says so in its styles. */
-.small,
+/* What went wrong, in a sentence of its own. */
+.error {
+	color: var(--danger-text);
+}
+
+/* A file's place, an address: broken anywhere rather than wider than what holds it. */
+.path {
+	overflow-wrap: anywhere;
+}
+
+/* What many components show, written once here. A component whose own differs says in its styles
+   what differs, and nothing else. `src/lib/classes.test.ts` fails on a class nothing styles. */
+
+/* Smaller than the text round them: a label's size, then a caption's. */
+.small {
+	font-size: var(--type-sm);
+}
+.caption,
 .hint {
 	font-size: var(--type-xs);
 }
+/* A line under what it explains, or beside a control. */
 .hint {
 	color: var(--text-muted);
 }
 
-/* A button that reads as words in a sentence. */
+/* A part of a page or a form: its heading, then what it holds, one under the other. */
+.block {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-3);
+}
+
+/* The buttons that go with what is above or beside them; `end`, at its end, as at the foot of a
+   dialog. */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+.actions.end {
+	justify-content: flex-end;
+}
+
+/* Controls and words side by side. */
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+}
+
+/* A heading, and at the other end what goes with it. */
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2) var(--space-3);
+}
+
+/* A checkbox or a radio with its words. */
+.inline {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--type-sm);
+}
+
+/* A button that reads as words: a name that opens what it names, underlined when pointed at;
+   and words in a sentence, always underlined. */
+.link,
 .text-link {
 	padding: 0;
 	border: 0;
 	background: none;
 	color: var(--text-bright);
-	font: inherit;
 	font-weight: 500;
-	text-align: left;
-	text-decoration: underline;
+	text-align: start;
 	text-underline-offset: 0.18em;
 	cursor: pointer;
+}
+.link:hover,
+.text-link {
+	text-decoration: underline;
 }
 
 .mono {

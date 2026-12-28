@@ -202,12 +202,14 @@
 							{#each byTitle as p (p.document_id)}
 								<li>
 									<button
-										class="row"
+										class="place"
 										aria-pressed={p.document_id === selected}
 										onclick={() => (selected = p.document_id)}
 									>
 										<span>{p.title}</span>
-										<span class="muted small">{groupName(groups.groupOf.get(p.document_id))}</span>
+										<span class="muted caption">
+											{groupName(groups.groupOf.get(p.document_id))}
+										</span>
 									</button>
 								</li>
 							{/each}
@@ -333,7 +335,7 @@
 		max-height: 24rem;
 		overflow-y: auto;
 	}
-	.row {
+	.place {
 		display: flex;
 		justify-content: space-between;
 		gap: var(--space-2);
@@ -347,24 +349,14 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.row:hover,
-	.row:focus-visible,
-	.row[aria-pressed='true'] {
+	.place:hover,
+	.place:focus-visible,
+	.place[aria-pressed='true'] {
 		background: var(--wash);
 		color: var(--text-bright);
 	}
 	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
+		font-weight: inherit;
 	}
 	@media (max-width: 900px) {
 		.layout {

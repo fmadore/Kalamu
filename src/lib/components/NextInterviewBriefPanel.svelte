@@ -141,7 +141,7 @@
 				/>
 			</div>
 			{#if estimate}
-				<p class="muted small">
+				<p class="muted caption">
 					{t.estimateLine(
 						estimate.items,
 						numberFormat.format(estimate.chars),
@@ -201,15 +201,6 @@
 	h3,
 	h4 {
 		margin: 0;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-	.block {
-		display: grid;
-		gap: var(--space-3);
 	}
 	.form-grid,
 	.brief-result {

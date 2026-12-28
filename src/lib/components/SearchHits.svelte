@@ -251,20 +251,6 @@
 		display: flex;
 		gap: var(--space-1);
 	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		font-weight: 500;
-		text-align: left;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-	}
 	@media (max-width: 640px) {
 		.hit {
 			grid-template-columns: minmax(0, 1fr);

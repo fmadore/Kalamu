@@ -423,11 +423,6 @@
 <style>
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
-		display: grid;
-		gap: var(--space-3);
-	}
-	.small {
-		font-size: var(--type-sm);
 	}
 	/* With Tesseract's languages above it, not set apart like the next engine. */
 	.add-language {
@@ -451,12 +446,6 @@
 		gap: var(--space-2) var(--space-3);
 		padding-top: var(--space-3);
 		border-top: 1px solid var(--line);
-	}
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
-		flex-wrap: wrap;
 	}
 	.notice {
 		padding: var(--space-2) var(--space-3);

@@ -133,10 +133,6 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	.paste {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -148,8 +144,6 @@
 		font-size: var(--type-sm);
 	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 60ch;
 	}
 	/* The videos as a table, like the files of other jobs: link, open, remove. */

@@ -376,7 +376,7 @@
 		</label>
 		<label class="check"><input type="checkbox" bind:checked={clearCheck} />{t.clearCheck}</label>
 		{#if deciding.error}<p class="chip danger" role="alert">{deciding.error}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn" onclick={() => (asking = false)}>{t.cancel}</button>
 			<button class="btn primary" disabled={deciding.busy} onclick={apply}>{t.applyConfirm}</button>
 		</div>
@@ -444,9 +444,6 @@
 		font-size: var(--type-sm);
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>

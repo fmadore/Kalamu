@@ -82,18 +82,12 @@
 </section>
 
 <style>
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
 	textarea {
 		width: 100%;
 		max-width: 60ch;
 		resize: vertical;
 	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		max-width: 60ch;
 	}
 </style>

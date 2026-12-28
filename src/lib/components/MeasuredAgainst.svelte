@@ -19,7 +19,7 @@
 
 {#snippet sentence({ text, job }: AgainstLine)}
 	{#each placeholders(text) as part, i (i)}{#if 'text' in part}{part.text}{:else if job}{#if listed.has(job.job_id)}<button
-					class="link"
+					class="text-link"
 					onclick={() => go({ name: 'jobs', jobId: job.job_id })}
 				>
 					{job.job_name}
@@ -43,15 +43,8 @@
 		margin: var(--space-1) 0 0;
 		padding-left: var(--space-4);
 	}
-	.link {
+	.text-link {
 		display: inline;
-		border: 0;
-		background: none;
-		padding: 0;
-		font: inherit;
-		color: var(--text-bright);
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
+		font-weight: inherit;
 	}
 </style>

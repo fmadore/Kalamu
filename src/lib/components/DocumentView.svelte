@@ -237,7 +237,7 @@
 			<p class="muted lede">{m.projects.describe.lede}</p>
 			<form class="describe" onsubmit={saveDescription}>
 				<DescriptionFields bind:value={draftDescription} inherited={project.source_defaults} />
-				<div class="row">
+				<div class="actions end">
 					<button class="btn primary sm" disabled={!describing}>{m.projects.describe.save}</button>
 				</div>
 			</form>
@@ -303,10 +303,6 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.describe .row {
-		display: flex;
-		justify-content: flex-end;
-	}
 	.banner {
 		margin: var(--space-3) var(--space-5) 0;
 	}
@@ -323,12 +319,10 @@
 		}
 	}
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
 	.path {
-		overflow-wrap: anywhere;
 		color: var(--text-secondary);
 	}
 	.facts {

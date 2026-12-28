@@ -109,7 +109,7 @@
 			<p class="muted small">{m.settings.modelKept(m.settings.size(received))}</p>
 		{/if}
 	</div>
-	<div class="actions">
+	<div class="actions end">
 		{#if s?.downloading}
 			<button class="btn sm" onclick={cancel}>
 				{m.settings.cancelDownload}
@@ -158,16 +158,7 @@
 	.name:focus:not(:focus-visible) {
 		outline: none;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.actions {
-		flex: 0 1 auto;
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
-		justify-content: flex-end;
-		flex-wrap: wrap;
 		max-width: 16rem;
 	}
 	.wait {

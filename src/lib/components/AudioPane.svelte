@@ -284,7 +284,4 @@
 	.pad {
 		padding: var(--space-3);
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 </style>

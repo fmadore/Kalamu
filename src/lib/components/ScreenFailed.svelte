@@ -41,9 +41,4 @@
 		gap: var(--space-4);
 		justify-items: start;
 	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 </style>

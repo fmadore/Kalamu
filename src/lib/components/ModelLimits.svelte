@@ -151,9 +151,6 @@
 	.limits p {
 		margin: 0;
 	}
-	.small {
-		font-size: var(--type-sm);
-	}
 	.err {
 		color: var(--danger);
 	}

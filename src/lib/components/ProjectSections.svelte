@@ -111,7 +111,7 @@
 		<Icon name="analysis" size={14} /><span class="grow">{m.themes.tab}</span>
 	</button>
 	<button
-		class={['section activity', { current: pane === 'activity' }]}
+		class={['section', { current: pane === 'activity' }]}
 		aria-current={pane === 'activity' ? 'page' : undefined}
 		onclick={() => onpane('activity')}
 	>

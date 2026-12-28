@@ -53,7 +53,7 @@
 	<button class="btn sm" onclick={() => void show('keyboard')}>{m.glossary.keysTitle}</button>
 </header>
 
-<div class="sheet glossary">
+<div class="sheet">
 	<p class="guide">
 		{m.glossary.guideLead}
 		<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
@@ -150,8 +150,6 @@
 <style>
 	.block {
 		padding: var(--space-4) 0 0;
-		display: grid;
-		gap: var(--space-3);
 		scroll-margin-top: var(--space-4);
 	}
 	.guide {

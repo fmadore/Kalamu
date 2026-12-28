@@ -92,12 +92,6 @@
 	.compact {
 		padding: var(--space-3);
 	}
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
 	.title {
 		font-size: var(--type-xs);
 		font-weight: 500;

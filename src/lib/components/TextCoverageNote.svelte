@@ -22,7 +22,7 @@
 						<li>
 							<button
 								type="button"
-								class="link"
+								class="text-link"
 								onclick={() => go({ name: 'projects', projectId, documentId: d.document_id })}
 							>
 								{d.title}
@@ -45,15 +45,7 @@
 	summary {
 		cursor: pointer;
 	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
+	.text-link {
+		font-weight: inherit;
 	}
 </style>

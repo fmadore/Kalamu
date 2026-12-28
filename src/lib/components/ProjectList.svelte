@@ -165,7 +165,7 @@
 				<textarea rows="2" bind:value={description} placeholder={m.projects.descriptionHint}
 				></textarea>
 			</label>
-			<div class="actions">
+			<div class="actions end">
 				<button type="button" class="btn ghost" onclick={() => (creating = false)}>
 					{m.projects.cancel}
 				</button>
@@ -245,11 +245,6 @@
 		gap: var(--space-3);
 		padding-top: var(--space-4);
 		max-width: 36rem;
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 	.list {
 		list-style: none;

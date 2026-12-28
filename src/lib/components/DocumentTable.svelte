@@ -598,18 +598,7 @@
 	}
 	.link {
 		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-bright);
-		font-weight: 500;
-		text-align: left;
 		overflow-wrap: anywhere;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
 	}
 	button.row-menu {
 		flex: none;

@@ -56,7 +56,7 @@
 				<span class="mono reading-model">{model}</span>
 				{#if progress}
 					<span class="reading-sep" aria-hidden="true">·</span>
-					<span class="muted small num">{progress}</span>
+					<span class="muted caption num">{progress}</span>
 				{/if}
 			</div>
 		{:else if reading.kind === 'ambiguous'}

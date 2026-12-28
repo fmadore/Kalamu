@@ -200,7 +200,7 @@
 	</div>
 	<p class="muted lede">{m.dictionary.lede}</p>
 	{#if pseudonyms}<DictionaryPseudonyms {projectId} {projectName} {replacements} />{/if}
-	{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
 	{#if view}
 		<p class="coverage num">{m.dictionary.coverage(view.documents_read, view.documents)}</p>
@@ -485,20 +485,8 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
 	h2 {
 		margin: 0;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 	.lede,
 	.coverage {
@@ -525,17 +513,6 @@
 		align-items: center;
 		gap: var(--space-2);
 	}
-	.link {
-		padding: 0;
-		border: 0;
-		background: none;
-		font: inherit;
-		cursor: pointer;
-	}
-	.link:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-	}
 	.label {
 		font-weight: 500;
 		color: var(--text-bright);
@@ -549,8 +526,6 @@
 	}
 	.hint {
 		margin: var(--space-1) 0 0;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.apart {
 		display: inline-flex;

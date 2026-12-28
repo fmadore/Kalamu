@@ -71,12 +71,12 @@
 							<tr class={{ preferred: r.preferred }}>
 								<td>
 									<span class="job">{r.job_name}</span>
-									{#if file}<span class="file muted small">{file}</span>{/if}
-									<span class="muted small num">
+									{#if file}<span class="file muted caption">{file}</span>{/if}
+									<span class="muted caption num">
 										{formatDateTime(r.created_at)} · {m.status[r.job_status]}
 									</span>
 								</td>
-								<td class="mono small">{r.model}</td>
+								<td class="mono caption">{r.model}</td>
 								<td class="num">
 									{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
 								</td>
@@ -139,7 +139,6 @@
 
 <style>
 	.block {
-		display: grid;
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}

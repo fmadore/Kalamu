@@ -335,12 +335,12 @@
 	}}
 >
 	<h2 id="prepare-title">{p.title(name)}</h2>
-	<p class="muted small">{p.what}</p>
+	<p class="muted caption">{p.what}</p>
 
 	{#if count > 1}
-		<div class="paging">
+		<div class="row">
 			<button class="btn sm" disabled={page <= 1} onclick={() => (page -= 1)}>{p.previous}</button>
-			<span class="mono small" aria-live="polite">{p.pageOf(page, count)}</span>
+			<span class="mono caption" aria-live="polite">{p.pageOf(page, count)}</span>
 			<button class="btn sm" disabled={page >= count} onclick={() => (page += 1)}>{p.next}</button>
 		</div>
 	{/if}
@@ -361,7 +361,7 @@
 	</div>
 
 	{#if draft}
-		<div class="tools">
+		<div class="row">
 			<button class="btn sm" onclick={() => set(turnDraft(draft, -1))}>{p.turnLeft}</button>
 			<button class="btn sm" onclick={() => set(turnDraft(draft, 1))}>{p.turnRight}</button>
 			<label class="inline">
@@ -404,11 +404,11 @@
 				{p.photographed}
 			</button>
 		</div>
-		{#if draft.crop}<p class="muted small" id="prepare-crop-hint">{p.cropHint(shift)}</p>{/if}
+		{#if draft.crop}<p class="muted caption" id="prepare-crop-hint">{p.cropHint(shift)}</p>{/if}
 	{/if}
 
 	{#if count > 1 && draft}
-		<div class="same">
+		<div class="row same">
 			<label class="inline">
 				<input type="checkbox" bind:checked={same} />
 				{p.same}
@@ -421,7 +421,7 @@
 				disabled={!same}
 				bind:value={sameFrom}
 			/>
-			<span class="small">{p.sameTo}</span>
+			<span class="caption">{p.sameTo}</span>
 			<input
 				type="number"
 				min="1"
@@ -432,7 +432,7 @@
 			/>
 		</div>
 		{#if same}
-			<p class="muted small" aria-live="polite">
+			<p class="muted caption" aria-live="polite">
 				{#if !rangeOk}
 					{p.sameOrder}
 				{:else if shownAsPhotographed}
@@ -450,7 +450,7 @@
 			{p.sameOthers(others.length)}
 		</label>
 		{#if sameOthers}
-			<p class="muted small" aria-live="polite">
+			<p class="muted caption" aria-live="polite">
 				{shownAsPhotographed
 					? p.sameOthersPhotographed(others.length)
 					: p.sameOthersHint(others.length)}
@@ -459,9 +459,9 @@
 	{/if}
 
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
-	<p class="muted small">{p.kept}</p>
+	<p class="muted caption">{p.kept}</p>
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn" disabled={saving} onclick={onclose}>{m.common.cancel}</button>
 		<button class="btn primary" disabled={!canKeep} onclick={keep}>{p.keep}</button>
 	</div>
@@ -475,18 +475,6 @@
 	p {
 		margin: 0;
 	}
-	.paging,
-	.tools,
-	.same,
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-	}
-	.actions {
-		justify-content: flex-end;
-	}
 	/* The photograph on the review's lightbox, dark in both themes. */
 	.desk {
 		display: grid;
@@ -499,12 +487,6 @@
 	}
 	.photo {
 		max-width: 100%;
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
 	}
 	.fold-control input {
 		width: 10rem;

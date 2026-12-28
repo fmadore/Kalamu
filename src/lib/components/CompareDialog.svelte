@@ -327,7 +327,7 @@
 		{/if}
 	</div>
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn" disabled={busy} onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
@@ -379,8 +379,6 @@
 		max-width: 28rem;
 	}
 	.hint {
-		font-size: var(--type-xs);
-		color: var(--text-muted);
 		line-height: 1.45;
 	}
 	.scope {
@@ -398,17 +396,10 @@
 		color: var(--text-muted);
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
 		align-items: baseline;
 	}
 	.scope-fixed {
 		font-size: var(--type-sm);
 		color: var(--text-body);
-	}
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

@@ -192,7 +192,7 @@
 	{#if a.chosen}
 		<div class="kept">
 			<p class="described">{a.chosen.question}</p>
-			<p class="small muted">
+			<p class="caption muted">
 				{t.keptHint}
 				<button class="btn sm ghost" onclick={() => openPrompts(a.chosen!.id)}>
 					{t.openPrompts}
@@ -240,7 +240,7 @@
 				<span class="cost">{t.cost(formatUsd(a.cost))}</span>
 			{/if}
 		</p>
-		{#if a.parts && !a.tooLong}<p class="small parts">{t.inParts(a.parts)}</p>{/if}
+		{#if a.parts && !a.tooLong}<p class="caption parts">{t.inParts(a.parts)}</p>{/if}
 		{#if a.tooLong}<p class="chip danger" role="alert">{a.tooLong}</p>{/if}
 		{#if !a.keyed}
 			<p class="notice" role="status">
@@ -317,9 +317,9 @@
 	</details>
 
 	{#if a.error}<p class="chip danger" role="alert">{a.error}</p>{/if}
-	{#if !a.sources && !a.error}<p class="muted small" role="status">{t.preparing}</p>{/if}
+	{#if !a.sources && !a.error}<p class="muted caption" role="status">{t.preparing}</p>{/if}
 
-	<div class="actions">
+	<div class="actions end">
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
@@ -362,7 +362,7 @@
 		white-space: pre-wrap;
 		max-width: 60ch;
 	}
-	.kept .small {
+	.kept .caption {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -374,11 +374,7 @@
 		margin-top: calc(-1 * var(--space-2));
 	}
 	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 		width: fit-content;
-		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
 	.name input {
@@ -433,11 +429,5 @@
 	}
 	.parts {
 		color: var(--text-secondary);
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--space-2);
 	}
 </style>

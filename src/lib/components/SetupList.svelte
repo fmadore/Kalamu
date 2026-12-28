@@ -94,7 +94,7 @@
 			<button class="btn" onclick={() => void onadd()}>
 				<Icon name="plus" size={16} />{m.newJob.compareAdd}
 			</button>
-			<p class="muted small">{m.newJob.setupsHint}</p>
+			<p class="muted caption">{m.newJob.setupsHint}</p>
 		</div>
 	{/snippet}
 	{#if drafts.length === 1}
@@ -109,16 +109,6 @@
 		cursor: pointer;
 		font-weight: 600;
 		padding-block: var(--space-2);
-	}
-	.block {
-		display: grid;
-		gap: var(--space-3);
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
 	}
 	.head h2 {
 		flex: 1 1 auto;

@@ -202,11 +202,6 @@
 		gap: var(--space-2);
 		padding-top: var(--space-3);
 	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
 	.what {
 		display: flex;
 		align-items: center;
@@ -220,11 +215,6 @@
 	.approved {
 		margin: 0;
 		font-size: var(--type-sm);
-	}
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		flex-wrap: wrap;
 	}
 	.actions:empty {
 		display: none;

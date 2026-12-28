@@ -401,7 +401,7 @@
 			<p class="muted">{w.noSteps}</p>
 		{/if}
 		{#each notices as [key, notice] (key)}
-			<p class="warning small">
+			<p class="warning caption">
 				<strong>{notice.steps.map((index) => w.stepNumber(index + 1)).join(' · ')}</strong>
 				{notice.text}
 			</p>
@@ -603,11 +603,6 @@
 		display: grid;
 		gap: var(--space-2);
 	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
 	.what {
 		display: flex;
 		align-items: center;
@@ -654,8 +649,6 @@
 	}
 	.hint {
 		display: block;
-		color: var(--text-muted);
-		font-size: var(--type-xs);
 	}
 	.add {
 		display: flex;

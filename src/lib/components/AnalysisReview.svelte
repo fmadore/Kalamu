@@ -458,12 +458,7 @@
 						/>
 					{:else if readings.length > 0 && f.kind.type !== 'cited'}
 						{#each readings as r (r.value)}
-							<p
-								class={[
-									'own-direction',
-									{ prose: f.kind.type === 'text', choice: f.kind.type === 'choice' }
-								]}
-							>
+							<p class={['own-direction', { choice: f.kind.type === 'choice' }]}>
 								{#if comparing}<i class="siglum">{r.sigla.join(' ')}</i>{/if}
 								{f.kind.type === 'choice' ? choiceLabel(f, r.value) : r.value}
 							</p>
@@ -503,9 +498,6 @@
 {/if}
 
 <style>
-	.error {
-		color: var(--danger-text);
-	}
 	/* One answer: a sans label over the value in the reading face. */
 	.answer {
 		padding: var(--space-4) 0;

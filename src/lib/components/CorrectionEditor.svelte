@@ -38,7 +38,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="correction" {onkeydown}>
+<div {onkeydown}>
 	<p class="of">
 		{m.review.correcting}
 		{#if siglum}<i class="siglum">{siglum}</i>{/if}
@@ -72,9 +72,6 @@
 		position: sticky;
 		bottom: 0;
 		z-index: 1;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 		padding: var(--space-3) 0;
 		border-top: 1px solid var(--line-soft);

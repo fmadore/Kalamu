@@ -69,7 +69,7 @@
 		<!-- Only a file that checks takes its name: one that does not fails the save. -->
 		<p class="done" role="status">{t.savedChecked(saved.path)}</p>
 		{#if saved.originals_left > 0}<p class="muted">{t.leftOut(saved.originals_left)}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={() => saved && void revealInFolder(saved.path)}>
 				<Icon name="folder" size={14} />{forSystem(t.show)}
 			</button>
@@ -77,7 +77,7 @@
 		</div>
 	{:else if !plan}
 		{#if !action.error}<p class="muted" role="status">{t.reading}</p>{/if}
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose}>{t.cancel}</button>
 		</div>
 	{:else}
@@ -115,7 +115,7 @@
 			</div>
 		{/if}
 
-		<div class="actions">
+		<div class="actions end">
 			<button class="btn ghost" onclick={onclose} disabled={action.busy}>{t.cancel}</button>
 			<button class="btn primary" onclick={save} disabled={action.busy}>
 				<Icon name="download" size={14} />{t.saveButton}
@@ -162,9 +162,6 @@
 		overflow-wrap: anywhere;
 	}
 	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 </style>
