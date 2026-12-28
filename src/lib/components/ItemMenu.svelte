@@ -124,7 +124,7 @@
 		outline-offset: calc(-1 * var(--focus-width));
 	}
 	.danger {
-		color: var(--warn-text);
+		color: var(--danger-text);
 	}
 	form {
 		display: grid;

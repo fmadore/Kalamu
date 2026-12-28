@@ -545,6 +545,12 @@ textarea:focus-visible {
 .table-search input {
 	flex: 1;
 }
+/* As wide as the row leaves it, never as its longest choice. */
+.table-filters select {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 13rem;
+}
 .selection-bar {
 	display: flex;
 	flex-wrap: wrap;

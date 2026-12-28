@@ -54,7 +54,7 @@ test('a job that cannot be read says why, and is read again', async ({ page }) =
 	await main.getByRole('button', { name: 'Try again' }).click();
 	await expect(main.getByRole('alert')).toHaveCount(0);
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText(name);
-	await expect(main.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+	await expect(main.getByRole('button', { name: `Actions for “${name}”` })).toBeVisible();
 });
 
 test('the documents like one closes when it fails, and can be asked again', async ({ page }) => {

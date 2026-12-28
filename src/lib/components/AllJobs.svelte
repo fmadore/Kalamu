@@ -317,9 +317,12 @@
 									</button>
 								{/if}
 								<span class="meta">
+									<span class="kind">{m.task[job.task]}</span>
 									<span class="num">{m.allJobs.files(job.source_count)}</span>
 									{#if job.workflow}
-										<span class="workflow"><Icon name="workflow" size={12} />{job.workflow}</span>
+										<span class="workflow" title={job.workflow}>
+											<Icon name="workflow" size={12} />{job.workflow}
+										</span>
 									{/if}
 								</span>
 							</td>
@@ -438,15 +441,25 @@
 		width: 100%;
 		min-height: var(--control-sm);
 	}
+	/* On one line, so the list shows as many jobs as it can: the workflow's name gives way. */
 	.meta {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: 0 var(--space-3);
 		margin-top: 2px;
 		padding-left: calc(14px + var(--space-2));
 		font-size: var(--type-xs);
 		color: var(--text-muted);
+		white-space: nowrap;
+	}
+	/* The task, where it has no column of its own. */
+	.kind {
+		display: none;
+	}
+	.workflow {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	/* The icon runs with the workflow's name, which may wrap under it. */
 	.workflow :global(.icon) {
@@ -491,7 +504,7 @@
 	}
 	/* Fixed columns: the name takes what is left, wrapping, so the table never grows wider than
 	   the page. Fewer columns as the page narrows (the sidebar folded or not), measured on the
-	   page itself; the task still shows by the name's icon. */
+	   page itself: the task's first, which then stands under the name. */
 	.jobs-table {
 		table-layout: fixed;
 	}
@@ -519,10 +532,36 @@
 	.all-jobs {
 		container-type: inline-size;
 	}
+	@container (max-width: 68rem) {
+		.task {
+			display: none;
+		}
+		.kind {
+			display: inline;
+		}
+	}
 	@container (max-width: 52rem) {
-		.task,
 		.cost {
 			display: none;
+		}
+	}
+	/* No room for the details on one line: they wrap, and the task is told by its icon, and by
+	   its name to a screen reader. */
+	@container (max-width: 44rem) {
+		.meta {
+			flex-wrap: wrap;
+			white-space: normal;
+		}
+		.workflow {
+			overflow: visible;
+		}
+		.kind {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 	@container (max-width: 36rem) {

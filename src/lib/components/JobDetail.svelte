@@ -6,6 +6,7 @@
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
+	import JobMenu from './JobMenu.svelte';
 	import JobOutputs from './JobOutputs.svelte';
 	import ModelChanged from './ModelChanged.svelte';
 	import ModelLoadLine from './ModelLoadLine.svelte';
@@ -27,7 +28,7 @@
 	import { mayResume } from '#lib/dialogs.js';
 	import { formatDateTime, listNames, messages } from '#lib/i18n/index.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { deleteJob, renameJob } from '#lib/jobActions.svelte.js';
+	import { jobMenuAt, renameJob } from '#lib/jobActions.svelte.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { findModel } from '#lib/newJobModels.js';
 	import { Paging } from '#lib/paging.svelte.js';
@@ -83,6 +84,8 @@
 	let textSetup = $state('');
 	/** Compare with another model is open (#361). */
 	let comparing = $state(false);
+	/** Where the page's ⋯ menu is open, for the job as it was then. */
+	let menu = $state<ReturnType<typeof jobMenuAt>>(null);
 
 	const summary = $derived(app.jobs.find((j) => j.id === jobId));
 	const live = $derived(app.live[jobId]);
@@ -278,10 +281,6 @@
 		if (await mayResume(jobId, app.catalog)) await start(jobId);
 	}
 
-	async function remove() {
-		await action.run(() => deleteJob(jobId), null);
-	}
-
 	/** A new analysis of the text as corrected, frozen so later corrections do not change it. */
 	async function analyseText(fromJob: string, setup: string) {
 		action.error = null;
@@ -404,13 +403,22 @@
 					<!-- A sample offers it beside its rest, in its banner. -->
 					<button class="btn" onclick={() => (comparing = true)}>{m.newJob.compareAdd}</button>
 				{/if}
-				<button class="btn ghost danger" onclick={remove}>{m.jobs.delete}</button>
 				{#if summary.status !== 'completed'}
 					<button class="btn primary" onclick={() => act(() => resumed(api.startJob))}>
 						<Icon name="play" size={12} />{m.jobs.resume}
 					</button>
 				{/if}
 			{/if}
+			<!-- What the lists offer for a job: its project, and deleting it, out of the way here. -->
+			<button
+				class="btn ghost icon"
+				aria-label={m.shell.jobMenu(job.name)}
+				title={m.shell.jobMenu(job.name)}
+				aria-haspopup="menu"
+				onclick={(e) => (menu = jobMenuAt(e, summary))}
+			>
+				<Icon name="more" size={16} />
+			</button>
 		</div>
 	</header>
 
@@ -566,6 +574,16 @@
 	{#if comparing}
 		<CompareDialog {job} onclose={() => (comparing = false)} />
 	{/if}
+	{#if menu}
+		{const at = $derived(menu)}
+		<JobMenu
+			job={at.job}
+			x={at.x}
+			y={at.y}
+			onrename={() => (draftName = job?.name ?? '')}
+			onclose={() => (menu = null)}
+		/>
+	{/if}
 {:else if action.error}
 	<!-- The job could not be read: why, and a way to try again, rather than a blank page. -->
 	<header class="masthead">
@@ -578,6 +596,10 @@
 {/if}
 
 <style>
+	/* At the right of the title, or under it where the two do not fit side by side. */
+	.masthead .actions {
+		margin-inline-start: auto;
+	}
 	.banner {
 		padding: var(--space-3) var(--space-5);
 		background: var(--warn-wash);
