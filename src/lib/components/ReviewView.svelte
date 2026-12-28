@@ -506,9 +506,16 @@
 {#snippet tools()}
 	{#if witnesses.length > 0 && !editing}
 		{#if entries.length > 0}
-			<span class="count">
+			<!-- The highlight is switched where it is explained: a line of words of its own beside the
+			     count took a second row in a window 1280 px wide. -->
+			<label class="count" title={m.review.showDiff}>
+				<input
+					type="checkbox"
+					bind:checked={showDiff}
+					aria-label={m.review.showDifferences(entries.length)}
+				/>
 				<span class="swatch" aria-hidden="true"></span>{m.review.differences(entries.length)}
-			</span>
+			</label>
 			<button
 				class="btn sm icon"
 				aria-label={m.review.previousDifference}
@@ -530,10 +537,6 @@
 		{:else if differences.received === witnesses.length}
 			<span class="count">{m.review.noDifferences}</span>
 		{/if}
-		<label class="switch">
-			<input type="checkbox" bind:checked={showDiff} />
-			{m.review.showDiff}
-		</label>
 	{/if}
 {/snippet}
 
@@ -773,6 +776,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
+		min-height: 1.5rem;
 		margin-right: var(--space-1);
 		color: var(--text-secondary);
 	}
@@ -781,14 +785,6 @@
 		height: 0.75rem;
 		border-radius: 2px;
 		background: var(--marker);
-	}
-	.switch {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin-left: var(--space-2);
-		white-space: nowrap;
-		color: var(--text-secondary);
 	}
 	/* The model stopped at its length limit: the end of the page may be missing. */
 	.cut-off {
