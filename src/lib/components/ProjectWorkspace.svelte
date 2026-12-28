@@ -364,9 +364,9 @@
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
 {#if project?.kept_here != null}
 	<p class="notice banner">
-		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}<TermLink
-			term="keptHere"
-		/>
+		<Icon name="lock" size={14} /><span>
+			{m.projects.keptNotice(formatDate(project.kept_here))}<TermLink term="keptHere" />
+		</span>
 	</p>
 {/if}
 

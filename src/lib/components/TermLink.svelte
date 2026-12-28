@@ -125,7 +125,7 @@
 		border: 0;
 		border-radius: var(--radius-control);
 		background: transparent;
-		color: var(--text-muted);
+		color: var(--mark, var(--text-muted));
 		vertical-align: middle;
 		cursor: pointer;
 		transition:
