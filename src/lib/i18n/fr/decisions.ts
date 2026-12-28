@@ -15,8 +15,13 @@ export const decisions: Messages['decisions'] = {
 	modelOne: (name: string) => `Réponses données par ${name}.`,
 	moreOptions: 'Plus d’options',
 	detailTitle: 'Niveau de détail',
-	detailHint:
-		'La finesse avec laquelle chaque image ou page de PDF est lue. Un niveau plus élevé lit les petits détails et coûte plus cher.',
+	detailHint: {
+		pages:
+			'La finesse avec laquelle chaque image ou page de PDF est lue. Un niveau plus élevé lit les petits détails et coûte plus cher.',
+		videos:
+			'La finesse avec laquelle l’image de la vidéo est lue, une fois par seconde. Bas et moyen reviennent au même pour une vidéo. Élevé distingue les petits caractères à l’écran et coûte environ trois fois plus.',
+		both: 'La finesse avec laquelle chaque image, page de PDF et seconde de vidéo est lue. Un niveau plus élevé lit les petits détails et coûte plus cher ; pour une vidéo, bas et moyen reviennent au même.'
+	},
 	details: {
 		low: 'Bas',
 		medium: 'Moyen (habituel)',

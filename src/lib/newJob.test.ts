@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { InputKind } from './bindings/InputKind.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
@@ -10,6 +11,7 @@ import type { Refused } from './bindings/Refused.js';
 import {
 	askOf,
 	suggestedPreset,
+	detailOf,
 	documentExtensions,
 	draftsOf,
 	followingAnalysis,
@@ -133,6 +135,23 @@ describe('new job form', () => {
 			'analysis.summary_research'
 		);
 		expect(suggestedPreset([], [inspected('image')])).toBeNull();
+	});
+});
+
+describe('what a quick decision’s level of detail changes', () => {
+	const of = (...kinds: InputKind[]) => kinds.map((kind) => ({ kind }));
+
+	it('is the reading of pictures and pages, of a video’s picture, or of both', () => {
+		expect(detailOf('quick_decision', [])).toBe('pages');
+		expect(detailOf('quick_decision', of('pdf', 'image', 'text'))).toBe('pages');
+		expect(detailOf('quick_decision', of('video', 'audio'))).toBe('videos');
+		expect(detailOf('quick_decision', of('image', 'video'))).toBe('both');
+		expect(detailOf('youtube', [])).toBe('videos');
+		expect(detailOf('youtube', of('youtube'))).toBe('videos');
+	});
+
+	it('is nothing for texts and recordings, which have no picture', () => {
+		expect(detailOf('quick_decision', of('text', 'audio'))).toBeUndefined();
 	});
 });
 

@@ -2,8 +2,9 @@
 	// New job's step for a quick decision, in place of the prompt: the saved question set asked of
 	// every file, chosen by its name, and the way to Prompts › Question sets to make or change one;
 	// the model, shown when it is the only one; and under *More options* the level of detail the
-	// pictures and pages are read at, which the estimate follows. Nothing is built here: the
-	// choices go into the set-ups, which Rust turns into the job's request.
+	// pictures, pages and videos are read at, which the estimate follows, unless the files have
+	// nothing to see. Nothing is built here: the choices go into the set-ups, which Rust turns into
+	// the job's request.
 	import Icon from './Icon.svelte';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { SavedQuestions } from '#lib/bindings/SavedQuestions.js';
@@ -11,6 +12,7 @@
 	import { providerNameOf } from '#lib/catalogText.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import { go } from '#lib/nav.svelte.js';
+	import type { detailOf } from '#lib/newJob.js';
 	import { hasKey } from '#lib/readiness.js';
 
 	let {
@@ -20,6 +22,7 @@
 		model,
 		single,
 		resolution,
+		seen,
 		onchoose,
 		onresolution
 	}: {
@@ -34,6 +37,8 @@
 		single: boolean;
 		/** The level chosen; the model's usual one when none. */
 		resolution: string | undefined;
+		/** What the level of detail changes the reading of; nothing for texts and recordings. */
+		seen: ReturnType<typeof detailOf>;
 		onchoose: (set: SavedQuestions) => void;
 		onresolution: (level: string) => void;
 	} = $props();
@@ -93,7 +98,7 @@
 			</p>
 		{/if}
 	{/if}
-	{#if levels.length > 1}
+	{#if levels.length > 1 && seen}
 		<details>
 			<summary>{t.moreOptions}</summary>
 			<label class="field detail">
@@ -103,7 +108,7 @@
 						<option value={l.name}>{levelName(l.name)}</option>
 					{/each}
 				</select>
-				<small>{t.detailHint}</small>
+				<small>{t.detailHint[seen]}</small>
 			</label>
 		</details>
 	{/if}
@@ -122,6 +127,7 @@
 	}
 	.sets {
 		display: grid;
+		overflow: clip;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 	}

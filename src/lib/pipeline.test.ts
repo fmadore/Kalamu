@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InspectedFile } from './bindings/InspectedFile.js';
+import type { SourceFile } from './bindings/SourceFile.js';
 import { source } from './dev/mockJobs.js';
 import { en } from './i18n/en/index.js';
 import {
@@ -9,6 +10,7 @@ import {
 	diagramSources,
 	pageCount,
 	pieceOf,
+	questionsOf,
 	recordPages,
 	row,
 	stagesFor,
@@ -19,7 +21,7 @@ import {
 	type Diagram
 } from './pipeline.js';
 
-const file = (over: Partial<typeof source> = {}, pieces: number | null = null): InspectedFile => ({
+const file = (over: Partial<SourceFile> = {}, pieces: number | null = null): InspectedFile => ({
 	path: source.path,
 	source: { ...source, ...over },
 	warnings: [],
@@ -119,7 +121,7 @@ describe('New job’s diagram', () => {
 		});
 		expect(last('summary')?.art).toBe('fields');
 		expect(last('quick_decision')).toMatchObject({
-			art: 'table',
+			art: 'answers',
 			caption: en.pipeline.youtubeAnswer.quick_decision
 		});
 		// Whatever is asked, the whole video is watched, its picture with its sound.
@@ -182,7 +184,19 @@ describe('New job’s diagram', () => {
 		expect([pieceOf(cuts, 0), pieceOf(cuts, 11), pieceOf(cuts, 31)]).toEqual([0, 1, 2]);
 	});
 
+	it('draws a quick decision as questions asked and a table of their answers', () => {
+		const stages = (over: Partial<Diagram>) =>
+			stagesFor(diagram({ mode: 'quick_decision', models: ['d1-2B'], ...over }), en);
+		expect(stages({}).map((s) => s.art)).toEqual(['stack', 'read', 'answers']);
+		expect(stages({})[1].caption).toBe(en.pipeline.decisionRead('d1-2B'));
+		expect(stages({ files: [file({ kind: 'audio' })] })[0].art).toBe('wave');
+		expect(stages({ files: [file({ kind: 'video' })] })[0].art).toBe('watch');
+		expect(questionsOf(['Is this page handwritten?'], en)).toEqual(['Is this page handwritten?']);
+		expect(questionsOf([], en)).toEqual(['Question 1', 'Question 2', 'Question 3']);
+	});
+
 	it('stands in for what the researcher has not added yet', () => {
+		expect(tableRows([], en, true)).toEqual(['Video 1', 'Video 2', 'Video 3']);
 		expect(tableRows([], en)).toEqual(['Document 1', 'Document 2', 'Document 3']);
 		expect(tocRows(2, en).map((r) => r.pages)).toEqual(
 			['1', '2', '3'].slice(0, en.pipeline.exampleEntries.length)

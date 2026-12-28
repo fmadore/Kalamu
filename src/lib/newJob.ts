@@ -29,6 +29,20 @@ import { baseName, pathParts } from './paths.js';
  */
 export type Mode = Task | 'youtube';
 
+/** What a quick decision's level of detail changes the reading of: pictures and PDF pages (as
+ * before any file is added), a video's picture, both; nothing for texts and recordings, which
+ * have none. */
+export function detailOf(
+	mode: Mode,
+	sources: Pick<SourceFile, 'kind'>[]
+): 'pages' | 'videos' | 'both' | undefined {
+	if (mode === 'youtube') return 'videos';
+	if (sources.length === 0) return 'pages';
+	const pages = sources.some((s) => s.kind === 'pdf' || s.kind === 'image');
+	const videos = sources.some((s) => s.kind === 'video' || s.kind === 'youtube');
+	return pages && videos ? 'both' : pages ? 'pages' : videos ? 'videos' : undefined;
+}
+
 /**
  * What *Read a YouTube video* asks of the video (#476). Each is a task whose result has the right
  * shape and a default prompt the researcher can change like any other: a transcript, with or

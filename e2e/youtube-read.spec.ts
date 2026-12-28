@@ -103,3 +103,40 @@ test.describe('with reduced motion', () => {
 		await onOneLine(page);
 	});
 });
+
+test('closed questions of a video: a table of answers drawn, and a level of detail said for videos', async ({
+	page
+}) => {
+	const main = await openView(page, 'new');
+	await main.getByRole('button', { name: /^Read a YouTube video/ }).click();
+	await main.getByRole('radio', { name: /^Closed questions/ }).check();
+	// The questions of the saved set are the table's columns, a probability in each cell.
+	const table = main.getByRole('figure').locator('table');
+	await expect(table.locator('th').nth(1)).toHaveText(/^Is this page/);
+	await expect(table.locator('tbody tr').first()).toContainText(/Video 1\s*0\.96/);
+	await main.getByText('More options').click();
+	await expect(main.getByLabel('Level of detail')).toBeVisible();
+	await expect(main).toContainText('Low and medium are the same for a video.');
+	await expect(main).not.toContainText('each picture or PDF page');
+});
+
+test('what a video can be asked for keeps its words in its own box at any width', async ({
+	page
+}) => {
+	for (const width of [1760, 1280, 1000, 560]) {
+		await page.setViewportSize({ width, height: 1000 });
+		const main = await openView(page, 'new', '&lang=fr');
+		await main
+			.getByRole('button', { name: /YouTube/ })
+			.first()
+			.click();
+		const ask = main.getByRole('region', { name: 'Ce que vous demandez à la vidéo' });
+		await expect(ask.locator('.choice')).toHaveCount(5);
+		const spilled = await ask
+			.locator('.choice')
+			.evaluateAll((boxes) =>
+				boxes.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)
+			);
+		expect(spilled, `at ${width} px`).toEqual([]);
+	}
+});

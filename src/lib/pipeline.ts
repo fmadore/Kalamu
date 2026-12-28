@@ -20,6 +20,7 @@ export type Art =
 	| 'whole'
 	| 'fields'
 	| 'table'
+	| 'answers'
 	| 'rows'
 	| 'wave'
 	| 'cut'
@@ -38,7 +39,15 @@ export type Art =
 	| 'translate'
 	| 'beside';
 
-const LAID_OUT = ['toc', 'fields', 'table', 'rows', 'link', 'send'] as const satisfies Art[];
+const LAID_OUT = [
+	'toc',
+	'fields',
+	'table',
+	'answers',
+	'rows',
+	'link',
+	'send'
+] as const satisfies Art[];
 
 /** The steps laid out as tables, cards or words, by PipelineLayout; the others are pictures. */
 export type LaidOut = (typeof LAID_OUT)[number];
@@ -93,6 +102,11 @@ export function pageCount(first: DiagramSource | undefined): number {
 /** The pieces a recording is sent in; three before any is added. */
 export function pieceCount(first: DiagramSource | undefined): number {
 	return first?.pieces ?? 3;
+}
+
+/** The closed questions shown: the set's as it asks them, or stand-ins until one is chosen. */
+export function questionsOf(questions: string[], m: Messages): string[] {
+	return questions.length > 0 ? questions : [1, 2, 3].map((n) => m.pipeline.question(n));
 }
 
 /** The fields shown: the prompt's, or examples until one with fields is chosen. */
@@ -234,14 +248,21 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				// A transcript is drawn as one; a description or a summary as an analysis's fields;
 				// closed questions as a table of probabilities.
 				ask === 'quick_decision'
-					? { art: 'table', caption: m.pipeline.youtubeAnswer[ask], note: more }
+					? { art: 'answers', caption: m.pipeline.youtubeAnswer[ask], note: more }
 					: ask === 'description' || ask === 'summary'
 						? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
 						: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
 			];
-		// Not offered in New job yet (#494): nothing to draw.
 		case 'quick_decision':
-			return [];
+			return [
+				{
+					art: first?.kind === 'audio' ? 'wave' : first?.kind === 'video' ? 'watch' : 'stack',
+					caption: m.pipeline.decisionSource,
+					detail: fileDetail
+				},
+				{ art: 'read', caption: m.pipeline.decisionRead(model), note: m.pipeline.decisionPieces },
+				{ art: 'answers', caption: m.pipeline.decisionTable, note: more }
+			];
 	}
 }
 
@@ -306,9 +327,18 @@ export function recordPages(pages: number): string[] {
 	return ['1', '1', pages > 1 ? '2' : '1'];
 }
 
-/** The table's rows: the user's documents, or stand-ins until there are some. */
-export function tableRows(sources: DiagramSource[], m: Messages): string[] {
+/** The table's rows: the user's documents, or stand-ins until there are some (`videos`: for a
+ * job that reads YouTube videos). */
+export function tableRows(sources: DiagramSource[], m: Messages, videos = false): string[] {
+	const standIn = videos ? m.pipeline.video : m.pipeline.document;
 	return sources.length > 0
 		? sources.slice(0, sources.length > 3 ? 2 : 3).map((s) => s.file_name)
-		: [1, 2, 3].map((n) => m.pipeline.document(n));
+		: [1, 2, 3].map((n) => standIn(n));
 }
+
+/** Example answers for the table of closed questions: probabilities, row by row. */
+export const EXAMPLE_ANSWERS = [
+	[0.96, 0.08, 0.71],
+	[0.12, 0.88, 0.64],
+	[0.91, 0.35, 0.07]
+];

@@ -249,6 +249,14 @@ export const pipeline: Messages['pipeline'] = {
 	recordsPage: 'Page',
 	exampleFields: ['Résumé', 'Personnes', 'Lieux', 'Tonalité'],
 	document: (n: number) => `Document ${n}`,
+	video: (n: number) => `Vidéo ${n}`,
+	question: (n: number) => `Question ${n}`,
+	decisionSource: 'Des images, des PDF, des textes, des enregistrements ou des vidéos',
+	decisionRead: (model: string) =>
+		`${model} répond à vos questions fermées, et dit à quel point il est sûr de chaque réponse`,
+	decisionPieces:
+		'Les questions portent sur chaque page séparément ; sur un texte ou une vidéo, en entier',
+	decisionTable: 'Un tableau des réponses : une ligne par fichier, une colonne par question',
 	audioSource: 'Un enregistrement',
 	audioCut: (pieces: number, minutes: number) =>
 		pieces === 1

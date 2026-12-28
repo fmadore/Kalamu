@@ -17,8 +17,15 @@ export const decisions = {
 	/** Under the form's further settings. */
 	moreOptions: 'More options',
 	detailTitle: 'Level of detail',
-	detailHint:
-		'How finely each picture or PDF page is read. A higher level reads finer detail and costs more.',
+	/** By what is read: a video is billed the same at low and medium, and about three times as
+	 * much at high (the tokens Google gives each second of it, its sound included). */
+	detailHint: {
+		pages:
+			'How finely each picture or PDF page is read. A higher level reads finer detail and costs more.',
+		videos:
+			'How finely the video’s picture is read, once a second. Low and medium are the same for a video. High makes out small writing on screen and costs about three times as much.',
+		both: 'How finely each picture, PDF page and second of video is read. A higher level reads finer detail and costs more; for a video, low and medium are the same.'
+	},
 	details: {
 		low: 'Low',
 		medium: 'Medium (usual)',

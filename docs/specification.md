@@ -409,7 +409,8 @@ among 2 to 255 named options, or a scale of 2 to 10 described levels, ten being 
 decision model takes. Each question has a name for exports, given from its text and kept when
 the text is reworded, which the model never sees. New job's *Quick decision* asks for the files,
 a saved set and, among its further options, a level of detail (low, medium, high: the tokens a
-page costs double at each step); the command line's `run` takes the same, from a saved set or a
+page costs double at each step; a video costs the same at low and medium, about three times as
+much at high); the command line's `run` takes the same, from a saved set or a
 file. The first model is Google's Gemini Decision 2, through its Decisions API: one request per
 picture, per PDF page (its picture alone, not its text layer, which Google would otherwise read
 and bill too) or per text, never in a batch, billed for what it reads and nothing for its

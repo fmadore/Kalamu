@@ -251,6 +251,14 @@ export const pipeline = {
 	/** Stand-ins for a prompt's fields, when it has none to show. */
 	exampleFields: ['Summary', 'People', 'Places', 'Tone'],
 	document: (n: number) => `Document ${n}`,
+	video: (n: number) => `Video ${n}`,
+	/** Stand-ins for the closed questions, until a question set is chosen. */
+	question: (n: number) => `Question ${n}`,
+	decisionSource: 'Pictures, PDFs, texts, recordings or videos',
+	decisionRead: (model: string) =>
+		`${model} answers your closed questions, and says how sure it is of each answer`,
+	decisionPieces: 'Asked about each page on its own; about a text or a video, whole',
+	decisionTable: 'A table of the answers: one row per file, one column per question',
 	audioSource: 'A recording',
 	// The length of a piece is DEFAULT_PIECE_MS in crates/media/src/audio.rs.
 	audioCut: (pieces: number, minutes: number): string =>

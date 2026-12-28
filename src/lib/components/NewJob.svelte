@@ -23,7 +23,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { primary } from '#lib/platform.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
+	import { detailOf, glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobCost } from '#lib/newJobCost.svelte.js';
@@ -319,6 +319,7 @@
 			presets={choices.presets}
 			drafts={choices.drafts}
 			records={choices.records}
+			questions={choices.questionSet?.questions.map((q) => q.instructions) ?? []}
 			{catalog}
 			offeredFormats={choices.offeredFormats}
 			namesOf={choices.namesOf}
@@ -360,6 +361,7 @@
 				model={choices.models[0]}
 				single={oneModel}
 				resolution={choices.drafts[0]?.resolution}
+				seen={detailOf(choices.mode, sources)}
 				onchoose={(set) => choices.askQuestions(set)}
 				onresolution={(level) => choices.readAt(level)}
 			/>

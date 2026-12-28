@@ -26,6 +26,7 @@
 		presets,
 		drafts,
 		records,
+		questions = [],
 		catalog,
 		offeredFormats,
 		namesOf,
@@ -47,6 +48,8 @@
 		drafts: Draft[];
 		/** Whether the analysis is records: one row per entry, read page by page. */
 		records: boolean;
+		/** The closed questions a quick decision asks, as the chosen set words them. */
+		questions?: string[];
 		catalog: Catalog;
 		/** Export formats offered for the chosen set-ups, from Rust (`resolve_setups`). */
 		offeredFormats: ExportFormat[];
@@ -101,6 +104,7 @@
 		files={readFiles}
 		fields={chosenFields}
 		{records}
+		{questions}
 		models={namesOf((model) => model !== undefined)}
 		mergeModels={mergeNames}
 		searchable={searchableFrom}

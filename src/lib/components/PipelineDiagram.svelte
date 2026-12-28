@@ -14,6 +14,7 @@
 		isLaidOut,
 		pageCount,
 		pieceCount,
+		questionsOf,
 		stagesFor
 	} from '#lib/pipeline.js';
 	import PipelineDrawing from './PipelineDrawing.svelte';
@@ -25,6 +26,7 @@
 		files,
 		fields,
 		records = false,
+		questions = [],
 		models,
 		mergeModels = [],
 		searchable = [],
@@ -44,6 +46,8 @@
 		fields: string[];
 		/** Whether the analysis is records: one row per entry, read page by page. */
 		records?: boolean;
+		/** The closed questions asked, as the chosen set words them. */
+		questions?: string[];
 		/** Names of the chosen models. */
 		models: string[];
 		/** Names of the models that combine a table of contents' pages. */
@@ -72,7 +76,10 @@
 
 	const sources = $derived(diagramSources(files));
 	const first = $derived(sources[0]);
-	const fieldNames = $derived(fieldNamesOf(fields, m));
+	const videos = $derived(mode === 'youtube');
+	/** Closed questions are asked: of files, or of a YouTube video. */
+	const deciding = $derived(mode === 'quick_decision' || (videos && ask === 'quick_decision'));
+	const fieldNames = $derived(deciding ? questionsOf(questions, m) : fieldNamesOf(fields, m));
 	const stages = $derived(
 		stagesFor(
 			{
@@ -108,7 +115,7 @@
 			class={[
 				'stages',
 				{
-					analysis: mode === 'analysis' && !records,
+					analysis: (mode === 'analysis' && !records) || mode === 'quick_decision',
 					records: mode === 'analysis' && records,
 					contents: mode === 'contents'
 				}
@@ -122,7 +129,7 @@
 						</span>{/if}
 					<div class="art" aria-hidden="true">
 						{#if isLaidOut(stage.art)}
-							<PipelineLayout kind={stage.art} {pages} {sources} {fieldNames} />
+							<PipelineLayout kind={stage.art} {pages} {sources} {videos} {fieldNames} />
 						{:else}
 							<PipelineDrawing
 								kind={stage.art}
@@ -169,7 +176,7 @@
 		list-style: none;
 	}
 
-	/* An analysis has three steps, and its table needs the room. */
+	/* An analysis and a quick decision have three steps, and their table needs the room. */
 	.stages.analysis {
 		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.3fr);
 	}
@@ -273,7 +280,7 @@
 		.connector {
 			display: none;
 		}
-		/* The table, the point of an analysis, keeps a whole row. */
+		/* The table, the point of both, keeps a whole row. */
 		.analysis .stage:last-child {
 			grid-column: 1 / -1;
 		}
