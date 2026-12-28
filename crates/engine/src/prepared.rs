@@ -165,14 +165,17 @@ impl Engine {
 
     /// The input checks of a source already inspected, made again with its pages' preparations
     /// as the database holds them now (#53): a page split at its fold is no longer a spread, a
-    /// crop that keeps too few pixels is low in resolution. Only the images' sizes are read.
+    /// crop that keeps too few pixels is low in resolution, a page found on its side and turned
+    /// is upright. Only the images' sizes are read.
     pub fn source_warnings(&self, source: SourceFile) -> Result<Vec<InputWarning>, EngineError> {
         let mut source = source;
         self.attach_preparations(&mut source)?;
-        Ok(match source.kind {
+        let mut warnings = match source.kind {
             InputKind::Image => OpenSource::open(&source, None)?.warnings(source.id),
             _ => Vec::new(),
-        })
+        };
+        warnings.extend(self.sideways(&source));
+        Ok(warnings)
     }
 
     /// Page `page` of `source` as photographed, with its preparation kept and what it would be
@@ -375,7 +378,11 @@ fn turns(photographed: &SourceFile, page: u32) -> u8 {
 
 /// What the researcher did to page `page` of `source`, as done on the page as it is
 /// `photographed`; `None` when they did nothing to it.
-fn seen_on(photographed: &SourceFile, source: &SourceFile, page: u32) -> Option<Preparation> {
+pub(crate) fn seen_on(
+    photographed: &SourceFile,
+    source: &SourceFile,
+    page: u32,
+) -> Option<Preparation> {
     let kept = source.prepared_page(page).filter(|p| !p.by_file)?;
     Some(kept.preparation.as_shown(turns(photographed, page)))
 }

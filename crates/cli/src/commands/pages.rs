@@ -6,7 +6,7 @@ use std::ffi::OsString;
 
 use clap::{Args, ValueEnum};
 use kalamu_core::prepared::{FOLD_MARGIN, WHOLE};
-use kalamu_core::{InputKind, InputWarning, SourceFile, Task, WarningKind};
+use kalamu_core::{InputKind, InputWarning, SourceFile, StopSignal, Task, WarningKind};
 use kalamu_engine::{Engine, EngineError, EveryPage, NewJob, PageChange};
 use serde_json::json;
 
@@ -138,6 +138,7 @@ impl Pages {
             changed: Vec::new(),
             done: Vec::new(),
             double: false,
+            lying: Vec::new(),
         }
     }
 }
@@ -153,6 +154,8 @@ pub(crate) struct Prepared<'a> {
     done: Vec<Done>,
     /// A double page was warned of, and is read as one.
     double: bool,
+    /// The kinds of the files with pages lying on their side.
+    lying: Vec<InputKind>,
 }
 
 /// What was done to one file.
@@ -203,6 +206,26 @@ impl Prepared<'_> {
         Ok(warnings)
     }
 
+    /// Says which pages of `sources`, prepared, lie on their side (#607), for a job that looks at
+    /// pages and not at their text. A look that cannot be taken stops nothing.
+    pub fn sides(&mut self, sources: &[SourceFile], out: Out) {
+        if self.task.reads_text_layer() {
+            return;
+        }
+        match self.engine.check_sides(sources, &StopSignal::default()) {
+            Ok(warnings) => {
+                for warning in &warnings {
+                    let about = sources.iter().find(|s| s.id == warning.source_id);
+                    if let Some(source) = about {
+                        super::say_warning(&source.file_name, warning, out);
+                        self.lying.push(source.kind);
+                    }
+                }
+            }
+            Err(e) => tracing::warn!(error = %e, "pages not looked at for those on their side"),
+        }
+    }
+
     /// The same for the document its images, prepared one by one, were made into.
     pub fn grouped(&self, source: &mut SourceFile) -> Result<(), EngineError> {
         if self.asked != EveryPage::default() {
@@ -251,6 +274,20 @@ impl Prepared<'_> {
             out.note(format!("Pages: {}.", words.join(", ")));
         } else if self.double && !self.asked.split && self.task.splits_spreads() {
             out.note("--split-double-pages reads each double page as two.");
+        }
+        if !self.lying.is_empty() {
+            let mut how = Vec::new();
+            if self.lying.contains(&InputKind::Image) {
+                how.push("--turn 90 or --turn 270 turns every image of a job");
+            }
+            if self.lying.contains(&InputKind::Pdf) {
+                how.push("a PDF's pages are turned in a PDF editor");
+            }
+            out.note(format!(
+                "Sideways: the lines run from top to bottom, and models misread such a page unless \
+                 it is written so. To turn it, {}.",
+                how.join("; ")
+            ));
         }
     }
 

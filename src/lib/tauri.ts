@@ -205,9 +205,12 @@ export const api = {
 	imageDocument: (name: string, sources: SourceFile[]) =>
 		invoke<ImageDocument>('image_document', { name, sources }),
 	/** The photographs among `sources`, in this order, checked against each other: the same
-	 * page photographed twice, a blurred photograph. `null` when a newer check or
-	 * `stopPhotoChecks` stopped it. */
+	 * page photographed twice, a blurred photograph, and one that lies on its side. `null` when a
+	 * newer check or `stopPhotoChecks` stopped it. */
 	checkPhotos: (sources: SourceFile[]) => invoke<PhotoChecks | null>('check_photos', { sources }),
+	/** The files among `sources` with pages lying on their side (#607): a PDF's, or those of an
+	 * image of several pages. `null` when a newer check or `stopPhotoChecks` stopped it. */
+	checkSides: (sources: SourceFile[]) => invoke<InputWarning[] | null>('check_sides', { sources }),
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
 	/** Page `page` of an image or a document of images as photographed, with the preparation
 	 * kept for it (#53). Local only. */

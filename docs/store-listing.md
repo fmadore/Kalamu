@@ -129,7 +129,7 @@ Save roughly half on large collections with cheaper mode using your provider's 2
 Interrupted jobs resume where they stopped so you never pay twice; long jobs keep running in the background when closed
 Save job settings as reusable pipelines, or chain pipelines into multi-step workflows that pause for your review
 Export to text, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, searchable PDF, ALTO XML, PAGE XML, and TEI, each with provenance.json
-Pre-flight file checks flag double-page spreads, low resolution, duplicate or blurred photos, and quiet audio, with suggested fixes
+Pre-flight file checks flag double-page spreads, sideways pages, low resolution, duplicate or blurred photos, and quiet audio, with suggested fixes
 API keys stay in Windows Credential Manager and files go straight to your chosen provider, with no telemetry or developer server
 Light and dark themes, native Windows x64 and ARM64 support, free and open source under the MIT licence
 ```
@@ -268,7 +268,7 @@ Voir le coût estimé avant tout envoi, et tester un long document sur trois pag
 Les traitements interrompus reprennent là où ils se sont arrêtés sans rien payer deux fois ; les longs traitements tournent fenêtre fermée
 Enregistrer les réglages d’un traitement comme configuration, ou enchaîner des étapes avec des pauses pour votre relecture
 Exporter en texte, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, PDF interrogeable, ALTO XML, PAGE XML et TEI avec provenance.json
-Vérifier vos fichiers avant envoi : doubles pages, faible résolution, photos floues ou en double et audio trop faible, avec corrections
+Vérifier vos fichiers avant envoi : doubles pages, pages couchées, faible résolution, photos floues ou en double et audio trop faible, avec corrections
 Clés d’API stockées dans le Gestionnaire d’identification de Windows ; fichiers envoyés directement au fournisseur choisi, sans télémétrie
 Thèmes clair et sombre, versions natives Windows x64 et ARM64, gratuit et open source sous licence MIT
 ```
@@ -625,8 +625,8 @@ App Store Connect's limits, checked when this text was written: name and subtitl
 characters, promotional text 170, description 4,000, keywords 100 (comma-separated, without
 spaces after the commas, and no other company's trademark, Guideline 2.3.7), review notes
 4,000. The text here fits: name 6, subtitle 25, promotional
-text 163, description 3961, keywords 100,
-review notes 3401.
+text 163, description 3987, keywords 100,
+review notes 3850.
 
 Differences from the Microsoft Store text: macOS words (the Keychain, "your Mac"); no Buy Me a
 Coffee line, since the store build hides that link as well as the external **Get a key** links to
@@ -663,22 +663,22 @@ Read scanned archives and manuscripts, transcribe interviews, and analyse texts 
 ### Description
 
 ```text
-Kalamu is a free desktop app for researchers working with scanned archives, manuscripts, oral-history interviews, and text collections. Run your sources through Google Gemini, OpenAI, Anthropic Claude, or Mistral with your own API key, or work completely offline, then check every line beside its source. Kalamu estimates costs before sending anything; cloud usage is billed directly by your provider. After a one-time download, you can also transcribe audio, read printed pages, and run local text analyses on your Mac for free.
+Kalamu is a free desktop app for researchers working with scanned archives, manuscripts, oral-history interviews, and text collections. Run your sources through Google Gemini, OpenAI, Anthropic Claude, or Mistral with your own API key, or work completely offline, then check every line beside its source. Kalamu estimates costs before sending anything; cloud usage is billed directly by your provider. After a one-time download, transcribing audio, reading printed pages, and analysing texts on your Mac are free.
 
 EXTRACT AND CORRECT TEXT
-Read printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Combine photographs of the same file into one document, or read a digitised volume from a library's IIIF manifest address. Pre-flight checks flag double-page spreads, low-resolution scans, duplicate or blurred photos, and quiet audio. Test a long document on three pages first. Clean up noisy digital-library OCR or translate texts side by side with the original.
+Read printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Combine photographs of one file into a document, or read a digitised volume from a library's IIIF manifest. Checks flag double-page spreads, sideways pages, low-resolution scans, duplicate or blurred photos, and quiet audio. Test a long document on three pages first. Clean up noisy digital-library OCR or translate texts side by side with the original.
 
 TRANSCRIBE
-Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper (on your Mac's GPU), Cohere Transcribe 2 (fourteen languages) and GigaAM (Central Asia, the Caucasus and Russian) transcribe with no account or key, with optional offline speaker labelling, keeping all audio local. With Gemini, transcribe public YouTube videos straight from their link.
+Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper (on your Mac's GPU), Cohere Transcribe 2 (fourteen languages) and GigaAM (Central Asia, the Caucasus and Russian) transcribe with no account or key, with optional speaker labelling, keeping all audio local. With Gemini, transcribe public YouTube videos from their link.
 
 CONTENTS AND ANALYSES
-Turn a newspaper issue, archival file, or book into a table of contents with one entry per article and page numbers. Analyse texts with custom fields: summaries, named people and places, tone, or themes from your own codebook. Extract themes and verbatim quotes (with speaker and timestamp) from interview transcripts. Offline, Google's Gemma 4 E4B and E2B run analyses on your Mac; they are weaker than cloud models, so check their output carefully.
+Turn a newspaper issue, archival file, or book into a table of contents with one entry per article and page numbers. Analyse texts with custom fields: summaries, named people and places, tone, or themes from your own codebook. Extract themes and verbatim quotes (with speaker and timestamp) from interview transcripts. Offline, Google's Gemma 4 E4B and E2B run analyses on your Mac; they are weaker than cloud models, so check their output.
 
 CHECK EVERY RESULT
-Every page sits beside its text, and every recording beside its transcript. Your edits live in a separate layer so raw AI output is never overwritten. Overlay detected text regions on a scan, draw your own box around a faint line or marginal note to re-read just that section, and compare two models on the same pages with inline diff highlighting and error rates.
+Every page sits beside its text, and every recording beside its transcript. Your edits live in a separate layer so raw AI output is never overwritten. Overlay detected text regions on a scan, draw a box around a faint line or marginal note to re-read just that part, and compare two models on the same pages, with their differences marked and error rates.
 
 PROJECTS
-Organise documents with collections and tags, keeping every result produced from each source. Search across your project by keywords or by meaning, and explore similar texts on a 2D map. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages. Reconcile people, places, and terms in a project dictionary. Save a whole project as one portable file, verify its integrity before relying on it, and chain reusable pipelines into workflows that pause for your review.
+Organise documents with collections and tags, every result kept with its source. Search across your project by keywords or by meaning, and explore similar texts on a 2D map. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages. Reconcile people, places, and terms in a project dictionary. Save a whole project as one file whose integrity can be verified, and chain pipelines into workflows that pause for your review.
 
 SAFE FOR LARGE JOBS
 Work is saved piece by piece: interrupted jobs resume where they stopped without paying twice. Switch on cheaper mode to use your provider's batch service at roughly half the standard price.
@@ -687,7 +687,7 @@ OPEN FORMATS
 Export to plain text, Markdown, Word, JSON, CSV, Excel, subtitles, searchable PDF, ALTO XML, PAGE XML, and TEI XML, each with a provenance.json file recording the model, prompt, and settings for your methods section.
 
 YOUR DATA
-Before your first job with any cloud provider, Kalamu explains what will be sent and asks for confirmation. Files go straight from your Mac to your provider; offline, nothing leaves your Mac. API keys stay in the macOS Keychain. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions or credits. AI output can sound fluent while being wrong, so check a sample against the original source.
+Before your first job with a cloud provider, Kalamu says what will be sent and asks you to confirm. Files go straight from your Mac to your provider; offline, nothing leaves your Mac. API keys stay in the macOS Keychain. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions or credits. AI output can sound fluent and be wrong, so check a sample against the source.
 
 Requires macOS 14 or later on Apple Silicon. Interface and user guide in English and French; documents in any language your chosen model reads. Free and open source (MIT).
 

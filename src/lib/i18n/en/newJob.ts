@@ -607,6 +607,15 @@ export const prepare = {
 		n === 1
 			? 'It will be turned, cropped and split as the page shown is, and kept for its own photo.'
 			: 'They will be turned, cropped and split as the page shown is, each kept for its own photo.',
+	/** The same, for the photos lying on their side as the one shown does (#607). */
+	sameLying: (n: number) =>
+		n === 1
+			? 'Do the same for the other photo turned on its side'
+			: `Do the same for the ${n} other photos turned on their side`,
+	sameLyingHint: (n: number): string =>
+		n === 1
+			? 'Look at it once it is turned: if it was lying the other way, it is upside down now, which Kalamu does not see.'
+			: 'Look at them once they are turned: one that was lying the other way is upside down now, which Kalamu does not see.',
 	sameOthersPhotographed: (n: number): string =>
 		n === 1 ? 'It will be read as photographed.' : 'They will be read as photographed.',
 	savedOthers: (name: string, n: number) =>
@@ -645,9 +654,19 @@ export const warning = {
 		`Very quiet recording (about ${db} dB): quiet speech may be missed. Evening out the volume usually helps.`,
 	same_page: (first: string, second: string) => `${first} and ${second} look like the same page`,
 	blurred: (name: string) => `${name} looks blurred`,
+	/** Pages lying on their side (#607), then what to do about them. `lookedAt` is how many of the
+	 * file's pages were looked at, when it was not all of them. */
+	sideways: (pages: string, lookedAt: number | null) =>
+		`Looks turned on its side (page ${pages}): its lines run from top to bottom. Models misread such a page, in words that look right.${
+			lookedAt === null ? '' : ` ${lookedAt} of the file’s pages were looked at: others may be too.`
+		}`,
+	sidewaysTurn: 'Turn it upright in Turn or crop…, unless it is written that way.',
+	sidewaysPdf:
+		'Kalamu cannot turn the pages of a PDF: turn them upright in a PDF editor, then add the file again, unless they are written that way.',
+	sidewaysChecking: 'Looking for pages turned on their side…',
 	/** The check of photographs against each other: retakes of one page, blurred photos. */
 	photos: {
-		checking: 'Looking for photos taken twice and blurred photos…',
+		checking: 'Looking for photos taken twice, blurred or turned on their side…',
 		sharper: (name: string) => `${name} is sharper. Sending both would pay for the page twice.`,
 		asSharp: 'Both look about as sharp. Sending both would pay for the page twice.',
 		blurredWhy: 'Blurred letters are often misread. Retake it if you can.',
@@ -667,7 +686,7 @@ export const warning = {
 export const tips = {
 	title: 'Tips for better results',
 	scanning:
-		'One page per image or PDF page, not an open double-page spread; flat and fully in frame; even light without shadows or flash glare; 300–400 dpi; colour or greyscale rather than black and white for faded or handwritten material.',
+		'One page per image or PDF page, not an open double-page spread; upright, flat and fully in frame; even light without shadows or flash glare; 300–400 dpi; colour or greyscale rather than black and white for faded or handwritten material.',
 	recording:
 		'Microphone close to the speakers, a quiet room, one recording per interview, and a short spoken introduction with names and date.',
 	youtubePublic:

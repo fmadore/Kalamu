@@ -13,7 +13,7 @@ Rien de ce qui suit n’est envoyé à un modèle ni facturé. Vos propres fichi
 La plupart des erreurs de lecture viennent de l’image. Si vous pouvez encore choisir comment les pages
 sont photographiées :
 
-- une page par image, à plat et entièrement dans le cadre, pas un livre ouvert ;
+- une page par image, droite, à plat et entièrement dans le cadre, pas un livre ouvert ;
 - une lumière uniforme, sans ombre ni reflet de flash ;
 - 300 à 400 ppp, en couleur ou en niveaux de gris, surtout pour les encres pâlies et les manuscrits.
 
@@ -38,6 +38,9 @@ de bas de page.
 Avant tout envoi, Kalamu examine vos fichiers et dit ce qui pourrait gâcher la lecture :
 
 - deux pages photographiées côte à côte, une résolution très faible, une page penchée ;
+- une page couchée sur le côté. Les modèles la lisent mal, avec des mots qui paraissent justes : en
+  anglais, *windshield* pour *windscreen*. [Redressez-la](#tourner-ou-recadrer-une-photo) avant de lancer
+  le traitement ;
 - un PDF qui contient déjà du texte : vous n’avez peut-être pas besoin de l’extraire ;
 - pour une correction ou une traduction, une couche de texte illisible ;
 - un fichier texte qui n’est pas en UTF-8, comme en enregistrent d’anciens programmes Windows. Kalamu le
@@ -69,6 +72,7 @@ image de Nouveau traitement a un bouton **Tourner ou recadrer…** sur sa ligne.
 | **Couper les bords** | Tracer un cadre autour de la partie à garder. Ce qui est coupé reste visible, en grisé |
 | **Deux pages côte à côte** | Lire la photo comme deux pages. Faites glisser le trait en pointillé : **Où les deux pages se rejoignent** |
 | **Faire de même pour les 3 autres photos** | Traiter tout le dossier de la même façon. Pour un document de plusieurs images, **Faire de même pour les pages** prend une suite de pages |
+| **Faire de même pour les 2 autres photos couchées sur le côté** | Tourner celles-là de la même façon et laisser celles qui sont droites. Kalamu ne sait pas reconnaître une page à l’envers : regardez-les ensuite |
 | **Comme sur la photo** | Remettre la page comme elle était |
 
 **Garder** enregistre vos changements. Les flèches déplacent le cadre, et <kbd>Maj</kbd> avec les flèches
@@ -77,6 +81,11 @@ en change la taille.
 Certains fichiers indiquent le sens de leur page : une photo prise avec un téléphone tenu de côté, ou un
 TIFF que le scanner a marqué comme couché sur le côté. Kalamu les redresse de lui-même. Si le fichier se
 trompe, tournez la page vous-même, et votre choix est gardé.
+
+Kalamu ne peut pas encore tourner les pages d’un PDF. S’il en signale qui sont couchées sur le côté,
+redressez-les dans un éditeur de PDF, puis ajoutez de nouveau le fichier. Une écriture qui va de haut en
+bas, comme le chinois ou le japonais anciens, peut être prise pour une page couchée : laissez-la telle
+quelle.
 
 Kalamu garde la préparation avec la photo, pas avec le traitement : une photo ajoutée de nouveau plus tard
 est lue de la même façon. Si vous changez la préparation d’une page, seule cette page est relue et

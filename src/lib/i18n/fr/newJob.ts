@@ -585,6 +585,14 @@ export const prepare: Messages['prepare'] = {
 		n === 1
 			? 'Elle sera tournée, recadrée et coupée comme la page affichée, et gardée pour sa propre photo.'
 			: 'Elles seront tournées, recadrées et coupées comme la page affichée, chacune gardée pour sa propre photo.',
+	sameLying: (n: number) =>
+		n === 1
+			? 'Faire de même pour l’autre photo couchée sur le côté'
+			: `Faire de même pour les ${n} autres photos couchées sur le côté`,
+	sameLyingHint: (n: number) =>
+		n === 1
+			? 'Regardez-la une fois tournée : si elle était couchée de l’autre côté, elle est maintenant à l’envers, ce que Kalamu ne voit pas.'
+			: 'Regardez-les une fois tournées : une photo couchée de l’autre côté est maintenant à l’envers, ce que Kalamu ne voit pas.',
 	sameOthersPhotographed: (n: number) =>
 		n === 1 ? 'Elle sera lue comme sur la photo.' : 'Elles seront lues comme sur la photo.',
 	savedOthers: (name: string, n: number) =>
@@ -621,9 +629,19 @@ export const warning: Messages['warning'] = {
 	same_page: (first: string, second: string) =>
 		`${first} et ${second} semblent montrer la même page`,
 	blurred: (name: string) => `${name} semble floue`,
+	sideways: (pages: string, lookedAt: number | null) =>
+		`Semble couchée sur le côté (page ${pages}) : ses lignes vont de haut en bas. Les modèles lisent mal une telle page, avec des mots qui paraissent justes.${
+			lookedAt === null
+				? ''
+				: ` ${lookedAt} pages du fichier ont été regardées : d’autres peuvent l’être aussi.`
+		}`,
+	sidewaysTurn: 'Redressez-la dans Tourner ou recadrer…, sauf si elle est écrite ainsi.',
+	sidewaysPdf:
+		'Kalamu ne peut pas tourner les pages d’un PDF : redressez-les dans un éditeur de PDF, puis ajoutez de nouveau le fichier, sauf si elles sont écrites ainsi.',
+	sidewaysChecking: 'Recherche des pages couchées sur le côté…',
 	/** The check of photographs against each other: retakes of one page, blurred photos. */
 	photos: {
-		checking: 'Recherche des photos prises deux fois et des photos floues…',
+		checking: 'Recherche des photos prises deux fois, floues ou couchées sur le côté…',
 		sharper: (name: string) =>
 			`${name} est plus nette. Envoyer les deux ferait payer la page deux fois.`,
 		asSharp: 'Les deux semblent aussi nettes. Envoyer les deux ferait payer la page deux fois.',
@@ -645,7 +663,7 @@ export const warning: Messages['warning'] = {
 export const tips: Messages['tips'] = {
 	title: 'Conseils pour de meilleurs résultats',
 	scanning:
-		'Une page par image ou par page de PDF, pas une double page ouverte ; à plat et entièrement dans le cadre ; un éclairage uniforme, sans ombre ni reflet de flash ; 300 à 400 ppp ; couleur ou niveaux de gris plutôt que noir et blanc pour les documents pâlis ou manuscrits.',
+		'Une page par image ou par page de PDF, pas une double page ouverte ; droite, à plat et entièrement dans le cadre ; un éclairage uniforme, sans ombre ni reflet de flash ; 300 à 400 ppp ; couleur ou niveaux de gris plutôt que noir et blanc pour les documents pâlis ou manuscrits.',
 	recording:
 		'Le micro près des locuteurs, une pièce calme, un enregistrement par entretien, et une brève présentation orale avec les noms et la date.',
 	youtubePublic:

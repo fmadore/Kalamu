@@ -41,7 +41,14 @@ import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
-import { keptFor, photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
+import {
+	BOX,
+	BOX_PHOTOS,
+	keptFor,
+	photoCommand,
+	READING_ROOM,
+	READING_ROOM_PHOTOS
+} from './mockPhotos.js';
 import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
@@ -752,10 +759,13 @@ export function installMock(): void {
 				const ext = (p: string) => /\.([a-z0-9]+)$/i.exec(p)?.[1]?.toLowerCase();
 				const kind = (p: string) => kinds[ext(p) ?? ''] ?? null;
 				const kept = (p: string) => !ext(p) || reads.some((k) => k === kind(p));
-				// The sample folder of photographs is walked into its images.
-				const paths = (a.paths as string[]).flatMap((p) =>
-					p === PHOTO_FOLDER ? PHOTOS : p === READING_ROOM ? READING_ROOM_PHOTOS : [p]
-				);
+				// The sample folders of photographs are walked into their images.
+				const folders: Record<string, string[]> = {
+					[PHOTO_FOLDER]: PHOTOS,
+					[READING_ROOM]: READING_ROOM_PHOTOS,
+					[BOX]: BOX_PHOTOS
+				};
+				const paths = (a.paths as string[]).flatMap((p) => folders[p] ?? [p]);
 				return {
 					paths: paths.filter(kept),
 					refused: paths
@@ -890,7 +900,7 @@ export function installMock(): void {
 					return 'C:\\Users\\you\\OneDrive\\Kalamu safety copies\\jobs-daily-2026-11-16-174502.sqlite';
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
-					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;
+					return params.has('photos') ? READING_ROOM : params.has('sideways') ? BOX : PHOTO_FOLDER;
 				// Recordings for transcription and project pickers; documents for quick_decision
 				// (whose filter starts with images) and document tasks.
 				if (

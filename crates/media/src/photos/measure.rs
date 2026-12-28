@@ -4,6 +4,7 @@
 use kalamu_core::SourceFile;
 
 use super::grey::{Grey, fit};
+use super::lines::{Lines, lines};
 use crate::MediaError;
 
 /// The long side a photograph is reduced to before its sharpness is measured: about what a
@@ -64,16 +65,20 @@ impl Measured {
 }
 
 /// Decodes the photograph upright ([`super::photograph`]), reduces it to
-/// [`WORK_SIDE`] straight from its grey bytes, lets the decoded image go, and measures it.
-/// (Decoding a JPEG straight to grey with `zune-jpeg`, the decoder `image` uses, was tried and
+/// [`WORK_SIDE`] straight from its grey bytes, lets the decoded image go, and measures it, then
+/// sees which way its lines run. (Decoding a JPEG straight to grey with `zune-jpeg`, the decoder `image` uses, was tried and
 /// saved nothing measurable.)
-pub(crate) fn measure_file(source: &SourceFile) -> Result<Measured, MediaError> {
-    let luma = super::photograph(source)?.into_luma8();
+pub(crate) fn measure_file(source: &SourceFile) -> Result<(Measured, Lines), MediaError> {
+    let work = work_copy(super::photograph(source)?);
+    Ok((measure(&work), lines(&work)))
+}
+
+/// A page's picture in greys, reduced to [`WORK_SIDE`]; the picture itself is let go.
+pub(crate) fn work_copy(picture: image::DynamicImage) -> Grey {
+    let luma = picture.into_luma8();
     let (w, h) = (luma.width() as usize, luma.height() as usize);
     let (ww, wh) = fit(w, h, WORK_SIDE);
-    let work = super::grey::reduce(luma.as_raw(), w, h, ww, wh);
-    drop(luma);
-    Ok(measure(&work))
+    super::grey::reduce(luma.as_raw(), w, h, ww, wh)
 }
 
 /// Measures a photograph already reduced to at most [`WORK_SIDE`].

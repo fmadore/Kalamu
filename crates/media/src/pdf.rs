@@ -549,3 +549,60 @@ pub fn sample_pdf(pages: &[(f32, f32)], text: bool) -> Vec<u8> {
     let _ = doc.save_to(&mut out);
     out
 }
+
+/// A PDF of scanned pages, for tests here and in other crates: each a picture filling its page,
+/// a tenth of an inch to 15 pixels, with the `/Rotate` given.
+#[cfg(any(test, feature = "test-support"))]
+pub fn scanned_pdf(pages: &[(image::GrayImage, i64)]) -> Vec<u8> {
+    use lopdf::content::{Content, Operation};
+    use lopdf::{Stream, dictionary};
+
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let mut kids = Vec::new();
+    for (picture, rotate) in pages {
+        let (w, h) = picture.dimensions();
+        let mut jpeg = Vec::new();
+        let _ =
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 85).encode_image(picture);
+        let picture_id = doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Image", "Width" => i64::from(w),
+                "Height" => i64::from(h), "ColorSpace" => "DeviceGray", "BitsPerComponent" => 8,
+                "Filter" => "DCTDecode",
+            },
+            jpeg,
+        ));
+        let (w, h) = (f64::from(w) * 0.48, f64::from(h) * 0.48);
+        let content = Content {
+            operations: vec![
+                Operation::new("cm", [w, 0.0, 0.0, h, 0.0, 0.0].map(Object::Real).to_vec()),
+                Operation::new("Do", vec!["Scan".into()]),
+            ],
+        };
+        let content_id = doc.add_object(Stream::new(
+            dictionary! {},
+            content.encode().unwrap_or_default(),
+        ));
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), Object::Real(w), Object::Real(h)],
+            "Rotate" => *rotate,
+            "Resources" => dictionary! { "XObject" => dictionary! { "Scan" => picture_id } },
+            "Contents" => content_id,
+        });
+        kids.push(Object::Reference(page_id));
+    }
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages", "Kids" => kids, "Count" => pages.len() as i64,
+        }),
+    );
+    let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+    doc.trailer.set("Root", catalog_id);
+    let mut out = Vec::new();
+    let _ = doc.save_to(&mut out);
+    out
+}

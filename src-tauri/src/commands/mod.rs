@@ -86,6 +86,8 @@ pub struct AppState {
     /// The stop of New job's photograph check under way: a newer check, or leaving New job,
     /// raises it.
     pub photo_check: Mutex<kalamu_core::StopSignal>,
+    /// The same for its look at the other files' pages, for those lying on their side.
+    pub side_check: Mutex<kalamu_core::StopSignal>,
     /// The engines inside Kalamu, shared with the providers inside the engine.
     pub offline: kalamu_shell::providers::Offline,
     pub keys: Arc<CredentialKeys>,
@@ -193,7 +195,8 @@ pub struct InspectedFile {
 }
 
 /// What New job's check of its photographs found: the same page photographed twice, a blurred
-/// photograph, and each photograph warned about drawn small and close up.
+/// photograph, one that lies on its side; and each photograph taken twice or blurred drawn small
+/// and close up.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct PhotoChecks {

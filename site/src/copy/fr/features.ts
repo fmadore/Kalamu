@@ -38,7 +38,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Les problèmes vus avant la dépense',
-				'Deux pages sur un même scan, une faible résolution, une page de travers, la même page photographiée deux fois, un enregistrement trop faible.',
+				'Deux pages sur un même scan, une faible résolution, une page de travers ou couchée sur le côté, la même page photographiée deux fois, un enregistrement trop faible.',
 				guide('prepare-files', 'ce-que-kalamu-vérifie-pour-vous')
 			],
 			[

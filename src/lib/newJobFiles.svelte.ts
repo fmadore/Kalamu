@@ -22,6 +22,7 @@ import {
 	sameImages
 } from './pageOrder.js';
 import { JobPhotos } from './newJobPhotos.svelte.js';
+import { JobSides, pagedSources, saySideways } from './newJobSides.svelte.js';
 import { app } from './state.svelte.js';
 import { api } from './tauri.js';
 import { splitLinks } from './youtube.js';
@@ -88,7 +89,17 @@ export class JobFiles {
 		return (doc.source.pages ?? []).flatMap((p) => byPath.get(p.path) ?? []);
 	});
 	/** The photographs checked against each other: the same page twice, a blurred one (#216). */
-	readonly photos = new JobPhotos(() => this.photoOrder);
+	readonly photos = new JobPhotos(
+		() => this.photoOrder,
+		(asked, found) => saySideways(this.list, asked, found)
+	);
+	/** The other files looked at for pages lying on their side (#607). */
+	readonly sides = new JobSides(
+		() => pagedSources(this.list),
+		// The photographs first, and nothing for a task that reads a PDF's text, not its pages.
+		() => this.photos.checking || this.#side.rule().reads_text_layer,
+		(asked, found) => saySideways(this.list, asked, found)
+	);
 
 	/** Called while New job is set up, so its effects end with it. */
 	constructor(side: FilesSide, kept: NewJobForm | null) {

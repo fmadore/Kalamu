@@ -48,6 +48,15 @@ describe('new job form', () => {
 		);
 	});
 
+	it('names the pages lying on their side, and says when only some were looked at', () => {
+		const sideways = (pages: number[], looked_at?: number) =>
+			warningText({ source_id: 'a', kind: 'sideways', pages, looked_at }, en);
+		expect(sideways([2, 5])).toBe(
+			'Looks turned on its side (page 2, 5): its lines run from top to bottom. Models misread such a page, in words that look right.'
+		);
+		expect(sideways([5], 24)).toContain('24 of the file’s pages were looked at');
+	});
+
 	it('counts a long recording’s pieces with the models chosen, once the estimate says', () => {
 		const file: InspectedFile = {
 			path: 'interview.m4a',

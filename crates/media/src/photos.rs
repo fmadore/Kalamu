@@ -17,7 +17,9 @@
 
 mod compare;
 mod grey;
+mod lines;
 mod measure;
+mod sides;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -26,7 +28,9 @@ use image::{DynamicImage, GenericImageView};
 use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, StopSignal, WarningKind};
 
 use crate::{ImageSource, MediaError};
+pub use lines::Lines;
 use measure::Measured;
+pub use sides::check_lines;
 
 /// Each photograph is compared with this many that follow it in the order.
 const NEIGHBOURS: usize = 2;
@@ -58,6 +62,8 @@ pub const VIEW_WIDTH: u32 = 400;
 pub struct PhotoReport {
     pub warnings: Vec<InputWarning>,
     pub views: Vec<PhotoView>,
+    /// Which way the lines of each photograph run, as it was taken: seen while it is decoded.
+    pub lines: Vec<(SourceId, Lines)>,
 }
 
 /// A photograph warned about, drawn small (`page`) and a part of it close up (`detail`), as
@@ -79,7 +85,11 @@ pub fn check_photos(sources: &[SourceFile], stop: &StopSignal) -> Result<PhotoRe
         .filter(|s| s.kind == InputKind::Image && !s.is_page_set() && s.page_count == Some(1))
         .collect();
     let workers = workers();
-    let measured = parallel(&photos, workers, stop, |s| measure::measure_file(s).ok())?;
+    let (measured, lines): (Vec<Option<Measured>>, Vec<Option<Lines>>) =
+        parallel(&photos, workers, stop, |s| measure::measure_file(s).ok())?
+            .into_iter()
+            .map(Option::unzip)
+            .unzip();
     let (pairs, blurred) = judge(&measured, workers, stop)?;
 
     let mut warnings = Vec::new();
@@ -117,7 +127,16 @@ pub fn check_photos(sources: &[SourceFile], stop: &StopSignal) -> Result<PhotoRe
     .into_iter()
     .flatten()
     .collect();
-    Ok(PhotoReport { warnings, views })
+    let lines = photos
+        .iter()
+        .zip(lines)
+        .filter_map(|(photo, lines)| Some((photo.id, lines?)))
+        .collect();
+    Ok(PhotoReport {
+        warnings,
+        views,
+        lines,
+    })
 }
 
 /// Two photographs found to be the same page: `first` comes before `second` in the order, and

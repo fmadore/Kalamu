@@ -79,8 +79,9 @@ kalamu-cli run -p Lettres --out resultats scans/*.pdf
 
 ### Images couchées et doubles pages (`--turn`, `--split-double-pages`) {#images-couchees-et-doubles-pages}
 
-Les modèles lisent mal une page couchée sur le côté. Si tout un dossier a été numérisé ainsi, faites
-tourner ses images au moment où le traitement les lit, et scinder les livres ouverts :
+Les modèles lisent mal une page couchée sur le côté. `run` nomme celles qu’il trouve
+(`lettre.jpg: warning, sideways (page 1)`), avec `--dry-run` aussi. Si tout un dossier a été numérisé
+ainsi, faites tourner ses images au moment où le traitement les lit, et scinder les livres ouverts :
 
 ```bash
 kalamu-cli run -p Lettres --turn 90 --split-double-pages scans
@@ -101,8 +102,8 @@ ou sans ces options : elles gardent la partie que vous avez choisie, et une dou
 entière. Avec `--dry-run`, ou si aucun traitement n’est créé, rien n’est retenu.
 
 Les pages d’un PDF peuvent être scindées, au milieu, mais pas encore tournées : `run --turn` s’arrête et
-nomme le PDF. Pour recadrer, ou pour ne tourner que certaines pages d’un document, passez par **Tourner ou
-recadrer…** dans l’application.
+nomme le PDF. Tournez celles-là dans un éditeur de PDF. Pour recadrer, ou pour ne tourner que certaines
+pages d’un document, passez par **Tourner ou recadrer…** dans l’application.
 
 ### Seulement ce qui est nouveau (`--only-new`) {#seulement-le-nouveau}
 

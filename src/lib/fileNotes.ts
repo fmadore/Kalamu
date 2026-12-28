@@ -50,6 +50,8 @@ export function warningText(
 			return m.warning.same_page(nameOf(w.other), nameOf(w.source_id));
 		case 'blurred':
 			return m.warning.blurred(nameOf(w.source_id));
+		case 'sideways':
+			return m.warning.sideways(pages(w.pages), w.looked_at ?? null);
 	}
 }
 

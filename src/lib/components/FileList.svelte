@@ -32,6 +32,7 @@
 		inspecting,
 		onadd,
 		photos = null,
+		looking = false,
 		onleaveout,
 		onlibrary,
 		onextracttext,
@@ -43,6 +44,8 @@
 		onadd: (paths: string[]) => void | Promise<void>;
 		/** The photographs checked against each other: retakes of one page, blurred photos. */
 		photos?: JobPhotos | null;
+		/** The pages of the other files are being looked at for those lying on their side. */
+		looking?: boolean;
 		/** Takes a photograph out of this job's list; what puts it back. */
 		onleaveout?: (sourceId: string) => (() => void) | null;
 		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
@@ -57,6 +60,12 @@
 
 	const m = messages();
 	const counts = $derived(countsBySource(recordings));
+	/** The check at work on the files listed, in words; empty when none is. */
+	const checking = $derived.by(() => {
+		if (inspecting) return '';
+		if (photos?.checking) return m.warning.photos.checking;
+		return looking ? m.warning.sidewaysChecking : '';
+	});
 
 	const shownName = (file: InspectedFile) =>
 		file.source?.derived_from ? file.source.file_name : baseName(file.path);
@@ -116,7 +125,8 @@
 	}
 
 	/** The warnings that matter to the task, as the engine says: double pages only where they
-	 * are split; a text layer only where it is not what the task reads. The engine checks a page
+	 * are split; a text layer only where it is not what the task reads, and pages lying on their
+	 * side only where they are looked at, not their text layer. The engine checks a page
 	 * turned or cropped as it will be read (#53), and a spread among such pages is shown apart:
 	 * its preparation, not *Split double pages*, decides whether it is read as two. */
 	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
@@ -131,6 +141,7 @@
 			}
 			if (w.kind === 'has_text_layer' && rule.reads_text_layer) return [];
 			if (w.kind === 'unreadable_text_layer' && !rule.reads_text_layer) return [];
+			if (w.kind === 'sideways' && rule.reads_text_layer) return [];
 			return [w];
 		});
 	}
@@ -138,6 +149,13 @@
 	/** The file whose pages are being turned or cropped (#53), by its source's id. */
 	let preparing = $state<string | null>(null);
 	const preparingFile = $derived(files.find((f) => f.source?.id === preparing) ?? null);
+
+	/** Whether every page of a photo lies on its side, for them to be turned together. */
+	const onItsSide = (file: InspectedFile) =>
+		preparable(file.source) &&
+		file.warnings.some(
+			(w) => w.kind === 'sideways' && w.pages.length === (file.source?.page_count ?? 1)
+		);
 
 	/** Closes *Turn or crop…* and gives the focus back to the button that opened it. Done here,
 	 * not left to the dialog: WebKit, as Safari on a Mac, does not focus a button that is
@@ -178,14 +196,13 @@
 	<div class="head">
 		<h2 id="files-title">{m.newJob.filesTitle}</h2>
 		{#if files.length > 0}
-			<!-- Both messages occupy one slot so the delayed photo check cannot move
-			     the page order list under the pointer during a drag. -->
+			<!-- The messages occupy one slot so a check that starts late cannot move the
+			     page order list under the pointer during a drag. -->
 			<span class="hint file-status">
-				<span class={{ inactive: photos?.checking && !inspecting }}>{m.newJob.dropHint}</span>
+				<span class={{ inactive: checking }}>{m.newJob.dropHint}</span>
 				<span class="inactive" aria-hidden="true">{m.warning.photos.checking}</span>
-				<span role="status">
-					{photos?.checking && !inspecting ? m.warning.photos.checking : ''}
-				</span>
+				<span class="inactive" aria-hidden="true">{m.warning.sidewaysChecking}</span>
+				<span role="status">{checking}</span>
 			</span>
 		{/if}
 		<div class="actions file-actions">
@@ -273,7 +290,12 @@
 					{/if}
 					{#each warnings as w (w.kind + ('pages' in w ? w.pages.join() : ''))}
 						<div class="problem">
-							<span>{warningText(w, m, undefined, prepared)}</span>
+							<span>
+								{warningText(w, m, undefined, prepared)}
+								{#if w.kind === 'sideways'}
+									{preparable(file.source) ? m.warning.sidewaysTurn : m.warning.sidewaysPdf}
+								{/if}
+							</span>
 							{#if w.kind === 'double_page_spread' && file.source && !w.pages.every( (p) => prepared.has(p) )}
 								<label class="inline">
 									<input
@@ -331,6 +353,11 @@
 			others={files
 				.map((f) => f.source)
 				.filter((s): s is SourceFile => preparable(s) && s?.id !== source.id)}
+			lying={onItsSide(preparingFile)
+				? files.flatMap((f) =>
+						f.source && f.source.id !== source.id && onItsSide(f) ? [f.source] : []
+					)
+				: []}
 			onclose={() => closePrepare(source.id)}
 			onkept={(kept, othersChanged, undo) => {
 				for (const k of kept) setPrepared(k.source, k.prepared);

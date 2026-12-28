@@ -210,20 +210,16 @@ pub async fn inspect_files(
 }
 
 /// New job's photographs checked against each other, in the order given (the files', or the
-/// document's pages'): the same page photographed twice, a blurred photograph. Local only. A
-/// newer call, or `stop_photo_checks`, stops one still running, which then gives `None`.
+/// document's pages'): the same page photographed twice, a blurred photograph; and, seen on the
+/// way, one that lies on its side. Local only. A newer call, or `stop_photo_checks`, stops one
+/// still running, which then gives `None`.
 #[tauri::command]
 pub async fn check_photos(
     state: State<'_, AppState>,
     sources: Vec<SourceFile>,
 ) -> CmdResult<Option<super::PhotoChecks>> {
     use base64::Engine as _;
-    let stop = kalamu_core::StopSignal::default();
-    {
-        let mut running = crate::lock(&state.photo_check);
-        running.stop();
-        *running = stop.clone();
-    }
+    let stop = in_place_of(&state.photo_check);
     let engine = state.engine.clone();
     let report = off_thread(move || Ok(engine.check_photos(&sources, &stop))).await?;
     let report = match report {
@@ -246,6 +242,30 @@ pub async fn check_photos(
             })
             .collect(),
     }))
+}
+
+/// New job's other files looked at for pages lying on their side (#607): the pages of PDFs and
+/// of images of several pages, or some spread through them when they are many. Local only. A
+/// newer call, or `stop_photo_checks`, stops one still running, which then gives `None`.
+#[tauri::command]
+pub async fn check_sides(
+    state: State<'_, AppState>,
+    sources: Vec<SourceFile>,
+) -> CmdResult<Option<Vec<kalamu_core::InputWarning>>> {
+    let stop = in_place_of(&state.side_check);
+    let engine = state.engine.clone();
+    match off_thread(move || Ok(engine.check_sides(&sources, &stop))).await? {
+        Ok(warnings) => Ok(Some(warnings)),
+        Err(kalamu_engine::EngineError::Media(kalamu_media::MediaError::Stopped)) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// The stop of a check about to run, the one still running stopped.
+fn in_place_of(running: &std::sync::Mutex<kalamu_core::StopSignal>) -> kalamu_core::StopSignal {
+    let stop = kalamu_core::StopSignal::default();
+    std::mem::replace(&mut *crate::lock(running), stop.clone()).stop();
+    stop
 }
 
 /// Page `page` of an image or a document of images as photographed, for New job's *Turn or
@@ -303,10 +323,12 @@ pub fn labels_after(start: String, count: u32) -> Option<Vec<String>> {
     kalamu_core::ordered::labels_after(&start, count.min(10_000) as usize)
 }
 
-/// Stops New job's photograph check, when New job is left or its files emptied.
+/// Stops New job's checks of its photographs and of its other files' pages, when New job is
+/// left or its files emptied.
 #[tauri::command]
 pub fn stop_photo_checks(state: State<'_, AppState>) {
     crate::lock(&state.photo_check).stop();
+    crate::lock(&state.side_check).stop();
 }
 
 /// YouTube links pasted for a new job, each checked; `path` is the link as pasted. Each video's

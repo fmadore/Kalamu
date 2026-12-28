@@ -8,6 +8,7 @@
 
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
+use hayro::vello_cpu::Pixmap;
 use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings, render};
 
@@ -199,12 +200,50 @@ pub fn thumbnail(bytes: &[u8], mime: &str, width: u32) -> Result<(String, Vec<u8
     Ok(("image/jpeg".into(), out))
 }
 
+/// The first page of `pdf` in greys, at most `max_side` pixels on its longest side: its width,
+/// its height and a byte for each pixel, for a check that looks at how the page lies and keeps
+/// nothing of it.
+pub(crate) fn first_page_grey(
+    pdf: Vec<u8>,
+    max_side: u32,
+) -> Result<(usize, usize, Vec<u8>), MediaError> {
+    let drawn = first_page_drawn(pdf, |width, height| {
+        let scale = full_scale(width, height).min(max_side as f32 / width.max(height).max(1.0));
+        (scale, scale)
+    })?;
+    let grey = drawn
+        .data()
+        .iter()
+        .map(|p| {
+            // The weights the `image` crate gives a photograph's colours.
+            let sum = 2126 * u32::from(p.r) + 7152 * u32::from(p.g) + 722 * u32::from(p.b);
+            u8::try_from(sum / 10_000).unwrap_or(u8::MAX)
+        })
+        .collect();
+    Ok((
+        usize::from(drawn.width()),
+        usize::from(drawn.height()),
+        grey,
+    ))
+}
+
 /// The first page of `pdf` on a white ground as a PNG, at the scales across and down that
 /// `scale` gives for the page's size in points.
 fn draw_first_page(
     pdf: Vec<u8>,
-    mut scale: impl FnMut(f32, f32) -> (f32, f32),
+    scale: impl FnMut(f32, f32) -> (f32, f32),
 ) -> Result<Vec<u8>, MediaError> {
+    first_page_drawn(pdf, scale)?
+        .into_png()
+        .map_err(|e| MediaError::Image(format!("the drawn page could not be saved: {e:?}")))
+}
+
+/// The first page of `pdf` drawn on a white ground, at the scales across and down that `scale`
+/// gives for the page's size in points.
+fn first_page_drawn(
+    pdf: Vec<u8>,
+    mut scale: impl FnMut(f32, f32) -> (f32, f32),
+) -> Result<Pixmap, MediaError> {
     let pdf = Pdf::new(pdf)
         .map_err(|e| MediaError::Pdf(format!("the page could not be drawn: {e:?}")))?;
     let pages = pdf.pages();
@@ -213,7 +252,7 @@ fn draw_first_page(
         .ok_or_else(|| MediaError::Pdf("the page could not be drawn: no page".into()))?;
     let (width, height) = page.render_dimensions();
     let (x_scale, y_scale) = scale(width, height);
-    let pixmap = render(
+    Ok(render(
         page,
         &RenderCache::new(),
         &InterpreterSettings::default(),
@@ -223,10 +262,7 @@ fn draw_first_page(
             y_scale,
             bg_color: WHITE,
         },
-    );
-    pixmap
-        .into_png()
-        .map_err(|e| MediaError::Image(format!("the drawn page could not be saved: {e:?}")))
+    ))
 }
 
 #[cfg(test)]

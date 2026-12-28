@@ -73,6 +73,7 @@ mod scores;
 mod sent;
 mod served;
 mod setup;
+mod sides;
 mod snapshot;
 mod spending;
 mod starts;
@@ -464,7 +465,8 @@ impl Engine {
 
     /// The photographs among sources already inspected, checked against each other in the
     /// order given: the same page photographed twice, a blurred photograph
-    /// ([`kalamu_media::check_photos`]). Local only; stops when `stop` is raised.
+    /// ([`kalamu_media::check_photos`]); and, seen on the way, one that lies on its side
+    /// ([`sides`]). Local only; stops when `stop` is raised.
     pub fn check_photos(
         &self,
         sources: &[SourceFile],
@@ -472,7 +474,10 @@ impl Engine {
     ) -> Result<kalamu_media::PhotoReport, EngineError> {
         let photographed: Vec<SourceFile> =
             sources.iter().map(|s| self.as_photographed(s)).collect();
-        Ok(kalamu_media::check_photos(&photographed, stop)?)
+        let mut report = kalamu_media::check_photos(&photographed, stop)?;
+        let sides = self.photographs_on_their_side(sources, &report.lines)?;
+        report.warnings.extend(sides);
+        Ok(report)
     }
 
     /// Image files already inspected, made one document of pages named `name`: in the natural

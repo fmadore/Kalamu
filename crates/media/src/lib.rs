@@ -51,8 +51,8 @@ pub use open_source::{OpenSource, Photographed};
 pub use page_set::{PageSet, turns_by_file};
 pub use pdf::PdfSource;
 #[cfg(any(test, feature = "test-support"))]
-pub use pdf::sample_pdf;
-pub use photos::{PhotoReport, PhotoView, VIEW_WIDTH, check_photos};
+pub use pdf::{sample_pdf, scanned_pdf};
+pub use photos::{Lines, PhotoReport, PhotoView, VIEW_WIDTH, check_lines, check_photos};
 pub use readable::{Reading, readable};
 pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};

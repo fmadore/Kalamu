@@ -13,7 +13,7 @@ Nothing on this page is sent to a model, and nothing is paid for. Your own files
 Most errors in a reading come from the picture. If you can still choose how the pages are
 photographed:
 
-- one page in each picture, flat and fully in the frame, not an open book;
+- one page in each picture, upright, flat and fully in the frame, not an open book;
 - even light, without shadows or the glare of a flash;
 - 300 to 400 dpi, in colour or greyscale, above all for faded ink and handwriting.
 
@@ -35,6 +35,8 @@ note, and the notes follow the text, the endnotes numbered on from the footnotes
 Before anything is sent, Kalamu looks at your files and says what could spoil the reading:
 
 - two pages photographed side by side, very low resolution, or a page that leans;
+- a page that lies on its side. Models misread it in words that look right: *windshield* for
+  *windscreen*. [Turn it](#turning-or-cropping-a-photo) before you start;
 - a PDF that already holds text, so that you may not need to extract it;
 - for a correction or a translation, a text layer that cannot be read;
 - a text file that is not in UTF-8, as older Windows programs save them. Kalamu reads it as
@@ -65,6 +67,7 @@ hand around it, an open book whose two pages do not meet in the middle. Every im
 | **Crop the edges** | Draw a box around the part to keep. What is cut off stays visible, greyed out |
 | **Two pages side by side** | Read the photo as two pages. Drag the dashed line to **Where the two pages meet** |
 | **Do the same for the 3 other photos** | Treat the whole folder alike. In a document of several images, **Do the same for pages** takes a range |
+| **Do the same for the 2 other photos turned on their side** | Turn those alike and leave the ones that stand. Kalamu cannot tell a page that is upside down: look at them afterwards |
 | **As photographed** | Put the page back as it was |
 
 **Keep** saves your changes. The arrow keys move the box, and <kbd>Shift</kbd> with the arrow keys
@@ -73,6 +76,10 @@ changes its size.
 Some files say which way up their page goes: a photo from a phone held sideways, or a TIFF that the
 scanner marked as lying on its side. Kalamu turns those upright by itself. If the file is wrong, turn the
 page yourself, and your choice is kept.
+
+Kalamu cannot turn the pages of a PDF yet. When it says that some lie on their side, turn them in a PDF
+editor and add the file again. A script written from top to bottom, such as older Chinese or Japanese, can
+be taken for a page on its side: leave it as it is.
 
 Kalamu remembers the preparation with the photo, not with the job, so a photo added again later is read
 the same way. If you change the preparation of a page, only that page is read and paid for again. ALTO

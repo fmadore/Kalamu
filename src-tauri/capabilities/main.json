@@ -97,6 +97,7 @@
     "allow-inspect-files",
     "allow-image-document",
     "allow-check-photos",
+    "allow-check-sides",
     "allow-stop-photo-checks",
     "allow-page-to-prepare",
     "allow-save-preparations",

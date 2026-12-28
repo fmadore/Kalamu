@@ -322,7 +322,9 @@ pub(crate) async fn sources(
     for warning in &prepared.pages(&mut document.source, document.warnings)? {
         crate::commands::say_warning(&document.source.file_name, warning, out);
     }
-    Ok(Some(vec![document.source]))
+    let sources = vec![document.source];
+    prepared.sides(&sources, out);
+    Ok(Some(sources))
 }
 
 /// A library's refusal as the command line says it.

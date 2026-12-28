@@ -90,6 +90,7 @@ pub const COMMANDS: &[&str] = &[
     "inspect_files",
     "image_document",
     "check_photos",
+    "check_sides",
     "stop_photo_checks",
     "page_to_prepare",
     "save_preparations",

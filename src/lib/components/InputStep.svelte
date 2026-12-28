@@ -64,6 +64,7 @@
 		inspecting={files.inspecting}
 		onadd={(paths) => files.add(paths)}
 		photos={files.photos}
+		looking={files.sides.checking}
 		onleaveout={(id) => files.leaveOut(id)}
 		onlibrary={choices.rule.page_documents ? () => (libraryOpen = true) : undefined}
 		onextracttext={choices.rule.reads_text_layer

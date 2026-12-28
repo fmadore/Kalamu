@@ -260,36 +260,39 @@ fn turns_and_folds_that_cannot_be_are_refused() {
     }
 }
 
+/// What a person reads of a job of `file` priced with `words`, not started.
+async fn told(shell: &Shell, file: &Path, words: &[&str]) -> String {
+    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
+    use std::sync::mpsc;
+    let file = file.display().to_string();
+    let line = ["run", "-p", "Letters", "--dry-run", &file];
+    let typed = line.iter().chain(words);
+    let Command::Run(args) = command_line(typed).unwrap().command else {
+        panic!("not a run");
+    };
+    let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
+    let (_terminal, cancel) = tokio::sync::watch::channel(0);
+    let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
+    let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
+    let run = commands::run(shell, args.asked().unwrap(), Out::default());
+    scope(Arc::new(session), run).await.unwrap();
+    lines
+        .try_iter()
+        .filter_map(|message| match message {
+            ServerMsg::Stdout { line } => Some(line),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// A person is told what was done to the pages, or that a double page can be read as two.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_is_told_what_was_done_to_the_pages() {
-    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
-    use std::sync::mpsc;
     let d = Desk::new();
     let shell = d.shell();
     let book = photo(&d, "book.png", (1_600, 1_200));
-    let said = async |words: &[&str]| {
-        let file = book.display().to_string();
-        let line = ["run", "-p", "Letters", "--dry-run", &file];
-        let typed = line.iter().chain(words);
-        let Command::Run(args) = command_line(typed).unwrap().command else {
-            panic!("not a run");
-        };
-        let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
-        let (_terminal, cancel) = tokio::sync::watch::channel(0);
-        let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
-        let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
-        let run = commands::run(&shell, args.asked().unwrap(), Out::default());
-        scope(Arc::new(session), run).await.unwrap();
-        lines
-            .try_iter()
-            .filter_map(|message| match message {
-                ServerMsg::Stdout { line } => Some(line),
-                _ => None,
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
+    let said = async |words: &[&str]| told(&shell, &book, words).await;
     let plain = said(&[]).await;
     assert!(plain.contains("warning, double page spread"), "{plain}");
     assert!(plain.contains("--split-double-pages reads each"), "{plain}");
@@ -306,4 +309,67 @@ async fn a_person_is_told_what_was_done_to_the_pages() {
     );
     let back = said(&["--turn", "0"]).await;
     assert!(back.contains("Pages: 1 as photographed."), "{back}");
+}
+
+/// The sample page's lines of print, lying on their side.
+fn on_its_side() -> image::GrayImage {
+    let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/bulletin-page.jpg");
+    let page = image::open(sample).unwrap().into_luma8();
+    let part = image::imageops::crop_imm(&page, 150, 300, 800, 900).to_image();
+    image::imageops::rotate90(&part)
+}
+
+/// Pages lying on their side are named, with what turns each kind of file, for a job that looks
+/// at them; once they are turned nothing is left to say.
+#[tokio::test(flavor = "multi_thread")]
+async fn pages_on_their_side_are_named_with_what_turns_them() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let letter = d.f.dir.path().join("letter.png");
+    on_its_side().save(&letter).unwrap();
+    let blank = image::GrayImage::from_pixel(800, 900, image::Luma([230]));
+    let letters = d.f.dir.path().join("letters.pdf");
+    let pages = [(blank, 0), (on_its_side(), 0), (on_its_side(), 270)];
+    std::fs::write(&letters, kalamu_media::scanned_pdf(&pages)).unwrap();
+
+    let words = ["-p", "Letters", "--dry-run"];
+    let (ended, lines) = run(&d, &shell, &words, &[&letter, &letters]).await;
+    ended.unwrap();
+    let said: Vec<_> = lines_of(&lines, "warning")
+        .into_iter()
+        .filter(|l| l["warning"]["kind"] == "sideways")
+        .map(|l| (l["file"].as_str().unwrap(), &l["warning"]["pages"]))
+        .collect();
+    let (one, two) = (serde_json::json!([1]), serde_json::json!([2]));
+    assert_eq!(said, [("letter.png", &one), ("letters.pdf", &two)]);
+
+    let image = told(&shell, &letter, &[]).await;
+    assert!(
+        image.contains("letter.png: warning, sideways (page 1)"),
+        "{image}"
+    );
+    assert!(image.contains("--turn 90 or --turn 270"), "{image}");
+    assert!(!image.contains("PDF editor"), "{image}");
+    let pdf = told(&shell, &letters, &[]).await;
+    assert!(
+        pdf.contains("letters.pdf: warning, sideways (page 2)"),
+        "{pdf}"
+    );
+    assert!(
+        pdf.contains("PDF editor") && !pdf.contains("--turn"),
+        "{pdf}"
+    );
+    let turned = told(&shell, &letter, &["--turn", "270"]).await;
+    assert!(!turned.contains("ideways"), "{turned}");
+
+    // A translation reads the PDF's text, not its pages.
+    let (source, _) = shell.engine.inspect(&[&letters]).remove(0).unwrap();
+    let of = |task| {
+        let pages = crate::commands::Pages::default();
+        let (engine, source) = (&shell.engine, source.clone());
+        async move { pages.of(engine, task).sides(&[source], OUT) }
+    };
+    let (_, extraction) = printed(of(Task::TextExtraction)).await;
+    let (_, translation) = printed(of(Task::Translation)).await;
+    assert_eq!((extraction.len(), translation.len()), (1, 0));
 }

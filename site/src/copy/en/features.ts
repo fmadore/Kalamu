@@ -48,7 +48,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Problems found before you pay',
-				'Two pages on one scan, low resolution, a page that leans, the same page photographed twice, a recording too quiet.',
+				'Two pages on one scan, low resolution, a page that leans or lies on its side, the same page photographed twice, a recording too quiet.',
 				guide('prepare-files', 'what-kalamu-checks-for-you')
 			],
 			[

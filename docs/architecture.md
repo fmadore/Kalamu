@@ -126,6 +126,8 @@ entry true in the pull request that changes its crate.
   reads one as jobs made before 2.3 do).
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
+- Photographs measured and compared, for retakes and blur (`photos.rs`), and which way a page's
+  lines run (`photos/lines.rs`), asked for a PDF's pages and a TIFF's too (`photos/sides.rs`).
 - A page's preparation (turn, crop, fold) applied to the decoded picture.
 - Never modifies originals.
 
@@ -374,7 +376,8 @@ entry true in the pull request that changes its crate.
   answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
   text made again only when it differs (`snapshot/freshness.rs`).
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
-  lie, and how long a Word file's text is (`facts.rs`).
+  lie, which way each page's lines run, and how long a Word file's text is (`facts.rs`).
+- The pages that lie on their side, as they will be read, and how many are looked at (`sides.rs`).
 - Photographs' preparations kept, given back to a source, and made for its every page at once
   (`prepared.rs`).
 - Jobs deleted with their batches still waiting at a provider stopped there first

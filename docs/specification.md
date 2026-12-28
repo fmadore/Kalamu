@@ -872,7 +872,8 @@ with short tips where they are relevant, and checks each file before a job start
 | --- | --- | --- |
 | **Two pages on one PDF page or image** (a spread) | Models read straight across both pages, and page numbers no longer match | Split each spread into two pages |
 | **Low resolution** (below about 200 dpi) | Small letters, diacritics and handwriting become guesswork | Rescan; or continue anyway |
-| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); for a whole folder from a terminal, `run --turn`; straightening is still to come |
+| **A page lying on its side** | Models misread it in words that look right (*windshield* for *windscreen*) | Named page by page, a PDF's too; *Turn or crop…* turns an image, and the others on their side with it; a PDF's pages are turned in a PDF editor |
+| **Skewed pages, and what lies around them** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); for a whole folder from a terminal, `run --turn`; straightening is still to come |
 | **Blurry, dark or low-contrast photos** | Characters are misread | Retake the photo |
 | **The same page photographed twice** (a retake in a reading room) | The page is paid for and reviewed twice, and the blurred take may be the one read | Keep the sharper one, or keep both |
 | **A blurred photograph**, beside the others of the batch or on its own | Characters are misread | Leave it out and retake it, or keep it |
@@ -909,6 +910,13 @@ is left out without the researcher. Adding photographs checks the batch again; r
 does not. Leaving New job stops a check still running. PDFs and batches with nothing to say
 show nothing new. Method, thresholds and what they were measured on:
 [decision](decisions/2026-11-20-duplicate-and-blurred-photographs.md).
+
+**Pages lying on their side** (#607). Once files are added, `media` looks at which way each page's lines
+run: photographs as they are checked against each other, then the PDFs' pages and those of images of
+several pages, drawn small. The row names the pages and says what turns them, unless they are written from
+top to bottom, which Kalamu cannot tell apart; it names nothing it is unsure of, and turns nothing by
+itself. Of more than 600 pages, a share spread through each file is looked at, and the row says so. Method,
+threshold and what it was measured on: [decision](decisions/2026-12-28-a-page-on-its-side.md).
 
 Under the tasks, a short diagram shows how the chosen task splits the work and puts it back
 together, so that a researcher knows what is sent and what comes back:

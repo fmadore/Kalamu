@@ -17,6 +17,8 @@ use super::grey::{Grey, fit};
 use super::measure::{Measured, WORK_SIDE, measure};
 use super::*;
 
+mod lines;
+
 fn sample(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
@@ -601,7 +603,7 @@ fn three_hundred_photographs() {
     // The steps apart: reading every photograph, then laying the neighbours over each other.
     let start = std::time::Instant::now();
     let measured = parallel(&sources, workers(), &stop, |s| {
-        measure::measure_file(s).ok()
+        measure::measure_file(s).ok().map(|(measured, _)| measured)
     })
     .unwrap();
     let read = start.elapsed();

@@ -4,6 +4,7 @@ import type { PhotoView } from "./PhotoView";
 
 /**
  * What New job's check of its photographs found: the same page photographed twice, a blurred
- * photograph, and each photograph warned about drawn small and close up.
+ * photograph, one that lies on its side; and each photograph taken twice or blurred drawn small
+ * and close up.
  */
 export type PhotoChecks = { warnings: Array<InputWarning>, views: Array<PhotoView>, };

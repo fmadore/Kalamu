@@ -47,6 +47,16 @@ pub enum WarningKind {
     },
     /// A photograph that looks blurred, beside the others of the batch or on its own.
     Blurred,
+    /// Pages whose lines run from top to bottom: turned on their side, as a page photographed
+    /// or scanned a quarter turn off is, unless they are written so. A model misreads a page on
+    /// its side, in words that look right (#607). `looked_at` is how many of the file's pages
+    /// were looked at, when it was not all of them.
+    Sideways {
+        pages: Vec<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        looked_at: Option<u32>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

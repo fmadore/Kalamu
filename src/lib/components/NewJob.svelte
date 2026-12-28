@@ -250,6 +250,7 @@
 			release();
 			stop();
 			files.photos.stop();
+			files.sides.stop();
 		};
 	});
 </script>

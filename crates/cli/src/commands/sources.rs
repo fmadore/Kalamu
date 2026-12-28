@@ -134,6 +134,7 @@ pub(crate) fn inspect(
     for (path, read) in read(engine, &found, pages, out) {
         sources.push(read.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?);
     }
+    pages.sides(&sources, out);
     Ok(sources)
 }
 
@@ -178,6 +179,7 @@ pub(crate) fn inspect_new(
             }
         }
     }
+    pages.sides(&sources, out);
     Ok((sources, not_read))
 }
 
@@ -255,15 +257,27 @@ fn read<'a>(
 }
 
 /// One warning about a file. The interface words each in the researcher's language; here, its
-/// kind.
+/// kind, and the first of the pages it is about.
 pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
     let value = serde_json::to_value(&warning.kind).unwrap_or_default();
     let kind = value["kind"]
         .as_str()
         .unwrap_or("warning")
         .replace('_', " ");
+    let pages: Vec<String> = value["pages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(ToString::to_string)
+        .collect();
+    let about = match pages.as_slice() {
+        [] => String::new(),
+        [one] => format!(" (page {one})"),
+        some if some.len() <= 6 => format!(" (pages {})", some.join(", ")),
+        many => format!(" (pages {}…)", many[..6].join(", ")),
+    };
     out.say(
-        format!("{file}: warning, {kind}"),
+        format!("{file}: warning, {kind}{about}"),
         json!({ "event": "warning", "file": file, "warning": warning }),
     );
 }

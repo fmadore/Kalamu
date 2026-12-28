@@ -73,8 +73,9 @@ kalamu-cli run -p Letters --out results scans/*.pdf
 
 ### Sideways images and double pages (`--turn`, `--split-double-pages`) {#sideways-and-double-pages}
 
-Models misread a page that lies on its side. When a whole folder was scanned that way, turn its images
-as the job reads them, and split the open books among them:
+Models misread a page that lies on its side. `run` names the ones it finds
+(`letter.jpg: warning, sideways (page 1)`), with `--dry-run` too. When a whole folder was scanned that way,
+turn its images as the job reads them, and split the open books among them:
 
 ```bash
 kalamu-cli run -p Letters --turn 90 --split-double-pages scans
@@ -93,7 +94,8 @@ they keep the part you chose, and a double page you read whole. With `--dry-run`
 nothing is remembered.
 
 The pages of a PDF can be split, in the middle, but not turned yet: `run --turn` stops and names the PDF.
-To crop, or to turn only some pages of a document, use **Turn or crop…** in the app.
+Turn those in a PDF editor. To crop, or to turn only some pages of a document, use **Turn or crop…** in the
+app.
 
 ### Only what is new (`--only-new`) {#only-what-is-new}
 
