@@ -15,7 +15,6 @@ publish = false
 [dependencies]
 # The messages exchanged with the app, shared with `kalamu-offline` and `transcribe-helper`.
 kalamu-speech-protocol.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true

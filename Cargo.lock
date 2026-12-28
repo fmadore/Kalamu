@@ -7262,7 +7262,6 @@ version = "2.3.0"
 dependencies = [
  "hex",
  "kalamu-speech-protocol",
- "serde",
  "serde_json",
  "sha2 0.10.9",
  "whisper-rs",
