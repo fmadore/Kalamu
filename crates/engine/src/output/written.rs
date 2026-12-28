@@ -8,9 +8,9 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use kalamu_core::ExportFormat;
 use kalamu_core::file_names::folded;
 use kalamu_core::provenance::ProvenanceFile;
+use kalamu_core::{ExportFormat, PieceState, Timestamp};
 
 use super::there::{JOINED, PROVENANCE, QUOTATIONS};
 
@@ -71,6 +71,8 @@ fn is_end(end: &str) -> bool {
 #[derive(Deserialize)]
 pub(super) struct Record {
     source: Source,
+    #[serde(default)]
+    pub created_at: Option<Timestamp>,
     /// None in a record written before 2.3.0.
     #[serde(default)]
     pub files: Vec<ProvenanceFile>,
@@ -84,6 +86,17 @@ impl Record {
     pub fn read(path: &Path) -> Option<Self> {
         let record: Self = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
         record.schema.is_none().then_some(record)
+    }
+
+    /// Whether it was written after the last of these pieces changed.
+    pub fn follows(&self, pieces: &[PieceState]) -> bool {
+        self.created_at
+            .is_some_and(|written| pieces.iter().all(|p| p.updated_at <= written))
+    }
+
+    /// Whether it lists files, and each is still in the folder, whatever it now holds.
+    pub fn lists_what_stands(&self, dir: &Path) -> bool {
+        !self.files.is_empty() && self.files.iter().all(|f| dir.join(&f.file_name).is_file())
     }
 
     /// Whether the file is one written with this record, unchanged since.

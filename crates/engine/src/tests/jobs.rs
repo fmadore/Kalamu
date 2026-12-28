@@ -371,6 +371,16 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
         vec![segment(0, 0, 400), segment(1, 400, 1_000)]
     );
 
+    // Read as far as it was recorded, a recording with a cut missing still has something left to
+    // read; one read to its end has nothing.
+    let read_whole = |segments: &[(u64, u64)]| {
+        let mut pieces: Vec<kalamu_core::PieceState> = recorded(segments).into_values().collect();
+        pieces.iter_mut().for_each(|p| p.status = PieceStatus::Done);
+        crate::plan::read_whole(&job, &pieces).contains(&source.id)
+    };
+    assert!(!read_whole(&[(0, 400)]));
+    assert!(read_whole(&[(0, 400), (400, 1_000)]));
+
     // Every piece of the source is recorded, in one go.
     let pieces = vec![segment(0, 0, 400), segment(1, 400, 1_000)];
     let work = f

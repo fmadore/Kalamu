@@ -10,7 +10,8 @@ use kalamu_core::{ExportFormat, JobId, OutputDestination, PieceRef, SourceId, Ta
 use super::there::{PROVENANCE, There, key, sources_of};
 use super::written::Record;
 use super::{
-    OutputNames, Unplaced, existing_output, listed, write_atomic, write_format, write_provenance,
+    OutputNames, Unplaced, existing_output, listed, settled, write_atomic, write_format,
+    write_provenance,
 };
 use crate::control::lock;
 use crate::{Engine, EngineError};
@@ -134,8 +135,9 @@ impl Engine {
 
     /// Writes again a source's `provenance.json`, and the `.json` result that holds it, under
     /// each set-up that wrote them: after something they record changed outside the job, such
-    /// as the project documents the source is. The other files are left as they are, nothing is
-    /// read again, and a running job is left to write its own.
+    /// as the project documents the source is. The other files are left as they are, and nothing
+    /// is read again. A source its running job is still reading is left to it: it writes all its
+    /// files once it has read it.
     pub fn rewrite_provenance(
         &self,
         job_id: JobId,
@@ -144,9 +146,7 @@ impl Engine {
         // Read and written under the lock the job's own writes take, so whichever comes last
         // writes from what is stored then.
         let _writing = lock(&self.writing);
-        if self.is_running(job_id) {
-            return Ok(Vec::new());
-        }
+        let running = self.is_running(job_id);
         let job = self.store.job(job_id)?;
         let Some(source) = job.sources.iter().find(|s| s.id == source_id) else {
             return Ok(Vec::new());
@@ -158,10 +158,22 @@ impl Engine {
             let Some(record) = existing_output(&dir, &base, PROVENANCE, &source.path) else {
                 continue;
             };
+            let pieces = self.store.source_pieces(job.id, setup.id, source_id)?;
+            if running && !settled(&job, &pieces) {
+                continue;
+            }
+            let before = Record::read(&record);
+            let mut document = self.export_document(&job, setup.id, source_id)?;
+            // Pages read since these files were written, which the job was stopped before it
+            // wrote: the record goes on saying when they were, so that its next run writes them
+            // ([`super::Found::leaves`]).
+            let behind = before.as_ref().filter(|b| !b.follows(&pieces));
+            if let Some(written) = behind.and_then(|b| b.created_at) {
+                document.provenance.created_at = written;
+            }
             // The files it lists are still those the job wrote. A record written before 2.3.0
             // lists none, and what it was written with is not known any more.
-            let mut files = Record::read(&record).map(|r| r.files).unwrap_or_default();
-            let document = self.export_document(&job, setup.id, source_id)?;
+            let mut files = before.map(|r| r.files).unwrap_or_default();
             // Only a `.json` the job wrote: a file of the same name it did not choose is not
             // its own.
             let json = job

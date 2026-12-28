@@ -273,6 +273,53 @@ async fn a_part_that_failed_is_named_and_read_again_alone() {
     assert!(!sent[calls + 1].0.contains("turns_not_read"));
 }
 
+/// A part read again just before the job stops at its ceiling: every piece of the text is read,
+/// but what was brought together was made without that part. The next run brings them together.
+#[tokio::test]
+async fn a_part_read_just_before_a_stop_is_brought_together_at_the_next_run() {
+    let f = interviews_reading(TOKENS);
+    let source = f.text_file("long.txt", &long_text());
+    let parts = planned(&f, &source);
+    *f.model.fail.lock().unwrap_or_else(|p| p.into_inner()) = Some("numéro 30".into());
+    let mut script = vec![part_answer(); parts.len() - 1];
+    script.push(together_answer());
+    f.model.script(&script);
+    let job = f
+        .analysis(vec![source], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
+    let calls = f.model.calls();
+
+    // The part alone fits under the ceiling, and reaches it.
+    *f.model.fail.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    f.model.script(&[part_answer(), together_answer()]);
+    let paid = f.engine.store.spent(job.id).unwrap_or_default();
+    assert!(paid > 0.0, "a model with a price");
+    f.engine
+        .set_job_ceiling(job.id, Some(paid + 1e-9))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut events = f.engine.subscribe();
+    f.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Paused);
+    assert_eq!(f.model.calls(), calls + 1, "the part alone");
+    let pieces = f.engine.store.pieces(job.id).unwrap_or_default();
+    assert!(pieces.iter().all(|p| p.status.is_finished()), "{pieces:?}");
+
+    f.engine
+        .set_job_ceiling(job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.model.calls(), calls + 2, "and what brings them together");
+    let (findings, _) = f.model.sent().last().cloned().unwrap_or_default();
+    assert!(!findings.contains("turns_not_read"), "{findings}");
+    // Brought together from every part, the text is not opened again.
+    std::fs::remove_file(&job.sources[0].path).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.model.calls(), calls + 2);
+}
+
 #[tokio::test]
 async fn a_run_stopped_part_way_repeats_no_part_read() {
     let f = interviews_reading(TOKENS);

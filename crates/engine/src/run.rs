@@ -12,7 +12,7 @@ use kalamu_core::{
 };
 
 use crate::control::lock;
-use crate::output::OutputNames;
+use crate::output::{Found, OutputNames};
 use crate::piece::Outcome;
 use crate::plan::Existing;
 use crate::{Control, Engine, EngineError};
@@ -194,12 +194,8 @@ impl Engine {
             } else {
                 HashSet::new()
             };
-        let existing: Existing = self
-            .store
-            .pieces(job_id)?
-            .into_iter()
-            .map(|p| ((p.setup_id, p.source_id, p.index), p))
-            .collect();
+        let found = Arc::new(Found::of(self.store.as_ref(), &job)?);
+        let existing = &found.pieces;
         let opened: Vec<kalamu_core::SourceId> = existing
             .keys()
             .map(|(_, source_id, _)| *source_id)
@@ -232,7 +228,7 @@ impl Engine {
         for (n, pass) in self.passes(&job).iter().enumerate() {
             let fresh: Existing;
             let existing = if n == 0 {
-                &existing
+                existing
             } else {
                 if stop_requested(&control).is_some() || stop.is_stopped() {
                     break;
@@ -255,6 +251,7 @@ impl Engine {
                 batched: &batched,
                 spent: &spent,
                 names: &names,
+                found: &found,
                 limits: &limits,
                 sending: &pass.sending,
                 merge_later: &pass.merge_later,
@@ -313,6 +310,10 @@ impl Engine {
                 .filter(|s| batched.contains(&s.id))
                 .collect();
             for source in &job.sources {
+                // Read before this run, its files looked at in the pass over the sources.
+                if found.read.contains(&source.id) {
+                    continue;
+                }
                 // The pages came back from the batch: combine them, at once.
                 if job.task == Task::Contents
                     && stop_requested(&control).is_none()
@@ -333,7 +334,7 @@ impl Engine {
                 }
                 let ids = setups.iter().map(|s| s.id).collect();
                 failed |= self
-                    .export_finished_apart(&job, &names, source.id, ids)
+                    .export_finished_apart(&job, &names, &found, source.id, ids)
                     .await
                     .map_err(|e| EngineError::Output(e.to_string()))??;
             }

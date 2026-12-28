@@ -1,14 +1,14 @@
-//! One pass over a job's sources ([`super::passes`]): every source opened in turn, its units
-//! sent from one pool of calls for the whole job, each source finished once none of its units
-//! is running; then, for a table of contents whose combining step waits for the pass's end,
-//! every document combined.
+//! One pass over a job's sources ([`super::passes`]): every source with something left to read
+//! opened in turn, its units sent from one pool of calls for the whole job, each source finished
+//! once none of its units is running; then, for a table of contents whose combining step waits
+//! for the pass's end, every document combined.
 
 use std::collections::VecDeque;
 use std::sync::Arc;
 
 use futures::StreamExt;
 use futures::stream::FuturesUnordered;
-use kalamu_core::Pace;
+use kalamu_core::{Pace, SetupId, SourceFile, SourceId};
 
 use super::opened::{Opened, Prepared, Shared, Tally};
 use super::{halt, stop_for, stop_requested};
@@ -32,15 +32,22 @@ impl Engine {
         // read as many at once as a long PDF. A source is opened only when those open have
         // nothing left to send, and never more of them than calls, so a few are open at once.
         let limit = self.config.concurrency.max(1);
-        let mut sources = job.sources.iter().enumerate();
+        let left = |(_, source): &(usize, &SourceFile)| !run.found.read.contains(&source.id);
+        let left: Vec<_> = job.sources.iter().enumerate().filter(left).collect();
+        let mut sources = left.into_iter();
         let mut all_opened = false;
         let mut open: Vec<Opened> = Vec::new();
         let mut in_flight = FuturesUnordered::new();
         // Sources finished whose files wait to be written, and the one being written: off the
         // runtime's threads, one source after another in the order they finished, while units
         // go on being sent. The pass ends only once every write has.
-        let mut to_write: VecDeque<(kalamu_core::SourceId, Vec<kalamu_core::SetupId>)> =
-            VecDeque::new();
+        let mut to_write: VecDeque<(SourceId, Vec<SetupId>)> = VecDeque::new();
+        // Those read before this run, whose files are looked at when no other waits, and written
+        // only when something is missing from them ([`crate::output::Found::leaves`]).
+        let read = job.sources.iter().map(|source| source.id);
+        let mut read: VecDeque<SourceId> = read.filter(|id| run.found.read.contains(id)).collect();
+        let sending = job.setups.iter().map(|setup| setup.id);
+        let sending: Vec<SetupId> = sending.filter(|id| run.sending.contains(id)).collect();
         let mut writing: Option<tokio::task::JoinHandle<Result<bool, EngineError>>> = None;
         let mut stopped = false;
         let mut engine_error: Option<EngineError> = None;
@@ -111,12 +118,18 @@ impl Engine {
                     Err(e) => halt(stop, &mut stopped, &mut engine_error, e),
                 }
             }
-            // After an engine error no further source is written, as none is finished.
+            // After an engine error no further source is written, as none is finished; once the
+            // run is stopped, those read before it are left to the next.
+            if stopped {
+                read.clear();
+            }
+            let before = || Some((read.pop_front()?, sending.clone()));
             if writing.is_none()
                 && engine_error.is_none()
-                && let Some((source, setups)) = to_write.pop_front()
+                && let Some((source, setups)) = to_write.pop_front().or_else(before)
             {
-                writing = Some(self.export_finished_apart(run.job, run.names, source, setups));
+                writing =
+                    Some(self.export_finished_apart(run.job, run.names, run.found, source, setups));
             }
 
             // What comes back first: a source's files written, or a unit's call. A write under
@@ -152,7 +165,8 @@ impl Engine {
                 }
                 Some(back) = in_flight.next() => back,
                 else => {
-                    let written = to_write.is_empty() || engine_error.is_some();
+                    let written =
+                        (to_write.is_empty() && read.is_empty()) || engine_error.is_some();
                     if written
                         && (stopped || engine_error.is_some() || (all_opened && open.is_empty()))
                     {
@@ -192,7 +206,7 @@ impl Engine {
         let job: &kalamu_core::Job = run.job;
         let write = |source, setups: &[&kalamu_core::Setup]| {
             let ids = setups.iter().map(|s| s.id).collect();
-            let task = self.export_finished_apart(run.job, run.names, source, ids);
+            let task = self.export_finished_apart(run.job, run.names, run.found, source, ids);
             async move { task.await.map_err(|e| EngineError::Output(e.to_string()))? }
         };
         let setups: Vec<&kalamu_core::Setup> = job
@@ -204,7 +218,7 @@ impl Engine {
             return Ok(());
         }
         for source in &job.sources {
-            if tally.unread.contains(&source.id) {
+            if tally.unread.contains(&source.id) || run.found.read.contains(&source.id) {
                 continue;
             }
             let mut completed = Vec::new();

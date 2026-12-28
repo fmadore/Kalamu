@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex};
 use kalamu_core::brought::is_brought;
 use kalamu_core::identity::root_of;
 use kalamu_core::{
-    CacheKey, Job, PieceRef, PieceState, PieceStatus, PreparedInput, Setup, SourceFile, StopSignal,
-    StoredResult,
+    CacheKey, Job, PieceRef, PieceState, PieceStatus, PreparedInput, Setup, SourceFile, Step,
+    StopSignal, StoredResult, Task,
 };
 
 use crate::failure::Failure;
@@ -40,6 +40,9 @@ pub(crate) trait SecondStep: Sync {
     ) -> Result<Input, Failure>;
 }
 
+/// The name a table of contents' step is keyed under.
+const CONTENTS: &str = "contents_merge";
+
 /// A table of contents' pages, combined into entries.
 pub(crate) struct CombinePages<'a> {
     pub(crate) source: &'a SourceFile,
@@ -47,7 +50,7 @@ pub(crate) struct CombinePages<'a> {
 
 impl SecondStep for CombinePages<'_> {
     fn kind(&self) -> &'static str {
-        "contents_merge"
+        CONTENTS
     }
 
     fn waits_for_failed(&self) -> Option<Failure> {
@@ -77,6 +80,53 @@ impl SecondStep for CombinePages<'_> {
             file_name: format!("{stem}-pages.json"),
         }))
     }
+}
+
+/// The key of the second step a job makes over parts of `source` read under `keys`, those
+/// `missing` left out of it.
+fn step_key(
+    job: &Job,
+    source: &SourceFile,
+    step: Step<'_>,
+    kind: &str,
+    keys: &[String],
+    missing: &[String],
+) -> CacheKey {
+    let languages = &job.settings.languages;
+    CacheKey::combined(kind, &source.sha256, keys, missing, step, languages)
+}
+
+/// Whether a step kept under `held` is the one made here under `key`: a part read again since
+/// makes another.
+fn asked_here(held: &str, key: &CacheKey) -> bool {
+    !is_brought(held) && root_of(held) == key.as_str()
+}
+
+/// Whether what brought a document's parts together under `setup`, all of them read, was made
+/// from the parts as they are now; a document read without a second step has nothing to make
+/// again. A step that came in a project file is left to the run that looks for it.
+pub(crate) fn step_stands(
+    job: &Job,
+    source: &SourceFile,
+    setup: &Setup,
+    pieces: &[&PieceState],
+) -> bool {
+    let whole = |p: &&&PieceState| p.piece == PieceRef::Whole;
+    let (made, mut parts): (Vec<&PieceState>, Vec<_>) = pieces.iter().partition(whole);
+    let (Some(step), Some(made), false) = (setup.merge_step(), made.first(), parts.is_empty())
+    else {
+        return true;
+    };
+    parts.sort_by_key(|p| p.index);
+    let keys: Option<Vec<String>> = parts.iter().map(|p| p.cache_key.clone()).collect();
+    let kind = match job.task {
+        Task::Contents => CONTENTS,
+        _ => crate::windows::PARTS,
+    };
+    keys.zip(made.cache_key.as_deref())
+        .is_some_and(|(keys, held)| {
+            asked_here(held, &step_key(job, source, step, kind, &keys, &[]))
+        })
 }
 
 impl Engine {
@@ -144,24 +194,14 @@ impl Engine {
             return self.fail_step(merge, &how.nothing_read());
         }
         let missing: Vec<String> = failed.iter().map(|p| p.piece.descriptor()).collect();
-        let made = |keys: &[String]| {
-            CacheKey::combined(
-                how.kind(),
-                &source.sha256,
-                keys,
-                &missing,
-                step,
-                &job.settings.languages,
-            )
-        };
+        let made = |keys: &[String]| step_key(job, source, step, how.kind(), keys, &missing);
         let key = made(&keys);
         let held = merge.cache_key.as_deref();
         // The step that came in a project file with these parts, for the job it came with and
         // one made from it ([`crate::brought`]).
         let brought = self.step_held(job.id, setup.id, held, &keys, made);
-        let asked_here = |held: &&str| !is_brought(held) && root_of(held) == key.as_str();
         if merge.status.is_finished()
-            && (held.filter(asked_here).is_some()
+            && (held.is_some_and(|held| asked_here(held, &key))
                 || brought.as_ref().is_some_and(|b| held == Some(b.as_str())))
         {
             return Ok(Outcome::Finished);

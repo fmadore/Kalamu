@@ -455,8 +455,9 @@ kalamu-cli retry 3f2a91c0
   envoyé ni payé deux fois. `--ceiling <USD>` donne au traitement un nouveau plafond, et
   `--allow-send` accepte ses fournisseurs pour cette exécution.
 - `retry <JOB>` fait ce que fait **Relancer les pages en échec** : les pages ou parties en échec sont remises
-  en file et le traitement est suivi jusqu’à sa fin, avec les options et les refus de `resume`. Un
-  traitement sans page ni partie en échec est refusé (code `2`).
+  en file et le traitement est suivi jusqu’à sa fin, avec les options et les refus de `resume`. Les
+  fichiers des documents auxquels elles appartiennent sont écrits à nouveau ; ceux des autres
+  documents restent tels quels. Un traitement sans page ni partie en échec est refusé (code `2`).
 
 Un traitement mis en pause par <kbd>Ctrl</kbd>+<kbd>C</kbd> (code `130`), à son plafond ou au-delà
 de son estimation (code `7`) se reprend avec `resume`, ou avec **Reprendre** dans l’application.

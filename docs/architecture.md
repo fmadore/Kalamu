@@ -349,6 +349,9 @@ entry true in the pull request that changes its crate.
   one that no job's record lists as it now is (`output/there.rs`).
 - Every file Kalamu leaves in the researcher's folders, written whole or not at all through one of
   its own beside it (`output/whole.rs`), for the shells too.
+- What a retry or a resume leaves as it is: the documents with nothing left to read, not opened,
+  and their files, kept when the record beside them says they follow from what is stored and lists
+  what stands (`output/untouched.rs`).
 - The formats that need the text's place on the page, and the set-ups or files that have none of
   them because they do not report it (`output/unplaced.rs`).
 - One format of a job's stored results, or of one of its sources, copied into a chosen folder

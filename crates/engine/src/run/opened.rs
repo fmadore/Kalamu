@@ -18,7 +18,7 @@ use crate::failure::Failure;
 use crate::group::Unit;
 use crate::held::Awake;
 use crate::in_flight::{Costs, Reservation};
-use crate::output::OutputNames;
+use crate::output::{Found, OutputNames};
 use crate::piece::{Input, Outcome};
 use crate::placed::{NumberedPage, PlacedPages, WithPageCheck};
 use crate::plan::Existing;
@@ -37,6 +37,8 @@ pub(super) struct Shared<'j> {
     pub(super) batched: &'j HashSet<SetupId>,
     pub(super) spent: &'j Arc<Mutex<f64>>,
     pub(super) names: &'j Arc<OutputNames>,
+    /// The job as the run found it: whose files it leaves as they are.
+    pub(super) found: &'j Arc<Found>,
     /// What the job may spend, checked between the pages of a chain as before every call.
     pub(super) limits: &'j JobLimits,
     /// The set-ups this pass over the sources sends ([`super::passes`]): every one but where

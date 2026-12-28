@@ -460,6 +460,41 @@ async fn a_stop_mid_register_resumes_without_sending_a_page_twice() {
     assert_eq!(f.calls(), 4);
 }
 
+/// A page read again just before a pause: every page of the register is read, but the one after
+/// it without what it gives. The next run reads that one again.
+#[tokio::test]
+async fn a_page_read_just_before_a_pause_reaches_the_next_page_at_the_next_run() {
+    let f = register_fixture();
+    let failing = |pages: Vec<u32>| {
+        *f.register.failing.lock().unwrap_or_else(|p| p.into_inner()) = pages;
+    };
+    failing(vec![2]);
+    let job = f.job(vec![f.pdf("registre.pdf", 3)], "analysis.register", true);
+    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert_eq!(f.calls(), 3);
+
+    // Paused while the page is with its provider: it is read and kept, and no other is sent.
+    failing(Vec::new());
+    *f.register.slow.lock().unwrap_or_else(|p| p.into_inner()) = Duration::from_millis(100);
+    let mut events = f.engine.subscribe();
+    f.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    while f.calls() == 3 {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    f.engine.pause(job.id);
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Paused);
+    let pieces = f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(count(&pieces, PieceStatus::Done), 3);
+
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let sent = f.sent();
+    let order: Vec<u32> = sent.iter().map(|(n, _, _)| *n).collect();
+    assert_eq!(order, [1, 2, 3, 2, 3]);
+    assert!(sent[4].1.contains("Jean Roux"), "{}", sent[4].1);
+}
+
 /// The answers that came in a project file ([`crate::brought`]) are the pages before of those
 /// read here.
 #[tokio::test]

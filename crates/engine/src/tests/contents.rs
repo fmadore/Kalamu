@@ -488,6 +488,39 @@ async fn a_page_that_fails_holds_the_combining_until_it_is_retried() {
     assert!(t.read("issue.contents.md").contains("## Le Hajj"));
 }
 
+/// An issue already combined is not opened when a page of another is retried.
+#[tokio::test]
+async fn an_issue_combined_is_left_alone_when_another_is_retried() {
+    let t = two();
+    let pdf = |name: &str, pages: usize| {
+        let bytes = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        t.file(name, &bytes)
+    };
+    t.reader
+        .failing
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .push(3);
+    let sources = vec![pdf("first.pdf", 2), pdf("second.pdf", 3)];
+    let job = t.job(Task::Contents, sources, "contents.periodical", Some("tiny"));
+    assert_eq!(t.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert_eq!((t.reader.calls(), t.small.calls()), (5, 1));
+
+    t.reader
+        .failing
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clear();
+    std::fs::remove_file(t.dir.path().join("first.pdf")).unwrap_or_else(|e| panic!("{e}"));
+    let mut events = t.engine.subscribe();
+    t.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert_eq!((t.reader.calls(), t.small.calls()), (6, 2));
+    assert!(t.read("second.contents.md").contains("## Fatwa"));
+}
+
 #[tokio::test]
 async fn existing_text_is_corrected_page_by_page_and_compared_with_what_it_was() {
     let t = two();

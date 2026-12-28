@@ -386,7 +386,7 @@ async fn large_job() {
     for source in &job.sources {
         let failed = f
             .engine
-            .export_finished(&job, &names, source.id, &setups)
+            .export_finished(&job, &names, &Default::default(), source.id, &setups)
             .unwrap_or_else(|e| panic!("{e}"));
         assert!(!failed);
     }
@@ -410,7 +410,7 @@ async fn large_job() {
     let start = Instant::now();
     for source in &job.sources {
         f.engine
-            .export_finished(&job, &names, source.id, &setups)
+            .export_finished(&job, &names, &Default::default(), source.id, &setups)
             .unwrap_or_else(|e| panic!("{e}"));
     }
     eprintln!(
@@ -585,6 +585,50 @@ async fn long_document_correction() {
     let start = Instant::now();
     assert_eq!(f.engine.write_outdated().ok(), Some(0));
     eprintln!("its files written afterwards, once: {:.1} ms", ms(start));
+}
+
+/// One page that failed, read again in a job of many documents, all the others finished: 1,000
+/// of them unless `KALAMU_LARGE_SOURCES` says otherwise.
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to retries"]
+async fn one_page_retried() {
+    let f = on_disk();
+    let documents = std::env::var("KALAMU_LARGE_SOURCES")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(1_000);
+    let mut sources: Vec<SourceFile> = (1..documents)
+        .map(|n| f.pdf(&format!("letter-{n:05}.pdf"), 1))
+        .collect();
+    // The only document of two pages.
+    sources.push(f.pdf("report.pdf", 2));
+    f.fake.fail(2, vec![ProviderError::blocked("refused")]);
+    let job = f.new_job(sources, &["fake-model"]);
+    let start = Instant::now();
+    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
+    eprintln!("{documents} documents read: {:.0} ms", ms(start));
+
+    let mut events = f.engine.subscribe();
+    let start = Instant::now();
+    f.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut written = 0;
+    loop {
+        match events.recv().await {
+            Ok(ProgressEvent::SourceExported { files, .. }) => written += files.len(),
+            Ok(ProgressEvent::JobFinished { status, .. }) => {
+                assert_eq!(status, JobStatus::Completed);
+                break;
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => panic!("the engine is gone"),
+            _ => {}
+        }
+    }
+    eprintln!(
+        "one page of one of them read again: {:.0} ms, {written} files written",
+        ms(start)
+    );
 }
 
 /// Pruning the cache keeps every answer a job still refers to: a job read again after another
