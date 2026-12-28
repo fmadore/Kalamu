@@ -14,6 +14,7 @@
 	} from '#lib/activity.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app } from '#lib/state.svelte.js';
 
 	let { jobs }: { jobs: string[] } = $props();
@@ -91,10 +92,10 @@
 					<li>
 						<button class="job" onclick={() => go({ name: 'jobs', jobId: job.id })}>
 							<span class="name">
-								<Icon name={job.task} size={14} /><span class="ellipsis">{job.name}</span>
+								<Icon name={shownTask(job)} size={14} /><span class="ellipsis">{job.name}</span>
 							</span>
 							<span class="meta num">
-								{m.task[job.task]} · {m.status[job.status]} ·
+								{m.task[shownTask(job)]} · {m.status[job.status]} ·
 								{m.jobs.progress(job.pieces_finished, job.pieces_total)}
 								{#if job.workflow !== null}· {job.workflow}{/if}
 								{#if job.cost_usd !== null}· {formatUsd(job.cost_usd)}{/if}

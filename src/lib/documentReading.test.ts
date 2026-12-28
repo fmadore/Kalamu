@@ -70,18 +70,18 @@ describe('the reading a document opens on', () => {
 		const twin = result({ setup_id: 'b', job_name: 'Letters again' });
 		const other = result({ setup_id: 'c', setup_label: 'careful' });
 		expect(modelIdentity(other)).toBe('reader (careful)');
-		expect(choiceLabel(a, [a, twin], en)).toContain('Letters');
-		expect(choiceLabel(a, [a, other], en)).not.toContain('Letters');
+		expect(choiceLabel(a, 'image', [a, twin], en)).toContain('Letters');
+		expect(choiceLabel(a, 'image', [a, other], en)).not.toContain('Letters');
 	});
 
 	it('names the file of two choices one set-up read in one job, their documents merged', () => {
 		const recto = result();
 		const verso = result({ source_id: 'other', file_name: 'verso.jpg' });
 		expect(resultKey(recto)).not.toBe(resultKey(verso));
-		expect(choiceLabel(verso, [recto, verso], en)).toMatch(/Letters · verso\.jpg$/);
+		expect(choiceLabel(verso, 'image', [recto, verso], en)).toMatch(/Letters · verso\.jpg$/);
 		// Another job's reading of the first file is told apart by its job alone.
 		const again = result({ job_id: 'job 2', job_name: 'Letters again' });
-		expect(choiceLabel(again, [recto, again], en)).toMatch(/Letters again$/);
+		expect(choiceLabel(again, 'image', [recto, again], en)).toMatch(/Letters again$/);
 	});
 
 	it('says a preferred reading was not reviewed', () => {

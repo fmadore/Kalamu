@@ -321,6 +321,7 @@ export const allJobs: Messages['allJobs'] = {
 	columnCost: 'Dépensé',
 	columnDate: 'Créé le',
 	files: (n: number) => (n <= 1 ? `${n} fichier` : `${n} fichiers`),
+	videos: (n: number) => (n <= 1 ? `${n} vidéo` : `${n} vidéos`),
 	noMatch: 'Aucun traitement ne correspond à ces filtres.',
 	selectAll: 'Sélectionner tous les traitements affichés',
 	select: (name: string) => `Sélectionner « ${name} »`,

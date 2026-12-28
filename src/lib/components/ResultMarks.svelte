@@ -5,16 +5,26 @@
 	// document, named by the sentence, which it also shows when the keyboard reaches it.
 	import Icon from './Icon.svelte';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
+	import type { InputKind } from '#lib/bindings/InputKind.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { shownReading } from '#lib/shownTask.js';
 
-	let { tasks, onopen }: { tasks: DocumentRow['tasks']; onopen: () => void } = $props();
+	let {
+		tasks,
+		kind,
+		onopen
+	}: {
+		tasks: DocumentRow['tasks'];
+		/** What the document is. */
+		kind: InputKind;
+		onopen: () => void;
+	} = $props();
 	const m = messages();
 </script>
 
 {#each tasks as t (t.task)}
-	{const said = $derived(
-		m.projects.taskResults(m.task[t.task], t.results, t.reviewed, t.preferred)
-	)}
+	{const shown = $derived(shownReading(t.task, kind))}
+	{const said = $derived(m.projects.taskResults(m.task[shown], t.results, t.reviewed, t.preferred))}
 	<button
 		class={['result', { reviewed: t.reviewed > 0 }]}
 		title={said}
@@ -22,8 +32,8 @@
 		data-said={said}
 		onclick={onopen}
 	>
-		<span class="mark" aria-hidden="true" title={m.task[t.task]}>
-			<Icon name={t.task} size={13} />
+		<span class="mark" aria-hidden="true" title={m.task[shown]}>
+			<Icon name={shown} size={13} />
 		</span>
 		<span class="num" aria-hidden="true" title={m.projects.resultCount(t.results)}>
 			{t.results}

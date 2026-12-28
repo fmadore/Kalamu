@@ -16,6 +16,7 @@
 	import { shortcut } from '#lib/platform.js';
 	import { go, screenOf } from '#lib/nav.svelte.js';
 	import { canWorkOffline } from '#lib/readiness.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 
@@ -92,7 +93,7 @@
 {#if drag.dragging}
 	{const held = $derived(drag.dragging)}
 	<div class="drag-ghost" style:left="{held.x + 12}px" style:top="{held.y + 8}px">
-		<Icon name={held.job.task} size={14} /><span class="ellipsis">{held.job.name}</span>
+		<Icon name={shownTask(held.job)} size={14} /><span class="ellipsis">{held.job.name}</span>
 	</div>
 {/if}
 

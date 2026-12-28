@@ -5,6 +5,7 @@
 	import PreferredMark from './PreferredMark.svelte';
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
+	import type { InputKind } from '#lib/bindings/InputKind.js';
 	import {
 		choiceLabel,
 		directProgress,
@@ -13,14 +14,18 @@
 		resultKey
 	} from '#lib/documentReading.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { shownReading } from '#lib/shownTask.js';
 
 	let {
 		results,
+		kind,
 		missing,
 		onopen,
 		onall
 	}: {
 		results: DocumentResult[];
+		/** What the document is. */
+		kind: InputKind;
 		/** The original is no longer where it was. */
 		missing: boolean;
 		onopen: (result: DocumentResult) => void;
@@ -36,6 +41,7 @@
 	<div class="reading-summary">
 		{#if reading.kind === 'direct'}
 			{const target = $derived(reading.result)}
+			{const task = $derived(shownReading(target.task, kind))}
 			{const model = $derived(modelIdentity(target))}
 			{const progress = $derived(directProgress(target, reading.basis, m))}
 			<div class="reading-identity">
@@ -49,7 +55,7 @@
 					<span class="chip">{m.projects.document.notReviewed}</span>
 				{/if}
 				<span class="reading-task">
-					<Icon name={target.task} size={14} />{m.task[target.task]}
+					<Icon name={task} size={14} />{m.task[task]}
 				</span>
 				<span class="reading-sep" aria-hidden="true">·</span>
 				<span class="mono reading-model">{model}</span>
@@ -98,7 +104,7 @@
 					type="button"
 					class="btn sm"
 					aria-label={m.projects.document.openReadingLabel(
-						m.task[target.task],
+						m.task[shownReading(target.task, kind)],
 						modelIdentity(target)
 					)}
 					onclick={() => onopen(target)}
@@ -117,8 +123,8 @@
 					menuLabel={m.projects.document.chooseReadingLabel}
 					items={choices.map((r) => ({
 						id: resultKey(r),
-						label: choiceLabel(r, choices, m),
-						icon: r.task,
+						label: choiceLabel(r, kind, choices, m),
+						icon: shownReading(r.task, kind),
 						run: () => onopen(r)
 					}))}
 				/>

@@ -194,6 +194,7 @@
 	{const doc = $derived(detail.document)}
 	<DocumentReading
 		results={detail.results}
+		kind={doc.source.kind}
 		missing={detail.missing}
 		onopen={openReview}
 		onall={jumpToResults}
@@ -202,6 +203,7 @@
 	<div class="sheet">
 		<DocumentResults
 			results={detail.results}
+			kind={doc.source.kind}
 			project={{ id: projectId, name: project.name }}
 			bind:heading={resultsHeading}
 			onopen={openReview}

@@ -330,6 +330,7 @@ export const allJobs = {
 	columnCost: 'Spent',
 	columnDate: 'Created',
 	files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+	videos: (n: number) => (n === 1 ? '1 video' : `${n} videos`),
 	noMatch: 'No job matches these filters.',
 	selectAll: 'Select all jobs shown',
 	select: (name: string) => `Select “${name}”`,

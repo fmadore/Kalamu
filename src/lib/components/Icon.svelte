@@ -54,6 +54,7 @@
 	import Tag from '@lucide/svelte/icons/tag';
 	import TextSearch from '@lucide/svelte/icons/text-search';
 	import Unlink from '@lucide/svelte/icons/unlink';
+	import Video from '@lucide/svelte/icons/video';
 	import WorkflowIcon from '@lucide/svelte/icons/workflow';
 	import X from '@lucide/svelte/icons/x';
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
@@ -109,6 +110,7 @@
 		tag: Tag,
 		text_extraction: FileText,
 		audio_transcription: Mic,
+		youtube: Video,
 		analysis: TextSearch,
 		contents: ListTree,
 		text_correction: SpellCheck,

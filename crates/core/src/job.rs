@@ -238,6 +238,11 @@ pub struct JobSummary {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub source_count: u32,
+    /// Its sources are YouTube videos: it is listed as *Read a YouTube video*, whichever of its
+    /// tasks that was (a transcript, a description, a summary, closed questions).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub youtube: bool,
     pub setup_count: u32,
     pub pieces_total: u32,
     pub pieces_finished: u32,
@@ -438,6 +443,11 @@ pub struct JobSources {
 }
 
 impl Job {
+    /// Whether its sources are YouTube videos, which no job reads beside files.
+    pub fn reads_youtube(&self) -> bool {
+        !self.sources.is_empty() && self.sources.iter().all(|s| s.kind == InputKind::YouTube)
+    }
+
     /// The models its set-ups call, each once, in set-up order.
     pub fn models(&self) -> Vec<String> {
         let mut models: Vec<String> = Vec::new();

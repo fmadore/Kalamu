@@ -86,6 +86,15 @@ describe('activityChoices', () => {
 			workflows: ['Extract and analyse']
 		});
 	});
+
+	it('tells a YouTube video from the recordings, as the list does', () => {
+		const video = job('sermon', { task: 'audio_transcription', youtube: true });
+		expect(activityChoices([...jobs, video]).tasks).toContain('youtube');
+		const shown = (task: 'youtube' | 'audio_transcription') =>
+			ids(filterActivity([...jobs, video], { ...openFilter, task }, now));
+		expect(shown('youtube')).toEqual(['sermon']);
+		expect(shown('audio_transcription')).toEqual(['whisper']);
+	});
 });
 
 describe('summedCost', () => {

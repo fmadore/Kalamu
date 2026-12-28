@@ -19,6 +19,7 @@
 	import { api } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { liveJob } from '#lib/progress.svelte.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app, refreshJobs } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 
@@ -191,7 +192,7 @@
 									oncontextmenu={(e) => openMenu(e, job)}
 								>
 									<span class="name">
-										<Icon name={job.task} size={14} />
+										<Icon name={shownTask(job)} size={14} />
 										<span class="ellipsis">{job.name}</span>
 									</span>
 									<span class="meta" id="resume-meta-{job.id}">

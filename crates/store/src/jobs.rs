@@ -169,6 +169,7 @@ fn summary_of(row: JobRow) -> Option<JobSummary> {
     let total = job.pieces_total(recorded, &opened);
     Some(JobSummary {
         models: job.models(),
+        youtube: job.reads_youtube(),
         workflow,
         id: job.id,
         name: job.name,

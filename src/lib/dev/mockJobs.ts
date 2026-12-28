@@ -173,15 +173,15 @@ function heldForSpending(): Pick<JobSummary, 'hold'> {
 }
 
 /** Older finished jobs, enough for the sidebar to list only the most recent and link to the
- *  Jobs page; each with the names of its files, for the page's search. */
-const ARCHIVE: [string, JobSummary['task'], string][] = [
+ *  Jobs page; each with the names of its files, for the page's search. One read YouTube videos. */
+const ARCHIVE: [string, JobSummary['task'], string, 'youtube'?][] = [
 	['Fonds Cissé, carton 3', 'text_extraction', 'cisse-carton3'],
 	['Prêches du vendredi, Bobo-Dioulasso', 'audio_transcription', 'preche'],
 	['Journal officiel AOF, 1946', 'text_extraction', 'jo-aof-1946'],
 	['Entretien avec El Hadj Moussa', 'audio_transcription', 'moussa'],
 	['Correspondance du cercle de Kankan', 'text_extraction', 'kankan'],
 	['Revue Islam et Société, nº 12', 'contents', 'islam-societe-12'],
-	['Conférences Ramadan 2023', 'audio_transcription', 'ramadan-2023'],
+	['Conférences Ramadan 2023', 'audio_transcription', 'ramadan-2023', 'youtube'],
 	['Rapports politiques, Niamey, 1952', 'text_extraction', 'niamey-1952'],
 	['Personnes et lieux, bulletins', 'analysis', 'bulletins'],
 	['Manuscrits ajami, lot 2', 'text_extraction', 'ajami-lot2'],
@@ -202,11 +202,12 @@ const ARCHIVE: [string, JobSummary['task'], string][] = [
 ];
 
 export const archiveJobs: (JobSummary & { files: string[] })[] = ARCHIVE.map(
-	([name, task, stem], i) => {
+	([name, task, stem, youtube], i) => {
 		const sources = 1 + ((i * 7) % 5);
 		const pieces = sources * (2 + (i % 4));
 		const failed = i % 9 === 4 ? 2 : 0;
 		const ext = task === 'audio_transcription' ? (i % 2 ? 'mp4' : 'm4a') : 'pdf';
+		const recording = task === 'audio_transcription' && !youtube;
 		return {
 			id: `00000000-0000-0000-0000-0000000a${String(i).padStart(4, '0')}`,
 			name,
@@ -221,9 +222,10 @@ export const archiveJobs: (JobSummary & { files: string[] })[] = ARCHIVE.map(
 			pieces_failed: failed,
 			pieces_truncated: 0,
 			cost_usd: task === 'text_correction' ? null : 0.004 * pieces,
-			models: [task === 'audio_transcription' ? 'voxtral-mini-transcribe-2' : 'gemini-3.8-flash'],
+			models: [recording ? 'voxtral-mini-transcribe-2' : 'gemini-3.8-flash'],
 			workflow: null,
 			ceiling_usd: null,
+			...(youtube ? { youtube: true } : {}),
 			files: Array.from({ length: sources }, (_, n) => `${stem}-${n + 1}.${ext}`)
 		};
 	}

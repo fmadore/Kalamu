@@ -8,7 +8,12 @@ import type { Timestamp } from "./Timestamp";
 /**
  * A job as listed in the queue and on the resume screen.
  */
-export type JobSummary = { id: JobId, name: string, task: Task, status: JobStatus, created_at: Timestamp, updated_at: Timestamp, source_count: number, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
+export type JobSummary = { id: JobId, name: string, task: Task, status: JobStatus, created_at: Timestamp, updated_at: Timestamp, source_count: number, 
+/**
+ * Its sources are YouTube videos: it is listed as *Read a YouTube video*, whichever of its
+ * tasks that was (a transcript, a description, a summary, closed questions).
+ */
+youtube?: boolean, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
 /**
  * Finished pieces whose answer stopped at the model's output limit.
  */

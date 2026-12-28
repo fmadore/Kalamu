@@ -4,9 +4,10 @@
 
 import type { JobStatus } from './bindings/JobStatus.js';
 import type { JobSummary } from './bindings/JobSummary.js';
-import type { Task } from './bindings/Task.js';
 import { readerOrder } from './i18n/index.js';
+import type { Mode } from './newJob.js';
 import { folded } from './search.js';
+import { shownTask } from './shownTask.js';
 
 /** How many finished jobs the sidebar lists before its link to the Jobs page. */
 export const FINISHED_SHOWN = 8;
@@ -57,12 +58,12 @@ export type StatusFilter = '' | 'waiting' | JobStatus;
 
 export interface JobFilter {
 	query: string;
-	task: Task | '';
+	task: Mode | '';
 	status: StatusFilter;
 }
 
 /** The jobs whose name, workflow or source files hold every word typed (capitals and accents
- *  ignored), of the task and status chosen (any with `''`). */
+ *  ignored), of the task (as the list names it) and status chosen (any with `''`). */
 export function shownJobs(
 	jobs: JobSummary[],
 	filter: JobFilter,
@@ -71,7 +72,7 @@ export function shownJobs(
 ): JobSummary[] {
 	const words = folded(filter.query).split(/\s+/).filter(Boolean);
 	return jobs.filter((job) => {
-		if (filter.task && job.task !== filter.task) return false;
+		if (filter.task && shownTask(job) !== filter.task) return false;
 		if (filter.status === 'waiting' && !waiting[job.id]) return false;
 		if (filter.status && filter.status !== 'waiting' && job.status !== filter.status) {
 			return false;
@@ -103,7 +104,7 @@ export function sortJobs(jobs: JobSummary[], by: JobSort): JobSummary[] {
 /** How the Jobs page was left: its filters and sort, remembered on this computer. The words
  *  typed are not kept. */
 export interface JobListView {
-	task: Task | '';
+	task: Mode | '';
 	status: StatusFilter;
 	sort: JobSort;
 }
@@ -112,9 +113,10 @@ export const DEFAULT_JOB_LIST_VIEW: JobListView = { task: '', status: '', sort: 
 
 // Every task, state and order, keyed by the types generated from Rust, so a value added there
 // fails the type check until it is read back here.
-const TASKS: Record<Task, true> = {
+const TASKS: Record<Mode, true> = {
 	text_extraction: true,
 	audio_transcription: true,
+	youtube: true,
 	analysis: true,
 	contents: true,
 	text_correction: true,

@@ -1326,7 +1326,9 @@ pieces the provider holds and when they are due.
   yet started) and *Finished*. A row visible under *To resume* is omitted from these
   groups until it leaves that section or is folded away. *Finished* lists the
   8 most recent, and the job open in the main area when it is older, so the one being read or
-  reviewed is never hidden. Its heading counts them all. *All jobs (243)* stays above
+  reviewed is never hidden. Its heading counts them all. Each has its task's icon and name; one
+  that reads YouTube videos is listed as *Read a YouTube video*, with a camera, whatever it was
+  asked, here as in All jobs and a project's activity. *All jobs (243)* stays above
   the scrolling list and opens the Jobs page. Folded to a rail, the sidebar keeps that page as an
   icon. A right click on a job opens its menu, headed by the job's name. The menu acts on
   that job alone, even when other rows are checked. The menu, the selection toolbar and drag

@@ -14,6 +14,7 @@
 	import type { JobDrag } from '#lib/jobDrag.svelte.js';
 	import { UNFINISHED, finishedShown, groupOf, type GroupKey } from '#lib/jobList.js';
 	import { go } from '#lib/nav.svelte.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app } from '#lib/state.svelte.js';
 
 	let {
@@ -128,7 +129,7 @@
 								oncontextmenu={(e) => openMenu(e, job)}
 							>
 								<span class="job-name">
-									<Icon name={job.task} size={14} />
+									<Icon name={shownTask(job)} size={14} />
 									<span class="ellipsis">{job.name}</span>
 								</span>
 								<span
@@ -143,7 +144,7 @@
 									{#if group.key === 'waiting'}
 										{m.workflows.stepState[app.waiting[job.id]?.state ?? 'review']}
 									{:else if group.key === 'finished'}
-										{job.status === 'completed' ? m.task[job.task] : m.status[job.status]}
+										{job.status === 'completed' ? m.task[shownTask(job)] : m.status[job.status]}
 									{:else}
 										{m.status[job.status]} ·
 										<span class="num">

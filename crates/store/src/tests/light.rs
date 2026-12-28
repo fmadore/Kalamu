@@ -95,6 +95,24 @@ fn one_job_s_line_is_the_list_s_line() -> Result<(), StoreError> {
     Ok(())
 }
 
+/// A job of YouTube videos is told from one that reads recordings or texts, whatever its task.
+#[test]
+fn a_job_of_youtube_videos_is_listed_as_one() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let video = || SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ").unwrap();
+    for (task, sources, videos) in [
+        (Task::AudioTranscription, vec![video()], true),
+        (Task::Analysis, vec![video(), video()], true),
+        (Task::AudioTranscription, job().sources, false),
+    ] {
+        let mut job = job();
+        (job.task, job.sources) = (task, sources);
+        store.create_job(&job)?;
+        assert_eq!(store.job_summary(job.id)?.youtube, videos);
+    }
+    Ok(())
+}
+
 #[test]
 fn the_jobs_rows_are_the_list_s_jobs_in_its_order() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;

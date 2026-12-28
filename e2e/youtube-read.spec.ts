@@ -120,6 +120,46 @@ test('closed questions of a video: a table of answers drawn, and a level of deta
 	await expect(main).not.toContainText('each picture or PDF page');
 });
 
+test('a job of videos is listed under the name it was asked by, with a camera', async ({
+	page
+}) => {
+	const main = await openView(page, 'all-jobs');
+	const row = main.getByRole('row', { name: /Conférences Ramadan 2023/ });
+	await expect(row).toContainText('Read a YouTube video');
+	await expect(row).toContainText('3 videos');
+	await expect(row.locator('svg.lucide-video')).toBeVisible();
+	await expect(row.locator('svg.lucide-mic')).toHaveCount(0);
+	// The filter tells it from the recordings, as the list does.
+	const task = main.getByRole('combobox', { name: 'Task' });
+	await task.selectOption({ label: 'Transcribe audio' });
+	await expect(main.getByRole('row', { name: /Radio Al Houda/ })).toBeVisible();
+	await expect(row).toHaveCount(0);
+	await task.selectOption({ label: 'Read a YouTube video' });
+	await expect(main.locator('tbody tr')).toHaveCount(1);
+	// The sidebar, which lists the job open whatever its age, shows it so too.
+	await row.getByRole('button', { name: 'Conférences Ramadan 2023', exact: true }).click();
+	const listed = page.getByRole('navigation').locator('[data-job]', { hasText: 'Ramadan 2023' });
+	await expect(listed.locator('svg.lucide-video')).toBeAttached();
+	await expect(listed).toContainText('Read a YouTube video');
+});
+
+test('each task keeps its circle on the first line of its name', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 1000 });
+	const main = await openView(page, 'new', '&lang=fr');
+	const apart = await main.locator('.task').evaluateAll((tasks) =>
+		tasks.map((task) => {
+			const circle = task.querySelector('.radio')!.getBoundingClientRect();
+			const name = task.querySelector('.named')!.getBoundingClientRect();
+			return { above: name.top - circle.top, beside: name.left - circle.right };
+		})
+	);
+	expect(apart).toHaveLength(8);
+	for (const { above, beside } of apart) {
+		expect(above).toBeLessThanOrEqual(0);
+		expect(beside).toBeGreaterThan(0);
+	}
+});
+
 test('what a video can be asked for keeps its words in its own box at any width', async ({
 	page
 }) => {

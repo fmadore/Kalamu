@@ -5,15 +5,18 @@
 	import Missing from './Missing.svelte';
 	import UseTextMenu from './UseTextMenu.svelte';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
+	import type { InputKind } from '#lib/bindings/InputKind.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { fileToldApart, resultKey } from '#lib/documentReading.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { shownReading } from '#lib/shownTask.js';
 	import { app } from '#lib/state.svelte.js';
 
 	let {
 		results,
+		kind,
 		project,
 		heading = $bindable(null),
 		onopen,
@@ -22,6 +25,8 @@
 		onerror
 	}: {
 		results: DocumentResult[];
+		/** What the document is. */
+		kind: InputKind;
 		project: { id: string; name: string };
 		/** The section's heading, which the bar over it brings into view. */
 		heading?: HTMLHeadingElement | null;
@@ -48,8 +53,9 @@
 		<p class="muted">{m.projects.document.noResults}</p>
 	{/if}
 	{#each byTask as [task, read] (task)}
+		{const shown = $derived(shownReading(task, kind))}
 		<div class="task">
-			<h3><Icon name={task} size={14} />{m.task[task]}</h3>
+			<h3><Icon name={shown} size={14} />{m.task[shown]}</h3>
 			<!-- In a window narrowed (or zoomed) past its seven columns, the table scrolls in its
 			     own frame rather than push the page sideways. -->
 			<div class="results-frame">

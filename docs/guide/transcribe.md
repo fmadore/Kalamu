@@ -102,6 +102,8 @@ picture. Under the links, **What to ask of the video** offers five choices:
 
 The description and the summary are analyses: their answers come in fields, reviewed and exported
 as any analysis is. Each choice starts from a ready-made prompt that you can change like any other.
+Whatever you ask, the sidebar and **All jobs** list the job as **Read a YouTube video**, with a
+camera.
 
 Whatever you ask for, Google reads the video itself from its link, in one call. Nothing is
 downloaded to your computer, and the video is billed by its length. Reading YouTube links is a
