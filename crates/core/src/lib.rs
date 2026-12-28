@@ -221,7 +221,8 @@ mod interface_lists {
     /// a text, the queue's reasons, the extensions of each kind of file and the kinds each task
     /// reads (the file pickers), the formats written only from a model that reports layout, and
     /// those written only from text whose lines have times (subtitles), those written only for a
-    /// PDF source (a searchable PDF), and the limits of a passage corrected from the review.
+    /// PDF source (a searchable PDF), the limits of a passage corrected from the review, and the
+    /// characters a system refuses in a file's name.
     /// `cargo test` keeps `src/lib/coreLists.json` current, as it does `searchRules.json`; the
     /// interface imports it, so the two sides cannot drift.
     #[test]
@@ -274,6 +275,7 @@ mod interface_lists {
             "layout_formats": layout_formats,
             "timed_formats": timed_formats,
             "pdf_formats": pdf_formats,
+            "refused_in_file_names": crate::file_names::REFUSED,
         });
         crate::test_support::write_interface_json("src/lib/coreLists.json", &lists)
     }

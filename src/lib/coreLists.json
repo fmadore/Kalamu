@@ -111,6 +111,7 @@
     "stale",
     "not_reviewed"
   ],
+  "refused_in_file_names": "<>:\"/\\|?*",
   "sample_limits": {
     "seed": 999999,
     "size": 1000

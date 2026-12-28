@@ -35,7 +35,8 @@ entry true in the pull request that changes its crate.
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).
-- What a file Kalamu writes may be called (`file_names`), and version numbers compared (`version`).
+- What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
+  (`file_names`), and version numbers compared (`version`).
 - The exact model behind a name and where a result was read (`identity`), how a model runs in
   memory and per-answer timings (`model_load`).
 - The key an answer that came in a project file is kept under, which no request made here gives

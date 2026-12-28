@@ -94,18 +94,6 @@ pub fn overlap(first: &[String], second: &[String]) -> f64 {
     a.intersection(&b).count() as f64 / either as f64
 }
 
-/// Exact agreement and Cohen's kappa over pairs of choices, one pair per piece, compared
-/// folded: `(agreement, kappa)`, each as [`PairAgreement`] describes it.
-pub fn choice_agreement<'a>(
-    choices: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> (Option<f64>, Option<f64>) {
-    let mut counts = ChoiceCounts::default();
-    for (a, b) in choices {
-        counts.add(a, b);
-    }
-    (counts.agreement(), counts.kappa())
-}
-
 /// What a choice's agreement needs of the pieces counted: how many, how many agreed, and how
 /// often each set-up gave each value (the margins chance agreement is computed from).
 #[derive(Debug, Default)]

@@ -8,7 +8,7 @@ use kalamu_core::analysis::answer_text;
 use kalamu_core::contents::{PAGES, TITLE};
 use kalamu_core::{
     DocumentUnit, FieldAnswer, JobId, PageHalf, PagesError, PieceRef, SeedProblem, SetupId,
-    SharedPage, SourceId, UnitId,
+    SharedPage, SourceId, UnitId, file_names,
 };
 
 /// The pages a list such as `"1, 3-5, 8 (left)"` names, among the source's pieces, in the
@@ -286,8 +286,8 @@ pub(crate) fn file_stem(source_stem: &str, position: u32, title: &str) -> String
     let title: String = title
         .chars()
         .map(|c| match c {
-            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' | '[' | ']' => ' ',
-            c if c.is_control() => ' ',
+            '[' | ']' => ' ',
+            c if file_names::refused(c) => ' ',
             c => c,
         })
         .collect();

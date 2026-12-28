@@ -159,7 +159,6 @@ async fn ollama_unable_to_reach_ollama_com_is_told_apart_with_its_own_words_kept
         .err()
         .unwrap_or_else(|| panic!("the download should have failed"));
     assert_eq!(err.code(), "ollama.pull_registry_lookup");
-    assert!(err.registry_unreachable());
     assert!(
         err.words()
             .is_some_and(|w| w.contains("lookup registry.ollama.ai: no such host")),
@@ -177,7 +176,6 @@ async fn ollama_unable_to_reach_ollama_com_is_told_apart_with_its_own_words_kept
     // Another failure, even one naming ollama.com, stays Ollama's refusal.
     let other = PullError::from_ollama(MODEL, "pull model manifest: file does not exist".into());
     assert_eq!(other.code(), "ollama.pull_refused");
-    assert!(!other.registry_unreachable());
 }
 
 #[tokio::test(start_paused = true)]

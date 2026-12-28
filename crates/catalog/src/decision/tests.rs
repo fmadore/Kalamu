@@ -176,7 +176,9 @@ fn a_downloaded_list_brings_decision_models_that_answer_for_quick_decision_alone
     assert_eq!(model.and_then(|m| m.limits.max_request_mb), Some(100));
     assert_eq!(
         catalog
-            .decision_model(&gemini(), "test-decision-1")
+            .decision_models()
+            .iter()
+            .find(|m| m.0.id == "test-decision-1")
             .map(super::DecisionModel::max_questions),
         Some(1000)
     );

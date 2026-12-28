@@ -132,7 +132,10 @@ Rules that keep this modular:
   gives values (no file, no database, no network, no clock but the one it is handed) and that
   more than one crate above `core` needs, or both shells, belongs in `core`. A rule one crate
   alone uses stays in that feature's crate, and moves down to `core` the day a second crate
-  needs it, never by one crate depending on another beside it.
+  needs it, never by one crate depending on another beside it. A crate whose tests hold to the
+  rule needs it: what the engine asks a model and reads back, which the providers' recorded
+  answers are checked against (`project_answer`), and what it hands an exporter, which the golden
+  files are made from (`aligned`, `regions/export`).
 - **A server of the researcher's own earns each task in a trial.** Its models' catalogue entries
   are written from what a few small requests showed (an answer, a bundled picture read, a form
   of two fields filled, a bundled page's blocks placed), never from its name nor from what the

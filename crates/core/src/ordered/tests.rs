@@ -144,7 +144,7 @@ fn names_are_files_both_systems_accept() {
     assert_eq!(file_name_of("Box 3: letters/1923?"), "Box 3- letters-1923-");
     assert_eq!(file_name_of("  notes.  "), "notes");
     assert_eq!(file_name_of("con"), "con-");
-    assert_eq!(file_name_of("COM1.letters"), "COM1.letters-");
+    assert_eq!(file_name_of("COM1.letters"), "COM1-.letters");
     assert_eq!(file_name_of("..."), "document");
     assert_eq!(file_name_of("Box 3.2"), "Box 3.2");
 }

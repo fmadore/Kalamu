@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
-use crate::{ProjectId, StoreError, Timestamp};
+use crate::{ProjectId, StoreError, Timestamp, file_names};
 
 /// The extension of a project file, without its dot.
 pub const EXTENSION: &str = "kalamu";
@@ -352,27 +352,14 @@ pub fn folder_part(path: &str) -> &str {
     path.rfind(['\\', '/']).map_or("", |at| &path[..at])
 }
 
-/// A file or folder name both Windows and macOS accept: what either refuses (`<>:"/\|?*`,
-/// control characters) made `_`, a trailing dot or space taken off, and a name left empty, or
-/// one Windows keeps for a device, given `fallback`.
+/// A file or folder name both Windows and macOS accept: what either refuses made `_`, a
+/// trailing dot or space taken off, and a name left empty, or one Windows keeps for a device,
+/// given `fallback`.
 pub fn portable_name(name: &str, fallback: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| {
-            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
+    let kept = |c| if file_names::refused(c) { '_' } else { c };
+    let cleaned: String = name.chars().map(kept).collect();
     let cleaned = cleaned.trim_end_matches(['.', ' ']).trim_start();
-    let stem = cleaned.split('.').next().unwrap_or_default().to_uppercase();
-    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.len() == 4
-            && stem[3..].chars().all(|c| c.is_ascii_digit()));
-    if cleaned.is_empty() || reserved {
+    if cleaned.is_empty() || file_names::is_device(cleaned) {
         fallback.to_string()
     } else {
         cleaned.to_string()

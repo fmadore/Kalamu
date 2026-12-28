@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::fingerprint::sha256_hex;
-use crate::{InputKind, SourceFile, SourceId};
+use crate::{InputKind, SourceFile, SourceId, file_names};
 
 mod labels;
 pub use labels::{LABEL_MAX, labels_after, settled_label};
@@ -99,35 +99,18 @@ pub fn manifest_sha256(pages: &[PageFile]) -> String {
 /// trailing dot or space, none of Windows' reserved device names, at most 120 characters.
 /// `document` when nothing is left.
 pub fn file_name_of(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| {
-            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
-                '-'
-            } else {
-                c
-            }
-        })
-        .take(120)
-        .collect();
+    let kept = |c| if file_names::refused(c) { '-' } else { c };
+    let cleaned: String = name.chars().map(kept).take(120).collect();
     let trimmed = cleaned.trim().trim_end_matches(['.', ' ']).trim();
     if trimmed.is_empty() {
         return "document".to_string();
     }
-    let stem = trimmed
-        .split('.')
-        .next()
-        .unwrap_or(trimmed)
-        .to_ascii_uppercase();
-    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.len() == 4
-            && stem.as_bytes()[3].is_ascii_digit());
-    if reserved {
-        format!("{trimmed}-")
-    } else {
-        trimmed.to_string()
+    if !file_names::is_device(trimmed) {
+        return trimmed.to_string();
     }
+    // Windows goes by what stands before the first dot.
+    let dot = trimmed.find('.').unwrap_or(trimmed.len());
+    format!("{}-{}", &trimmed[..dot], &trimmed[dot..])
 }
 
 impl SourceFile {

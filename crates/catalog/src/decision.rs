@@ -259,13 +259,6 @@ impl Catalog {
     pub fn decision_models(&self) -> &[DecisionModel] {
         &self.decision_models
     }
-
-    /// A decision model by its provider and id.
-    pub fn decision_model(&self, provider: &ProviderId, id: &str) -> Option<&DecisionModel> {
-        self.decision_models
-            .iter()
-            .find(|m| &m.0.provider == provider && m.0.id == id)
-    }
 }
 
 /// What the checks of sense found of the decision models ([`problems`]).
