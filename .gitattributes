@@ -8,3 +8,4 @@
 *.sqlite binary
 *.qdpx binary
 crates/references/fixtures/endnote.ris -text
+crates/export/golden/references.ris -text
