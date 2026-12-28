@@ -21,6 +21,8 @@ on:
       - .github/workflows/release.yml
       - .github/actions/windows-packages/**
       - .github/actions/linux-packages/**
+      - .github/actions/linux-libraries/**
+      - scripts/apt-install.sh
       - scripts/appimage-gstreamer.sh
       - scripts/appimage-notices.sh
       - src-tauri/tauri.linux.conf.json
@@ -59,6 +61,8 @@ on:
       - .github/workflows/release.yml
       - .github/actions/windows-packages/**
       - .github/actions/linux-packages/**
+      - .github/actions/linux-libraries/**
+      - scripts/apt-install.sh
       - scripts/appimage-gstreamer.sh
       - scripts/appimage-notices.sh
       - src-tauri/tauri.linux.conf.json

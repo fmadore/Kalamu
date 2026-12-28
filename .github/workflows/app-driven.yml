@@ -18,10 +18,14 @@ name: App driven
 # image: those are release builds, which never carry the overrides. No job here has a secret,
 # and no provider's real service is called. Runs on pull requests that touch the shell, the
 # engine or what they stand on, on every release candidate's tag, and by hand; a run on main
-# saves the Rust cache pull requests restore. Keep the two path lists the same.
+# saves the Rust cache pull requests restore. A merge leaves out the Mac that its pull request
+# passed on (docs/decisions/2026-12-28-a-merge-asks-for-no-mac.md), and `main` is run whole every
+# Sunday. Keep the two path lists the same.
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 0"
   pull_request:
     paths:
       - .github/workflows/app-driven.yml
@@ -59,7 +63,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-driven-${{ github.ref }}
+  group: app-driven-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -101,7 +105,7 @@ jobs:
           prefix-key: whisper-cpu-${{ runner.arch }}-v2
           key: app-driven
           cache-on-failure: true
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -122,8 +126,36 @@ jobs:
           path: test-results/app
           if-no-files-found: ignore
 
+  # After a merge, whether the Mac has already passed on these very files, as in ci.yml.
+  passed:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    outputs:
+      mac: ${{ steps.mac.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Has the Mac passed on these files?
+        id: mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if bash scripts/already-passed.sh "$GITHUB_SHA" "Starts and ends on macOS (Apple Silicon)"; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   macos:
     name: Starts and ends on macOS (Apple Silicon)
+    needs: passed
+    if: ${{ !cancelled() && needs.passed.outputs.mac != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 75
     steps:
@@ -138,7 +170,7 @@ jobs:
           prefix-key: whisper-cpu-${{ runner.arch }}-v2
           key: app-driven
           cache-on-failure: true
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
