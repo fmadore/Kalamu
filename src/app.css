@@ -819,6 +819,31 @@ summary:not(.btn)::before {
 	font-size: var(--type-sm);
 }
 
+/* One above a list: a sentence, and the button that does something about it. */
+.notice.slim {
+	justify-content: space-between;
+	gap: var(--space-1) var(--space-3);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--type-xs);
+	line-height: 1.35;
+}
+
+.notice.slim span {
+	flex: 1 1 16rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.notice.slim button {
+	flex: none;
+}
+
+/* What is worth knowing and no warning. */
+.notice.quiet {
+	background: var(--wash);
+	color: var(--text-body);
+}
+
 /* A form's numbered steps: 01, 02… in the margin, counted by CSS so a step that a task does not
    need leaves no gap in the numbers. */
 .steps {

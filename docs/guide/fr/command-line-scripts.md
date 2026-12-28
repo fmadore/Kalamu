@@ -156,7 +156,8 @@ commande qui échoue.
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
+| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning`, `not_read` |
+| `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like` ; avec `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
@@ -190,7 +191,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. Un `watch` attend de pouvoir l’utiliser. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
-| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou de nouveaux fichiers n’ont pas pu être lus (`run --only-new`). |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`). |
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |

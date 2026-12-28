@@ -16,6 +16,7 @@ import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
 import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
+import { newFilesCommand } from './mockNewFiles.js';
 import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { referencesCommand } from './mockReferences.js';
@@ -252,6 +253,8 @@ export function installMock(): void {
 		if (filed !== undefined) return filed;
 		const refound = originalsCommand(cmd, a);
 		if (refound !== undefined) return refound;
+		const cameIn = newFilesCommand(cmd, a, job);
+		if (cameIn !== undefined) return cameIn;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;
@@ -760,7 +763,9 @@ export function installMock(): void {
 				const reads = (taskRulesJson as TaskRules[]).find((r) => r.task === a.task)?.sources ?? [];
 				const ext = (p: string) => /\.([a-z0-9]+)$/i.exec(p)?.[1]?.toLowerCase();
 				const kind = (p: string) => kinds[ext(p) ?? ''] ?? null;
-				const kept = (p: string) => !ext(p) || reads.some((k) => k === kind(p));
+				// For a project's documents, no task is named: every kind Kalamu reads.
+				const kept = (p: string) =>
+					!ext(p) || (a.task === null ? kind(p) !== null : reads.some((k) => k === kind(p)));
 				// The sample folders of photographs are walked into their images.
 				const folders: Record<string, string[]> = {
 					[PHOTO_FOLDER]: PHOTOS,

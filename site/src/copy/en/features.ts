@@ -224,6 +224,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'documents-and-collections')
 			],
 			[
+				'What is new in its folders',
+				'Open a project, and Kalamu says which files came into its folders since. You add them, and have them read as the others were.',
+				guide('projects', 'add-what-is-new')
+			],
+			[
 				'Descriptions and Zotero',
 				'Repository, shelfmark, date, interviewee, consent. References exported from Zotero fill them in, citation keys included.',
 				guide('describe-sources')

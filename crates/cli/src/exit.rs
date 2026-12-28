@@ -10,7 +10,7 @@
 //! | 3 | The data folder cannot be used now: Kalamu or another `kalamu-cli` is using it, its move waits for the app, or it cannot be found. |
 //! | 4 | Sending needs the researcher's consent: run again with `--allow-send` (or `--yes`). |
 //! | 5 | Refused: a project kept on this computer, whose files may not leave it. |
-//! | 6 | The job ended unfinished: some pieces failed, or it was cancelled; or, with `--only-new`, a new file could not be read. |
+//! | 6 | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`--only-new`, a folder added to a project, its new files). |
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). A watch ends so too, once what it may spend is spent. |
 //! | 8 | Not found: the pipeline, the job or the format named. |
 //! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |

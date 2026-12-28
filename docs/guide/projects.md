@@ -23,11 +23,38 @@ to share it.
 
 ### Put documents in
 
-- **Add files** takes files, read or not. The menu **Add**, beside it, has **Add a folder** and [**Add from a digital
-  library (IIIF)**](prepare-files.md#a-volume-from-a-digital-library), which can also fill in the description the library
-  gives.
+- **Add files** takes files, read or not. The menu **Add**, beside it, has **Add a folder**, [**Add what is
+  new…**](#add-what-is-new) and [**Add from a digital library
+  (IIIF)**](prepare-files.md#a-volume-from-a-digital-library), which can also fill in the description the library gives.
 - **Add an existing job** brings in work you have already paid for. You can also drag a finished job from the sidebar onto
   the project, or tick several in **All jobs** and choose **Add to a project…**.
+
+### Add what is new
+
+The folder you added often goes on growing: the photographs of your next visit, the next recordings. When you open the
+project, Kalamu looks in the folders its documents came from, and a line above the table says how many new files are there.
+It adds nothing by itself.
+
+1. Choose **Add what is new…**, beside that line or in the menu **Add**. The new files are listed folder by folder, all
+   ticked.
+2. Untick those you do not want. They stay where they are and are not said to be new again. **Show the files left out** lists
+   them, should you change your mind.
+3. To read the files at once, choose **Open New job with them, set up as “…” was**. The task, the model, the prompt and the
+   settings are those of the project's last job on such files. You see the estimate and click **Start** as usual.
+4. Click **Add 5 files**.
+
+What Kalamu lists, and where it looks:
+
+- **A new file** is one that Kalamu reads and the project does not hold. It knows a file by its content, so one you renamed
+  or moved is not listed. Neither are its own results, nor the files that were already there when you added the others: you
+  did not want them then.
+- **A folder you added** is looked through with its sub-folders. When you added files one by one, Kalamu looks at the files
+  of their folder only, and only if the project holds most of them, so that it leaves your *Downloads* folder alone.
+- **Stop looking here**, **Look here** and **Look in another folder…** change this for one folder.
+- When Kalamu cannot open a folder, because it moved or because the system does not let it (on a Mac), **Choose where it
+  is…** shows it the way.
+
+Kalamu looks when you open the project or this list, not in between. It sends nothing.
 
 ### Arrange them
 

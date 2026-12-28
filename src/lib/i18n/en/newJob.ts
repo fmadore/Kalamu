@@ -253,6 +253,8 @@ export const newJob = {
 	pipelineReplaceConfirm: (name: string) =>
 		`A pipeline is already called “${name}”. Replace it with these settings?`,
 	pipelineApplied: (name: string) => `Settings of “${name}” applied. Add the files.`,
+	/** New job opened on files to be read as an earlier job read its own (#589). */
+	setUpAs: (job: string) => `Set up as “${job}” was. Check it, then click Start.`,
 	pipelineDelete: (name: string) => `Delete the pipeline “${name}”`,
 	pipelineDeleteConfirm: (name: string) =>
 		`Delete the pipeline “${name}”? Jobs already run with it are kept.`,

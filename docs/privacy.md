@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 26 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 28 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -34,9 +34,15 @@ give.
 
 ## Files you choose
 
-Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX, RIS
+Kalamu reads only the files and folders you add to a job or a project, any bibliography file (BibTeX, RIS
 or CSL JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
 contacted; each matched reference is kept whole with its document, without the paths in the file), and the YouTube links you paste.
+
+**A project's folders.** When you open a project, or choose *Add what is new…*, Kalamu looks again, on your
+computer, in the folders you added to it and in those it was given two files or more from, to say which files
+are new there. It lists their names, sizes and dates, and reads a file only to tell whether the project holds
+it already, or whether Kalamu wrote it. It sends nothing, adds nothing by itself, and stops when you leave
+the project's page. *Stop looking here* ends it for a folder.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
@@ -445,7 +451,9 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   shelfmark and citation, and fieldwork fields such as interlocutor, role, site, setting,
   interview languages, interpreter, consent and interview number, as the user types them), analytic
   memos attached to documents, themes or quotations, paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
-  preferred, what the user decided in its list of what to check (the items kept aside with
+  preferred, the folders it looks in for new files, with the paths, sizes, dates and, for some, fingerprints
+  of the files met there that it does not hold (never carried in a project file, and deleted with the
+  project), what the user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, the translations the user gives them, review status), the pairs kept apart, each request for
@@ -962,6 +970,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
+  from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
+  it met; nothing of this is sent.
 - **26 December 2026 (AfriqueQwen 8B)**: adds AfriqueQwen 8B, an offline language model for African
   languages, downloaded when the user asks from a pinned repository on Hugging Face
   (`mradermacher/AfriqueQwen-8B-GGUF`) and verified by size and SHA-256. It reads texts on the

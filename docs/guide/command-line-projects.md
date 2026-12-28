@@ -39,7 +39,7 @@ elsewhere are never touched.
 ### Documents, collections and tags
 
 ```bash
-kalamu-cli projects add interviews recordings/*.m4a --collection "First visit"
+kalamu-cli projects add interviews recordings --collection "First visit"   # a folder, or files
 kalamu-cli projects document interviews "Interview 3"    # its description and every result
 kalamu-cli projects rename-document interviews int3.m4a "Interview 3"
 kalamu-cli projects merge-documents interviews int3-copy.m4a "Interview 3"
@@ -52,6 +52,10 @@ kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
 kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-aside, or clear
 ```
 
+- `add` takes files and folders. Each file of a folder that Kalamu reads becomes a document, sub-folders
+  included, and Kalamu looks there from then on for [what is new](#new-files). A file named that cannot be
+  read stops the command before anything is added; one met in a folder is named, and the others are added
+  (exit `6`).
 - `merge-documents <PROJECT> <FROM> <INTO>` merges the first document into the second, with its
   results, ties, tags and memos, its description for the parts the second leaves empty, and its
   bibliography reference if the second has none. When one job read both files with the same
@@ -64,6 +68,32 @@ kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-asi
   [`decide`](command-line-jobs.md#keeping-and-setting-aside-at-a-threshold-decide).
 - `collections <PROJECT>` lists the collections; `new`, `rename`, `delete` (its documents stay in
   the project), `add` and `remove` (they stay in the project) change them.
+
+### What is new in its folders (`new-files`) {#new-files}
+
+`new-files` is **Add what is new…** ([Projects](projects.md#add-what-is-new)): it looks in the folders the
+project's documents came from, and lists the files Kalamu reads that the project does not hold.
+
+```bash
+kalamu-cli projects new-files interviews                       # what is new, folder by folder
+kalamu-cli projects new-files interviews add                   # add it all (--collection to file it)
+kalamu-cli projects new-files interviews add recordings/day-2  # only what is new in there, or files by name
+kalamu-cli projects new-files interviews leave-out noise.wav   # not said to be new again
+kalamu-cli projects new-files interviews look D:/fieldwork     # look there too from now on
+kalamu-cli projects new-files interviews stop D:/Downloads     # and there no more
+```
+
+- `--left-out` lists the files left out too. Name one after `add` to add it after all.
+- `add` ends with exit `6` when a file cannot be read: the others are added, and that one is still new.
+- `look` is **Look in another folder…**: the folder is looked through with its sub-folders, and all it holds
+  that the project does not is new. `look --as-before` is **Look here**, for a folder listed as not looked in:
+  only what came since is new.
+- `stop` also works on a sub-folder of a folder looked through.
+- The command ends with the one that reads the new files as the project's last job on such files read the
+  others, with [`run --like`](command-line-jobs.md#like-an-earlier-job).
+
+Nothing is watched between two commands; [`watch`](command-line-jobs.md#watch) does that for
+a folder and a pipeline.
 
 ### Jobs tied to documents
 

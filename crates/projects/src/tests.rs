@@ -21,6 +21,7 @@ mod decided;
 mod described;
 mod filled;
 mod kept;
+mod new_files;
 mod profiled;
 mod project_file;
 mod queue;

@@ -715,6 +715,7 @@ mod meaning;
 mod memos;
 use jobs::insert_job;
 mod migrations;
+mod new_files;
 mod outdated;
 mod passages;
 mod preparations;

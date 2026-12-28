@@ -48,6 +48,8 @@ entry true in the pull request that changes its crate.
   (`tied`).
 - Which collections each document of a project is in, grouped once for what asks it of every
   document (`members`).
+- Which folders a project looks in for what is new, and what tells a new file from one it holds,
+  one left out and one that was there before (`new_files`).
 - A document's reference kept whole from a library (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
@@ -120,7 +122,9 @@ entry true in the pull request that changes its crate.
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images (a TIFF's pages
   in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
   its pieces (`open_source.rs`).
-- The files a drop of files and folders gives a task (`expand`).
+- The files a drop of files and folders gives a task, or a project (`expand`).
+- A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
+  new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
   whose quotations are checked: what the two readers share (`written.rs`: a story and its notes put in
   order, tables, white space, the zip), and what each file says its own way (`word.rs`, its parts found in
@@ -226,6 +230,7 @@ entry true in the pull request that changes its crate.
   at the next launch (`protect/replace.rs`).
 - The spending ledger and each job's limits (`spending.rs`), read for Settings › Spending.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
+- The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -248,6 +253,8 @@ entry true in the pull request that changes its crate.
   (`decided.rs`), and a quick decision's sort applied to a job's documents and recorded as a
   memo on the job (`sorted.rs`).
 - Its documents on a timeline, groups compared (`timeline.rs`).
+- What a look for new files needs of it and what it keeps of one: the files it holds, the folders asked
+  about, the files left out, and the job that last read files of a kind (`new_files.rs`).
 - Organises only: never calls a model or changes a result.
 
 ## `dictionary`
@@ -372,7 +379,8 @@ entry true in the pull request that changes its crate.
   the command line's export.
 - The files that jobs with a pipeline's models and prompts have read (`given.rs`), and those that
   Kalamu wrote from a job's files, known by the record beside them (`output/written.rs`), for the
-  command line's `--only-new` and `watch`.
+  command line's `--only-new` and `watch`, and for what is new in a project's folders. A job's set-up as a
+  pipeline, for other files to be read as its own were (`setup.rs`, `Engine::pipeline_of`).
 - A result's text as the researcher left it, frozen for later work to read (`snapshot.rs`), with a
   fingerprint of what it was made from, its pieces' answers, corrections and names, which reads no
   answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
@@ -418,7 +426,8 @@ entry true in the pull request that changes its crate.
   entries, a key checked, saved and removed (`keychain.rs`), the servers, the providers built,
   the engine's configuration.
 - And what both shells do around a call: a project's provenance written again, its file saved
-  and opened, its originals found, its review list and descriptions (`projects.rs`), the list of
+  and opened, its originals found, its review list and descriptions (`projects.rs`), what is new in its
+  folders (`new_files.rs`), the list of
   files exports wrote, a table export written beside it and a pipeline's or a workflow's record
   (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
   the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and
@@ -468,6 +477,8 @@ entry true in the pull request that changes its crate.
   (`state-changed`).
 - Progress gathered on its way to the window, and the window told when some was lost
   (`forward.rs`).
+- A search through the researcher's folders, one of a kind at a time, with its Stop and its progress
+  (`commands/looking.rs`): a project's missing originals and what is new.
 - What a shell does without a window is `shell`'s, which the app calls as `cli` does.
 - Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`,
   `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are.
@@ -482,8 +493,8 @@ entry true in the pull request that changes its crate.
   cancelled, their text printed and exported (`jobs.rs`, the export written by the engine), and their
   pages to check named (`warnings.rs`).
 - Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
-  file, memos, exports, a project's search, search by meaning and themes, and its texts read as
-  a whole, `reading.rs`).
+  file, what is new in its folders, memos, exports, a project's search, search by meaning and themes, and
+  its texts read as a whole, `reading.rs`).
 - Pipelines, prompts and workflows exported and imported, prompts edited, workflows saved and
   their runs started, followed, approved, resumed (`pipelines/`, `prompts/`, `workflows/`).
 - Servers of the researcher's own, Ollama on this computer and offline models (`servers/`,
@@ -501,8 +512,8 @@ entry true in the pull request that changes its crate.
   `projects/qda.rs`, `units.rs`), a quick decision's question sets (`questions/`), and under
   `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
   compared.
-- `run` in `commands/` (a saved pipeline or none, files, a project's documents, a library's
-  volume), what is done to every page before it is read (`commands/pages.rs`), and what of its files
+- `run` in `commands/` (a saved pipeline, an earlier job's set-up or none; files, a project's documents,
+  a library's volume), what is done to every page before it is read (`commands/pages.rs`), and what of its files
   the pipeline has not read (`commands/given.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is

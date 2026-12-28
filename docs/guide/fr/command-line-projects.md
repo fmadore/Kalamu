@@ -40,7 +40,7 @@ supprimés avec lui ; les fichiers gardés ailleurs ne sont jamais touchés.
 ### Documents, collections et étiquettes {#documents-collections-etiquettes}
 
 ```bash
-kalamu-cli projects add entretiens enregistrements/*.m4a --collection "Première visite"
+kalamu-cli projects add entretiens enregistrements --collection "Première visite"   # un dossier, ou des fichiers
 kalamu-cli projects document entretiens "Entretien 3"    # sa description et tous ses résultats
 kalamu-cli projects rename-document entretiens ent3.m4a "Entretien 3"
 kalamu-cli projects merge-documents entretiens ent3-copie.m4a "Entretien 3"
@@ -53,6 +53,10 @@ kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
 kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-aside, ou clear
 ```
 
+- `add` prend des fichiers et des dossiers. Chaque fichier d’un dossier que Kalamu sait lire devient un
+  document, sous-dossiers compris, et Kalamu y cherche ensuite [ce qui est nouveau](#nouveaux-fichiers). Un
+  fichier que vous nommez et qui ne peut pas être lu arrête la commande avant tout ajout ; rencontré dans un
+  dossier, il est signalé, et les autres sont ajoutés (code `6`).
 - `merge-documents <PROJECT> <FROM> <INTO>` fond le premier document dans le second, avec ses
   résultats, ses liens, ses étiquettes et ses mémos, sa description pour les parties que le
   second laisse vides, et sa référence bibliographique si le second n’en a pas. Quand un même
@@ -67,6 +71,34 @@ kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-asi
   décident en nombre avec [`decide`](command-line-jobs.md#garder-et-ecarter).
 - `collections <PROJECT>` liste les collections ; `new`, `rename`, `delete` (ses documents restent
   dans le projet), `add` et `remove` (ils restent dans le projet) les changent.
+
+### Ce qui est nouveau dans ses dossiers (`new-files`) {#nouveaux-fichiers}
+
+`new-files` fait ce que fait **Ajouter les nouveaux fichiers…**
+([Projets](projects.md#ajouter-ce-qui-est-nouveau)) : il regarde dans les dossiers d’où viennent les documents
+du projet, et liste les fichiers que Kalamu sait lire et que le projet n’a pas.
+
+```bash
+kalamu-cli projects new-files entretiens                       # ce qui est nouveau, dossier par dossier
+kalamu-cli projects new-files entretiens add                   # tout ajouter (--collection pour le classer)
+kalamu-cli projects new-files entretiens add enregistrements/jour-2   # seulement ce qui y est nouveau, ou des fichiers
+kalamu-cli projects new-files entretiens leave-out bruit.wav   # ne plus le signaler comme nouveau
+kalamu-cli projects new-files entretiens look D:/terrain       # y chercher aussi désormais
+kalamu-cli projects new-files entretiens stop D:/Downloads     # et là, ne plus chercher
+```
+
+- `--left-out` liste aussi les fichiers laissés de côté. Nommez-en un après `add` pour l’ajouter quand même.
+- `add` s’arrête avec le code `6` quand un fichier ne peut pas être lu : les autres sont ajoutés, et celui-là
+  reste nouveau.
+- `look` fait ce que fait **Chercher dans un autre dossier…** : le dossier est parcouru avec ses sous-dossiers,
+  et tout ce qu’il contient et que le projet n’a pas est nouveau. `look --as-before` fait ce que fait
+  **Chercher ici**, pour un dossier où Kalamu ne cherche pas : seul ce qui est arrivé depuis est nouveau.
+- `stop` vaut aussi pour un sous-dossier d’un dossier parcouru.
+- La commande finit sur celle qui lit les nouveaux fichiers comme le dernier traitement du projet sur de tels
+  fichiers a lu les autres, avec [`run --like`](command-line-jobs.md#comme-un-traitement).
+
+Rien n’est surveillé entre deux commandes ; [`watch`](command-line-jobs.md#watch) le fait pour un dossier et une
+configuration.
 
 ### Les traitements liés aux documents {#traitements-lies}
 

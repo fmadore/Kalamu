@@ -481,8 +481,9 @@ export class JobChoices {
 		if (this.task !== before) await this.loadTask('youtube');
 	}
 
-	/** Fills the form from a saved pipeline; the files stay as they are. */
-	async applyPipeline(p: Pipeline) {
+	/** Fills the form from a pipeline, a saved one or a job's set-up, and says so; the files stay
+	 * as they are. */
+	async applyPipeline(p: Pipeline, said = this.#m.newJob.pipelineApplied(p.name)) {
 		// A pipeline of a task a video can be asked for, applied to videos, keeps the videos and
 		// asks them what its prompt asks.
 		const video = this.mode === 'youtube' && videoTask(p.task);
@@ -505,7 +506,7 @@ export class JobChoices {
 		this.#recordsBefore = null;
 		this.#sheetForRecords = false;
 		this.destination = p.destination;
-		toast(this.#m.newJob.pipelineApplied(p.name));
+		toast(said);
 	}
 
 	/** Asks a saved set's questions in every set-up, kept with its name for the job's record. */

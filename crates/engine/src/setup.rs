@@ -87,6 +87,33 @@ pub(crate) fn settle_reading(source: &mut SourceFile) {
 }
 
 impl Engine {
+    /// A job's set-up as a pipeline that is not saved, for other files to be read as its own
+    /// were: its task, its set-ups as they were asked for, its settings, formats and
+    /// destination. Its sample's few pages, and what ties it to an earlier job or to a saved
+    /// pipeline, are its own.
+    pub fn pipeline_of(&self, job: JobId) -> Result<kalamu_prompts::Pipeline, EngineError> {
+        let job = self.job(job)?;
+        let setups = job.setups.iter();
+        Ok(kalamu_prompts::Pipeline {
+            id: String::new(),
+            name: job.name,
+            task: job.task,
+            setups: setups
+                .map(|setup| crate::rest::request_of(job.task, setup))
+                .collect(),
+            settings: JobSettings {
+                sample_pages: None,
+                sample_spread: false,
+                pipeline: None,
+                answers_of: None,
+                ..job.settings
+            },
+            formats: job.output.formats,
+            destination: job.output.destination,
+            updated_at: Timestamp(0),
+        })
+    }
+
     pub fn create_job(&self, new: NewJob) -> Result<Job, EngineError> {
         self.create_job_for(new, None)
     }

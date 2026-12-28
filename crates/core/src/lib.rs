@@ -44,6 +44,7 @@ pub mod meaning;
 pub mod members;
 pub mod memo;
 pub mod model_load;
+pub mod new_files;
 pub mod ordered;
 pub mod originals;
 pub mod page_blocks;
@@ -143,16 +144,17 @@ pub use meaning::{
 pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
+pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
-pub use originals::{
-    DifferentFile, FoundOriginal, MissingOriginal, OriginalsProgress, OriginalsSearch,
-};
+pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
 pub use prepared::{Preparation, PreparationError, PreparedPage};
 pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, ProfileValue};
-pub use progress::{ERRORS_LISTED, FileError, FileProgress, JobProgress, UnwrittenFiles};
+pub use progress::{
+    ERRORS_LISTED, FileError, FileProgress, JobProgress, LookProgress, UnwrittenFiles,
+};
 pub use project::{
     Collection, DescribedBy, DescriptionField, Document, DocumentLink, PreferredResult, Project,
     ProjectCounts, ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,

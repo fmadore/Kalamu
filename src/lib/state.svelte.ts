@@ -65,6 +65,8 @@ export type View =
 			/** Sources already read: text frozen from an earlier job's corrected results. */
 			sources?: SourceFile[];
 			project?: FromProject;
+			/** An earlier job, whose set-up the form opens with (#589). */
+			like?: string;
 	  }
 	| {
 			name: 'projects';

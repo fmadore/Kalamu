@@ -1446,6 +1446,19 @@ analysed, compared. A **project** keeps it together
   its files are matched to documents, shown for the researcher to confirm: the same file is
   proposed, the same content elsewhere only offered. Its results come as they are; nothing is
   sent again.
+- **What is new in its folders** ([decision](decisions/2026-12-28-what-is-new-in-a-projects-folders.md),
+  [#589](https://github.com/fmadore/Kalamu/issues/589)). As a project opens, Kalamu looks in the folders its
+  documents came from, in the background, and a line above the documents says how many new files came into
+  each. *Add what is new…*, beside it and in the *Add* menu, lists them folder by folder, all ticked: those
+  left ticked join the project and the collection shown, those unticked are left out, not said to be new
+  again and listed only on asking. The files added can open New job on the project's last job on such files,
+  its task and its set-up, for the researcher to start. A file the project holds is known by its content,
+  renamed or moved; the results Kalamu wrote are never listed, nor what a folder already held when the
+  project took other files from it. A folder added is looked through with its sub-folders; one known only
+  from files added one by one is looked in for its own files, once it gave two or more and the project holds
+  most of them. The researcher stops the look in a folder, asks for it again, or chooses another. A folder
+  too large to be looked through whole says so, and one that is away says so and can be shown again. No
+  folder is watched, and nothing is added or read by itself.
 - **Activity**: the jobs that read the project's documents, with their controls as in Jobs,
   narrowed by task, state, model, workflow and date started; the jobs shown are costed
   together, and those without a price yet are counted apart.
@@ -2363,7 +2376,8 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it; `--only-new` for what the pipeline has not read yet; `--turn`, `--split-double-pages`
+  freezes it; `--like <job>` for an earlier job's set-up in place of a pipeline; `--only-new` for what the
+  pipeline, or that set-up, has not read yet; `--turn`, `--split-double-pages`
   and `--fold` for every page, [as *Turn or crop…* and *Split double
   pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md)), `watch <folder>` (each new
   file read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and

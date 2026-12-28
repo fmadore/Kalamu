@@ -78,6 +78,7 @@ model_removed
 model_tried
 models_mixed
 neighbour
+new_file
 next_interview_brief
 not_read
 not_written
@@ -111,6 +112,7 @@ progress
 project
 project_file_check
 project_file_plan
+project_folder
 project_opened
 project_view
 prompt
@@ -131,6 +133,7 @@ question_set_saved
 question_sets_exported
 quotation_checked
 quotations_done
+read_like
 reference_alone
 reference_forgotten
 references

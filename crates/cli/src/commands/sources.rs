@@ -192,6 +192,12 @@ pub(crate) fn say_not_read(path: &str, why: &str, out: Out) {
     );
 }
 
+/// Whether a file met in a folder has a name that is not UTF-8: it comes with its bytes replaced,
+/// and no file has the name it is given.
+pub(crate) fn lost_its_name(path: &str) -> bool {
+    path.contains(char::REPLACEMENT_CHARACTER) && !Path::new(path).exists()
+}
+
 /// What was named, as the paths of the files a `task` job reads and the videos' links, these
 /// first; what gave it nothing is set aside and said.
 fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliError> {
@@ -212,14 +218,8 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
         }
         named.push(path);
     }
-    let expanded = kalamu_media::expand(named, task);
-    // Met in a folder, a name that is not UTF-8 comes with its bytes replaced, and no file has
-    // the name it is given.
-    if let Some(path) = expanded
-        .paths
-        .iter()
-        .find(|p| p.contains(char::REPLACEMENT_CHARACTER) && !Path::new(p).exists())
-    {
+    let expanded = kalamu_media::expand(named, Some(task));
+    if let Some(path) = expanded.paths.iter().find(|p| lost_its_name(p)) {
         return Err(CliError::Usage(crate::name_not_utf8(path)));
     }
     for refused in &expanded.refused {

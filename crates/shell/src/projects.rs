@@ -10,7 +10,7 @@ use std::path::Path;
 use kalamu_core::disk::{TooLittleRoom, room_to_take_in, room_to_write};
 use kalamu_core::originals::set_against;
 use kalamu_core::{
-    ArchivePlaces, Job, JobId, OriginalsProgress, OriginalsSearch, ProjectArchive, ProjectError,
+    ArchivePlaces, Job, JobId, LookProgress, OriginalsSearch, ProjectArchive, ProjectError,
     ProjectFileError, ProjectFileOpened, ProjectFileProgress, ProjectFileSaved, ProjectId,
     SourceDocuments, SourceId, StopSignal,
 };
@@ -190,7 +190,7 @@ pub fn find_originals(
     project: ProjectId,
     folder: &str,
     stop: &StopSignal,
-    tell: &mut dyn FnMut(OriginalsProgress),
+    tell: &mut dyn FnMut(LookProgress),
 ) -> Result<OriginalsSearch, NotLookedFor> {
     let missing = projects
         .missing_originals(project)

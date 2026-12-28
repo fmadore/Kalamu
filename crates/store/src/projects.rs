@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use kalamu_core::new_files::{FolderFile, ProjectFolder};
 use kalamu_core::{
     Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, KeptAside,
     PreferredResult, Project, ProjectCounts, ProjectId, ProjectStore, SampleSpec, SetupId,
@@ -645,6 +646,31 @@ impl ProjectStore for SqliteStore {
         scope: &str,
     ) -> Result<Vec<(JobId, SetupId)>, StoreError> {
         checks::set_aside_of(self, project, scope)
+    }
+
+    fn project_folders(&self, project: ProjectId) -> Result<Vec<ProjectFolder>, StoreError> {
+        super::new_files::folders(self, project)
+    }
+
+    fn folder_files(&self, project: ProjectId) -> Result<Vec<FolderFile>, StoreError> {
+        super::new_files::files(self, project)
+    }
+
+    fn put_project_folder(
+        &self,
+        project: ProjectId,
+        folder: &ProjectFolder,
+    ) -> Result<(), StoreError> {
+        super::new_files::put_folder(self, project, folder)
+    }
+
+    fn note_in_folders(
+        &self,
+        project: ProjectId,
+        folders: &[ProjectFolder],
+        files: &[FolderFile],
+    ) -> Result<(), StoreError> {
+        super::new_files::note(self, project, folders, files)
     }
 
     fn memos(&self, project: ProjectId) -> Result<Vec<kalamu_core::Memo>, StoreError> {

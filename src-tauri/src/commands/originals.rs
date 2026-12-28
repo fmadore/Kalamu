@@ -4,26 +4,21 @@
 //! at the files found. What is missing is `kalamu_projects`'; the folder is read by
 //! `kalamu_media` (never written); pointing is the job database's (`ProjectArchive`).
 
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
-
-use kalamu_core::{FoundOriginal, OriginalsProgress, OriginalsSearch, ProjectId, StopSignal};
-use tauri::{AppHandle, Emitter, State};
+use kalamu_core::{FoundOriginal, OriginalsSearch, ProjectId};
+use tauri::{AppHandle, State};
 
 use super::AppState;
+use super::looking::{UnderWay, telling};
 use crate::ORIGINALS_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult, id};
 use kalamu_shell::projects::NotLookedFor;
 
-/// The search under way, by its number, to stop it: one at a time, a new one stopping the one
-/// before.
-static SEARCHING: Mutex<Option<(u64, StopSignal)>> = Mutex::new(None);
-static SEARCHES: AtomicU64 = AtomicU64::new(0);
+static SEARCHING: UnderWay = UnderWay::none();
 
 /// Looks through `folder` and its sub-folders for the project's missing originals, by their
 /// fingerprints; its progress arrives as [`ORIGINALS_PROGRESS_EVENT`]. Nothing is changed:
-/// what is found is only shown until [`relink_originals`] is asked.
+/// what is found is only shown until [`relink_originals`] is asked. The folder is kept for later
+/// launches where a sandbox requires it: the documents may soon name files in it.
 #[tauri::command]
 pub async fn find_originals(
     app: AppHandle,
@@ -32,41 +27,24 @@ pub async fn find_originals(
     folder: String,
 ) -> CmdResult<OriginalsSearch> {
     let projects = state.projects.clone();
-    let stop = StopSignal::default();
-    let number = SEARCHES.fetch_add(1, Ordering::Relaxed);
-    if let Some((_, before)) = crate::lock(&SEARCHING).replace((number, stop.clone())) {
-        before.stop();
-    }
-    let signal = stop;
-    let searched = super::off_thread(move || {
-        let mut last = Instant::now();
-        let mut tell = |p: OriginalsProgress| {
-            // A few times a second: a folder of small files is looked through fast.
-            if last.elapsed() >= Duration::from_millis(150) {
-                last = Instant::now();
-                let _ = app.emit(ORIGINALS_PROGRESS_EVENT, p);
-            }
-        };
-        kalamu_shell::projects::find_originals(&projects, project, &folder, &signal, &mut tell)
-            .map_err(|e| match e {
-                NotLookedFor::Project(e) => e.into(),
-                NotLookedFor::Folder(e) => AppError::new(id::FILE, e),
-            })
-    })
-    .await;
-    let mut searching = crate::lock(&SEARCHING);
-    if searching.as_ref().is_some_and(|(n, _)| *n == number) {
-        *searching = None;
-    }
-    searched
+    let grants = state.grants.clone();
+    let mut tell = telling(app, ORIGINALS_PROGRESS_EVENT);
+    SEARCHING
+        .run(move |stop| {
+            grants.keep([&folder]);
+            kalamu_shell::projects::find_originals(&projects, project, &folder, stop, &mut tell)
+                .map_err(|e| match e {
+                    NotLookedFor::Project(e) => e.into(),
+                    NotLookedFor::Folder(e) => AppError::new(id::FILE, e),
+                })
+        })
+        .await
 }
 
 /// Stops the search under way, if any: what it found so far is shown.
 #[tauri::command]
 pub async fn stop_finding_originals() -> CmdResult<()> {
-    if let Some((_, stop)) = crate::lock(&SEARCHING).as_ref() {
-        stop.stop();
-    }
+    SEARCHING.stop();
     Ok(())
 }
 

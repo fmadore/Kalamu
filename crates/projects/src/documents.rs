@@ -127,15 +127,16 @@ impl Projects {
     }
 
     /// Removes documents from the project, with their memberships and links; the files, the
-    /// jobs that read them and their results stay.
+    /// jobs that read them and their results stay. Their files are left out of what is new in
+    /// the project's folders.
     pub fn delete_documents(
         &self,
         project: ProjectId,
         ids: &[DocumentId],
     ) -> Result<(), ProjectError> {
-        for id in ids {
-            self.document_in(project, *id)?;
-        }
+        let documents = ids.iter().map(|id| self.document_in(project, *id));
+        let documents = documents.collect::<Result<Vec<_>, _>>()?;
+        self.leave_out_files_of(project, &documents)?;
         for id in ids {
             self.store.delete_document(*id)?;
         }
@@ -218,7 +219,8 @@ impl Projects {
     /// links, collections, tags and memos move to `into`, which keeps its own title, preferred
     /// results, description (taking `from`'s for each part it leaves empty) and bibliography
     /// reference (taking `from`'s when it has none), and `from` is removed, last, so a merge
-    /// stopped part-way is finished by asking again. Nothing is read again.
+    /// stopped part-way is finished by asking again. Nothing is read again, and `from`'s file is
+    /// not new in its folder.
     pub fn merge_documents(
         &self,
         project: ProjectId,
@@ -230,6 +232,7 @@ impl Projects {
         }
         let merged = self.document_in(project, from)?;
         let mut kept = self.document_in(project, into)?;
+        self.leave_out_files_of(project, std::slice::from_ref(&merged))?;
         let mut changed = false;
         for tag in &merged.tags {
             changed |= kept.tag(tag);

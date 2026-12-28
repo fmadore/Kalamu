@@ -30,7 +30,7 @@ pub use unplaced::Unplaced;
 pub(crate) use untouched::Found;
 pub(crate) use whole::write_atomic;
 pub use whole::write_whole;
-pub use written::{WrittenFrom, written_from};
+pub use written::{WrittenFrom, is_a_result, written_from};
 
 impl Engine {
     /// Writes the outputs of each set-up whose pieces of a source are [`settled`]; true when one

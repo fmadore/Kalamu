@@ -1,9 +1,9 @@
 //! The database's schema: one migration per release that changed it, applied in order.
 
 use super::{
-    batches, checks, dictionary, frozen_references, jobs, meaning, memos, outdated, passages,
-    preparations, progress, projects, region_readings, regions, results, runs, snapshots, spending,
-    units,
+    batches, checks, dictionary, frozen_references, jobs, meaning, memos, new_files, outdated,
+    passages, preparations, progress, projects, region_readings, regions, results, runs, snapshots,
+    spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -173,6 +173,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     projects::REFERENCE,
     // The translations wanted for a dictionary's entries, for a translation's glossary (#167).
     dictionary::TRANSLATIONS,
+    // The folders a project looks in for what is new, and the files left out there (#589).
+    new_files::MIGRATION,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

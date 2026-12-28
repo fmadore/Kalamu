@@ -75,17 +75,6 @@ pub struct OriginalsSearch {
     pub cut_short: bool,
 }
 
-/// How far a search has got.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct OriginalsProgress {
-    /// Files looked at so far.
-    pub looked_at: u32,
-    /// Of those, the files read to their fingerprint: only those of a missing original's size
-    /// or name are.
-    pub hashed: u32,
-}
-
 /// A file a search read to its fingerprint.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeenFile {

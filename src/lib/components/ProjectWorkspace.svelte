@@ -15,6 +15,7 @@
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import ProjectActivity from './ProjectActivity.svelte';
 	import ProjectEditForm from './ProjectEditForm.svelte';
+	import ProjectNewFiles from './ProjectNewFiles.svelte';
 	import ProjectSearch from './ProjectSearch.svelte';
 	import ProjectMap from './ProjectMap.svelte';
 	import TimelineView from './TimelineView.svelte';
@@ -30,6 +31,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, messages } from '#lib/i18n/index.js';
 	import { forgetBrief } from '#lib/interviewBrief.svelte.js';
+	import { countNewFiles, stopCounting } from '#lib/newFiles.svelte.js';
 	import { forget, go, guardDraft, leaveThen, returnTo, settle } from '#lib/nav.svelte.js';
 	import { app, refreshProjects, takeFiles, type ProjectPane } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -92,6 +94,8 @@
 	/** Find the files… (#213) is open. */
 	let finding = $state(false);
 	const missing = $derived(view?.documents.filter((d) => d.missing).length ?? 0);
+	/** Add what is new… (#589) is open. */
+	let addingNew = $state(false);
 
 	// Asked again for a pane (the list of what to check, from the table's selection), it opens.
 	$effect(() => {
@@ -129,6 +133,13 @@
 		} catch (e) {
 			action.fail(e);
 		}
+	}
+
+	/** Reads the project, then counts what is new in its folders, which its page never waits for:
+	 * as it opens, and when its documents name other files. */
+	async function loadThenCount() {
+		await load();
+		void countNewFiles(projectId);
 	}
 
 	function show(id?: string) {
@@ -204,9 +215,15 @@
 	}
 
 	/** Files chosen, dropped or found in a folder, read and added as documents; `refused` files
-	 * were already found to be of no kind Kalamu reads. */
-	async function addPaths(paths: string[], refused = 0) {
-		if (paths.length === 0 && refused === 0) return;
+	 * were already found to be of no kind Kalamu reads. The project looks from then on in the
+	 * folders among `given`, what the researcher chose or dropped. Returns the files added. */
+	async function addPaths(
+		paths: string[],
+		refused = 0,
+		given: string[] = [],
+		notRead = m.projects.notReadable
+	): Promise<string[]> {
+		if (paths.length === 0 && refused === 0) return [];
 		adding = true;
 		action.error = null;
 		try {
@@ -214,32 +231,29 @@
 			const sources = inspected.map((f) => f.source).filter((s): s is SourceFile => !!s);
 			const unread = inspected.length - sources.length + refused;
 			if (sources.length > 0) {
-				await api.addDocuments(projectId, sources, collectionId ?? null);
+				await api.addDocuments(projectId, sources, collectionId ?? null, given);
 				toast(m.projects.addedFiles(sources.length));
 			}
-			if (unread > 0) action.error = m.projects.notReadable(unread);
-			await load();
+			if (unread > 0) action.error = notRead(unread);
+			await loadThenCount();
+			return sources.map((s) => s.path);
 		} catch (e) {
 			action.fail(e);
+			return [];
 		} finally {
 			adding = false;
 		}
 	}
 
-	/** Files and folders chosen or dropped, a folder opened to the files in it of every kind a
-	 * task reads (documents and images, recordings and videos), then added. */
+	/** Files and folders chosen or dropped, a folder opened to the files in it of every kind
+	 * Kalamu reads, then added. */
 	async function addExpanded(paths: string[]) {
 		if (paths.length === 0) return;
 		try {
-			const [texts, recordings] = await Promise.all([
-				api.expandPaths(paths, 'analysis'),
-				api.expandPaths(paths, 'audio_transcription')
-			]);
-			// A file neither reads is said to be left out; a folder with nothing in it is not.
-			const refused = texts.refused.filter(
-				(r) => !r.folder && recordings.refused.some((o) => o.path === r.path)
-			).length;
-			await addPaths([...new Set([...texts.paths, ...recordings.paths])], refused);
+			const found = await api.expandPaths(paths, null);
+			// A file it does not read is said to be left out; a folder with nothing in it is not.
+			const refused = found.refused.filter((r) => !r.folder).length;
+			await addPaths(found.paths, refused, paths);
 		} catch (e) {
 			action.fail(e);
 		}
@@ -269,7 +283,7 @@
 	}
 
 	onMount(() => {
-		void load();
+		void loadThenCount();
 		// The pane opened on is set in the view, for Back to come back to it whatever is
 		// remembered by then.
 		if (app.view.name === 'projects' && !app.view.pane) settle({ ...app.view, pane });
@@ -278,6 +292,7 @@
 		return () => {
 			release();
 			stop();
+			stopCounting(projectId);
 		};
 	});
 </script>
@@ -478,6 +493,14 @@
 										run: () => void addFolder()
 									},
 									{
+										id: 'new',
+										label: m.newFiles.open,
+										icon: 'add-file',
+										title: m.newFiles.openHint,
+										disabled: adding,
+										run: () => (addingNew = true)
+									},
+									{
 										id: 'library',
 										label: m.library.open,
 										icon: 'download',
@@ -496,13 +519,21 @@
 						</div>
 					</div>
 					{#if missing > 0}
-						<p class="notice missing">
+						<p class="notice slim">
 							<span>{m.originals.notice(missing)}</span>
 							<button type="button" class="btn sm" onclick={() => (finding = true)}>
 								<Icon name="folder" size={14} />{m.originals.find}
 							</button>
 						</p>
 					{/if}
+					<ProjectNewFiles
+						project={view.project}
+						collection={collection?.collection}
+						{adding}
+						bind:open={addingNew}
+						add={(paths, notRead) => addPaths(paths, 0, [], notRead)}
+						onerror={(message) => (action.error = message)}
+					/>
 					{#if view.documents.length === 0}
 						<ProjectStart />
 					{:else}
@@ -542,7 +573,11 @@
 {/if}
 
 {#if finding}
-	<FindOriginalsDialog {projectId} onclose={() => (finding = false)} onchange={load} />
+	<FindOriginalsDialog
+		{projectId}
+		onclose={() => (finding = false)}
+		onchange={() => void loadThenCount()}
+	/>
 {/if}
 
 {#if fromLibrary}
@@ -562,7 +597,7 @@
 			attaching = false;
 			if (attached > 0) {
 				toast(m.projects.attach.attached(attached));
-				void load();
+				void loadThenCount();
 			}
 		}}
 	/>
@@ -633,23 +668,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
-	}
-	.missing {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-1) var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		font-size: var(--type-xs);
-		line-height: 1.35;
-	}
-	.missing span {
-		flex: 1 1 16rem;
-		min-width: 0;
-	}
-	.missing button {
-		flex: none;
 	}
 	@container project (max-width: 64rem) {
 		.workspace {

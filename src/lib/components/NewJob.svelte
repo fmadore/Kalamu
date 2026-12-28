@@ -50,7 +50,14 @@
 	let {
 		opening = {}
 	}: {
-		opening?: { task?: Task; paths?: string[]; sources?: SourceFile[]; project?: FromProject };
+		opening?: {
+			task?: Task;
+			paths?: string[];
+			sources?: SourceFile[];
+			project?: FromProject;
+			/** An earlier job, to read these files as it read its own. */
+			like?: string;
+		};
 	} = $props();
 
 	const m = messages();
@@ -220,8 +227,12 @@
 				})
 				.catch(fail);
 		} else {
-			choices
-				.loadTask(opening.task ?? choices.mode)
+			const begun = opening.like
+				? api
+						.jobPipeline(opening.like)
+						.then((job) => choices.applyPipeline(job, m.newJob.setUpAs(job.name)))
+				: choices.loadTask(opening.task ?? choices.mode);
+			begun
 				.then(() => {
 					// Text frozen from a job's corrected results, or an item's pages cut out of its
 					// document: already inspected, nothing to do.

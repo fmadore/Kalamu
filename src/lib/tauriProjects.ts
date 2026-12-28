@@ -1,6 +1,7 @@
 // The bridge's commands for projects: their documents, collections, tags and descriptions, the
 // references filled, the dictionary and pseudonyms, the project search and the search by
-// meaning, the review queue, and a project saved as one file with its originals found again.
+// meaning, the review queue, a project saved as one file with its originals found again, and
+// what is new in its folders.
 // Spread into `api` in `tauri.ts`, which callers import.
 
 import type { AnswerAsk } from './bindings/AnswerAsk.js';
@@ -26,6 +27,10 @@ import type { MeaningRequest } from './bindings/MeaningRequest.js';
 import type { MeaningStatus } from './bindings/MeaningStatus.js';
 import type { MeaningView } from './bindings/MeaningView.js';
 import type { Neighbour } from './bindings/Neighbour.js';
+import type { FolderAsk } from './bindings/FolderAsk.js';
+import type { NewCount } from './bindings/NewCount.js';
+import type { NewFile } from './bindings/NewFile.js';
+import type { NewFiles } from './bindings/NewFiles.js';
 import type { OriginalsSearch } from './bindings/OriginalsSearch.js';
 import type { Pace } from './bindings/Pace.js';
 import type { Project } from './bindings/Project.js';
@@ -83,8 +88,14 @@ export const projectsApi = {
 		invoke<void>('rename_collection', { project, id, name }),
 	deleteCollection: (project: string, id: string) =>
 		invoke<void>('delete_collection', { project, id }),
-	addDocuments: (project: string, sources: SourceFile[], collection: string | null) =>
-		invoke<string[]>('add_documents', { project, sources, collection }),
+	/** `given` is what the researcher chose or dropped: the project looks in the folders among it
+	 *  from then on for what is new. */
+	addDocuments: (
+		project: string,
+		sources: SourceFile[],
+		collection: string | null,
+		given: string[] = []
+	) => invoke<string[]>('add_documents', { project, sources, collection, given }),
 	renameDocument: (project: string, id: string, title: string) =>
 		invoke<void>('rename_document', { project, id, title }),
 	deleteDocuments: (project: string, ids: string[]) =>
@@ -322,5 +333,20 @@ export const projectsApi = {
 	/** Points the project's documents, and the jobs that read them, at the files found; how
 	 * many documents now use one. */
 	relinkOriginals: (project: string, found: FoundOriginal[]) =>
-		invoke<number>('relink_originals', { project, found })
+		invoke<number>('relink_originals', { project, found }),
+	/** How many files came into each of the project's folders since the last look; null when a
+	 *  newer look stopped this one before its end. */
+	countNewFiles: (project: string) => invoke<NewCount[] | null>('count_new_files', { project }),
+	/** Those files, with the ones left out when asked; its progress comes as
+	 *  `new-files-progress`. Nothing is added. */
+	findNewFiles: (project: string, leftOut: boolean) =>
+		invoke<NewFiles>('find_new_files', { project, leftOut }),
+	/** Stops the look under way: what it found so far comes back. */
+	stopLookingForNewFiles: () => invoke<void>('stop_looking_for_new_files'),
+	/** Leaves files out of the project: they are not said to be new again. */
+	leaveNewFilesOut: (project: string, files: NewFile[]) =>
+		invoke<void>('leave_new_files_out', { project, files }),
+	/** Has the project look in a folder from then on, or no more. */
+	askOfProjectFolder: (project: string, folder: string, ask: FolderAsk) =>
+		invoke<void>('ask_of_project_folder', { project, folder, ask })
 };

@@ -1,5 +1,6 @@
 //! Pipelines: a job's settings saved under a name.
 
+use kalamu_core::JobId;
 use kalamu_prompts::Pipeline;
 use tauri::State;
 
@@ -9,6 +10,13 @@ use crate::errors::{AppError, CmdResult, id};
 #[tauri::command]
 pub fn list_pipelines(state: State<'_, AppState>) -> Vec<Pipeline> {
     crate::lock(&state.pipelines).list()
+}
+
+/// A job's set-up as a pipeline that is not saved, for New job to read other files as that job
+/// read its own.
+#[tauri::command]
+pub async fn job_pipeline(app: tauri::AppHandle, id: JobId) -> CmdResult<Pipeline> {
+    super::with_state(app, move |state| Ok(state.engine.pipeline_of(id)?)).await
 }
 
 /// Saves a pipeline under its name. A name already used is refused (`prompt.pipeline_taken`)

@@ -23,7 +23,7 @@ use crate::errors::{AppError, CmdResult, id};
 pub async fn expand_paths(
     state: State<'_, AppState>,
     paths: Vec<String>,
-    task: Task,
+    task: Option<Task>,
 ) -> CmdResult<kalamu_media::Expanded> {
     state.grants.keep(&paths);
     off_thread(move || Ok(kalamu_media::expand(paths, task))).await

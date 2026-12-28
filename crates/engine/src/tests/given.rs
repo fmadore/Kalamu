@@ -192,3 +192,40 @@ async fn a_result_is_not_new_to_the_pipeline_that_read_its_source() {
     correct.task = Task::TextCorrection;
     assert_eq!(f.jobs_given(&correct, &["letter.txt"]), [None]);
 }
+
+/// A job's set-up, made a pipeline for other files (#589), asks what the job asked of its own:
+/// the files the job has are known to it, and a sample's few pages are the sample's.
+#[tokio::test]
+async fn a_job_s_set_up_reads_other_files_as_its_own() {
+    let f = fixture();
+    let mut asked = letters("pipeline-1", "fake-model");
+    asked.settings.line_breaks = Some(kalamu_core::LineBreaks::AsOnPage);
+    asked.formats = vec![ExportFormat::Docx, ExportFormat::Txt];
+    asked.destination = OutputDestination::Folder(f.dir.path().join("out").display().to_string());
+    let mut sample = NewJob::from_pipeline(&asked, vec![f.pdf("letter.pdf", 3)]);
+    sample.settings.sample_pages = Some(1);
+    let sample = f
+        .engine
+        .create_job(sample)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let like = f
+        .engine
+        .pipeline_of(sample.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!((like.id.as_str(), like.name.as_str()), ("", "Letters"));
+    assert_eq!(like.settings.sample_pages, None);
+    assert_eq!(like.settings.pipeline, None);
+    assert_eq!(like.settings.line_breaks, asked.settings.line_breaks);
+    assert_eq!(like.formats, asked.formats);
+    assert_eq!(like.destination, asked.destination);
+    assert_eq!(like.setups[0].preset_id, sample.setups[0].prompt.preset_id);
+
+    let job = f.made_with(&like, vec![f.pdf("letter.pdf", 3), f.pdf("other.pdf", 1)]);
+    assert_eq!(job.setups[0].prompt, sample.setups[0].prompt);
+    assert_eq!(job.setups[0].options, sample.setups[0].options);
+    f.pdf("new.pdf", 2);
+    let has = f.jobs_given(&like, &["letter.pdf", "other.pdf", "new.pdf"]);
+    assert_eq!(has, [Some(job.id), Some(job.id), None]);
+    assert!(f.engine.pipeline_of(JobId::new()).is_err());
+}

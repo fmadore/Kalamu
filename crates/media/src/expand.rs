@@ -1,4 +1,5 @@
-//! Files and folders dropped or chosen for a task, expanded to the files it reads: folders
+//! Files and folders dropped or chosen for a task, or for a project, expanded to the files it
+//! reads: folders
 //! walked (eight deep at most), each folder's entries in order so numbered scans keep theirs,
 //! and macOS's metadata files left out. What gave the task nothing is named, so New job can say
 //! so rather than drop it unseen. Only listings are read, never a file's content.
@@ -37,8 +38,9 @@ pub struct Refused {
     pub folder: bool,
 }
 
-/// `paths` expanded to the files `task` reads, with those that gave it nothing.
-pub fn expand(paths: Vec<String>, task: Task) -> Expanded {
+/// `paths` expanded to the files `task` reads, or to every file Kalamu reads for a project's
+/// documents, with those that gave none.
+pub fn expand(paths: Vec<String>, task: Option<Task>) -> Expanded {
     let mut out = Vec::new();
     let mut refused = Vec::new();
     for p in paths {
@@ -70,7 +72,7 @@ pub fn expand(paths: Vec<String>, task: Task) -> Expanded {
     }
 }
 
-fn walk(path: &Path, task: Task, out: &mut Vec<PathBuf>, depth: usize) {
+fn walk(path: &Path, task: Option<Task>, out: &mut Vec<PathBuf>, depth: usize) {
     if is_apple_double(path) {
         return;
     }
@@ -86,7 +88,7 @@ fn walk(path: &Path, task: Task, out: &mut Vec<PathBuf>, depth: usize) {
         for child in children {
             walk(&child, task, out, depth + 1);
         }
-    } else if InputKind::from_path(path).is_some_and(|k| task.reads_source(k)) {
+    } else if InputKind::from_path(path).is_some_and(|k| task.is_none_or(|t| t.reads_source(k))) {
         out.push(path.to_path_buf());
     }
 }
@@ -100,6 +102,13 @@ pub fn is_apple_double(path: &Path) -> bool {
         .is_some_and(|n| n.starts_with("._"))
 }
 
+/// Whether a file or a folder of this name is a program's and not the researcher's: hidden, as
+/// half-written files and [macOS's own](is_apple_double) are, or Word's beside a document open
+/// in it. Named by hand it is read all the same; a folder gone through by itself leaves it.
+pub fn is_a_programs(name: &str) -> bool {
+    name.starts_with('.') || name.starts_with("~$")
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -110,7 +119,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("page-01.jpg"), b"jpeg").unwrap();
         std::fs::write(dir.path().join("._page-01.jpg"), b"metadata").unwrap();
-        let found = expand(vec![dir.path().display().to_string()], Task::TextExtraction).paths;
+        let found = expand(
+            vec![dir.path().display().to_string()],
+            Some(Task::TextExtraction),
+        )
+        .paths;
         assert_eq!(found.len(), 1);
         assert!(found[0].ends_with("page-01.jpg") && !found[0].contains("._"));
     }
@@ -127,7 +140,7 @@ mod tests {
         }
         std::fs::create_dir(&empty).unwrap();
         let all = [&scan, &interview, &archive, &empty].map(|p| p.display().to_string());
-        let found = expand(all.to_vec(), Task::TextExtraction);
+        let found = expand(all.to_vec(), Some(Task::TextExtraction));
         assert_eq!(found.paths, vec![all[0].clone()]);
         let refused: Vec<_> = found
             .refused
@@ -145,6 +158,22 @@ mod tests {
     }
 
     #[test]
+    fn a_project_takes_every_file_kalamu_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.mp3", "c.odt", "d.zip"] {
+            std::fs::write(dir.path().join(name), b"bytes").unwrap();
+        }
+        let folder = dir.path().display().to_string();
+        let archive = dir.path().join("d.zip").display().to_string();
+        let found = expand(vec![folder, archive.clone()], None);
+        let ends = |p: &String| p.rsplit('.').next().unwrap().to_string();
+        let kinds: Vec<_> = found.paths.iter().map(ends).collect();
+        assert_eq!(kinds, ["jpg", "mp3", "odt"]);
+        assert_eq!(found.refused.len(), 1);
+        assert_eq!(found.refused[0].path, archive);
+    }
+
+    #[test]
     fn numbered_scans_keep_their_order_and_a_file_named_twice_is_listed_once() {
         let dir = tempfile::tempdir().unwrap();
         for name in ["page-02.jpg", "page-10.jpg", "page-01.jpg"] {
@@ -152,7 +181,7 @@ mod tests {
         }
         let folder = dir.path().display().to_string();
         let inside = dir.path().join("page-02.jpg").display().to_string();
-        let found = expand(vec![folder, inside], Task::TextExtraction);
+        let found = expand(vec![folder, inside], Some(Task::TextExtraction));
         let names: Vec<_> = found
             .paths
             .iter()
@@ -179,7 +208,10 @@ mod tests {
         std::fs::write(deep.join("page.jpg"), b"jpeg").unwrap();
         let shallower = deep.parent().unwrap().join("page.jpg");
         std::fs::write(&shallower, b"jpeg").unwrap();
-        let found = expand(vec![dir.path().display().to_string()], Task::TextExtraction);
+        let found = expand(
+            vec![dir.path().display().to_string()],
+            Some(Task::TextExtraction),
+        );
         assert_eq!(found.paths, vec![shallower.display().to_string()]);
     }
 
@@ -190,7 +222,10 @@ mod tests {
         std::fs::write(&metadata, b"metadata").unwrap();
         assert!(is_apple_double(&metadata));
         assert!(!is_apple_double(&dir.path().join("page-01.jpg")));
-        let found = expand(vec![metadata.display().to_string()], Task::TextExtraction);
+        let found = expand(
+            vec![metadata.display().to_string()],
+            Some(Task::TextExtraction),
+        );
         assert!(found.paths.is_empty() && found.refused.is_empty());
     }
 }

@@ -694,7 +694,7 @@ Kalamu had), holding one project's rows only, and three tables of its own.
 
 Every other table of the schema is there and empty: workflow runs, batches, the files marked
 out of date, the search by meaning's model and costs, the record of spending, pseudonym
-replacements. No key, setting, prompt library or derived index is
+replacements, the folders looked in for what is new and the files met there. No key, setting, prompt library or derived index is
 in the file. Opened, every identifier is given a new one and the project
 comes in beside the others; the carried originals are written into the data folder's
 `originals/<project id>/`, a folder for each folder they shared, each under its own name made

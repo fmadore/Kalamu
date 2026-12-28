@@ -18,7 +18,7 @@
 //! documents frozen for a screening (`starts`); a volume's pages fetched from a library's IIIF
 //! manifest and made one document (`library`); Keep and Set aside given to a project's
 //! documents by hand or by a quick decision at a threshold, in every interface language's words
-//! (`decided`); the researcher's consent to send their files to a provider, as the engine asks
+//! (`decided`); what is new in a project's folders (`new_files`); the researcher's consent to send their files to a provider, as the engine asks
 //! it of the settings and as the command line asks before it agrees for one run (`consent`).
 //! A crate of its own that the app (`src-tauri`) and `kalamu-cli` (`crates/cli`) both depend on,
 //! so that the two shells cannot drift and hold one set of types
@@ -41,6 +41,7 @@ pub mod folders;
 pub mod keychain;
 pub mod launch;
 pub mod library;
+pub mod new_files;
 pub mod offline;
 pub mod ollama;
 pub mod profiles;

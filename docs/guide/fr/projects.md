@@ -23,11 +23,38 @@ partager.
 
 ### Y mettre des documents
 
-- **Ajouter des fichiers** prend des fichiers, déjà lus ou non. Le menu **Ajouter**, à côté, propose **Ajouter un dossier** et [**Ajouter depuis une
-  bibliothèque numérique (IIIF)**](prepare-files.md#un-volume-dune-bibliothèque-numérique), qui peut aussi reprendre la description que donne la
-  bibliothèque.
+- **Ajouter des fichiers** prend des fichiers, déjà lus ou non. Le menu **Ajouter**, à côté, propose **Ajouter un dossier**, [**Ajouter les nouveaux
+  fichiers…**](#ajouter-ce-qui-est-nouveau) et [**Ajouter depuis une bibliothèque numérique
+  (IIIF)**](prepare-files.md#un-volume-dune-bibliothèque-numérique), qui peut aussi reprendre la description que donne la bibliothèque.
 - **Ajouter un traitement existant** fait entrer un travail déjà payé. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur
   le projet, ou en cocher plusieurs dans **Tous les traitements** et choisir **Ajouter à un projet…**.
+
+### Ajouter ce qui est nouveau
+
+Le dossier que vous avez ajouté continue souvent de grandir : les photographies de la visite suivante, les prochains enregistrements. Quand vous
+ouvrez le projet, Kalamu regarde dans les dossiers d’où viennent ses documents, et une ligne au-dessus du tableau dit combien de nouveaux fichiers s’y
+trouvent. Il n’ajoute rien de lui-même.
+
+1. Choisissez **Ajouter les nouveaux fichiers…**, à côté de cette ligne ou dans le menu **Ajouter**. Les nouveaux fichiers sont listés dossier par
+   dossier, tous cochés.
+2. Décochez ceux dont vous ne voulez pas. Ils restent où ils sont et ne sont plus signalés comme nouveaux. **Afficher les fichiers laissés de côté**
+   les montre, si vous changez d’avis.
+3. Pour les lire aussitôt, choisissez **Ouvrir Nouveau traitement avec ces fichiers, réglé comme « … »**. La tâche, le modèle, le prompt et les réglages
+   sont ceux du dernier traitement du projet sur de tels fichiers. Vous voyez l’estimation et cliquez sur **Lancer**, comme d’habitude.
+4. Cliquez sur **Ajouter 5 fichiers**.
+
+Ce que Kalamu liste, et où il regarde :
+
+- **Un nouveau fichier** est un fichier que Kalamu sait lire et que le projet n’a pas. Kalamu reconnaît un fichier à son contenu : celui que vous avez
+  renommé ou déplacé n’est pas listé. Ses propres résultats non plus, ni les fichiers qui étaient déjà là quand vous avez ajouté les autres : vous n’en
+  vouliez pas alors.
+- **Un dossier que vous avez ajouté** est parcouru avec ses sous-dossiers. Si vous avez ajouté des fichiers un par un, Kalamu ne regarde que les fichiers
+  de leur dossier, et seulement si le projet en a la plupart : il laisse ainsi votre dossier *Téléchargements* tranquille.
+- **Ne plus chercher ici**, **Chercher ici** et **Chercher dans un autre dossier…** changent cela pour un dossier.
+- Quand Kalamu ne peut pas ouvrir un dossier, parce qu’il a été déplacé ou parce que le système ne l’y autorise pas (sur un Mac), **Indiquer où il
+  est…** lui montre le chemin.
+
+Kalamu regarde quand vous ouvrez le projet ou cette liste, pas entre les deux. Il n’envoie rien.
 
 ### Les ranger
 

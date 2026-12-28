@@ -28,7 +28,9 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
   traitement se fait depuis `--pipeline-file` ou avec les choix que vous tapez ([plus bas](#sans-configuration)).
 - `--pipeline-file <FILE>` : lancer directement à partir d’un fichier JSON de configuration exporté
   (tel que `pipelines export` l’écrit) sans l’ajouter à vos configurations enregistrées.
-- `--name <NAME>` : le nom du traitement ; celui de la configuration par défaut.
+- `--like <JOB>` : lire les fichiers comme ce traitement a lu les siens ([plus bas](#comme-un-traitement)).
+- `--name <NAME>` : le nom du traitement ; par défaut celui de la configuration, ou avec `--like` celui du
+  premier fichier ou du dossier.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la
   configuration (à côté des fichiers lus, ou dans son propre dossier).
 - `--ceiling <USD>` : la dépense maximale du traitement, en dollars américains, supérieure à zéro ;
@@ -125,8 +127,24 @@ kalamu-cli run -p Lettres --only-new scans
   aucun traitement n’est créé (code `0`).
 - Le traitement porte le nom de ses fichiers, ou celui que donne `--name`.
 
-`--only-new` demande une configuration enregistrée (`--pipeline`). Avec `--project`, il lit les
-documents du projet que la configuration n’a pas encore lus.
+`--only-new` demande une configuration enregistrée (`--pipeline`) ou un traitement précédent (`--like`).
+Avec `--project`, il lit les documents du projet qui n’ont pas encore été lus avec cette configuration, ou avec
+les réglages de ce traitement.
+
+### Comme un traitement précédent (`--like`) {#comme-un-traitement}
+
+Quand un traitement a donné ce que vous vouliez, `--like` lit d’autres fichiers de la même façon, sans qu’il
+faille d’abord enregistrer une configuration : même tâche, mêmes modèles, même prompt, mêmes réglages et mêmes
+formats, et des résultats au même endroit, sauf si vous donnez `--out`.
+
+```bash
+kalamu-cli run --like 3f2a91c0 scans/carton-13
+kalamu-cli run --like 3f2a91c0 --project entretiens --only-new   # les documents qu’il n’a pas lus
+```
+
+Le traitement se désigne par les premiers caractères de son identifiant, tels que `jobs` le liste. Son plafond
+n’est pas repris : donnez `--ceiling`, sinon celui des Paramètres vaut. Aucun autre choix de modèle, de prompt
+ou de réglage ne va avec `--like` : pour en changer un, enregistrez une configuration.
 
 ### Des liens YouTube {#liens-youtube}
 

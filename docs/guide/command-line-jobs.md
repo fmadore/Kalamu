@@ -25,7 +25,8 @@ kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
   the job is made from `--pipeline-file` or from the choices you type ([below](#a-job-without-a-pipeline)).
 - `--pipeline-file <FILE>`: run straight from an exported pipeline JSON file (as `pipelines export`
   writes) without adding it to your saved pipelines library.
-- `--name <NAME>`: the job's name; the pipeline's by default.
+- `--like <JOB>`: read the files as this job read its own ([below](#like-an-earlier-job)).
+- `--name <NAME>`: the job's name; by default the pipeline's, or with `--like` its first file's or its folder's.
 - `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says
   (beside the files read, or the pipeline's own folder).
 - `--ceiling <USD>`: the most the job may spend, in US dollars, above zero; **Stop a job at (USD)**
@@ -116,8 +117,22 @@ kalamu-cli run -p Letters --only-new scans
   no job is made (exit `0`).
 - The job is named after its files, or by `--name`.
 
-`--only-new` needs a saved pipeline (`--pipeline`). With `--project`, it reads the project's
-documents that the pipeline has not read yet.
+`--only-new` needs a saved pipeline (`--pipeline`) or an earlier job (`--like`). With `--project`, it reads
+the project's documents that the pipeline, or that job's set-up, has not read yet.
+
+### Like an earlier job (`--like`) {#like-an-earlier-job}
+
+When a job gave what you wanted, `--like` reads other files the same way, without saving a pipeline first: the
+same task, models, prompt, settings and formats, and results in the same place unless you give `--out`.
+
+```bash
+kalamu-cli run --like 3f2a91c0 scans/box-13
+kalamu-cli run --like 3f2a91c0 --project interviews --only-new   # the documents it has not read
+```
+
+The job is named by the first characters of its id, as `jobs` lists it. Its ceiling is not taken: give
+`--ceiling`, or Settings' applies. No other choice of model, prompt or setting goes with `--like`: to change
+one, save a pipeline.
 
 ### YouTube links
 

@@ -100,7 +100,8 @@ pub(super) enum Action {
     Add {
         /// The project, by name (any case) or the first characters of its id.
         project: String,
-        /// The files to add, each a document of its own.
+        /// The files to add, each a document of its own, or folders of them, looked in from then
+        /// on for what is new (`projects new-files`).
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
         /// Put them in this collection too.
@@ -285,6 +286,18 @@ pub(super) enum Action {
         #[arg(long)]
         relink: bool,
     },
+    /// List what is new in the folders a project's documents came from: the files Kalamu reads
+    /// and the project does not hold, known by their content. Or add them, leave them out, or say
+    /// which folders are looked in.
+    NewFiles {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// List the files left out too.
+        #[arg(long)]
+        left_out: bool,
+        #[command(subcommand)]
+        action: Option<NewFilesAction>,
+    },
     /// List a project's memos, or write, delete or export them.
     Memos {
         /// The project, by name (any case) or the first characters of its id.
@@ -420,6 +433,42 @@ pub(super) enum CollectionAction {
         /// The documents, by title or file name (any case) or the first characters of their ids.
         #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub(super) enum NewFilesAction {
+    /// Add what is new to the project as documents, or only the files named.
+    Add {
+        /// Only these files, new or left out before, or what is new in these folders; everything
+        /// new otherwise.
+        #[arg(value_name = "FILE")]
+        files: Vec<PathBuf>,
+        /// Put them in this collection too.
+        #[arg(long)]
+        collection: Option<String>,
+    },
+    /// Leave out what is new, or only the files named: it stays where it is and is not listed as
+    /// new again.
+    LeaveOut {
+        /// Only these files, or what is new in these folders; everything new otherwise.
+        #[arg(value_name = "FILE")]
+        files: Vec<PathBuf>,
+    },
+    /// Look in a folder from now on, as the app's *Look in another folder…*: in its sub-folders
+    /// too, and what it holds already is new.
+    Look {
+        /// The folder to look in.
+        folder: PathBuf,
+        /// As the app's *Look here*, for a folder listed as not looked in: only what came into it
+        /// since the project's documents did is new.
+        #[arg(long)]
+        as_before: bool,
+    },
+    /// Look in a folder no more, nor in the folders inside it.
+    Stop {
+        /// The folder to look in no more.
+        folder: PathBuf,
     },
 }
 

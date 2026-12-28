@@ -21,6 +21,7 @@ use crate::shell::Shell;
 
 /// What `run` takes.
 #[derive(clap::Args)]
+#[command(group = clap::ArgGroup::new("read_with").args(["pipeline", "like"]))]
 pub struct RunArgs {
     /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
     /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
@@ -30,6 +31,11 @@ pub struct RunArgs {
     /// saving it into your pipelines library (#345).
     #[arg(long, value_name = "FILE", conflicts_with_all = ["pipeline", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "question_set", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page", "glossary"])]
     pipeline_file: Option<PathBuf>,
+    /// Read the files as this job read its own: its task, models, prompt, settings, formats and
+    /// where its results go, as the app's New job does for a project's new files. The job is
+    /// named by the first characters of its id, as `jobs` lists it.
+    #[arg(long, value_name = "JOB", conflicts_with_all = ["pipeline_file", "task", "models", "prompts", "reasoning", "languages", "pace", "formats", "questions", "questions_file", "question_set", "resolution", "labels", "vocabulary", "vocabulary_file", "translate", "diarize", "no_diarize", "no_timestamps", "speakers", "page_before", "with_page", "glossary"])]
+    like: Option<String>,
     #[command(flatten)]
     choices: crate::pipelines::Choices,
     /// The files to read, folders of them (walked as New job walks a folder dropped on it), or
@@ -84,7 +90,7 @@ pub struct RunArgs {
     first_label: Option<String>,
     #[command(flatten)]
     pages: super::Pages,
-    /// The job's name; the pipeline's by default.
+    /// The job's name; by default the pipeline's, or with --like the one its files suggest.
     #[arg(long)]
     name: Option<String>,
     /// Write the results into this folder, rather than where the pipeline says.
@@ -108,11 +114,12 @@ pub struct RunArgs {
     /// With --sample: pages spread through each document rather than the first ones.
     #[arg(long, requires = "sample")]
     spread: bool,
-    /// Leave out the files this pipeline has been given already, whatever they are called now,
-    /// and those Kalamu wrote from them: run again on a folder, only what is new in it is read.
+    /// Leave out the files this pipeline (or, with --like, this job's set-up) has been given
+    /// already, whatever they are called now, and those Kalamu wrote from them: run again on a
+    /// folder, only what is new in it is read.
     #[arg(
         long,
-        requires = "pipeline",
+        requires = "read_with",
         conflicts_with_all = ["text_of", "units", "address", "as_one_document", "sample"]
     )]
     only_new: bool,
@@ -127,10 +134,14 @@ pub struct RunArgs {
 
 impl RunArgs {
     pub fn asked(self) -> Result<RunAsked, CliError> {
-        if self.pipeline.is_none() && self.pipeline_file.is_none() && !self.choices.any() {
+        if self.pipeline.is_none()
+            && self.pipeline_file.is_none()
+            && self.like.is_none()
+            && !self.choices.any()
+        {
             return Err(CliError::Usage(
-                "name a saved pipeline with --pipeline, a file with --pipeline-file, or the task \
-                 with --task (and the model with --model)"
+                "name a saved pipeline with --pipeline, a file with --pipeline-file, a job whose \
+                 set-up to take with --like, or the task with --task (and the model with --model)"
                     .into(),
             ));
         }
@@ -145,6 +156,7 @@ impl RunArgs {
         Ok(RunAsked {
             pipeline: self.pipeline.unwrap_or_default(),
             pipeline_file: self.pipeline_file,
+            like: self.like,
             choices: self.choices,
             files: self.files,
             project: self.project,
@@ -186,6 +198,8 @@ pub struct RunAsked {
     /// An exported pipeline JSON file to run straight without saving it into the pipelines
     /// library.
     pub pipeline_file: Option<PathBuf>,
+    /// A job whose set-up reads these files too.
+    pub like: Option<String>,
     /// The set-up's choices when no pipeline is named, as `pipelines new` takes them.
     pub choices: crate::pipelines::Choices,
     /// Files, folders and YouTube links; none with `text_of`, `units_of`, `project` or `library`.
@@ -215,7 +229,7 @@ pub struct RunAsked {
     pub dry_run: bool,
     /// A sample of so many pages of each document, spread through it when `true`.
     pub sample: Option<(u32, bool)>,
-    /// Only the files the saved pipeline has not been given yet.
+    /// Only the files the saved pipeline, or the job's set-up, has not been given yet.
     pub only_new: bool,
     /// A lost connection waited out rather than ended on.
     pub wait_for_connection: bool,
@@ -277,6 +291,9 @@ pub async fn run_with(
             .map_err(|e| CliError::Other(format!("{} cannot be prepared: {e}", file.display())))?;
         brought.prompts = added;
         Some(pipeline)
+    } else if let Some(like) = &asked.like {
+        let job = crate::jobs::find_job(&shell.engine, like)?;
+        Some(shell.engine.pipeline_of(job)?)
     } else {
         match asked.pipeline.trim() {
             "" => None,
@@ -348,16 +365,13 @@ pub async fn run_with(
         return Ok(Code::Done);
     }
     let project = chosen.as_ref().map(|c| c.project);
+    let from_text = asked.text_of.is_some() || asked.units_of.is_some();
     let pipeline = match saved {
         Some(pipeline) => pipeline,
         None => {
             let needs = kalamu_catalog::needs_of(task, &sources);
             let mut made = crate::pipelines::made(shell, &asked.choices, &needs)?;
-            made.name = suggested_name(
-                &asked.files,
-                &sources,
-                asked.text_of.is_some() || asked.units_of.is_some(),
-            );
+            made.name = suggested_name(&asked.files, &sources, from_text);
             made
         }
     };
@@ -370,6 +384,9 @@ pub async fn run_with(
     } else if asked.only_new {
         // The pipeline's would be that of every job of the folder.
         new.name = name_of_new(&new.sources);
+    } else if asked.like.is_some() {
+        // The other job's names its own files.
+        new.name = suggested_name(&asked.files, &new.sources, from_text);
     }
     if let Some(folder) = &asked.out {
         new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
