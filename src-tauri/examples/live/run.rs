@@ -16,6 +16,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 use crate::ceiling::{Admission, Ledger};
 use crate::keys::{Keys, Redactor};
+use crate::references;
 use crate::report::{Outcome, Row};
 use crate::steps::{EMBEDDING_CHARS, Plan, Step, Work};
 
@@ -402,6 +403,10 @@ impl Runner {
             } else {
                 Outcome::Failed(format!("the job ended {status:?}"))
             };
+            let read = references::read(&self.engine, &job, setup);
+            for line in read.iter().flat_map(references::Compared::lines) {
+                println!("  {:<28} {line}", setup.label);
+            }
             rows.push(Row {
                 step: plan.name.clone(),
                 provider: setup.provider.as_str().into(),
@@ -410,6 +415,7 @@ impl Runner {
                 estimate,
                 billed: (billed > 0.0).then_some(billed),
                 outcome,
+                read: read.map(|read| read.to_string()),
             });
         }
         println!(

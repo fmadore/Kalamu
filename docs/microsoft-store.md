@@ -89,11 +89,11 @@ this repository's notes, and Microsoft renumbers them from time to time.
   `licenses/THIRD-PARTY-NOTICES.txt` (every Rust crate and npm package built into the app, with
   its licence texts) in each release build.
 - **Sample files for reviewers**: `samples/`, attached as `kalamu-samples.zip`: a recording
-  made with Windows' speech synthesis, an invented newspaper page and its text (all CC0), a
-  handwritten French report of 1755 from the Bibliothèque nationale de France, a 1911 page of
-  *The Daily Nebraskan* (Lincoln) with its OCR text layer from the Library of Congress, and a whole
-  four-page issue of the same paper (24 May 1911), scans only, for a table of contents (all
-  public domain).
+  made with Windows' speech synthesis, an invented newspaper page and its text, an invented
+  article with its bibliography and a scanned page of references (all CC0), a handwritten French
+  report of 1755 from the Bibliothèque nationale de France, a 1911 page of *The Daily Nebraskan*
+  (Lincoln) with its OCR text layer from the Library of Congress, and a whole four-page issue of the
+  same paper (24 May 1911), scans only, for a table of contents (all public domain).
 
 ## Before the first submission
 

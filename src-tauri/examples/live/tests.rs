@@ -3,14 +3,15 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use kalamu_catalog::ModelStatus;
-use kalamu_core::{Pace, ProviderId, Task};
+use kalamu_core::{AnalysisSchema, FieldKind, Pace, ProviderId, ReferencePart, Task, bibliography};
 use kalamu_engine::EstimateRequest;
 use kalamu_providers::Gemini;
 use wiremock::matchers::{method, path_regex};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 use super::*;
 use crate::report::Outcome;
@@ -336,6 +337,131 @@ async fn a_key_the_provider_echoes_never_reaches_the_summary() {
     );
     assert!(!table.contains(KEY), "{table}");
     assert!(table.contains("[key]"), "{table}");
+}
+
+/// A reference's parts, by their names in the list.
+type Parts = serde_json::Map<String, serde_json::Value>;
+
+/// A model that reads the sample article a page at a time, and makes a mistake of each sort: a
+/// note taken for a reference, one left out, one given twice, a dash given a name and a year
+/// misread.
+struct Reader {
+    schema: AnalysisSchema,
+    pages: AtomicU32,
+}
+
+impl Reader {
+    /// What it says is on a page, and whether its first reference is the rest of the page
+    /// before's last.
+    fn read(page: u32) -> (Vec<Parts>, bool) {
+        let (mut rows, mut continues) = (Vec::new(), false);
+        if page == 1 {
+            let note = "Lamine Faye, Petit lexique des écoles (Dakar: Éditions du Baobab, 1998)";
+            rows.push(Parts::from_iter([("printed".into(), note.into())]));
+        }
+        let listed = references::listed().remove("cited-article.pdf");
+        for of in listed.unwrap_or_default() {
+            let pages = of.pages();
+            let Some(at) = pages.iter().position(|(on, _)| *on == page) else {
+                continue;
+            };
+            let mut row: Parts = of.parts.clone().into_iter().collect();
+            if pages.len() > 1 {
+                // The page break falls after its title.
+                row.retain(|part, _| {
+                    (at == 0) == ["kind", "authors", "date", "title"].contains(&part.as_str())
+                });
+                continues = at > 0;
+            }
+            row.insert("printed".into(), pages[at].1.into());
+            match row.get("title").and_then(|title| title.as_str()) {
+                Some("Notes sur le marché") => continue,
+                Some("Écrire la ville") => rows.push(row.clone()),
+                Some("The mosque’s account books") => {
+                    row.insert("authors".into(), serde_json::json!(["Diallo, A."]));
+                }
+                Some("Les radios rurales") => {
+                    row.insert("date".into(), "2021".into());
+                }
+                _ => {}
+            }
+            rows.push(row);
+        }
+        (rows, continues)
+    }
+
+    fn row(&self, parts: &Parts) -> serde_json::Value {
+        let cells = ReferencePart::ALL.iter().filter_map(|part| {
+            let column = bibliography::column(&self.schema, *part)?;
+            let empty = match column.kind {
+                FieldKind::List { .. } => serde_json::json!([]),
+                _ => serde_json::json!(""),
+            };
+            let said = parts.get(part.as_str()).cloned().unwrap_or(empty);
+            Some((column.key.clone(), said))
+        });
+        serde_json::Value::Object(cells.collect())
+    }
+}
+
+impl Respond for Reader {
+    fn respond(&self, request: &Request) -> ResponseTemplate {
+        // Its pages come in order, each sent with the last reference of the one before.
+        let page = self.pages.fetch_add(1, Ordering::SeqCst) + 1;
+        let (read, continues) = Self::read(page);
+        let body: serde_json::Value = request.body_json().unwrap_or_default();
+        let asked = &body["generationConfig"]["responseJsonSchema"]["properties"];
+        let mut answer = Parts::new();
+        for (key, of) in asked.as_object().into_iter().flatten() {
+            let said = if *key == self.schema.fields[0].key {
+                read.iter().map(|parts| self.row(parts)).collect()
+            } else if of["type"] == "array" {
+                serde_json::json!([])
+            } else {
+                serde_json::json!(if continues { "yes" } else { "no" })
+            };
+            answer.insert(key.clone(), said);
+        }
+        let mut body = page_answer(400);
+        body["candidates"][0]["content"]["parts"][0]["text"] =
+            serde_json::Value::Object(answer).to_string().into();
+        ResponseTemplate::new(200).set_body_json(body)
+    }
+}
+
+#[tokio::test]
+async fn what_a_model_reads_of_the_sample_article_is_set_against_its_list() {
+    let server = MockServer::start().await;
+    let out = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let (runner, engine) = runner(&server, out.path(), Some(1.0));
+    let prompt = engine.with_prompts(|prompts| prompts.get("analysis.references"));
+    let reader = Reader {
+        schema: prompt.ok().and_then(|p| p.schema).unwrap_or_default(),
+        pages: AtomicU32::new(0),
+    };
+    Mock::given(method("POST"))
+        .respond_with(reader)
+        .expect(4)
+        .mount(&server)
+        .await;
+    let mut steps = plans::roadmap(false, false);
+    steps.retain(|step| step.name == "roadmap-references");
+    for step in &mut steps {
+        if let Work::Job(plan) = &mut step.work {
+            plan.files.truncate(1);
+            plan.setups.truncate(1);
+        }
+    }
+    let rows = run_all(&runner, steps).await;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].outcome, Outcome::Passed);
+    assert_eq!(
+        rows[0].read.as_deref(),
+        Some(
+            "14 of 15 references read, 1 left out, 1 row(s) that are none, 1 given twice; \
+             2 of 110 parts not as printed"
+        )
+    );
 }
 
 #[test]

@@ -272,7 +272,12 @@ LIVE_SET=weekly LIVE_CEILING=0.05 cargo run -p kalamu --example live -- samples 
   is sent whole and priced by the length its WAV header gives.
 - `roadmap`: the roadmap's *Live runs still to do* that a run can make, on `samples/`
   ([decision](decisions/2026-11-25-scheduled-live-check.md) for which). Judging the answers is
-  yours: each job's outputs are in its own folder in `<out>`.
+  yours: each job's outputs are in its own folder in `<out>`. One step is counted for you:
+  `roadmap-references` reads the works that `cited-article.pdf` and `cited-scan.jpg` cite with one
+  model of each provider, and sets what each read against the list of what they print
+  (`src-tauri/examples/live/references.json`). The table says how many references were left out,
+  how many rows are none, how many were given twice and how many parts are not as printed; the
+  terminal says which. `node scripts/sample-publications.mjs` makes both files from that list.
 - `release` (the default): every task end to end before a release, on a folder holding
   `newspaper.jpg`, `letter.pdf`, `interview.wav` and `article.txt` (`article2.txt` and
   `article3.txt` for `analysis-batch`, `image.jpg`, `page-1.jpg`, `page-2.jpg`, `page-10.jpg`); a
@@ -283,7 +288,7 @@ LIVE_SET=weekly LIVE_CEILING=0.05 cargo run -p kalamu --example live -- samples 
 estimate and the total, reading no key and sending nothing, so run it again when the catalogue
 changes. The weekly run's ceiling is **$0.05**, about twice the estimate, since a short analysis is
 overestimated and a reasoning model can write more than its estimate. The roadmap set is estimated
-at $0.55; give it $1.50.
+at $0.78 on 28 December, $0.19 of it for the references; give it $1.50.
 
 **The ceiling** (`LIVE_CEILING`, in US dollars at the catalogue's prices). A step starts only if
 its estimate (the economy price for a batch) fits in what is left, the steps still running

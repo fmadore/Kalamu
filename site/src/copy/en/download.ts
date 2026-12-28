@@ -71,7 +71,7 @@ export const download = {
 
 	samples: {
 		heading: 'Something to try it on',
-		lede: 'Seven files, free to use, to see what Kalamu does before you give it your own sources.',
+		lede: 'A few files, free to use, to see what Kalamu does before you give it your own sources.',
 		button: 'Sample files (.zip)',
 		columns: ['File', 'What it is', 'What to try'],
 		noKey: 'Without a key',
@@ -112,7 +112,19 @@ export const download = {
 				task.contents,
 				false
 			],
-			['bulletin.txt', 'The text of the invented page', task.analysis, false]
+			['bulletin.txt', 'The text of the invented page', task.analysis, false],
+			[
+				'cited-article.pdf',
+				'An invented article of four pages, with its bibliography',
+				task.references,
+				false
+			],
+			[
+				'cited-scan.jpg',
+				'The scan of a page of numbered references, in French',
+				task.references,
+				false
+			]
 		] as [file: string, what: string, todo: string, noKey: boolean][],
 		rights: `The letter comes from the Bibliothèque nationale de France and the newspaper from the Library of Congress; both are in the public domain. The others were made for Kalamu (CC0).`
 	},

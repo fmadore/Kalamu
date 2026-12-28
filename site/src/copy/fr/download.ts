@@ -73,7 +73,7 @@ export const download: typeof downloadEn = french({
 
 	samples: {
 		heading: 'De quoi faire un essai',
-		lede: 'Sept fichiers libres, pour voir ce que fait Kalamu avant de lui confier vos propres sources.',
+		lede: 'Quelques fichiers libres, pour voir ce que fait Kalamu avant de lui confier vos propres sources.',
 		button: 'Fichiers d’essai (.zip)',
 		columns: ['Fichier', 'Ce que c’est', 'À essayer'],
 		noKey: 'Sans clé',
@@ -114,7 +114,19 @@ export const download: typeof downloadEn = french({
 				task.contents,
 				false
 			],
-			['bulletin.txt', 'Le texte de la page inventée', task.analysis, false]
+			['bulletin.txt', 'Le texte de la page inventée', task.analysis, false],
+			[
+				'cited-article.pdf',
+				'Un article inventé de quatre pages, avec sa bibliographie',
+				task.references,
+				false
+			],
+			[
+				'cited-scan.jpg',
+				'Le scan d’une page de références numérotées, en français',
+				task.references,
+				false
+			]
 		] as [file: string, what: string, todo: string, noKey: boolean][],
 		rights: `La lettre vient de la Bibliothèque nationale de France et le journal de la Library of Congress ; tous deux sont dans le domaine public. Les autres ont été faits pour Kalamu (CC0).`
 	},

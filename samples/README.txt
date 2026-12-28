@@ -1,7 +1,7 @@
 Kalamu sample files
 
-Seven files to try Kalamu with, in particular for the store review teams. Three are historical
-documents in the public domain; four were made for Kalamu and may be used freely (CC0).
+Nine files to try Kalamu with, in particular for the store review teams. Three are historical
+documents in the public domain; six were made for Kalamu and may be used freely (CC0).
 
 Works with no account and no key
 --------------------------------
@@ -53,5 +53,11 @@ bulletin-page.jpg     An invented newspaper page in French, made for Kalamu. New
                       Extract text.
 bulletin.txt          The same page as text. New job > Analyse texts (for example People,
                       places and organisations).
+
+cited-article.pdf     An invented article of four pages. New job > Extract bibliographic
+                      references > Find their pages: its reference list is on pages 2 to 4, one
+                      reference cut by a page break, two in Arabic.
+cited-scan.jpg        The scan of a page of numbered references in two columns, in French, for the
+                      same task. The works both cite are invented too; one is cited by both.
 
 Kalamu: https://github.com/fmadore/Kalamu
