@@ -76,27 +76,38 @@ impl TextSource {
     /// pictures or comments, which no model is given, or that a text is not saved as UTF-8. A
     /// file that cannot be read is reported by its job.
     pub(crate) fn warning(&self) -> Option<WarningKind> {
+        self.warning_of(&self.bytes().ok()?)
+    }
+
+    /// [`Self::warning`], of the file whose `bytes` have been read.
+    pub(crate) fn warning_of(&self, bytes: &[u8]) -> Option<WarningKind> {
         match self.processor {
             Some(processor) => {
-                let Unread { pictures, comments } =
-                    processor.read(&self.bytes().ok()?).ok()?.unread;
+                let Unread { pictures, comments } = processor.read(bytes).ok()?.unread;
                 (pictures + comments > 0).then_some(WarningKind::OnlyWords { pictures, comments })
             }
-            None => matches!(self.reading(), Ok(TextReading::Windows1252))
+            None => matches!(self.reading_of(bytes), Ok(TextReading::Windows1252))
                 .then_some(WarningKind::NotUtf8),
         }
     }
 
     /// How the document is read: what its job keeps, else what its bytes say.
     pub fn reading(&self) -> Result<TextReading, MediaError> {
+        match self.how {
+            How::Kept(reading) => Ok(reading),
+            How::Found | How::Earlier => self.reading_of(&self.bytes()?),
+        }
+    }
+
+    /// [`Self::reading`], of the file whose `bytes` have been read.
+    pub(crate) fn reading_of(&self, bytes: &[u8]) -> Result<TextReading, MediaError> {
         if let How::Kept(reading) = self.how {
             return Ok(reading);
         }
-        let bytes = self.bytes()?;
         match self.processor {
-            Some(Processor::Word) => word::reading(&bytes).map_err(|e| self.failed(e)),
+            Some(Processor::Word) => word::reading(bytes).map_err(|e| self.failed(e)),
             Some(Processor::OpenDocument) => Ok(TextReading::OpenDocument),
-            None => Ok(text_reading::reading(&bytes)),
+            None => Ok(text_reading::reading(bytes)),
         }
     }
 

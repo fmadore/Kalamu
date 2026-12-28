@@ -2,7 +2,7 @@ use std::io::Cursor;
 
 use image::{DynamicImage, ImageFormat, RgbImage};
 use kalamu_core::{
-    PageHalf, PageRange, PageSample, PagesRead, PieceRef, WarningKind, YOUTUBE_LINK,
+    PageHalf, PageRange, PageSample, PagesRead, PieceRef, SourceId, WarningKind, YOUTUBE_LINK,
 };
 
 use super::*;

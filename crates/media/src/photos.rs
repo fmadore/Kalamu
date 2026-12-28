@@ -251,7 +251,7 @@ fn median(values: &[f32]) -> Option<f32> {
 /// Threads for the work: half the processors, at most six, so New job and the system stay
 /// responsive, and at most six photographs are held decoded at once (a 12-megapixel JPEG
 /// decoded to grey is 12 MB).
-fn workers() -> usize {
+pub(crate) fn workers() -> usize {
     std::thread::available_parallelism()
         .map_or(1, |n| n.get() / 2)
         .clamp(1, 6)

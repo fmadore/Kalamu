@@ -570,8 +570,8 @@ impl OpenSource {
             Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
             Self::Text(text) => text.warning().into_iter().collect(),
-            // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
-            // seen before the provider reads it.
+            // A recording is checked with FFmpeg as it is added (`inspect_all`); a YouTube video
+            // is not seen before the provider reads it.
             Self::Audio(_) | Self::Video(_) | Self::YouTube(_) => Vec::new(),
         };
         kinds

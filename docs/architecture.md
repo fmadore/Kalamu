@@ -141,7 +141,9 @@ entry true in the pull request that changes its crate.
   its pieces (`open_source.rs`).
 - The text a PDF carries: each letter with its place, as hayro would draw it (`pdf/letters.rs`), and the
   lines, words and reading order those places give (`pdf/lines.rs`).
-- The files a drop of files and folders gives a task, or a project (`expand`).
+- The files a drop of files and folders gives a task, or a project (`expand`), and each of them
+  looked at as it is added: its fingerprint, what it is and its input checks from one reading,
+  several files at a time (`added.rs`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft

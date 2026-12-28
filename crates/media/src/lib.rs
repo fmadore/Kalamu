@@ -6,6 +6,7 @@
 //! split at pauses and converted by the bundled FFmpeg. A YouTube video is passed on as its
 //! link, for the provider to fetch. Originals are only read, never modified.
 
+mod added;
 mod audio;
 mod audio_format;
 pub mod bundled;
@@ -39,10 +40,11 @@ use std::io::{BufReader, Read};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, TextReading};
+use kalamu_core::{InputKind, SourceFile, TextReading};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
+pub use added::{inspect, inspect_all};
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan};
 pub use expand::{Expanded, Refused, expand, is_a_programs, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
@@ -105,74 +107,6 @@ pub enum MediaError {
     /// A region of a page that cannot be cut; [`RegionRefusal::code`] names which.
     #[error(transparent)]
     Region(#[from] RegionRefusal),
-}
-
-/// Hashes a file and works out what it is, without loading it all into memory twice. FFmpeg,
-/// when there is one, gives the length of recordings and videos; without it, a WAV file's
-/// header gives its own.
-pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, MediaError> {
-    let read_err = |e: std::io::Error| MediaError::Read {
-        path: path.display().to_string(),
-        message: e.to_string(),
-    };
-    let kind = InputKind::from_path(path).ok_or(MediaError::UnsupportedKind)?;
-    let metadata = std::fs::metadata(path).map_err(read_err)?;
-    // An image is read whole for its pages, so its fingerprint is taken from the same bytes.
-    let (sha256, image_pages) = if kind == InputKind::Image {
-        let bytes = std::fs::read(path).map_err(read_err)?;
-        let sha256 = hex::encode(Sha256::digest(&bytes));
-        (sha256, ImageSource::named(bytes, path).ok())
-    } else {
-        (hash_file(path)?, None)
-    };
-    // A PDF's pages, and how many of them are a newspaper's small print, which an estimate
-    // prices as such whatever the prompt.
-    let (page_count, dense_pages) = match kind {
-        InputKind::Pdf => {
-            let pdf = PdfSource::open(path)?;
-            (Some(pdf.page_count()), Some(pdf.dense_pages()))
-        }
-        InputKind::Image => (image_pages.map(|i| i.page_count()), None),
-        _ => (None, None),
-    };
-    // A length FFmpeg does not give (none found, or a file whose container does not say it)
-    // is left unknown, never zero, so that a recording is never priced as lasting no time; a
-    // WAV file's header gives its own.
-    let probed = || {
-        audio::probe(path, ffmpeg)
-            .map(|p| p.duration_ms)
-            .filter(|&ms| ms > 0)
-    };
-    let duration_ms = match kind {
-        InputKind::Audio => probed().or_else(|| wav::duration_ms(path)),
-        InputKind::Video => probed(),
-        _ => None,
-    };
-    Ok(SourceFile {
-        id: SourceId::new(),
-        path: path.display().to_string(),
-        file_name: path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
-        sha256,
-        size_bytes: metadata.len(),
-        modified_ms: modified_ms(&metadata),
-        kind,
-        page_count,
-        duration_ms,
-        split_spreads: false,
-        even_out_volume: false,
-        dense_pages,
-        title: None,
-        derived_from: None,
-        pages: Vec::new(),
-        prepared: Vec::new(),
-        origin_sha256: None,
-        origin_path: None,
-        chosen_pages: Vec::new(),
-        read_as: text_reading(kind, path),
-    })
 }
 
 /// How the text of a file is read ([`kalamu_core::text_reading`]); `None` for a file of a kind
@@ -253,19 +187,6 @@ pub fn hash_file(path: &Path) -> Result<String, MediaError> {
         hasher.update(&buf[..n]);
     }
     Ok(hex::encode(hasher.finalize()))
-}
-
-/// Checks on a recording or video before a job: FFmpeg missing, no sound track, quiet, long.
-pub fn recording_warnings(source: &SourceFile, ffmpeg: Option<&Ffmpeg>) -> Vec<InputWarning> {
-    let path = Path::new(&source.path);
-    let probe = audio::probe(path, ffmpeg);
-    audio::warnings(path, source.kind, probe.as_ref(), ffmpeg)
-        .into_iter()
-        .map(|kind| InputWarning {
-            source_id: source.id,
-            kind,
-        })
-        .collect()
 }
 
 #[cfg(test)]

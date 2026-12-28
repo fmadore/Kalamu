@@ -443,26 +443,16 @@ impl Engine {
     /// Inspects files for a new job: hash, kind, page count or length, and the input checks.
     pub fn inspect(
         &self,
-        paths: &[impl AsRef<Path>],
+        paths: &[impl AsRef<Path> + Sync],
     ) -> Vec<Result<(SourceFile, Vec<InputWarning>), EngineError>> {
-        let ffmpeg = self.config.ffmpeg.as_ref();
-        paths
-            .iter()
-            .map(|p| {
-                let mut source = kalamu_media::inspect(p.as_ref(), ffmpeg)?;
-                // A photograph prepared before (#53) shows it in New job. The job reads the
-                // database again when it is made, so a failure here only hides it.
-                let _ = self.attach_preparations(&mut source);
-                let warnings = match source.kind {
-                    InputKind::Audio | InputKind::Video => {
-                        kalamu_media::recording_warnings(&source, ffmpeg)
-                    }
-                    _ => OpenSource::open(&source, ffmpeg)
-                        .map(|open| open.warnings(source.id))
-                        .unwrap_or_default(),
-                };
-                Ok((source, warnings))
-            })
+        // A photograph prepared before (#53) shows it in New job. The job reads the database
+        // again when it is made, so a failure here only hides it.
+        let completed = |source: &mut SourceFile| {
+            let _ = self.attach_preparations(source);
+        };
+        kalamu_media::inspect_all(paths, self.config.ffmpeg.as_ref(), completed)
+            .into_iter()
+            .map(|inspected| Ok(inspected?))
             .collect()
     }
 

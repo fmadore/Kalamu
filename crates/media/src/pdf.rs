@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use kalamu_core::{PageHalf, TextReading};
 use lopdf::{Dictionary, Document, Object, ObjectId};
@@ -30,6 +31,8 @@ pub struct PdfSource {
     path: Option<std::path::PathBuf>,
     /// Opened for a job made before Kalamu read a text from where its letters stand.
     as_before: bool,
+    /// [`Self::sampled_texts`], once asked.
+    sampled: OnceLock<Vec<String>>,
 }
 
 impl PdfSource {
@@ -38,7 +41,12 @@ impl PdfSource {
             path: path.display().to_string(),
             message: e.to_string(),
         })?;
-        let mut pdf = Self::from_bytes(&bytes)?;
+        Self::named(&bytes, path)
+    }
+
+    /// The PDF whose file, at `path`, holds `bytes`.
+    pub(crate) fn named(bytes: &[u8], path: &Path) -> Result<Self, MediaError> {
+        let mut pdf = Self::from_bytes(bytes)?;
         pdf.path = Some(path.to_path_buf());
         Ok(pdf)
     }
@@ -69,6 +77,7 @@ impl PdfSource {
             pages,
             path: None,
             as_before: false,
+            sampled: OnceLock::new(),
         })
     }
 
@@ -192,11 +201,13 @@ impl PdfSource {
     }
 
     /// The text of the first pages, as many as the input checks look at.
-    pub(crate) fn sampled_texts(&self) -> Vec<String> {
-        let sampled = self.page_count().min(crate::checks::SAMPLE);
-        let pages: Vec<_> = (1..=sampled).map(|number| (number, None)).collect();
-        self.texts(&pages)
-            .unwrap_or_else(|_| vec![String::new(); pages.len()])
+    pub(crate) fn sampled_texts(&self) -> &[String] {
+        self.sampled.get_or_init(|| {
+            let sampled = self.page_count().min(crate::checks::SAMPLE);
+            let pages: Vec<_> = (1..=sampled).map(|number| (number, None)).collect();
+            self.texts(&pages)
+                .unwrap_or_else(|_| vec![String::new(); pages.len()])
+        })
     }
 
     /// The text of each of these pages, or halves of spreads, in the order given: line by line,
