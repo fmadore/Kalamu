@@ -980,6 +980,35 @@ summary:not(.btn)::before {
 	color: var(--text-body);
 }
 
+/* New job's suggestions under the files, no warning: the calm ground of the form's panels, in
+   line with the files, past the steps' numbers; its title and words, then what takes it. */
+.notice.suggestion {
+	justify-content: space-between;
+	align-items: flex-start;
+	margin-left: 2.75rem;
+	border: 1px solid var(--line);
+	background: var(--surface-1);
+	color: var(--text-body);
+}
+
+.suggestion .said {
+	display: grid;
+	gap: var(--space-1);
+	flex: 1 1 18rem;
+	min-width: 0;
+}
+
+.suggestion h2 {
+	margin: 0;
+	font-size: var(--type-sm);
+	font-weight: 600;
+}
+
+.suggestion p {
+	margin: 0;
+	max-width: 70ch;
+}
+
 /* A form's numbered steps: 01, 02… in the margin, counted by CSS so a step that a task does not
    need leaves no gap in the numbers. */
 .steps {

@@ -3,6 +3,8 @@
 	// give thousands: the first are drawn, then more on asking, with every file further down that
 	// has something to say (#584).
 	import { tick } from 'svelte';
+	import FilePages from './FilePages.svelte';
+	import FileTips from './FileTips.svelte';
 	import Icon from './Icon.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import PagePrepare from './PagePrepare.svelte';
@@ -17,7 +19,9 @@
 	import { countsBySource, duration, recounted, warningText } from '#lib/fileNotes.js';
 	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { hasSomePages, type JobPages } from '#lib/newJobPages.svelte.js';
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
+	import { pagesWords } from '#lib/pageRanges.js';
 	import { drawnWith, Paging } from '#lib/paging.svelte.js';
 	import { baseName } from '#lib/paths.js';
 	import { preparable, preparedPageNumbers, preparedPages } from '#lib/prepare.js';
@@ -33,6 +37,9 @@
 		onadd,
 		photos = null,
 		looking = false,
+		pages = null,
+		paged = new Set(),
+		bibliography = false,
 		onleaveout,
 		onlibrary,
 		onextracttext,
@@ -46,6 +53,12 @@
 		photos?: JobPhotos | null;
 		/** The pages of the other files are being looked at for those lying on their side. */
 		looking?: boolean;
+		/** The pages chosen in the files, and those of their bibliographies looked for. */
+		pages?: JobPages | null;
+		/** The sources some pages of which can be read and not others, by their ids. */
+		paged?: ReadonlySet<string>;
+		/** The job reads the works publications cite. */
+		bibliography?: boolean;
 		/** Takes a photograph out of this job's list; what puts it back. */
 		onleaveout?: (sourceId: string) => (() => void) | null;
 		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
@@ -77,11 +90,12 @@
 
 	let list = $state<HTMLUListElement>();
 	const paging = new Paging();
-	/** Whether something is said of a file: it cannot be read, a check found something, or its
-	 * pages were turned or cropped. */
+	/** Whether something is said of a file: it cannot be read, a check found something, its pages
+	 * were turned or cropped, or no bibliography was found in it. */
 	const noted = (file: InspectedFile) =>
 		file.error !== null ||
 		preparedPages(file.source) > 0 ||
+		(!!file.source && !!pages && notFound(file.source) !== null) ||
 		(file.warnings.length > 0 && shownWarnings(file).length > 0) ||
 		(!!file.source && !!photos?.warningsFor(file.source.id, present).length);
 	/** The files drawn: the first ones, then those further down with something said of them, so
@@ -146,6 +160,34 @@
 			if (w.kind === 'only_words') return [];
 			return [w];
 		});
+	}
+
+	/** Whether some pages of a file can be chosen here: a text's only for a bibliography, which
+	 * can be looked for in it. */
+	const choosable = (source: SourceFile) =>
+		pages !== null &&
+		paged.has(source.id) &&
+		hasSomePages(source) &&
+		(source.kind !== 'text' || bibliography);
+
+	/** The file whose pages are being chosen, by its source's id. */
+	let choosing = $state<string | null>(null);
+
+	/** Closes *Choose pages…* and gives the focus back to its button, as `closePrepare` does. */
+	async function closePages(sourceId: string) {
+		choosing = null;
+		await tick();
+		const opened = `li[data-source="${sourceId}"] button[data-pages]`;
+		list?.querySelector<HTMLButtonElement>(opened)?.focus();
+	}
+
+	/** What to say under a file looked in for its bibliography, when none was found in it. */
+	function notFound(source: SourceFile): string | null {
+		const looked = bibliography && paged.has(source.id) ? pages?.found.get(source.id) : undefined;
+		if (!looked || source.chosen_pages?.length) return null;
+		if ('failed' in looked) return describeError(looked.failed, m);
+		if (looked.pages.length > 0) return null;
+		return looked.without_text ? m.newJob.choosePages.noText : m.newJob.choosePages.none;
 	}
 
 	/** The file whose pages are being turned or cropped (#53), by its source's id. */
@@ -260,13 +302,31 @@
 								{#if file.source?.derived_from}{file.source.derived_from.unit
 										? m.newJob.itemPages
 										: m.newJob.frozenText}{/if}
-								{#if file.source?.page_count}{m.newJob.pages(file.source.page_count)}{/if}
+								{#if file.source}{pagesWords(
+										paged.has(file.source.id)
+											? file.source
+											: { ...file.source, chosen_pages: undefined },
+										m
+									)}{/if}
 								{#if file.source?.duration_ms}{duration(Number(file.source.duration_ms), m)}{/if}
 								{#if beside}{warningText(beside, m)}{/if}
 								{#if preparedPages(file.source)}<span class="prepared">
 										{m.prepare.prepared(preparedPages(file.source))}
 									</span>{/if}
 							</span>
+							{#if file.source && choosable(file.source)}
+								{const id = $derived(file.source.id)}
+								<button
+									class="btn sm prepare"
+									data-pages
+									aria-expanded={choosing === id}
+									title={m.newJob.choosePages.openHint}
+									aria-label="{m.newJob.choosePages.open} {fileName}"
+									onclick={() => (choosing = choosing === id ? null : id)}
+								>
+									<Icon name="file" size={14} />{m.newJob.choosePages.open}
+								</button>
+							{/if}
 							{#if file.source && preparable(file.source)}
 								{const id = $derived(file.source.id)}
 								<button
@@ -291,6 +351,20 @@
 					</div>
 					{#if file.error}
 						<p class="problem danger">{describeError(file.error, m)}</p>
+					{/if}
+					{#if file.source && pages}
+						{const id = $derived(file.source.id)}
+						{const missed = $derived(notFound(file.source))}
+						{#if missed}<p class="missed">{missed}</p>{/if}
+						{#if choosing === id && choosable(file.source)}
+							<FilePages
+								source={file.source}
+								name={fileName}
+								{pages}
+								{bibliography}
+								onclose={() => closePages(id)}
+							/>
+						{/if}
 					{/if}
 					{#each warnings as w (w.kind + ('pages' in w ? w.pages.join() : ''))}
 						<div class="problem">
@@ -380,31 +454,7 @@
 			}}
 		/>
 	{/if}
-	<details class="tips">
-		<summary>{m.tips.title}</summary>
-		<ul>
-			{#if task === 'analysis'}
-				<li>{m.tips.analysisUnit}</li>
-				<li>{m.tips.analysisInput}</li>
-				<li>{m.tips.analysisFields}</li>
-			{:else if task === 'contents'}
-				<li>{m.tips.contentsUnit}</li>
-				<li>{m.tips.scanning}</li>
-				<li>{m.tips.contentsCheck}</li>
-			{:else if task === 'text_correction'}
-				<li>{m.tips.correctionInput}</li>
-				<li>{m.tips.correctionCheck}</li>
-				<li>{m.tips.results}</li>
-			{:else if task === 'translation'}
-				<li>{m.tips.translationInput}</li>
-				<li>{m.tips.translationCheck}</li>
-				<li>{m.tips.results}</li>
-			{:else}
-				<li>{task === 'text_extraction' ? m.tips.scanning : m.tips.recording}</li>
-				<li>{m.tips.results}</li>
-			{/if}
-		</ul>
-	</details>
+	<FileTips {task} {bibliography} />
 </section>
 
 <style>
@@ -534,18 +584,11 @@
 		font-size: inherit;
 		font-weight: 500;
 	}
-	.tips summary {
-		min-height: var(--control-sm);
-		font-weight: 500;
-	}
-	.tips ul {
-		margin: var(--space-1) 0 0;
-		padding-left: 1.25rem;
-		display: grid;
-		gap: var(--space-1);
-		font-size: var(--type-sm);
-		color: var(--text-muted);
-		max-width: 75ch;
+	/* Nothing is wrong with the file: every page of it is read. */
+	.missed {
+		margin: 0 var(--space-2) var(--space-1) 1.125rem;
+		font-size: var(--type-xs);
+		color: var(--text-secondary);
 	}
 	/* A contrast theme repaints the dot's colour away; the file's problem is said under it. */
 	@media (forced-colors: active) {

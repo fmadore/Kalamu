@@ -17,6 +17,7 @@ import { duration } from './fileNotes.js';
 import { listNames, type Messages } from './i18n/index.js';
 import { MODES, type Mode, readsKind, type Rules } from './newJob.js';
 import { type Draft, findModel } from './newJobModels.js';
+import { pagesToRead } from './pageRanges.js';
 import { baseName } from './paths.js';
 import { whereWords } from './servers.js';
 import type { SettingsTab } from './state.svelte.js';
@@ -189,11 +190,10 @@ export function summarizeInput(o: {
 		const allKnownPages =
 			allPagedKinds && sources.every((src) => src.page_count !== null || src.kind === 'image');
 		if (allKnownPages) {
-			const pages = sources.reduce(
-				(sum, src) => sum + (src.page_count ?? (src.kind === 'image' ? 1 : 0)),
-				0
-			);
-			if (pages > 0) parts.push(m.newJob.pages(pages));
+			// An image is one page. Where pages were chosen, those read of all there are.
+			const count = sources.reduce((sum, src) => sum + (src.page_count ?? 1), 0);
+			const read = sources.reduce((sum, src) => sum + (pagesToRead(src) ?? 1), 0);
+			parts.push(read < count ? m.newJob.pagesReadOf(read, count) : m.newJob.pages(count));
 		}
 		const allMedia = sources.every((src) => src.kind === 'audio' || src.kind === 'video');
 		if (allMedia) {

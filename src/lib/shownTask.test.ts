@@ -11,6 +11,11 @@ describe('what a YouTube video is listed as', () => {
 		}
 	});
 
+	it('is not mistaken for the works a publication cites, which are an analysis too', () => {
+		expect(shownTask({ task: 'analysis', references: true })).toBe('references');
+		expect(shownTask({ task: 'analysis' })).toBe('analysis');
+	});
+
 	it('is its transcript among a document’s readings, an analysis keeping its name', () => {
 		const shown = (task: Task) => shownReading(task, 'youtube');
 		expect(shown('audio_transcription')).toBe('youtube');

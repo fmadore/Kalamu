@@ -121,6 +121,58 @@ export const newJob = {
 	noFiles: 'No files yet.',
 	remove: 'Remove',
 	pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+	/** What is read of a file some pages of which were chosen (#664). A text's pages, or its
+	 * passages, are not counted before it is read: `count` is then null. */
+	pagesChosen: (pages: string, count: number | null): string => {
+		const one = /^\d+$/.test(pages);
+		if (count === null) return `${one ? 'page or passage' : 'pages or passages'} ${pages}`;
+		return `${one ? 'page' : 'pages'} ${pages} of ${count}`;
+	},
+	/** At Start: the pages read of those the files have. */
+	pagesReadOf: (read: number, count: number) => `${read} of ${count} pages`,
+	/** Under a file's row: the pages of it to read. */
+	choosePages: {
+		open: 'Choose pages…',
+		openHint: 'Read only some of this file’s pages',
+		label: 'Pages to read',
+		hint: (count: number) =>
+			`From 1 to ${count}, counted from the start of the file: the number printed on a page may be another. Leave empty to read every page.`,
+		hintText:
+			'The pages the text marks, or its passages, counted from 1. Leave empty to read all of it.',
+		keep: 'Keep',
+		every: 'Read every page',
+		find: 'Find its bibliography',
+		finding: 'Looking in its text…',
+		/** After looking for its bibliography, under the file. */
+		none: 'No bibliography found in its text: every page will be read. If you know its pages, choose them.',
+		noText:
+			'This file has no text to look in: every page will be read. If you know the pages of its bibliography, choose them.'
+	},
+	/** The pages of the files' bibliographies, looked for in the text the files have. */
+	bibliographies: {
+		title: 'Read only the bibliographies',
+		offer: (n: number): string =>
+			n === 1
+				? 'Kalamu can look in the file’s text, on this computer, for the pages its bibliography is on. The other pages are then neither sent nor paid for.'
+				: `Kalamu can look in the text of ${n} files, on this computer, for the pages their bibliographies are on. The other pages are then neither sent nor paid for.`,
+		find: (n: number): string => (n === 1 ? 'Find its pages' : 'Find their pages'),
+		looking: (at: number, total: number) => `Looking in file ${at} of ${total}…`,
+		stop: 'Stop',
+		found: (found: number, files: number): string => {
+			const where =
+				files === 1
+					? ''
+					: found === files
+						? `Found in the ${files} files. `
+						: `Found in ${found} of ${files} files. `;
+			return `${where}The pages are beside each file’s name: look at them, and choose others where they are wrong.`;
+		},
+		none: (files: number) =>
+			files === 1
+				? 'No bibliography was found in the file’s text: every page will be read.'
+				: `No bibliography was found in the text of the ${files} files: every page will be read.`,
+		every: 'Read every page'
+	},
 	hoursMinutes: (h: number, min: string) => `${h} h ${min} min`,
 	minutes: (min: number) => `${min} min`,
 	seconds: (s: number) => `${s} s`,
@@ -718,6 +770,12 @@ export const tips = {
 		'Scans and text both work: the model reads a PDF’s pages itself. For faded print or handwriting, extracting and correcting the text first means every answer rests on a reading you have checked.',
 	analysisFields:
 		'Describe each field as you would to a research assistant, give choices that do not overlap, and ask for a reason. Try it on a few documents first, and compare two models where the answer is a judgement, such as tone.',
+	referencesUnit:
+		'One file per publication: an article, a book, a thesis. Each work is listed with the page it is printed on, so a work cited by two publications is listed twice, once for each.',
+	referencesPages:
+		'Read only the pages of the bibliography where you can: it costs less, and a work named in the text or in a note is not taken for one of the list.',
+	referencesCheck:
+		'In the review, start with the references to check: those the model was unsure of, those with a part missing, and those cut by the end of a page.',
 	contentsUnit:
 		'One file per issue, archival file or volume: it is read page by page, then the pages are combined. Put photographs of one archival file together into a single PDF first.',
 	contentsCheck:
@@ -737,6 +795,9 @@ export const pageBefore = {
 	title: 'Entries that run over a page',
 	label: 'Read each page with the page before',
 	hint: 'For a register or a list whose entries run from one page to the next. Each page is sent with the last entry read on the page before: an entry cut by the page break is marked as continued, and a date such as “the 14th of the said month” is completed beside what is written, with the words it comes from. The pages of a document are then read one after another, which takes longer.',
+	/** For the works a publication cites (#664), whose pages are always read so. */
+	bibliography:
+		'Each page is always sent with the last reference read on the page before, so that a reference cut by the page break can be put together again. The pages of a document are read one after another.',
 	cost: (tokens: string, price: string | null) =>
 		price
 			? `Each page sends and writes about ${tokens} more tokens: about ${price} more for this job.`

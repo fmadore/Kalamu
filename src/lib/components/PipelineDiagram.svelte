@@ -26,6 +26,7 @@
 		files,
 		fields,
 		records = false,
+		bibliography = false,
 		questions = [],
 		models,
 		mergeModels = [],
@@ -46,6 +47,8 @@
 		fields: string[];
 		/** Whether the analysis is records: one row per entry, read page by page. */
 		records?: boolean;
+		/** Whether those entries are the works publications cite. */
+		bibliography?: boolean;
 		/** The closed questions asked, as the chosen set words them. */
 		questions?: string[];
 		/** Names of the chosen models. */
@@ -59,8 +62,9 @@
 		untimed?: string[];
 		/** Pages of each document a sample reads (*Try on a few pages first*); null for all. */
 		sample?: number | null;
-		/** The page numbers the sample reads of the first document, as the engine chooses them
-		 * (spread through it, #215); empty while not known, the pages then counted from 1. */
+		/** The pages read of the first document when they are not all of them, as the engine gives
+		 * them: a sample's, spread through it (#215), or those chosen in it (#664). Empty
+		 * otherwise, the pages then counted from 1. */
 		samplePageNumbers?: number[];
 		/** How long a recording's pieces are with the models chosen, in minutes; twenty while
 		 * not known. */
@@ -88,6 +92,7 @@
 				files,
 				fields,
 				records,
+				bibliography,
 				models,
 				mergeModels,
 				searchable,
@@ -98,7 +103,7 @@
 		)
 	);
 
-	/** The pages the job reads: a sample's few, not the document's. */
+	/** The pages the job reads: those chosen, or a sample's few, not the document's. */
 	const pages = $derived(sample === null ? pageCount(first) : Math.min(pageCount(first), sample));
 	const pieces = $derived(pieceCount(first));
 </script>
@@ -116,7 +121,7 @@
 				'stages',
 				{
 					analysis: (mode === 'analysis' && !records) || mode === 'quick_decision',
-					records: mode === 'analysis' && records,
+					records: mode === 'references' || (mode === 'analysis' && records),
 					contents: mode === 'contents'
 				}
 			]}
@@ -129,7 +134,14 @@
 						</span>{/if}
 					<div class="art" aria-hidden="true">
 						{#if isLaidOut(stage.art)}
-							<PipelineLayout kind={stage.art} {pages} {sources} {videos} {fieldNames} />
+							<PipelineLayout
+								kind={stage.art}
+								{pages}
+								pageNumbers={samplePageNumbers}
+								{sources}
+								{videos}
+								{fieldNames}
+							/>
 						{:else}
 							<PipelineDrawing
 								kind={stage.art}

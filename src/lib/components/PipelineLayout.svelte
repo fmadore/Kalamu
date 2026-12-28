@@ -11,6 +11,7 @@
 	let {
 		kind,
 		pages,
+		pageNumbers,
 		sources,
 		videos,
 		fieldNames
@@ -18,6 +19,8 @@
 		kind: LaidOut;
 		/** The pages the job reads. */
 		pages: number;
+		/** Their numbers, when they are not all of the document's; empty otherwise. */
+		pageNumbers: number[];
 		/** The files added, as the diagram names them. */
 		sources: DiagramSource[];
 		/** Whether the job reads YouTube videos. */
@@ -119,7 +122,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each recordPages(pages) as page, r (r)}
+			{#each recordPages(pages, pageNumbers) as page, r (r)}
 				<tr class="grow-row" style="--j: {r}">
 					<td class="mono">{page}</td>
 					{#each columns as _, j (j)}<td><span class="value"></span></td>{/each}

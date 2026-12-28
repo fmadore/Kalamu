@@ -76,6 +76,9 @@ export const task: Messages['task'] = {
 	contents: 'Table des matières détaillée',
 	contentsHint:
 		'Numéros de journaux et de magazines, dossiers d’archives, livres : une entrée par article ou par pièce, avec ses pages',
+	references: 'Extraire les références bibliographiques',
+	referencesHint:
+		'Les travaux cités par des articles, des livres et des thèses, une ligne par référence, vérifiés à côté de leur page et exportés pour Zotero ou LaTeX',
 	text_correction: 'Corriger un texte existant',
 	text_correctionHint:
 		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, LibreOffice, PDF',

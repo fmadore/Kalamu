@@ -117,6 +117,52 @@ export const newJob: Messages['newJob'] = {
 	noFiles: 'Pas encore de fichiers.',
 	remove: 'Retirer',
 	pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+	pagesChosen: (pages: string, count: number | null): string => {
+		const one = /^\d+$/.test(pages);
+		if (count === null) return `${one ? 'page ou passage' : 'pages ou passages'} ${pages}`;
+		return `${one ? 'page' : 'pages'} ${pages} sur ${count}`;
+	},
+	pagesReadOf: (read: number, count: number) => `${read} pages sur ${count}`,
+	choosePages: {
+		open: 'Choisir les pages…',
+		openHint: 'Ne lire que certaines pages de ce fichier',
+		label: 'Pages à lire',
+		hint: (count: number) =>
+			`De 1 à ${count}, comptées depuis le début du fichier : le numéro imprimé sur une page peut être différent. Laissez vide pour lire toutes les pages.`,
+		hintText:
+			'Les pages que le texte indique, ou ses passages, comptés à partir de 1. Laissez vide pour tout lire.',
+		keep: 'Garder',
+		every: 'Lire toutes les pages',
+		find: 'Trouver sa bibliographie',
+		finding: 'Recherche dans son texte…',
+		none: 'Aucune bibliographie trouvée dans son texte : toutes les pages seront lues. Si vous en connaissez les pages, choisissez-les.',
+		noText:
+			'Ce fichier n’a pas de texte où chercher : toutes les pages seront lues. Si vous connaissez les pages de sa bibliographie, choisissez-les.'
+	},
+	bibliographies: {
+		title: 'Ne lire que les bibliographies',
+		offer: (n: number): string =>
+			n === 1
+				? 'Kalamu peut chercher dans le texte du fichier, sur cet ordinateur, les pages où se trouve sa bibliographie. Les autres pages ne sont alors ni envoyées ni payées.'
+				: `Kalamu peut chercher dans le texte de ${n} fichiers, sur cet ordinateur, les pages où se trouvent leurs bibliographies. Les autres pages ne sont alors ni envoyées ni payées.`,
+		find: (n: number) => (n === 1 ? 'Trouver ses pages' : 'Trouver leurs pages'),
+		looking: (at: number, total: number) => `Recherche dans le fichier ${at} sur ${total}…`,
+		stop: 'Arrêter',
+		found: (found: number, files: number): string => {
+			const where =
+				files === 1
+					? ''
+					: found === files
+						? `Trouvées dans les ${files} fichiers. `
+						: `Trouvées dans ${found} fichier${found < 2 ? '' : 's'} sur ${files}. `;
+			return `${where}Les pages sont indiquées à côté du nom de chaque fichier : regardez-les, et choisissez-en d’autres là où elles sont fausses.`;
+		},
+		none: (files: number) =>
+			files === 1
+				? 'Aucune bibliographie trouvée dans le texte du fichier : toutes les pages seront lues.'
+				: `Aucune bibliographie trouvée dans le texte des ${files} fichiers : toutes les pages seront lues.`,
+		every: 'Lire toutes les pages'
+	},
 	hoursMinutes: (h: number, min: string) => `${h} h ${min} min`,
 	minutes: (min: number) => `${min} min`,
 	seconds: (s: number) => `${s} s`,
@@ -692,6 +738,12 @@ export const tips: Messages['tips'] = {
 		'Les numérisations comme le texte conviennent : le modèle lit lui-même les pages d’un PDF. Pour un imprimé pâli ou une écriture manuscrite, extraire et corriger d’abord le texte garantit que chaque réponse repose sur une lecture que vous avez vérifiée.',
 	analysisFields:
 		'Décrivez chaque champ comme vous le feriez pour un assistant de recherche, proposez des choix qui ne se recoupent pas, et demandez une justification. Faites d’abord un essai sur quelques documents, et comparez deux modèles lorsque la réponse relève du jugement, comme la tonalité.',
+	referencesUnit:
+		'Un fichier par publication : un article, un livre, une thèse. Chaque travail est relevé avec la page où il est imprimé ; un travail cité par deux publications est donc relevé deux fois, une pour chacune.',
+	referencesPages:
+		'Ne faites lire que les pages de la bibliographie quand c’est possible : cela coûte moins, et un travail nommé dans le texte ou dans une note n’est pas pris pour un élément de la liste.',
+	referencesCheck:
+		'Dans la relecture, commencez par les références à vérifier : celles dont le modèle n’était pas sûr, celles où il manque un élément, et celles que la fin d’une page a coupées.',
 	contentsUnit:
 		'Un fichier par numéro, dossier d’archives ou volume : il est lu page par page, puis les pages sont regroupées. Réunissez d’abord en un seul PDF les photographies d’un même dossier d’archives.',
 	contentsCheck:
@@ -712,6 +764,8 @@ export const pageBefore: Messages['pageBefore'] = {
 	title: 'Entrées sur deux pages',
 	label: 'Lire chaque page avec la page précédente',
 	hint: 'Pour un registre ou une liste dont les entrées passent d’une page à la suivante. Chaque page est envoyée avec la dernière entrée lue sur la page précédente : une entrée coupée par le changement de page est signalée comme une suite, et une date comme « le 14 dudit mois » est complétée à côté de ce qui est écrit, avec les mots d’où elle vient. Les pages d’un document sont alors lues l’une après l’autre, ce qui prend plus de temps.',
+	bibliography:
+		'Chaque page est toujours envoyée avec la dernière référence lue sur la page précédente, afin qu’une référence coupée par le changement de page puisse être reconstituée. Les pages d’un document sont lues l’une après l’autre.',
 	cost: (tokens: string, price: string | null) =>
 		price
 			? `Chaque page envoie et écrit environ ${tokens} jetons de plus : environ ${price} de plus pour ce traitement.`

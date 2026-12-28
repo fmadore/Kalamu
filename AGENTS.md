@@ -191,7 +191,7 @@ Rules that keep this modular:
   from Rust so both sides cannot drift. No business logic in the front end: whether a model can run now, and what keeps a set-up from starting, are read from `task_choices` and `resolve_setups` (`src/lib/taskChoices.svelte.ts`), never worked out from the key list or the offline status. A command has four
   places, held together by tests: its handler, `COMMANDS`, its capability, and the bridge's
   call in `src/lib/tauri.ts` or a bridge module beside it (`tauriCited`, `tauriProjects`, `tauriReading`,
-  `tauriServers`, `tauriStorage`, `tauriCommandLine`, `tauriQuestions`, `tauriMatrix`, each in the test's `BRIDGE` list) with its argument names
+  `tauriServers`, `tauriStorage`, `tauriCommandLine`, `tauriQuestions`, `tauriMatrix`, `tauriReferences`, each in the test's `BRIDGE` list) with its argument names
   (`src/lib/commands.test.ts`). A command that reads the database or the disk is `async` and
   does so through `commands::off_thread` (`with_state`, `with_app`): a test in `src-tauri/src/lib.rs` fails on a
   synchronous command handed the app's state outside its short list of exceptions; the shell locks through `crate::lock`, which recovers

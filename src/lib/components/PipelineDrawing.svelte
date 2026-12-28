@@ -28,7 +28,8 @@
 		pages: number;
 		/** The pieces a recording is cut into. */
 		pieces: number;
-		/** The page numbers a sample reads; empty while not known, the pages counted from 1. */
+		/** The numbers of the pages read, when they are a sample or those chosen; empty otherwise,
+		 * the pages counted from 1. */
 		pageNumbers: number[];
 		/** Whether a transcript is put together from several pieces. */
 		pieced: boolean;
@@ -37,7 +38,7 @@
 	const m = messages();
 
 	const shownPages = $derived(Math.min(pages, 3));
-	/** The number under the `j`th page drawn: the page the sample reads there, else `j + 1`. */
+	/** The number under the `j`th page drawn: the page read there, else `j + 1`. */
 	const pageNumber = (j: number) => pageNumbers[j] ?? j + 1;
 	const shownPieces = $derived(Math.min(pieces, 5));
 	const cuts = $derived(cutsOf(shownPieces));

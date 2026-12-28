@@ -16,6 +16,7 @@
 		togetherPages = $bindable(),
 		pageBefore = $bindable(false),
 		records = false,
+		bibliography = false,
 		pageBeforeCost = null,
 		withPage = $bindable(false),
 		withPageOffered = false,
@@ -46,6 +47,8 @@
 		pageBefore?: boolean;
 		/** Every set-up's analysis is records, which alone reads with the page before. */
 		records?: boolean;
+		/** Those records are the works publications cite, never read without the page before. */
+		bibliography?: boolean;
 		/** What the page before adds, as the estimate prices it; none until it is ticked. */
 		pageBeforeCost?: { tokens: number; usd: number | null } | null;
 		/** Text correction sent *with the page* (#262). */
@@ -109,12 +112,16 @@
 {#if records}
 	<section class="step block" aria-labelledby="page-before-title">
 		<h2 id="page-before-title">{m.pageBefore.title}</h2>
-		<label class="inline">
-			<input type="checkbox" bind:checked={pageBefore} />
-			{m.pageBefore.label}
-		</label>
-		<p class="hint">{m.pageBefore.hint}</p>
-		{#if pageBefore && pageBeforeCost}
+		{#if bibliography}
+			<p class="hint">{m.pageBefore.bibliography}</p>
+		{:else}
+			<label class="inline">
+				<input type="checkbox" bind:checked={pageBefore} />
+				{m.pageBefore.label}
+			</label>
+			<p class="hint">{m.pageBefore.hint}</p>
+		{/if}
+		{#if (pageBefore || bibliography) && pageBeforeCost}
 			<p class="hint" role="status">
 				{m.pageBefore.cost(
 					String(pageBeforeCost.tokens),

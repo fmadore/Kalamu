@@ -77,6 +77,7 @@
 			mode: () => choices.mode,
 			task: () => choices.task,
 			rule: () => choices.rule,
+			paged: () => choices.pagedIds,
 			frozen: from.frozen,
 			error: (message) => (error = message)
 		},
@@ -220,12 +221,7 @@
 		const fail = (e: unknown) => (error = describeError(e, m));
 		// Coming back to the form left here: only the task's prompts are read again.
 		if (kept) {
-			api
-				.listPresets(task)
-				.then((p) => {
-					choices.presets = p;
-				})
-				.catch(fail);
+			choices.loadPrompts().catch(fail);
 		} else {
 			const begun = opening.like
 				? api
@@ -262,6 +258,7 @@
 			stop();
 			files.photos.stop();
 			files.sides.stop();
+			files.pages.stop();
 		};
 	});
 </script>
@@ -319,6 +316,7 @@
 			presets={choices.presets}
 			drafts={choices.drafts}
 			records={choices.records}
+			bibliography={choices.bibliography}
 			questions={choices.questionSet?.questions.map((q) => q.instructions) ?? []}
 			{catalog}
 			offeredFormats={choices.offeredFormats}
@@ -395,6 +393,7 @@
 			bind:togetherPages={choices.togetherPages}
 			bind:pageBefore={choices.pageBefore}
 			records={choices.records}
+			bibliography={choices.bibliography}
 			pageBeforeCost={pageBeforeCost(cost.rows)}
 			bind:withPage={choices.withPage}
 			withPageOffered={choices.withPageOffered}

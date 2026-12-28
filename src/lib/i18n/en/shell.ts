@@ -84,6 +84,9 @@ export const task = {
 	contents: 'Detailed table of contents',
 	contentsHint:
 		'Newspaper and magazine issues, archival files, books: one entry per article or item, with its pages',
+	references: 'Extract bibliographic references',
+	referencesHint:
+		'The works that articles, books and theses cite, one row each, checked beside their page and exported for Zotero or LaTeX',
 	text_correction: 'Correct existing text',
 	text_correctionHint:
 		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, LibreOffice, PDF',

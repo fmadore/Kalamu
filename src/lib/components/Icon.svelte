@@ -7,6 +7,7 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import BookBookmark from '@lucide/svelte/icons/book-bookmark';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
@@ -115,6 +116,7 @@
 		youtube: Video,
 		analysis: TextSearch,
 		contents: ListTree,
+		references: BookBookmark,
 		text_correction: SpellCheck,
 		translation: Languages,
 		quick_decision: ListChecks,

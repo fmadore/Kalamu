@@ -17,6 +17,7 @@ import {
 import { DOCUMENT_ID, PROJECT_ID } from './mockProjects.js';
 import { scanAnalysisJob } from './mockDrawn.js';
 import { recordsJob, recordsSource } from './mockRecords.js';
+import { articleSource, BIBLIOGRAPHY_JOB, chapterSource } from './mockBibliography.js';
 import { decisionJob } from './mockDecisions.js';
 import { EVIDENCE_JOB, evidenceJob } from './mockEvidence.js';
 import { INTERVIEW_JOB, interviewJob } from './mockInterview.js';
@@ -69,6 +70,12 @@ export function mockView(): View | null {
 			return { name: 'jobs', jobId: audioJob.id };
 		case 'review-records':
 			return { name: 'review', jobId: recordsJob.id, sourceId: recordsSource.id };
+		case 'review-references':
+			return { name: 'review', jobId: BIBLIOGRAPHY_JOB, sourceId: articleSource.id };
+		case 'review-references-text':
+			return { name: 'review', jobId: BIBLIOGRAPHY_JOB, sourceId: chapterSource.id };
+		case 'jobs-references':
+			return { name: 'jobs', jobId: BIBLIOGRAPHY_JOB };
 		case 'review-correction':
 			return { name: 'review', jobId: correctionJob.id, sourceId: gallica.id };
 		case 'prompts':

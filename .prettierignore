@@ -16,6 +16,7 @@ package-lock.json
 src/lib/dev/taskRules.json
 src/lib/dev/decisionModels.json
 src/lib/dev/choiceAnswers.json
+src/lib/dev/bibliography.json
 src/lib/searchRules.json
 src/lib/addressCases.json
 src/lib/serverCases.json

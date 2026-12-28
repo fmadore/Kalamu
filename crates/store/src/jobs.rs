@@ -170,6 +170,7 @@ fn summary_of(row: JobRow) -> Option<JobSummary> {
     Some(JobSummary {
         models: job.models(),
         youtube: job.reads_youtube(),
+        references: job.reads_references(),
         workflow,
         id: job.id,
         name: job.name,

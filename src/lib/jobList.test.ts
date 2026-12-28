@@ -124,6 +124,14 @@ describe('shownJobs', () => {
 			'd'
 		]);
 	});
+
+	it('finds the works publications cite apart from the other analyses', () => {
+		const cited = job('works', { task: 'analysis', references: true });
+		const shown = (task: 'analysis' | 'references') =>
+			shownJobs([...jobs, cited], { ...none, task }, sources, {}).map((j) => j.id);
+		expect(shown('references')).toEqual(['works']);
+		expect(shown('analysis')).toEqual(['c']);
+	});
 });
 
 describe('sortJobs', () => {

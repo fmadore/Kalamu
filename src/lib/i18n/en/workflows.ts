@@ -246,6 +246,15 @@ export const pipeline = {
 		`${model} lists each page’s entries in reading order, in your columns`,
 	recordsTable:
 		'One row per entry, with its file, page and place on the page, ready for a spreadsheet',
+	/** The works a publication cites, one row each (Extract bibliographic references). */
+	referencesSource: 'A publication: a PDF, a scan or its text',
+	referencesPages: 'The pages of its bibliography, or every page',
+	referencesChosen: 'The pages you chose, one piece per page',
+	referencesRead: (model: string) =>
+		`${model} copies each reference as it is printed, then notes its parts`,
+	referencesContext: 'Each page is read with the page before, for a reference that runs on',
+	referencesTable:
+		'One row per work cited, with its page, ready for Zotero, LaTeX or a spreadsheet',
 	/** The heading of the records table's column of page numbers. */
 	recordsPage: 'Page',
 	/** Stand-ins for a prompt's fields, when it has none to show. */

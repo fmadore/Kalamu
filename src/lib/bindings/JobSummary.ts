@@ -13,7 +13,12 @@ export type JobSummary = { id: JobId, name: string, task: Task, status: JobStatu
  * Its sources are YouTube videos: it is listed as *Read a YouTube video*, whichever of its
  * tasks that was (a transcript, a description, a summary, closed questions).
  */
-youtube?: boolean, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
+youtube?: boolean, 
+/**
+ * It reads the works its publications cite: it is listed as *Extract bibliographic
+ * references* rather than as the analysis it is to the engine.
+ */
+references?: boolean, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
 /**
  * Finished pieces whose answer stopped at the model's output limit.
  */

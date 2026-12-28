@@ -5,6 +5,7 @@
 
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { ModelInfo } from '../bindings/ModelInfo.js';
+import type { SourceFile } from '../bindings/SourceFile.js';
 
 /** The tokens read and written for a page, a text beside its own words, and a minute of speech:
  *  the instructions, and a little thinking, are among them. */
@@ -13,11 +14,20 @@ const TEXT = { read: 600, written: 1_500 };
 const MINUTE = { read: 1_500, written: 250 };
 const CHARS_PER_TOKEN = 4;
 
-/** The pages of the PDFs and pictures a job reads: all of them, or the few it tries. */
+/** The numbers of the pages chosen in a source; none when every page is read. */
+export function chosenPages(source: SourceFile | undefined): number[] | undefined {
+	return source?.chosen_pages?.flatMap(({ first, last }) =>
+		Array.from({ length: last - first + 1 }, (_, i) => first + i)
+	);
+}
+
+/** The pages of the PDFs and pictures a job reads: all of them, those chosen, or the few it
+ * tries. */
 export function pagesRead({ sources, sample_pages }: EstimateRequest): number {
+	const count = (s: SourceFile) => chosenPages(s)?.length ?? s.page_count ?? 1;
 	return sources
 		.filter((s) => s.kind === 'pdf' || s.kind === 'image')
-		.reduce((sum, s) => sum + Math.min(s.page_count ?? 1, sample_pages ?? Infinity), 0);
+		.reduce((sum, s) => sum + Math.min(count(s), sample_pages ?? Infinity), 0);
 }
 
 /** The job's price in US dollars; none for a model with no published one. */

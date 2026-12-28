@@ -46,6 +46,8 @@ const videoPresets: Preset[] = (
 }));
 /** A literature review's answers, each with the passages that show it (#670). */
 const literaturePreset = shippedPreset('analysis.literature_evidence', 'analysis');
+/** The works a publication cites, one row each (#664). */
+const referencesPreset = shippedPreset('analysis.references', 'analysis');
 
 const settings: Settings = {
 	concurrency: 2,
@@ -333,6 +335,7 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 				...presets,
 				...videoPresets,
 				literaturePreset,
+				referencesPreset,
 				interview,
 				screeningPreset,
 				recordsPreset,

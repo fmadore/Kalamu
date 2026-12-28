@@ -43,6 +43,19 @@ pub fn read(
         .collect()
 }
 
+/// How many references each of a job's documents has under a set-up, in the job's order. A
+/// document is let go once counted: a job may hold thousands.
+pub fn counted(
+    engine: &Engine,
+    job: &Job,
+    setup: SetupId,
+) -> Result<Vec<(SourceId, ReferenceCounts)>, EngineError> {
+    let documents = job.sources.iter().map(|source| source.id);
+    documents
+        .map(|id| Ok((id, engine.references(job.id, setup, id)?.counts)))
+        .collect()
+}
+
 /// What writing a job's references came to.
 #[derive(Debug)]
 pub struct WrittenBibliography {

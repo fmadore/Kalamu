@@ -32,7 +32,9 @@ import {
 	jobSettings,
 	type Mode,
 	pagesPerCallOf,
+	promptsOf,
 	readsKind,
+	readsReferences,
 	rulesFor,
 	suggestedPreset,
 	taskOf,
@@ -55,7 +57,14 @@ import {
 } from './newJobModels.js';
 import { asking, askingAsFirst, startingFormats } from './newJobQuestions.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
-import { allRecords, readingRule, suitedFormats, withoutReferences } from './records.js';
+import {
+	allRecords,
+	BIBLIOGRAPHY_FORMATS,
+	isBibliography,
+	readingRule,
+	suitedFormats,
+	withoutReferences
+} from './records.js';
 import { missingLanguageData } from './readiness.js';
 import { app, refreshKeys, refreshOffline } from './state.svelte.js';
 import { toast } from './toast.svelte.js';
@@ -158,6 +167,11 @@ export class JobChoices {
 	);
 	/** Records chosen in every set-up: one row per entry, read page by page. */
 	readonly records = $derived(this.task === 'analysis' && allRecords(this.schemas));
+	/** Every set-up reads the works a publication cites (#664): only the pages of its
+	 * bibliography need be read, each with the page before. */
+	readonly bibliography = $derived(this.records && this.schemas.every(isBibliography));
+	/** The sources whose pages can be chosen, by their ids, as Rust said of them. */
+	pagedIds = $state.raw<ReadonlySet<string>>(new Set());
 	/** The formats those prompts are read in, beside the usual ones: none but for rows. */
 	readonly suited = $derived(this.task === 'analysis' ? suitedFormats(this.schemas) : []);
 	/** Records read with the page before (#54), in every set-up: off until the researcher ticks
@@ -368,6 +382,9 @@ export class JobChoices {
 				.then((found) => {
 					if (ticket !== this.#resolveTicket) return;
 					this.resolved = found;
+					// The same set while it says the same: the sources are made again from it.
+					const paged = found.paged.flatMap((i) => sources[i]?.id ?? []);
+					if (paged.join() !== [...this.pagedIds].join()) this.pagedIds = new Set(paged);
 					this.#resolvedFor = asked;
 					if (
 						found.setups.length === this.drafts.length &&
@@ -425,7 +442,7 @@ export class JobChoices {
 			app.keys.length > 0 ? undefined : refreshKeys().catch(() => undefined)
 		]);
 		if (ticket !== this.#taskTicket) return;
-		this.presets = listed;
+		this.presets = promptsOf(this.mode, listed);
 		this.questionSets = sets;
 		this.#autoPreset = this.#presetFor(files);
 		const before = lastOffline(this.task);
@@ -455,9 +472,13 @@ export class JobChoices {
 				this.languages = ready;
 			}
 		}
-		this.formats = startingFormats(this.task, this.rule, app.settings!);
-		// The usual formats, before any prompt: the one chosen with them may tick its own.
-		this.#suitedBefore = [];
+		// The usual formats, before any prompt: the one chosen with them may tick its own. The works
+		// publications cite are read in theirs alone.
+		this.formats =
+			this.mode === 'references'
+				? [...BIBLIOGRAPHY_FORMATS]
+				: startingFormats(this.task, this.rule, app.settings!);
+		this.#suitedBefore = this.mode === 'references' ? null : [];
 		this.#tickedForPrompt = [];
 		// An analysis or a table of contents is written in one language.
 		if (this.rule.answers_in_language) this.languages = this.languages.slice(0, 1);
@@ -467,6 +488,12 @@ export class JobChoices {
 			this.destination = { kind: 'folder', path: last };
 		}
 		files.list = keptFiles;
+	}
+
+	/** Reads the task's prompts again, as a form left here earlier needs once it is opened. */
+	async loadPrompts() {
+		const listed = await api.listPresets(this.task);
+		this.presets = promptsOf(this.mode, listed);
 	}
 
 	/** The prompt Kalamu chooses for the files: a video's, by what it is asked for; others' by
@@ -493,7 +520,9 @@ export class JobChoices {
 		// asks them what its prompt asks.
 		const video = this.mode === 'youtube' && videoTask(p.task);
 		if (video) this.youtubeAsk = askOf(p.task, p.setups[0]?.preset_id);
-		await this.loadTask(video ? 'youtube' : p.task);
+		const references =
+			p.task === 'analysis' && !video && readsReferences(p, await api.listPresets(p.task));
+		await this.loadTask(video ? 'youtube' : references ? 'references' : p.task);
 		this.drafts = draftsOf(p);
 		this.languageMode = p.settings.languages.mode;
 		this.languages =

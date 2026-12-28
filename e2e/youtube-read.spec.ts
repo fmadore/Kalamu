@@ -153,7 +153,7 @@ test('each task keeps its circle on the first line of its name', async ({ page }
 			return { above: name.top - circle.top, beside: name.left - circle.right };
 		})
 	);
-	expect(apart).toHaveLength(8);
+	expect(apart).toHaveLength(9);
 	for (const { above, beside } of apart) {
 		expect(above).toBeLessThanOrEqual(0);
 		expect(beside).toBeGreaterThan(0);

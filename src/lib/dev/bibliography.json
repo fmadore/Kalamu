@@ -1,0 +1,991 @@
+{
+  "documents": [
+    {
+      "source": {
+        "id": "00000000-0000-0000-0000-000000007001",
+        "path": "C:\\Archives\\Publications\\diallo-kone-2021.pdf",
+        "file_name": "diallo-kone-2021.pdf",
+        "sha256": "7171717171717171717171717171717171717171717171717171717171717171",
+        "size_bytes": 1800000,
+        "kind": "pdf",
+        "page_count": 25,
+        "duration_ms": null,
+        "split_spreads": false,
+        "even_out_volume": false,
+        "chosen_pages": [
+          {
+            "first": 22,
+            "last": 25
+          }
+        ]
+      },
+      "references": [
+        {
+          "key": "ba2019financer.1",
+          "rows": [
+            {
+              "index": 0,
+              "row": 0,
+              "number": 1,
+              "piece": {
+                "kind": "page",
+                "number": 22
+              },
+              "printed": "Ba, M. (2019). Financer la mosquée de quartier : une enquête à Pikine. Dakar: Éditions du Fleuve."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Book",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Ba, M."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2019",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Financer la mosquée de quartier : une enquête à Pikine",
+              "typed": false
+            },
+            {
+              "key": "place",
+              "part": "place",
+              "value": "Dakar",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Éditions du Fleuve",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "cisse2016femmes.1",
+          "rows": [
+            {
+              "index": 0,
+              "row": 1,
+              "number": 2,
+              "piece": {
+                "kind": "page",
+                "number": 22
+              },
+              "printed": "Cissé, A., & Barry, F. (2016). Femmes et cotisations : une histoire des tontines de mosquée. In M. Ndiaye (Ed.), L’argent du culte (pp. 88–112). Dakar: Presses de la Corniche."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Book chapter",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Cissé, A.",
+                "Barry, F."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2016",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Femmes et cotisations : une histoire des tontines de mosquée",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "L’argent du culte",
+              "typed": false
+            },
+            {
+              "key": "editors",
+              "part": "editors",
+              "value": [
+                "Ndiaye, M."
+              ],
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "88–112",
+              "typed": false
+            },
+            {
+              "key": "place",
+              "part": "place",
+              "value": "Dakar",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Presses de la Corniche",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "diallo2019archives.1",
+          "rows": [
+            {
+              "index": 0,
+              "row": 2,
+              "number": 3,
+              "piece": {
+                "kind": "page",
+                "number": 22
+              },
+              "printed": "Diallo, A., & Koné, S. (2019). Archives et mémoire."
+            },
+            {
+              "index": 1,
+              "row": 0,
+              "number": 1,
+              "piece": {
+                "kind": "page",
+                "number": 23
+              },
+              "printed": "Revue des études locales, 12(2), 41–58."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Journal article",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Diallo, A.",
+                "Koné, S."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2019",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Archives et mémoire",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "Revue des études locales",
+              "typed": false
+            },
+            {
+              "key": "volume",
+              "part": "volume",
+              "value": "12",
+              "typed": false
+            },
+            {
+              "key": "issue",
+              "part": "issue",
+              "value": "2",
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "41–58",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "ref2020mosque.1",
+          "rows": [
+            {
+              "index": 1,
+              "row": 1,
+              "number": 2,
+              "piece": {
+                "kind": "page",
+                "number": 23
+              },
+              "printed": "———. (2020). The mosque’s account books (Report no. 14). Abidjan: Centre for Local History."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Report",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "———"
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2020",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "The mosque’s account books",
+              "typed": false
+            },
+            {
+              "key": "issue",
+              "part": "issue",
+              "value": "14",
+              "typed": false
+            },
+            {
+              "key": "place",
+              "part": "place",
+              "value": "Abidjan",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Centre for Local History",
+              "typed": false
+            }
+          ],
+          "repeated": [
+            {
+              "part": "authors",
+              "names": [
+                "Diallo, A.",
+                "Koné, S."
+              ],
+              "from": "diallo2019archives.1"
+            }
+          ],
+          "doubts": [
+            {
+              "kind": "repeated",
+              "part": "authors"
+            }
+          ],
+          "checked": false,
+          "left_out": false,
+          "to_check": true
+        },
+        {
+          "key": "fall2012chantiers.1",
+          "rows": [
+            {
+              "index": 1,
+              "row": 2,
+              "number": 3,
+              "piece": {
+                "kind": "page",
+                "number": 23
+              },
+              "printed": "Fall, I. (2012). Les chantiers de mosquée dans la presse sénégalaise, 1975–1990 [Doctoral thesis, Université de la Corniche]."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Thesis",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Fall, I."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2012",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Les chantiers de mosquée dans la presse sénégalaise, 1975–1990",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Université de la Corniche",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "kabore2020ecole.1",
+          "rows": [
+            {
+              "index": 1,
+              "row": 3,
+              "number": 4,
+              "piece": {
+                "kind": "page",
+                "number": 23
+              },
+              "printed": "Kaboré, S. (2020). L’école franco-arabe au Burkina Faso, 1960–2000. Ouagadougou: Éditions du Faso. Keita, B. (2010). Architecture de terre au Mali : un guide. Bamako: Imprimerie du Niger."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Book",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Kaboré, S.",
+                "Keita, B."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2020",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "L’école franco-arabe au Burkina Faso, 1960–2000",
+              "typed": false
+            },
+            {
+              "key": "place",
+              "part": "place",
+              "value": "Ouagadougou",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Éditions du Faso",
+              "typed": false
+            }
+          ],
+          "doubts": [
+            {
+              "kind": "several"
+            }
+          ],
+          "checked": false,
+          "left_out": false,
+          "to_check": true
+        },
+        {
+          "key": "counting.1",
+          "rows": [
+            {
+              "index": 2,
+              "row": 0,
+              "number": 1,
+              "piece": {
+                "kind": "page",
+                "number": 24
+              },
+              "printed": "COUNTING THE FAITHFUL 24"
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Other",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "COUNTING THE FAITHFUL",
+              "typed": false
+            },
+            {
+              "key": "to_check",
+              "part": "doubt",
+              "value": "Perhaps the running head of the page",
+              "typed": false
+            }
+          ],
+          "doubts": [
+            {
+              "kind": "said",
+              "words": "Perhaps the running head of the page"
+            },
+            {
+              "kind": "unclassified"
+            },
+            {
+              "kind": "missing",
+              "part": "date"
+            }
+          ],
+          "checked": false,
+          "left_out": false,
+          "to_check": true
+        },
+        {
+          "key": "ndiaye2018friday.1",
+          "rows": [
+            {
+              "index": 2,
+              "row": 1,
+              "number": 2,
+              "piece": {
+                "kind": "page",
+                "number": 24
+              },
+              "printed": "Ndiaye, M. (2018). Friday’s accounts: how mosque committees answer for money. African Ledger, 3(1), 5–19. https://doi.org/10.9999/al.2018.0301"
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Journal article",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Ndiaye, M."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2018",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Friday’s accounts: how mosque committees answer for money",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "African Ledger",
+              "typed": false
+            },
+            {
+              "key": "volume",
+              "part": "volume",
+              "value": "3",
+              "typed": false
+            },
+            {
+              "key": "issue",
+              "part": "issue",
+              "value": "1",
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "5–19",
+              "typed": false
+            },
+            {
+              "key": "doi",
+              "part": "doi",
+              "value": "10.9999/al.2018.0301",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "officeregister.1",
+          "rows": [
+            {
+              "index": 2,
+              "row": 2,
+              "number": 3,
+              "piece": {
+                "kind": "page",
+                "number": 24
+              },
+              "printed": "Office of Religious Affairs. (n.d.). Register of mosques. Retrieved 4 May 2020, from https://registers.example.org/mosques"
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Web page",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Office of Religious Affairs"
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "n.d.",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Register of mosques",
+              "typed": false
+            },
+            {
+              "key": "web_address",
+              "part": "url",
+              "value": "https://registers.example.org/mosques",
+              "typed": false
+            },
+            {
+              "key": "consulted_on",
+              "part": "accessed",
+              "value": "4 May 2020",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "ref1984ouverture.1",
+          "rows": [
+            {
+              "index": 2,
+              "row": 3,
+              "number": 4,
+              "piece": {
+                "kind": "page",
+                "number": 24
+              },
+              "printed": "Ouverture de la grande mosquée. (1984, 12 March). Le Fleuve, p. 3."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Newspaper article",
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "1984, 12 March",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Ouverture de la grande mosquée",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "Le Fleuve",
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "3",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "sow2015radio.1",
+          "rows": [
+            {
+              "index": 2,
+              "row": 4,
+              "number": 5,
+              "piece": {
+                "kind": "page",
+                "number": 24
+              },
+              "printed": "Sow, R. (2015). Radio, sermons et publics féminins à Saint-Louis. Cahiers du Littoral, 7,"
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Journal article",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Sow, R."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2015",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Radio, sermons et publics féminins à Saint-Louis",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "Cahiers du Littoral",
+              "typed": false
+            },
+            {
+              "key": "volume",
+              "part": "volume",
+              "value": "7",
+              "typed": false
+            }
+          ],
+          "doubts": [
+            {
+              "kind": "end_missing"
+            }
+          ],
+          "checked": false,
+          "left_out": false,
+          "to_check": true
+        }
+      ],
+      "unread": [
+        {
+          "index": 3,
+          "piece": {
+            "kind": "page",
+            "number": 25
+          },
+          "reason": "The provider is overloaded"
+        }
+      ],
+      "counts": {
+        "found": 11,
+        "included": 11,
+        "left_out": 0,
+        "to_check": 4,
+        "corrected": 0,
+        "pages_without": 0,
+        "pages_not_read": 1
+      }
+    },
+    {
+      "source": {
+        "id": "00000000-0000-0000-0000-000000007002",
+        "path": "C:\\Archives\\Publications\\chapitre-3.docx",
+        "file_name": "chapitre-3.docx",
+        "sha256": "7272727272727272727272727272727272727272727272727272727272727272",
+        "size_bytes": 1800000,
+        "kind": "text",
+        "page_count": null,
+        "duration_ms": null,
+        "split_spreads": false,
+        "even_out_volume": false,
+        "chosen_pages": [
+          {
+            "first": 9,
+            "last": 9
+          }
+        ]
+      },
+      "references": [
+        {
+          "key": "diallo2019archives.2",
+          "rows": [
+            {
+              "index": 0,
+              "row": 0,
+              "number": 1,
+              "piece": {
+                "kind": "passage",
+                "number": 9
+              },
+              "printed": "Diallo, A. et S. Koné (2019), « Archives et mémoire », Revue des études locales, vol. 12, n° 2, p. 41-58."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Journal article",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Diallo, A.",
+                "Koné, S."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2019",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Archives et mémoire",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "Revue des études locales",
+              "typed": false
+            },
+            {
+              "key": "volume",
+              "part": "volume",
+              "value": "12",
+              "typed": false
+            },
+            {
+              "key": "issue",
+              "part": "issue",
+              "value": "2",
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "41-58",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "toure2019hajj.2",
+          "rows": [
+            {
+              "index": 0,
+              "row": 1,
+              "number": 2,
+              "piece": {
+                "kind": "passage",
+                "number": 9
+              },
+              "printed": "Touré, A. (2019), Le hajj et l’État : une correspondance administrative, 1952–1958, Bamako, Imprimerie du Niger."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Book",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Touré, A."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2019",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Le hajj et l’État : une correspondance administrative, 1952–1958",
+              "typed": false
+            },
+            {
+              "key": "place",
+              "part": "place",
+              "value": "Bamako",
+              "typed": false
+            },
+            {
+              "key": "publisher_or_institution",
+              "part": "publisher",
+              "value": "Imprimerie du Niger",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        },
+        {
+          "key": "traore2017associations.2",
+          "rows": [
+            {
+              "index": 0,
+              "row": 2,
+              "number": 3,
+              "piece": {
+                "kind": "passage",
+                "number": 9
+              },
+              "printed": "Traoré, M. (2017), « Les associations de jeunes musulmans à Bobo-Dioulasso », Annales de Bobo, n° 21, p. 201-219."
+            }
+          ],
+          "cells": [
+            {
+              "key": "kind_of_work",
+              "part": "kind",
+              "value": "Journal article",
+              "typed": false
+            },
+            {
+              "key": "authors",
+              "part": "authors",
+              "value": [
+                "Traoré, M."
+              ],
+              "typed": false
+            },
+            {
+              "key": "date",
+              "part": "date",
+              "value": "2017",
+              "typed": false
+            },
+            {
+              "key": "title",
+              "part": "title",
+              "value": "Les associations de jeunes musulmans à Bobo-Dioulasso",
+              "typed": false
+            },
+            {
+              "key": "published_in",
+              "part": "container",
+              "value": "Annales de Bobo",
+              "typed": false
+            },
+            {
+              "key": "issue",
+              "part": "issue",
+              "value": "21",
+              "typed": false
+            },
+            {
+              "key": "pages",
+              "part": "pages",
+              "value": "201-219",
+              "typed": false
+            }
+          ],
+          "doubts": [],
+          "checked": false,
+          "left_out": false,
+          "to_check": false
+        }
+      ],
+      "counts": {
+        "found": 3,
+        "included": 3,
+        "left_out": 0,
+        "to_check": 0,
+        "corrected": 0,
+        "pages_without": 0,
+        "pages_not_read": 0
+      }
+    }
+  ]
+}

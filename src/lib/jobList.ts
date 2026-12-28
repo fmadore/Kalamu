@@ -117,6 +117,7 @@ const TASKS: Record<Mode, true> = {
 	text_extraction: true,
 	audio_transcription: true,
 	youtube: true,
+	references: true,
 	analysis: true,
 	contents: true,
 	text_correction: true,

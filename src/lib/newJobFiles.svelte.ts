@@ -21,6 +21,7 @@ import {
 	offersOneDocument,
 	sameImages
 } from './pageOrder.js';
+import { JobPages, withPagesOffered } from './newJobPages.svelte.js';
 import { JobPhotos } from './newJobPhotos.svelte.js';
 import { JobSides, pagedSources, saySideways } from './newJobSides.svelte.js';
 import { app } from './state.svelte.js';
@@ -36,6 +37,9 @@ export interface FilesSide {
 	mode: () => Mode;
 	task: () => Task;
 	rule: () => TaskRules;
+	/** The sources some pages of which can be read and not others, by their ids, as the engine
+	 * says of the task and the prompts chosen. */
+	paged: () => ReadonlySet<string>;
 	frozen: boolean;
 	error: (message: string | null) => void;
 }
@@ -67,10 +71,13 @@ export class JobFiles {
 	fromFiles = $state('');
 	readonly images = $derived(imageSources(this.list));
 	readonly oneOffered = $derived.by(() => offersOneDocument(this.#side.rule(), this.images));
-	/** The job's sources: the files, or the images as one document. */
-	readonly sources = $derived(
-		jobSources(this.list, this.oneOffered ? this.grouping : 'separate', this.pageDoc, this.docName)
-	);
+	/** The job's sources: the files, or the images as one document. Pages chosen in a file are
+	 * left aside while the prompts chosen read it whole. */
+	readonly sources = $derived.by(() => {
+		const grouping = this.oneOffered ? this.grouping : 'separate';
+		const all = jobSources(this.list, grouping, this.pageDoc, this.docName);
+		return all.some((s) => s.chosen_pages) ? withPagesOffered(all, this.#side.paged()) : all;
+	});
 	/** The same, as plain values to send to the app: copied once when the files change, not at
 	 * each change of the form. */
 	readonly plain = $derived($state.snapshot(this.sources) as SourceFile[]);
@@ -92,6 +99,11 @@ export class JobFiles {
 	readonly photos = new JobPhotos(
 		() => this.photoOrder,
 		(asked, found) => saySideways(this.list, asked, found)
+	);
+	/** The pages chosen in the files, those of their bibliographies looked for (#664). */
+	readonly pages = new JobPages(
+		() => this.list,
+		() => this.#side.paged()
 	);
 	/** The other files looked at for pages lying on their side (#607). */
 	readonly sides = new JobSides(

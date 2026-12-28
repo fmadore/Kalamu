@@ -246,6 +246,15 @@ export const pipeline: Messages['pipeline'] = {
 		`${model} relève les entrées de chaque page dans l’ordre de lecture, selon vos colonnes`,
 	recordsTable:
 		'Une ligne par entrée, avec son fichier, sa page et sa place sur la page, prête pour un tableur',
+	referencesSource: 'Une publication : un PDF, une numérisation ou son texte',
+	referencesPages: 'Les pages de sa bibliographie, ou toutes les pages',
+	referencesChosen: 'Les pages choisies, un segment par page',
+	referencesRead: (model: string) =>
+		`${model} recopie chaque référence telle qu’imprimée, puis en relève les éléments`,
+	referencesContext:
+		'Chaque page est lue avec la précédente, pour les références qui courent sur deux pages',
+	referencesTable:
+		'Une ligne par travail cité, avec sa page, prête pour Zotero, LaTeX ou un tableur',
 	recordsPage: 'Page',
 	exampleFields: ['Résumé', 'Personnes', 'Lieux', 'Tonalité'],
 	document: (n: number) => `Document ${n}`,

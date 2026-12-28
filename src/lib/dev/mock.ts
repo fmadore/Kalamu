@@ -21,6 +21,12 @@ import { keptHolding, PROJECT_ID, projectCommand, seedProjects } from './mockPro
 import { newFilesCommand } from './mockNewFiles.js';
 import { handoffCommand } from './mockHandoff.js';
 import { literatureCommand } from './mockLiterature.js';
+import {
+	bibliographyJobCommand,
+	pagesCommand,
+	publicationRead,
+	publicationsPicked
+} from './mockBibliography.js';
 import { matrixCommand } from './mockMatrix.js';
 import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
@@ -63,7 +69,7 @@ import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { questionsCommand } from './mockQuestions.js';
 import { decisionCommand, decisionCost } from './mockDecisions.js';
-import { jobPrice, pagesRead } from './mockEstimate.js';
+import { chosenPages, jobPrice, pagesRead } from './mockEstimate.js';
 import decisionModelsJson from './decisionModels.json';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
@@ -280,6 +286,10 @@ export function installMock(): void {
 		if (compared !== undefined) return compared;
 		const publication = literatureCommand(cmd, a);
 		if (publication !== undefined) return publication;
+		const cited = bibliographyJobCommand(cmd, a);
+		if (cited !== undefined) return cited;
+		const paged = pagesCommand(cmd, a);
+		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;
@@ -840,6 +850,8 @@ export function installMock(): void {
 						};
 					}
 					if (/\.(odt|docx)$/.test(path)) return inspectedText(path, id);
+					const publication = publicationRead(path, id);
+					if (publication) return publication;
 					// A photograph: one page, its own content.
 					if (/\.(jpg|png)$/.test(path)) {
 						const sha256 = Array.from(path, (c) => c.charCodeAt(0).toString(16))
@@ -937,6 +949,7 @@ export function installMock(): void {
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : params.has('sideways') ? BOX : PHOTO_FOLDER;
 				if (params.has('texts')) return TEXTS;
+				if (params.has('publications')) return publicationsPicked();
 				// Recordings for transcription and project pickers; documents for quick_decision
 				// (whose filter starts with images) and document tasks.
 				if (
@@ -1040,10 +1053,11 @@ function recordingPieces(request: EstimateRequest): {
  * chooses them: the first few, or the middle of each equal stretch after the first page. */
 function samplePageNumbers(request: EstimateRequest): { sample_page_numbers?: number[] } {
 	const n = request.sample_pages;
-	const count = request.sources[0]?.page_count;
-	if (!n || !count || n >= count) return {};
+	const chosen = chosenPages(request.sources[0]);
+	const count = chosen?.length ?? request.sources[0]?.page_count;
+	if (!n || !count || n >= count) return chosen ? { sample_page_numbers: chosen } : {};
 	const pages = request.sample_spread
 		? Array.from({ length: n }, (_, i) => 2 + Math.floor(((2 * i + 1) * (count - 1)) / (2 * n)))
 		: Array.from({ length: n }, (_, i) => i + 1);
-	return { sample_page_numbers: pages };
+	return { sample_page_numbers: chosen ? pages.map((p) => chosen[p - 1]) : pages };
 }

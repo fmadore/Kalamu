@@ -6,6 +6,7 @@ import type { Task } from './bindings/Task.js';
 import rulesJson from './dev/taskRules.json';
 import { en } from './i18n/en/index.js';
 import { fr } from './i18n/fr/index.js';
+import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
 import type { Refused } from './bindings/Refused.js';
 import {
@@ -22,8 +23,10 @@ import {
 	pagesPerCallOf,
 	PDF_FORMATS,
 	pdfReach,
+	promptsOf,
 	readersOf,
 	readsKind,
+	readsReferences,
 	type Rules,
 	rulesFor,
 	suggestName,
@@ -249,6 +252,61 @@ describe('tables of contents and corrections', () => {
 		expect(readsKind(rules, 'translation', 'text')).toBe(true);
 		expect(readsKind(rules, 'translation', 'pdf')).toBe(true);
 		expect(readsKind(rules, 'translation', 'image')).toBe(false);
+	});
+});
+
+describe('the works publications cite (#664)', () => {
+	const prompt = (id: string, part?: 'title') =>
+		({
+			id,
+			task: 'analysis',
+			schema: {
+				fields: [
+					{
+						key: 'rows',
+						label: 'Rows',
+						instructions: '',
+						reason: false,
+						kind: {
+							type: 'entries',
+							fields: [
+								{
+									key: 'title',
+									label: 'Title',
+									instructions: '',
+									reason: false,
+									kind: { type: 'text' },
+									part
+								}
+							]
+						}
+					}
+				]
+			}
+		}) as Preset;
+	const listed = [prompt('register'), prompt('references', 'title'), prompt('mine', 'title')];
+	const asked = (...ids: (string | null)[]) =>
+		({ setups: ids.map((id) => sampleRequest('gemini', 'gemini-helium', id)) }) as Pipeline;
+
+	it('are an analysis to the engine, asked with the prompts that read a bibliography', () => {
+		expect(taskOf('references')).toBe('analysis');
+		expect(promptsOf('references', listed).map((p) => p.id)).toEqual(['references', 'mine']);
+		expect(promptsOf('analysis', listed)).toEqual(listed);
+	});
+
+	it('are read in what an analysis reads', () => {
+		for (const kind of ['pdf', 'image', 'text'] satisfies InputKind[]) {
+			expect(readsKind(rules, 'references', kind), kind).toBe(true);
+		}
+		expect(readsKind(rules, 'references', 'audio')).toBe(false);
+		expect(readsKind(rules, 'references', 'youtube')).toBe(false);
+	});
+
+	it('open as they were started from a pipeline all of whose prompts read them', () => {
+		expect(readsReferences(asked('references', 'mine'), listed)).toBe(true);
+		expect(readsReferences(asked('references', 'register'), listed)).toBe(false);
+		expect(readsReferences(asked(null), listed)).toBe(false);
+		expect(readsReferences(asked(), listed)).toBe(false);
 	});
 });
 

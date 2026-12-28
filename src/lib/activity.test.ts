@@ -95,6 +95,15 @@ describe('activityChoices', () => {
 		expect(shown('youtube')).toEqual(['sermon']);
 		expect(shown('audio_transcription')).toEqual(['whisper']);
 	});
+
+	it('tells the works publications cite from the other analyses', () => {
+		const cited = job('works', { task: 'analysis', references: true });
+		expect(activityChoices([...jobs, cited]).tasks).toContain('references');
+		const shown = (task: 'references' | 'analysis') =>
+			ids(filterActivity([...jobs, cited], { ...openFilter, task }, now));
+		expect(shown('references')).toEqual(['works']);
+		expect(shown('analysis')).toEqual(['people']);
+	});
 });
 
 describe('summedCost', () => {

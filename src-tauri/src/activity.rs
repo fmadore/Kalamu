@@ -462,6 +462,7 @@ mod tests {
             updated_at: Timestamp(0),
             source_count: 1,
             youtube: false,
+            references: false,
             setup_count: 1,
             pieces_total: total,
             pieces_finished: finished,

@@ -157,6 +157,32 @@ describe('New job’s diagram', () => {
 		expect(recordPages(1)).toEqual(['1', '1', '1']);
 	});
 
+	it('reads the works a publication cites on the pages chosen, each with the page before', () => {
+		const paper = { file_name: 'thesis.pdf', page_count: 312 };
+		const chosen = { ...paper, chosen_pages: [{ first: 289, last: 308 }] };
+		const stages = (over: Partial<Diagram>) =>
+			stagesFor(diagram({ mode: 'references', models: ['Flash'], ...over }), en);
+		const whole = stages({ files: [file(paper)] });
+		expect(whole.map((s) => s.art)).toEqual(['stack', 'pages', 'read', 'rows']);
+		expect(whole[0].detail).toEqual(['thesis.pdf', '312 pages']);
+		expect(whole[1].caption).toBe(en.pipeline.referencesPages);
+		const some = stages({ files: [file(chosen), file()] });
+		expect(some[0].detail).toEqual(['thesis.pdf', 'pages 289–308 of 312']);
+		expect(some[1].caption).toBe(en.pipeline.referencesChosen);
+		expect(some[2]).toMatchObject({
+			caption: en.pipeline.referencesRead('Flash'),
+			note: en.pipeline.referencesContext
+		});
+		expect(some[3].note).toBe(en.pipeline.moreFiles(1));
+		// The same steps where the researcher's own analysis of a text is one of a bibliography.
+		expect(
+			stages({ mode: 'analysis', records: true, bibliography: true, files: [file(chosen)] })
+		).toEqual(stages({ files: [file(chosen)] }));
+		const [first] = diagramSources([file(chosen)]);
+		expect(pageCount(first)).toBe(20);
+		expect(recordPages(20, [289, 290, 291])).toEqual(['289', '289', '290']);
+	});
+
 	it('counts a recording’s pieces and a scan’s pages, spreads twice', () => {
 		const heard = stagesFor(diagram({ mode: 'audio_transcription', files: [file({}, 4)] }), en);
 		expect(heard[1].caption).toBe(en.pipeline.audioCut(4, 20));
