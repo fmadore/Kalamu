@@ -58,11 +58,14 @@ export function pieceName(
 	return view.page_label ? m.review.pageLabelled(base, view.page_label) : base;
 }
 
-/** A piece's short name in the strip: a page's number ("3", "3l"), any other piece its place
- * among the source's pieces, counted from 0 and named from 1. */
+/** A piece's short name in the strip: the number of a page ("3", "3l") or of a passage, which
+ * need not follow one another (some chosen, a sample spread through a document); any other piece
+ * its place among the source's, counted from 0 and named from 1. */
 export function pieceNumber(piece: PieceRef, place: number, m: Messages): string {
-	if (piece.kind !== 'page') return String(place + 1);
-	return piece.half ? m.review.pageHalfShort(piece.number, piece.half) : String(piece.number);
+	if (piece.kind === 'page' && piece.half) {
+		return m.review.pageHalfShort(piece.number, piece.half);
+	}
+	return String('number' in piece ? piece.number : place + 1);
 }
 
 /**

@@ -500,6 +500,29 @@ textarea:focus-visible {
 	box-shadow: 0 0 0 3px var(--wash);
 }
 
+/* A field that reads as the text it holds until it is pointed at or edited: the review's rows and
+   references, where every value can be corrected in its place. */
+.as-text {
+	padding: var(--space-1) var(--space-2);
+	border-color: transparent;
+	background: transparent;
+	font: inherit;
+	color: var(--text-body);
+}
+textarea.as-text {
+	display: block;
+	min-height: 0;
+	field-sizing: content;
+	resize: none;
+	overflow-wrap: anywhere;
+}
+.as-text:hover {
+	border-color: var(--control-line);
+}
+.as-text:focus-visible {
+	border-color: var(--text-bright);
+}
+
 /* A table of documents, rows or results: hairlines between the rows, quiet headings, the rows
    chosen washed. */
 .data-table {

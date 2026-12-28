@@ -12,7 +12,8 @@
 	// is the researcher's, underlined in their blue and said to be (`ListAnswer` draws a list's
 	// names, `ListedNames` changes them). An analysis whose fields are
 	// one repeating group gives rows, page by page, reviewed in a table of its own
-	// (`RecordsReview`), which adds no names this way. An answer that quotes the text (an
+	// (`RecordsReview`), which adds no names this way; the works a publication cites are reviewed
+	// one reference at a time (`ReferencesReview`). An answer that quotes the text (an
 	// interview's themes, a question asked with its supporting passages) is a card per entry
 	// (`CitedAnswer`, changed by `CitedAnswers`); a passage selected in the text is added to an
 	// entry as the researcher's quotation from the selection's menu (`QuoteMenu`). Above them, one
@@ -29,6 +30,7 @@
 	import PartsNotice from './PartsNotice.svelte';
 	import QuoteMenu from './QuoteMenu.svelte';
 	import RecordsReview from './RecordsReview.svelte';
+	import ReferencesReview from './ReferencesReview.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
 	import SearchBar from './SearchBar.svelte';
 	import SiglaKey from './SiglaKey.svelte';
@@ -48,7 +50,7 @@
 	import { ListedNames } from '#lib/listedNames.svelte.js';
 	import { partsOf, wholeView } from '#lib/parts.js';
 	import { pieceCost, pieceLabel } from '#lib/pieces.js';
-	import { groupOf } from '#lib/records.js';
+	import { groupOf, isBibliography } from '#lib/records.js';
 	import { ownRegions } from '#lib/regions.svelte.js';
 	import { Review } from '#lib/review.svelte.js';
 	import { find, searchable } from '#lib/search.js';
@@ -90,6 +92,8 @@
 	const fields = $derived(setups[0]?.prompt.schema?.fields ?? []);
 	/** Records: rows page by page, reviewed in their own table. */
 	const records = $derived(groupOf(setups[0]?.prompt.schema) !== null);
+	/** The works a publication cites, reviewed one reference at a time (#664). */
+	const references = $derived(isBibliography(setups[0]?.prompt.schema));
 	/** Scan pages and split-at-fold halves in preview order, matching `piece_preview`. */
 	const pagePlaces = $derived.by(() => {
 		if (!source || (source.kind !== 'pdf' && source.kind !== 'image')) return [];
@@ -338,7 +342,9 @@
 	<span class="mono">{lead?.model_version ?? setups[0]?.model ?? ''}{pieceCost(lead, m)}</span>
 {/snippet}
 
-{#if records}
+{#if references}
+	<ReferencesReview {review} {start} />
+{:else if records}
 	<RecordsReview {review} {start} />
 {:else}
 	<!-- Each opening is a menu of its own. A menu says it has closed a moment after it hides, so

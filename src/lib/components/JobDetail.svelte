@@ -9,6 +9,7 @@
 	import JobHandoff from './JobHandoff.svelte';
 	import JobMenu from './JobMenu.svelte';
 	import JobOutputs from './JobOutputs.svelte';
+	import JobReferences from './JobReferences.svelte';
 	import ModelChanged from './ModelChanged.svelte';
 	import ModelLoadLine from './ModelLoadLine.svelte';
 	import QdaExport from './QdaExport.svelte';
@@ -33,6 +34,7 @@
 	import { rulesFor } from '#lib/newJob.js';
 	import { findModel } from '#lib/newJobModels.js';
 	import { Paging } from '#lib/paging.svelte.js';
+	import { isBibliography } from '#lib/records.js';
 	import { isSample } from '#lib/sampleNext.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { coalesced } from '#lib/coalesced.js';
@@ -550,6 +552,10 @@
 						['done', 'cached', 'failed'].includes(p.status)
 					).length}
 			/>
+		{/if}
+
+		{#if isBibliography(job.setups[0]?.prompt.schema) && summary.pieces_finished > 0}
+			<JobReferences {job} finished={summary.pieces_finished} written={live?.written.length ?? 0} />
 		{/if}
 
 		{#if agreement && agreement.fields.length > 0}

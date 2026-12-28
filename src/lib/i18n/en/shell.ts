@@ -104,6 +104,9 @@ export const useText = {
 	hint: 'Sends the text, as you corrected it, to a new job without reading the files again. Corrections you make afterwards do not reach the new job.',
 	analyse: 'Analyse it',
 	analyseHint: 'People and places, a summary, its tone, or fields of your own.',
+	references: 'Extract its references',
+	referencesHint:
+		'The works it cites, each with its authors, date and title, for Zotero or a spreadsheet.',
 	correct: 'Correct it',
 	correctHint:
 		'A model fixes reading errors, keeping the spelling and wording; every change is shown.',

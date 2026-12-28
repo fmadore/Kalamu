@@ -372,6 +372,8 @@ parameters open a given state:
 | `view=review-evidence` | Opens the review of an article read for a literature review (invented, in French): answers over the passages that show them, one taken for the authors' own that is not, and those left out |
 | `evidence-changed`, `evidence-gone` | With `review-evidence`: a page was corrected since the analysis read it; or the extraction the text came from is gone, so a passage's page cannot be opened |
 | `interview-gone`, `interview-two` | With `review-interview`: the transcript it came from is gone, so quotations are shown in the text; or a second set-up answers beside the first |
+| `view=review-references`, `review-references-text`, `jobs-references` | Opens the review of the works an article cites (invented), or a chapter read from its text; or the page of their job, which writes them as one file |
+| `publications` | Files added to New job are publications: one's bibliography is found, another prints none, a third has no text to look in |
 | `view=jobs-audio` | Opens the page of a transcription, whose Use this text offers Analyse this interview |
 | `research` | With `jobs-audio`: two descriptions of research are already kept as prompts, so Analyse this interview offers them above its box |
 | `interview-long` | With `jobs-audio`: the transcript is some 100,000 words long, so Analyse this interview says it is too long for a model on the computer chosen under More choices |

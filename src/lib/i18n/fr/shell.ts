@@ -96,6 +96,9 @@ export const useText: Messages['useText'] = {
 	hint: 'Transmet le texte, tel que vous l’avez corrigé, à un nouveau traitement, sans relire les fichiers. Les corrections faites ensuite ne parviennent pas au nouveau traitement.',
 	analyse: 'L’analyser',
 	analyseHint: 'Personnes et lieux, un résumé, sa tonalité, ou vos propres champs.',
+	references: 'En extraire les références',
+	referencesHint:
+		'Les travaux qu’il cite, chacun avec ses auteurs, sa date et son titre, pour Zotero ou un tableur.',
 	correct: 'Le corriger',
 	correctHint:
 		'Un modèle corrige les erreurs de lecture en conservant l’orthographe et la formulation ; chaque modification est signalée.',

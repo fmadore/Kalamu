@@ -249,7 +249,7 @@
 									<td>
 										{#if column.kind.type === 'choice'}
 											<select
-												class="cell"
+												class="as-text cell"
 												aria-label={m.review.cell(column.label, r + 1)}
 												{value}
 												onchange={(e) => commit(r, column, e.currentTarget.value)}
@@ -262,7 +262,7 @@
 										{:else}
 											<!-- A long value wraps in its cell, so it is read whole against the page. -->
 											<textarea
-												class="cell own-direction"
+												class="as-text cell own-direction"
 												rows="1"
 												dir="auto"
 												aria-label={m.review.cell(column.label, r + 1)}
@@ -361,31 +361,12 @@
 		width: calc(var(--control-sm) * 2 + var(--space-1));
 		white-space: nowrap;
 	}
-	/* A cell reads as the text it holds until it is pointed at or edited. */
 	.cell {
 		/* Its text lines up with the column's heading, its edge standing outside it. */
 		--edge: calc(var(--space-2) + 1px);
 		width: calc(100% + 2 * var(--edge));
 		min-width: 7rem;
 		margin-inline: calc(-1 * var(--edge));
-		padding: var(--space-1) var(--space-2);
-		border-color: transparent;
-		background: transparent;
-		font: inherit;
-		color: var(--text-body);
-	}
-	textarea.cell {
-		display: block;
-		min-height: 0;
-		field-sizing: content;
-		resize: none;
-		overflow-wrap: anywhere;
-	}
-	.cell:hover {
-		border-color: var(--control-line);
-	}
-	.cell:focus-visible {
-		border-color: var(--text-bright);
 	}
 	.btn.icon {
 		width: var(--control-sm);

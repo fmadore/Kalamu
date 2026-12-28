@@ -17,7 +17,6 @@
 	import ThenStep from './ThenStep.svelte';
 	import type { Pipeline } from '#lib/bindings/Pipeline.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
-	import type { Task } from '#lib/bindings/Task.js';
 	import { ask } from '#lib/dialogs.js';
 	import { describeError, pipelineTaken } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -51,7 +50,7 @@
 		opening = {}
 	}: {
 		opening?: {
-			task?: Task;
+			task?: Mode;
 			paths?: string[];
 			sources?: SourceFile[];
 			project?: FromProject;

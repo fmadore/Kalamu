@@ -38,10 +38,11 @@ describe('the names of pieces', () => {
 		expect(clock(0)).toBe('00:00:00');
 	});
 
-	it('gives the strip a page’s own number, and other pieces their place', () => {
+	it('gives the strip a page’s or a passage’s own number, and other pieces their place', () => {
 		expect(pieceNumber({ kind: 'page', number: 12 }, 0, en)).toBe('12');
 		expect(pieceNumber({ kind: 'page', number: 12, half: 'right' }, 0, en)).toBe('12r');
-		expect(pieceNumber({ kind: 'passage', number: 7 }, 2, en)).toBe('3');
+		expect(pieceNumber({ kind: 'passage', number: 7 }, 2, en)).toBe('7');
+		expect(pieceNumber({ kind: 'segment', index: 2, start_ms: 0, end_ms: 9 }, 2, en)).toBe('3');
 	});
 });
 

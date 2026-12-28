@@ -104,6 +104,22 @@ export function pickQdaSave(name: string): Promise<string | null> {
 	return pickSave(name, 'REFI-QDA', 'qdpx');
 }
 
+/** How each file a job's references are written to is named, and its ending (#664). A CSL JSON
+ *  file ends as Zotero looks for one, in `.json`. */
+const REFERENCE_FILES = {
+	bibtex: ['BibTeX', 'bib'],
+	ris: ['RIS', 'ris'],
+	csl_json: ['CSL JSON', 'json'],
+	xlsx: ['Excel', 'xlsx']
+} as const;
+export type ReferencesFormat = keyof typeof REFERENCE_FILES;
+
+/** Where to write the works a job's documents cite, in one of the formats they are written in. */
+export function pickReferencesSave(name: string, format: ReferencesFormat): Promise<string | null> {
+	const [fileType, extension] = REFERENCE_FILES[format];
+	return pickSave(name, fileType, extension);
+}
+
 /** What to say once a table export is written: `message`, and the files beside the chosen one
  *  written under another name (`renamed`, as the export returns them), since a file of the
  *  researcher's had theirs. */

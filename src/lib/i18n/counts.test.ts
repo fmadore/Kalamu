@@ -60,6 +60,28 @@ describe('counts in English', () => {
 		]);
 		expect([1, 2].map((n) => t.removed(n))).toEqual(['1 no longer goes on', '2 no longer go on']);
 	});
+
+	it('say the references of a bibliography', () => {
+		const t = en.bibliography;
+		expect([0, 1, 2].map((n) => t.found(n))).toEqual([
+			'0 references',
+			'1 reference',
+			'2 references'
+		]);
+		expect([1, 2].map((n) => t.empty(n))).toEqual(['1 empty part', '2 empty parts']);
+		expect([1, 2].map((n) => t.job.counted(n, n))).toEqual([
+			'1 reference read in 1 document',
+			'2 references read in 2 documents'
+		]);
+		expect([1, 2].map((n) => t.job.pagesNotRead(n))).toEqual([
+			'1 page not read: what it cites is missing',
+			'2 pages not read: what they cite is missing'
+		]);
+		expect([0, 1].map((n) => t.job.written(n))).toEqual([
+			'File written, with 0 references.',
+			'File written, with 1 reference.'
+		]);
+	});
 });
 
 describe('counts in French', () => {
@@ -151,6 +173,34 @@ describe('counts in French', () => {
 		expect([1, 2].map((n) => t.readBefore(n))).toEqual([
 			'1 lu par un traitement antérieur',
 			'2 lus par un traitement antérieur'
+		]);
+	});
+
+	it('agree the references of a bibliography with their number', () => {
+		const t = fr.bibliography;
+		expect([0, 1, 2].map((n) => t.found(n))).toEqual([
+			'0 référence',
+			'1 référence',
+			'2 références'
+		]);
+		expect([0, 1, 2].map((n) => t.job.counted(n, n))).toEqual([
+			'0 référence relevée dans 0 document',
+			'1 référence relevée dans 1 document',
+			'2 références relevées dans 2 documents'
+		]);
+		expect([1, 2].map((n) => t.job.corrected(n))).toEqual(['1 corrigée', '2 corrigées']);
+		expect([1, 2].map((n) => plain(t.job.pagesNotRead(n)))).toEqual([
+			'1 page non lue : ce qu’elle cite manque',
+			'2 pages non lues : ce qu’elles citent manque'
+		]);
+		expect([0, 1, 2].map((n) => t.job.written(n))).toEqual([
+			'Fichier écrit, avec 0 référence.',
+			'Fichier écrit, avec 1 référence.',
+			'Fichier écrit, avec 2 références.'
+		]);
+		expect([1, 2].map((n) => plain(t.job.losses.unknownAuthors(n)))).toEqual([
+			'1 dont les auteurs sont un tiret que rien n’explique : écrite sans eux',
+			'2 dont les auteurs sont un tiret que rien n’explique : écrites sans eux'
 		]);
 	});
 });

@@ -416,11 +416,27 @@ async fn references_are_corrected_by_their_keys_and_written_as_one_file() {
     );
     assert_eq!(first[0].matches("\n@").count() + 1, 6, "{}", first[0]);
 
+    // What the app's page of the job counts is what was listed here, document by document.
+    let job = d.shell.engine.jobs().unwrap()[0].id;
+    let job = d.shell.engine.job(job).unwrap();
+    let listed: Vec<Value> = of(&lines, "bibliography")
+        .iter()
+        .map(|line| line["counts"].clone())
+        .collect();
+    let counted =
+        kalamu_shell::bibliographies::counted(&d.shell.engine, &job, job.setups[0].id).unwrap();
+    assert_eq!(
+        counted.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+        job.sources.iter().map(|s| s.id).collect::<Vec<_>>(),
+        "in the job's order"
+    );
+    let counted: Vec<Value> = counted.iter().map(|(_, counts)| json!(counts)).collect();
+    assert_eq!(counted, listed);
+
     // The model's own answers are as they were, and nothing was sent again.
     assert_eq!(d.sent().len(), read);
     let left_in = d.shell.store.clone();
-    let job = d.shell.engine.jobs().unwrap()[0].id;
-    let pieces = kalamu_core::JobStore::pieces(left_in.as_ref(), job).unwrap();
+    let pieces = kalamu_core::JobStore::pieces(left_in.as_ref(), job.id).unwrap();
     let result = kalamu_core::JobStore::finished_result(left_in.as_ref(), &pieces[0]).unwrap();
     assert!(!result.unwrap().output.text.contains("Niger"));
 }

@@ -30,8 +30,16 @@ import type { SourceFile } from '../bindings/SourceFile.js';
 import shippedFields from '../i18n/defaultFields.json';
 import shippedNames from '../i18n/defaultNames.json';
 import sample from './bibliography.json';
+import { progressOf } from './mockLarge.js';
 import { recordsJob, recordsSource } from './mockRecords.js';
 import { say } from './mockNames.js';
+
+declare global {
+	interface Window {
+		/** What the job's references were last asked to be written as. */
+		__kalamuReferencesWritten?: { format: string; path: string };
+	}
+}
 
 const params = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 const flag = (name: string) => params?.has(name) ?? false;
@@ -237,8 +245,8 @@ function pieceViews(document: DocumentReferences): PieceView[] {
 			index,
 			piece,
 			status: failed ? 'failed' : 'done',
-			error: failed ? 'The provider is overloaded' : null,
-			...(failed ? { reason: { id: 'provider.overloaded' } } : {}),
+			error: failed ? 'The provider could not be reached: overloaded' : null,
+			...(failed ? { reason: { id: 'provider.transient', detail: 'overloaded' } } : {}),
 			ai_text: '',
 			corrected_text: null,
 			reviewed: mark.reviewed,
@@ -499,21 +507,41 @@ function settle(document: DocumentReferences): void {
 	};
 }
 
-/** The document's references kept with a page's corrected answers, which an Undo puts back. */
-type Kept = FieldAnswer & { kept?: DocumentReferences };
+/** Every change asked for, in order. */
+const asked: { sourceId: string; at: ReferenceAt; change: ReferenceEdit }[] = [];
+
+/** A page's corrected answers, with the changes made on it that stand: an Undo hands back those
+ * of before, and the others are made again without the one taken back. */
+type Kept = FieldAnswer & { made?: number[] };
+
+/** The document as its pages' standing changes leave it. */
+function remade(sourceId: string): DocumentReferences {
+	const document = structuredClone(read.find((d) => d.source.id === sourceId));
+	if (!document) throw { id: 'job.not_found' };
+	asked.forEach(({ sourceId: of, at, change }, n) => {
+		if (of !== sourceId) return;
+		const [page] = (markOf(sourceId, at.index).fields ?? []) as Kept[];
+		if (!page?.made?.includes(n)) return;
+		changed(document, at, change);
+		settle(document);
+	});
+	settle(document);
+	return document;
+}
 
 function edit(a: Record<string, unknown>): null {
-	const document = structuredClone(left.get(String(a.sourceId)));
-	if (!document) throw { id: 'job.not_found' };
+	const sourceId = String(a.sourceId);
 	const { at, change } = a as { at: ReferenceAt; change: ReferenceEdit };
+	const document = structuredClone(left.get(sourceId));
+	if (!document) throw { id: 'job.not_found' };
 	changed(document, at, change);
 	settle(document);
-	left.set(document.source.id, document);
-	const fields: Kept[] = [
-		{ ...answersOf(document, at.index)[0], kept: structuredClone(document) } as Kept
-	];
-	const mark = markOf(document.source.id, at.index);
-	marks.set(`${document.source.id}/${at.index}`, { ...mark, fields });
+	left.set(sourceId, document);
+	const mark = markOf(sourceId, at.index);
+	const [page] = (mark.fields ?? []) as Kept[];
+	const made = [...(page?.made ?? []), asked.push({ sourceId, at, change }) - 1];
+	const fields: Kept[] = [{ ...answersOf(document, at.index)[0], made }];
+	marks.set(`${sourceId}/${at.index}`, { ...mark, fields });
 	return null;
 }
 
@@ -521,12 +549,7 @@ function edit(a: Record<string, unknown>): null {
 function saved(c: Correction): unknown {
 	const fields = (c.fields ?? null) as Kept[] | null;
 	marks.set(`${c.source_id}/${c.index}`, { reviewed: c.reviewed, fields });
-	const now = left.get(c.source_id);
-	const others = [...marks].filter(([place]) => place.startsWith(c.source_id));
-	const kept = fields?.[0]?.kept ?? (others.some(([, m]) => m.fields) ? now : undefined);
-	const document = structuredClone(kept ?? read.find((d) => d.source.id === c.source_id)!);
-	settle(document);
-	left.set(c.source_id, document);
+	left.set(c.source_id, remade(c.source_id));
 	return {
 		setup_id: c.setup_id,
 		source_id: c.source_id,
@@ -550,9 +573,19 @@ const total = (): ReferenceCounts =>
 			pages_not_read: sum.pages_not_read + c.pages_not_read
 		}));
 
+/** Where the file of a job's references goes, under the name and the ending offered. */
+function savedAt(a: Record<string, unknown>): string | undefined {
+	const { defaultPath = '' } = (a.options ?? {}) as { defaultPath?: string };
+	return defaultPath.startsWith(bibliographyJob.name)
+		? `C:\\Users\\you\\Documents\\${defaultPath}`
+		: undefined;
+}
+
 /** The job's own commands. */
 export function bibliographyJobCommand(cmd: string, a: Record<string, unknown>): unknown {
-	const correction = a.correction as Correction | undefined;
+	if (cmd === 'plugin:dialog|save') return savedAt(a);
+	const corrections = (a.corrections as Correction[] | undefined) ?? [];
+	const correction = (a.correction as Correction | undefined) ?? corrections[0];
 	if ((a.jobId ?? a.id ?? correction?.job_id) !== BIBLIOGRAPHY_JOB) return undefined;
 	const document = left.get(String(a.sourceId));
 	switch (cmd) {
@@ -568,12 +601,23 @@ export function bibliographyJobCommand(cmd: string, a: Record<string, unknown>):
 			return { mime: 'image/svg+xml', data: base64(drawnPage(Number(a.index))) };
 		case 'job_scores':
 			return { total: [], sources: [] };
+		case 'job_progress':
+			return progressOf([...left.values()].flatMap(pieceViews), a.sources as string[]);
+		case 'job_outputs': {
+			const written = bibliographyJob.sources.flatMap((source) => {
+				const stem = source.path.replace(/\.[^.\\/]+$/, '');
+				return ['bib', 'xlsx', 'csv', 'provenance.json'].map((end) => `${stem}.${end}`);
+			});
+			return { files: written, unplaced: null };
+		}
 		case 'document_references':
 			return document;
 		case 'edit_reference':
 			return edit(a);
 		case 'save_correction':
 			return saved(correction!);
+		case 'save_corrections':
+			return corrections.map(saved);
 		case 'reference_counts': {
 			const counted: JobReferences = {
 				total: total(),
@@ -582,6 +626,7 @@ export function bibliographyJobCommand(cmd: string, a: Record<string, unknown>):
 			return counted;
 		}
 		case 'export_references': {
+			window.__kalamuReferencesWritten = { format: String(a.format), path: String(a.path) };
 			const written: ReferencesWritten = {
 				counts: total(),
 				lost: {

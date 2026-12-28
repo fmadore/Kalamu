@@ -18,7 +18,6 @@ import type { Settings } from './bindings/Settings.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { StepState } from './bindings/StepState.js';
-import type { Task } from './bindings/Task.js';
 import type { GlossaryTarget } from './glossary.js';
 import type { Example } from './workflows.js';
 import type { QueueFilter } from './queue.js';
@@ -30,6 +29,7 @@ import {
 	type Currency,
 	type Locale
 } from './i18n/index.js';
+import type { Mode } from './newJob.js';
 import type { LiveJob } from './progress.svelte.js';
 import { api } from './tauri.js';
 import type { ToastAction } from './toast.svelte.js';
@@ -60,7 +60,8 @@ export interface ReviewFind {
 export type View =
 	| {
 			name: 'new';
-			task?: Task;
+			/** What to make: a task, or one of New job's two entries that share another's. */
+			task?: Mode;
 			paths?: string[];
 			/** Sources already read: text frozen from an earlier job's corrected results. */
 			sources?: SourceFile[];
