@@ -21,14 +21,17 @@ Pour les enregistrements : un micro près des personnes qui parlent, une pièce
 entretien.
 
 Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les vidéos et les
-textes (TXT, Markdown, Word, CSV). **Ajouter des fichiers** prend des fichiers un à un, et **Ajouter un
-dossier** un dossier entier. Au-delà de 200 fichiers, la liste montre les 200 premiers, et **Afficher 200
-de plus** ajoute les suivants ; un fichier que Kalamu ne peut pas lire, ou dont il a quelque chose à dire,
-est montré dès le début.
+textes (TXT, Markdown, Word, LibreOffice, CSV). **Ajouter des fichiers** prend des fichiers un à un, et
+**Ajouter un dossier** un dossier entier. Au-delà de 200 fichiers, la liste montre les 200 premiers, et
+**Afficher 200 de plus** ajoute les suivants ; un fichier que Kalamu ne peut pas lire, ou dont il a quelque
+chose à dire, est montré dès le début.
 
-Un fichier Word est lu avec ses tableaux, ses zones de texte et ses notes. `[^1]` se trouve là où le texte
-appelle une note, et les notes suivent le texte, celles de fin de document numérotées à la suite de celles
-de bas de page.
+Un fichier Word (`.docx`) ou LibreOffice (`.odt`) est lu avec ses tableaux, ses zones de texte et ses
+notes. `[^1]` se trouve là où le texte appelle une note, et les notes suivent le texte, celles de fin de
+document numérotées à la suite de celles de bas de page. Ses images, les commentaires dans ses marges, ses
+en-têtes et ses pieds de page ne sont pas lus ; sa ligne dit combien d’images et de commentaires il contient.
+Pour une analyse qui regarde aussi les images, enregistrez le fichier en PDF et ajoutez celui-ci. Un ancien
+`.doc` ou un `.rtf` est lu une fois enregistré en `.docx` ou en `.odt`.
 
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*

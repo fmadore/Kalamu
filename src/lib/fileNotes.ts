@@ -34,6 +34,8 @@ export function warningText(
 			return m.warning.unreadable_text_layer(pages(w.pages));
 		case 'not_utf8':
 			return m.warning.not_utf8;
+		case 'only_words':
+			return m.warning.only_words(w.pictures, w.comments);
 		case 'unsupported_image':
 			return m.warning.unsupported_image(w.detail);
 		case 'large_file':

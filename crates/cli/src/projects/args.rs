@@ -305,7 +305,7 @@ pub(super) enum Action {
     Concordance(Box<reading::ConcordanceArgs>),
     /// Look for a quotation in a project's documents, and say which words differ.
     Quotation(reading::QuotationArgs),
-    /// Check every quotation of a Word draft against a project's documents.
+    /// Check every quotation of a draft (Word, LibreOffice) against a project's documents.
     CheckDraft(reading::DraftArgs),
     /// Count a project's documents by year or decade, from the dates of their descriptions.
     Timeline(reading::TimelineArgs),

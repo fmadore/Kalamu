@@ -17,6 +17,24 @@ describe('new job form', () => {
 		expect(warningText(w, fr)).toContain('le lit en Windows-1252');
 	});
 
+	it('counts the pictures and comments a word processor’s file holds, which are not read', () => {
+		const said = (pictures: number, comments: number) =>
+			[en, fr].map((m) =>
+				warningText({ source_id: 'x', kind: 'only_words', pictures, comments }, m)
+			);
+		expect(said(3, 2)).toEqual([
+			'3 pictures and 2 comments not read',
+			'3 images et 2 commentaires non lus'
+		]);
+		expect(said(1, 0)).toEqual(['1 picture not read', '1 image non lue']);
+		expect(said(2, 0)).toEqual(['2 pictures not read', '2 images non lues']);
+		expect(said(0, 1)).toEqual(['1 comment not read', '1 commentaire non lu']);
+		expect(said(1, 1)).toEqual([
+			'1 picture and 1 comment not read',
+			'1 image et 1 commentaire non lus'
+		]);
+	});
+
 	it('names pages and suggests Extract text when a PDF text layer cannot be read', () => {
 		const w = { source_id: 'x', kind: 'unreadable_text_layer' as const, pages: [2, 6] };
 		expect(warningText(w, en)).toContain('page 2, 6');

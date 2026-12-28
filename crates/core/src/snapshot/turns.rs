@@ -21,7 +21,8 @@
 //! 4. **Paragraphs**, separated by blank lines: any other text, a page read from a scan
 //!    included, so every text a later step reads has numbered passages to point to.
 //!
-//! A Word file given directly holds a paragraph to a line, and is read so ([`by_line`]).
+//! A word processor's file given directly holds a paragraph to a line, and is read so
+//! ([`by_line`]).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

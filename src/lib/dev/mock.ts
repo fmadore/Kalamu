@@ -31,6 +31,7 @@ import { analysisJob, audioJob, job, recording, source, summaries, video } from 
 import { jobCommand, keptPiece } from './mockJobCommand.js';
 import { labelledJobCommand } from './mockLabelled.js';
 import { interviewCommand } from './mockInterview.js';
+import { inspectedText, TEXTS } from './mockTexts.js';
 import { themesCommand } from './mockThemes.js';
 import { interviewLength, textLength } from './mockInterviewLong.js';
 import { screeningLength } from './mockScreening.js';
@@ -753,6 +754,7 @@ export function installMock(): void {
 					txt: 'text',
 					md: 'text',
 					docx: 'text',
+					odt: 'text',
 					csv: 'text'
 				};
 				const reads = (taskRulesJson as TaskRules[]).find((r) => r.task === a.task)?.sources ?? [];
@@ -805,6 +807,7 @@ export function installMock(): void {
 							pieces
 						};
 					}
+					if (/\.(odt|docx)$/.test(path)) return inspectedText(path, id);
 					// A photograph: one page, its own content.
 					if (/\.(jpg|png)$/.test(path)) {
 						const sha256 = Array.from(path, (c) => c.charCodeAt(0).toString(16))
@@ -901,6 +904,7 @@ export function installMock(): void {
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : params.has('sideways') ? BOX : PHOTO_FOLDER;
+				if (params.has('texts')) return TEXTS;
 				// Recordings for transcription and project pickers; documents for quick_decision
 				// (whose filter starts with images) and document tasks.
 				if (

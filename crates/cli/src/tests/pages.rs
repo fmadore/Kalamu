@@ -262,28 +262,35 @@ fn turns_and_folds_that_cannot_be_are_refused() {
 
 /// What a person reads of a job of `file` priced with `words`, not started.
 async fn told(shell: &Shell, file: &Path, words: &[&str]) -> String {
-    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
-    use std::sync::mpsc;
     let file = file.display().to_string();
     let line = ["run", "-p", "Letters", "--dry-run", &file];
     let typed = line.iter().chain(words);
     let Command::Run(args) = command_line(typed).unwrap().command else {
         panic!("not a run");
     };
+    let (ended, said) = said_by(commands::run(shell, args.asked().unwrap(), Out::default())).await;
+    ended.unwrap();
+    said
+}
+
+/// How `work` ended, and the lines a person reads of it.
+async fn said_by<T>(work: impl Future<Output = T>) -> (T, String) {
+    use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, scope};
+    use std::sync::mpsc;
     let (tx, lines) = mpsc::sync_channel(OUTPUT_QUEUE);
     let (_terminal, cancel) = tokio::sync::watch::channel(0);
     let answers = Answers::new(mpsc::channel().1, mpsc::channel().1);
     let session = Session::new(tx, answers, cancel, PathBuf::new(), false, false);
-    let run = commands::run(shell, args.asked().unwrap(), Out::default());
-    scope(Arc::new(session), run).await.unwrap();
-    lines
+    let ended = scope(Arc::new(session), work).await;
+    let said = lines
         .try_iter()
         .filter_map(|message| match message {
             ServerMsg::Stdout { line } => Some(line),
             _ => None,
         })
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    (ended, said)
 }
 
 /// A person is told what was done to the pages, or that a double page can be read as two.
@@ -372,4 +379,37 @@ async fn pages_on_their_side_are_named_with_what_turns_them() {
     let (_, extraction) = printed(of(Task::TextExtraction)).await;
     let (_, translation) = printed(of(Task::Translation)).await;
     assert_eq!((extraction.len(), translation.len()), (1, 0));
+}
+
+/// What a word processor's file holds beside its words is said, counted, as the file is read.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_not_read_of_a_libreoffice_file_is_said() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let interview = d.f.dir.path().join("interview.odt");
+    let bytes = kalamu_media::sample_odt("We left early for the market.", "Kankan, 1987.");
+    std::fs::write(&interview, bytes).unwrap();
+    let read = async |out| {
+        let (engine, task) = (&shell.engine, Task::Translation);
+        let asked = crate::commands::Pages::default();
+        commands::inspect(
+            engine,
+            std::slice::from_ref(&interview),
+            task,
+            &mut asked.of(engine, task),
+            out,
+        )
+    };
+    let (sources, said) = said_by(read(Out::default())).await;
+    assert_eq!(sources.unwrap().len(), 1);
+    assert_eq!(
+        said,
+        "interview.odt: warning, only words (1 picture(s) and 1 comment(s) not read)"
+    );
+    let (_, lines) = printed(read(OUT)).await;
+    assert_eq!(
+        lines[0]["warning"],
+        serde_json::json!({ "source_id": lines[0]["warning"]["source_id"], "kind": "only_words",
+                            "pictures": 1, "comments": 1 })
+    );
 }

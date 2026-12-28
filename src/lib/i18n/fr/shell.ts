@@ -72,16 +72,16 @@ export const task: Messages['task'] = {
 		'Vidéos publiques à partir de leur lien, son et image : transcription, description ou résumé. Rien n’est téléchargé',
 	analysis: 'Analyser des textes',
 	analysisHint:
-		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word, PDF et résultats antérieurs',
+		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word et LibreOffice, PDF et résultats antérieurs',
 	contents: 'Table des matières détaillée',
 	contentsHint:
 		'Numéros de journaux et de magazines, dossiers d’archives, livres : une entrée par article ou par pièce, avec ses pages',
 	text_correction: 'Corriger un texte existant',
 	text_correctionHint:
-		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, PDF',
+		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, LibreOffice, PDF',
 	translation: 'Traduire un texte',
 	translationHint:
-		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, PDF',
+		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Décision rapide',
 	quick_decisionHint:
 		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle'

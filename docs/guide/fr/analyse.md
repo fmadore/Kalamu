@@ -9,8 +9,8 @@ description: "Résumés, noms, thèmes avec des citations vérifiées mot pour m
 
 Une analyse remplit la même fiche pour chaque document : un résumé, les personnes et les lieux cités,
 la tonalité et ce qui la justifie, des thèmes tirés de votre propre liste. Chaque champ devient une
-colonne dans un seul tableau pour tout le traitement. **Analyser des textes** lit les fichiers texte
-et Word, les PDF, les images et les résultats de traitements précédents.
+colonne dans un seul tableau pour tout le traitement. **Analyser des textes** lit les fichiers texte,
+Word et LibreOffice, les PDF, les images et les résultats de traitements précédents.
 
 ![Une analyse : les champs avec leurs réponses, à côté du document](../images/fr/analysis.png)
 *Une analyse, champ par champ, avec le document dont elle est tirée.*

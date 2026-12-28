@@ -22,6 +22,9 @@ pub enum WarningKind {
     /// ([`crate::TextReading::Windows1252`]): right for Western European languages, and the
     /// researcher is told in case it is another.
     NotUtf8,
+    /// A word processor's file that holds more than words, which alone are read: how many
+    /// pictures (charts and other objects among them), and how many comments in its margins.
+    OnlyWords { pictures: u32, comments: u32 },
     /// An image file the app cannot decode or convert yet.
     UnsupportedImage { detail: String },
     /// A file larger than the provider accepts in one request, before splitting.

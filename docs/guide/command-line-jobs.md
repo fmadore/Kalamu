@@ -469,8 +469,8 @@ kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source letter.pdf
 
 - `--source <FILE>`: one file of the job, by its name as `status` lists it.
 - `--setup <SETUP>`: the model whose text to write, in a job that compares several (needed then).
-- `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV or Word
-  file, rather than a result.
+- `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV, Word or
+  LibreOffice file, rather than a result.
 
 ## Exporting results (`export`)
 

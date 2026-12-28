@@ -9,8 +9,8 @@ description: "Summaries, names, themes with quotations checked word for word, an
 
 An analysis fills in the same form for every document: a summary, the people and places named, the
 tone and the reason for it, themes from your own list. Each field becomes a column in one table for
-the whole job. **Analyse texts** reads text and Word files, PDFs, images, and the results of earlier
-jobs.
+the whole job. **Analyse texts** reads text, Word and LibreOffice files, PDFs, images, and the results of
+earlier jobs.
 
 ![An analysis: fields with their answers beside the document](images/en/analysis.png)
 *An analysis, field by field, with the document it was read from.*

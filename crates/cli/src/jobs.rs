@@ -252,8 +252,8 @@ pub struct TextArgs {
     /// The set-up of a comparison, by label or id, as `status` lists it.
     #[arg(long, value_name = "SETUP")]
     pub setup: Option<String>,
-    /// The text of the file itself, as Kalamu read it (a text, Markdown, CSV or Word file),
-    /// rather than the result.
+    /// The text of the file itself, as Kalamu read it (a text, Markdown, CSV, Word or
+    /// LibreOffice file), rather than the result.
     #[arg(long)]
     pub original: bool,
 }

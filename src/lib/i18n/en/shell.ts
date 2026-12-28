@@ -80,16 +80,16 @@ export const task = {
 		'Public videos from their link, sound and picture: a transcript, a description or a summary. Nothing is downloaded',
 	analysis: 'Analyse texts',
 	analysisHint:
-		'Summaries, people and places, tone: you choose what to find. Texts, Word files, PDFs and earlier results',
+		'Summaries, people and places, tone: you choose what to find. Texts, Word and LibreOffice files, PDFs and earlier results',
 	contents: 'Detailed table of contents',
 	contentsHint:
 		'Newspaper and magazine issues, archival files, books: one entry per article or item, with its pages',
 	text_correction: 'Correct existing text',
 	text_correctionHint:
-		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, PDF',
+		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, LibreOffice, PDF',
 	translation: 'Translate a text',
 	translationHint:
-		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, PDF',
+		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Quick decision',
 	quick_decisionHint:
 		'The same short questions asked of every file, answered yes or no, with one choice or on a scale'

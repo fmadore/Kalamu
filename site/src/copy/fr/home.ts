@@ -99,7 +99,7 @@ export const home: typeof en = french({
 			],
 			[
 				'Citations',
-				'Chaque citation d’un brouillon Word vérifiée dans sa source, jusqu’au numéro de page.'
+				'Chaque citation de votre brouillon vérifiée dans sa source, jusqu’au numéro de page.'
 			],
 			[
 				'Des réponses avec leurs passages',

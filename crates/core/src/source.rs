@@ -46,7 +46,7 @@ impl InputKind {
             ],
         ),
         // What `kalamu-media`'s text source opens: a spreadsheet (`.xlsx`) is not read.
-        (Self::Text, &["txt", "md", "docx", "csv"]),
+        (Self::Text, &["txt", "md", "docx", "odt", "csv"]),
     ];
 
     /// The extensions of files of this kind.
@@ -231,7 +231,7 @@ mod tests {
     fn files_kalamu_does_not_read_have_no_kind() {
         for name in [
             "table.xlsx",
-            "notes.odt",
+            "slides.odp",
             "archive.zip",
             "README",
             "dossier.",

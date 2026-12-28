@@ -370,7 +370,7 @@ describe('the New job form kept between visits', () => {
 
 describe('the files each task’s picker offers', () => {
 	const PAGES = ['pdf', 'png', 'jpg', 'jpeg', 'tif', 'tiff', 'webp', 'bmp', 'heic', 'heif'];
-	const TEXT = ['txt', 'md', 'docx', 'csv'];
+	const TEXT = ['txt', 'md', 'docx', 'odt', 'csv'];
 
 	it('offers the extensions of each kind of source the task reads, as Rust lists them', () => {
 		expect(taskExtensions('text_extraction')).toEqual(PAGES);

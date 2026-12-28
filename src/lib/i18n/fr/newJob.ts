@@ -102,7 +102,7 @@ export const newJob: Messages['newJob'] = {
 		folders: (names: string, task: string) =>
 			`Rien n’a été ajouté depuis ${names} : aucun fichier que ${task} sait lire.`,
 		kinds:
-			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, CSV).',
+			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, LibreOffice, CSV).',
 		youtube:
 			'Ici, les vidéos s’ajoutent par leur lien YouTube. Les enregistrements et fichiers vidéo de cet ordinateur se lisent avec « Transcrire un enregistrement ».',
 		instead: (task: string) => `Plutôt : ${task}`,
@@ -617,6 +617,14 @@ export const warning: Messages['warning'] = {
 	useExtractText: 'Extraire le texte',
 	not_utf8:
 		'Ce texte n’est pas enregistré en UTF-8. Kalamu le lit en Windows-1252, comme d’anciens programmes Windows enregistrent les langues d’Europe occidentale. Pour une autre langue, enregistrez-le en UTF-8 et ajoutez-le de nouveau.',
+	only_words: (pictures: number, comments: number) => {
+		const held = [
+			pictures > 0 && (pictures === 1 ? '1 image' : `${pictures} images`),
+			comments > 0 && (comments === 1 ? '1 commentaire' : `${comments} commentaires`)
+		];
+		const unread = pictures + comments > 1 ? 'non lus' : 'non lu';
+		return `${held.filter(Boolean).join(' et ')} ${comments > 0 ? unread : unread.replace('lu', 'lue')}`;
+	},
 	unsupported_image: (detail: string) => detail,
 	large_file: 'Ce fichier est volumineux ; il sera découpé avant l’envoi.',
 	tool_missing:
@@ -687,7 +695,7 @@ export const tips: Messages['tips'] = {
 	correctionCheck:
 		'La relecture met en évidence chaque modification par rapport au texte d’origine. Vérifiez les noms, les chiffres et les dates, que la lecture automatique se trompe le plus souvent à lire.',
 	translationInput:
-		'Kalamu traduit un texte qui existe déjà : un fichier texte ou Word, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
+		'Kalamu traduit un texte qui existe déjà : un fichier texte, Word ou LibreOffice, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
 	translationCheck:
 		'La relecture montre chaque page du texte à côté de sa traduction. Vérifiez les noms, les chiffres et les dates, ainsi que les mots que le modèle a marqués comme incertains, par exemple [mot?].'
 };

@@ -38,7 +38,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Texts you already have',
-				'Word, plain text, Markdown and CSV files, or the text inside a PDF.',
+				'Word, LibreOffice, plain text, Markdown and CSV files, or the text inside a PDF.',
 				guide('tasks')
 			],
 			[
@@ -255,7 +255,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Quotations checked',
-				'Your draft in Word compared with your sources, notes included, down to the page number.',
+				'Your draft, in Word or LibreOffice, compared with your sources, notes included, down to the page number.',
 				guide('search', 'check-your-quotations')
 			],
 			[

@@ -93,7 +93,7 @@ export const home = {
 			['Meaning', 'Passages about your subject in other words, in texts, images and recordings.'],
 			[
 				'Quotations',
-				'Every quotation in a Word draft checked against its source, down to the page number.'
+				'Every quotation in your draft checked against its source, down to the page number.'
 			],
 			[
 				'Answers with their passages',

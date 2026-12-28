@@ -1,43 +1,15 @@
 //! The XML of a Word file's parts, read event by event: its styles, and the paragraphs and notes
 //! of a part, with what is said of each.
 
-use std::borrow::Cow;
-use std::collections::HashMap;
-
-use kalamu_core::draft::DraftParagraph;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
-/// How far in a paragraph stands before it is taken for set in, in twentieths of a point (half
-/// a centimetre).
-const SET_IN: i32 = 280;
-
-/// An attribute by its name without the prefix.
-pub(super) fn attribute(e: &BytesStart, name: &str) -> Option<String> {
-    e.attributes()
-        .flatten()
-        .find_map(|a| (a.key.local_name().as_ref() == name).then(|| a.value.into_owned()))
-}
+use crate::written::xml::{attribute, words};
+use crate::written::{NoteId, ReadParagraph, Story, Style, Styles, Tables};
 
 /// Whether a property that is on or off is on: it is unless it says otherwise.
 fn is_on(e: &BytesStart) -> bool {
     attribute(e, "val").is_none_or(|v| !matches!(v.as_str(), "0" | "false" | "off"))
-}
-
-#[derive(Debug, Clone, Default)]
-pub(super) struct Style {
-    name: String,
-    based_on: Option<String>,
-    left: Option<i32>,
-    list: bool,
-}
-
-/// What is said of a paragraph, by itself or by its style.
-#[derive(Debug, Clone, Default)]
-struct Said {
-    name: String,
-    left: i32,
-    list: bool,
 }
 
 fn left(e: &BytesStart) -> Option<i32> {
@@ -47,9 +19,9 @@ fn left(e: &BytesStart) -> Option<i32> {
         .ok()
 }
 
-pub(super) fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
+pub(super) fn styles(xml: &[u8]) -> Result<Styles, String> {
     let mut reader = Reader::from_reader(xml);
-    let mut out = HashMap::new();
+    let mut out = Styles::default();
     let mut open: Option<(String, Style)> = None;
     loop {
         match reader.read_event().map_err(|e| e.to_string())? {
@@ -74,89 +46,10 @@ pub(super) fn styles(xml: &[u8]) -> Result<HashMap<String, Style>, String> {
     }
 }
 
-/// What a style says, taking from the one it is based on what it leaves out.
-fn said_by(styles: &HashMap<String, Style>, id: &str) -> Said {
-    let mut out = Said::default();
-    let mut left = None;
-    let mut next = Some(id.to_string());
-    // A style based on itself ends the chain as a long one does.
-    for _ in 0..16 {
-        let Some(style) = next.and_then(|id| styles.get(&id)) else {
-            break;
-        };
-        // The first name that says something: *My quote*, based on *Quote*, is a quotation.
-        out.name = format!("{} {}", out.name, style.name.to_lowercase());
-        left = left.or(style.left);
-        out.list |= style.list;
-        next = style.based_on.clone();
-    }
-    out.left = left.unwrap_or_default();
-    out
-}
-
-/// Where a paragraph calls a note, in characters, and the note's id.
-pub(super) struct Call {
-    pub(super) at: usize,
-    pub(super) endnote: bool,
-    pub(super) id: String,
-}
-
-/// Where a paragraph stands in the outermost table that holds it: its row, counted over the
-/// whole part, and its place in the row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Cell {
-    pub(super) row: usize,
-    place: usize,
-}
-
-#[derive(Default)]
-pub(super) struct ReadParagraph {
-    pub(super) paragraph: DraftParagraph,
-    pub(super) calls: Vec<Call>,
-    pub(super) cell: Option<Cell>,
-    chars: usize,
-    left: Option<i32>,
-    said: Said,
-}
-
-impl ReadParagraph {
-    fn new(cell: Option<Cell>) -> Self {
-        Self {
-            cell,
-            ..Self::default()
-        }
-    }
-
-    fn push(&mut self, text: &str) {
-        self.paragraph.text.push_str(text);
-        self.chars += text.chars().count();
-    }
-
-    fn finished(mut self) -> Self {
-        let has = |words: &[&str]| words.iter().any(|w| self.said.name.contains(w));
-        self.paragraph.quotation = has(&["quot", "citation", "zitat", "block text"]);
-        self.paragraph.heading = has(&["heading", "title", "toc "]);
-        self.paragraph.bibliography = has(&["bibliograph", "literaturverzeichnis"]);
-        self.paragraph.list |= self.said.list;
-        self.paragraph.indented = self.left.unwrap_or(self.said.left) >= SET_IN;
-        self.said = Said::default();
-        self
-    }
-}
-
-#[derive(Default)]
-pub(super) struct Story {
-    pub(super) paragraphs: Vec<ReadParagraph>,
-    /// The notes of a part of notes, by id.
-    pub(super) notes: Vec<(String, Vec<DraftParagraph>)>,
-}
-
 /// Where the reader stands among the tables and content controls open around it.
 #[derive(Default)]
 struct Around {
-    tables: usize,
-    row: usize,
-    place: usize,
+    tables: Tables,
     /// The content controls open, each with whether it only shows its prompt (*Click here to
     /// enter text*), which nobody wrote.
     controls: Vec<bool>,
@@ -168,12 +61,9 @@ struct Around {
 impl Around {
     fn opened(&mut self, name: &str) {
         match name {
-            "tbl" => self.tables += 1,
-            "tr" if self.tables == 1 => {
-                self.row += 1;
-                self.place = 0;
-            }
-            "tc" if self.tables == 1 => self.place += 1,
+            "tbl" => self.tables.opened(),
+            "tr" => self.tables.next_row(),
+            "tc" => self.tables.next_cell(),
             "sdt" => self.controls.push(false),
             "AlternateContent" => self.forms.push(false),
             _ => {}
@@ -182,7 +72,7 @@ impl Around {
 
     fn closed(&mut self, name: &str) {
         match name {
-            "tbl" => self.tables = self.tables.saturating_sub(1),
+            "tbl" => self.tables.closed(),
             "sdt" => {
                 self.controls.pop();
             }
@@ -202,13 +92,6 @@ impl Around {
                 .is_some_and(|read| std::mem::replace(read, true))
     }
 
-    fn cell(&self) -> Option<Cell> {
-        (self.tables > 0).then_some(Cell {
-            row: self.row,
-            place: self.place,
-        })
-    }
-
     /// The innermost content control only shows its prompt.
     fn prompts(&mut self) {
         if let Some(prompt) = self.controls.last_mut() {
@@ -221,29 +104,16 @@ impl Around {
     }
 }
 
-/// The words an event holds, its line ends written one way.
-fn words<'a>(event: &Event<'a>) -> Option<Cow<'a, str>> {
-    match event {
-        Event::Text(t) => Some(t.xml10_content()),
-        Event::CData(t) => Some(t.xml10_content()),
-        Event::GeneralRef(r) => match r.resolve_char_ref() {
-            Ok(Some(c)) => Some(c.to_string().into()),
-            _ => quick_xml::escape::resolve_predefined_entity(r).map(Cow::from),
-        },
-        _ => None,
-    }
-}
-
 /// The paragraphs of a part of the file, or its notes. Text deleted or moved away with changes
 /// tracked is left out, every form but the first of what is given in several, and the prompt of a
 /// content control nobody filled. A part that ends before its elements do is refused: its last
 /// words are missing.
-pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story, String> {
+pub(super) fn story(xml: &[u8], styles: &Styles) -> Result<Story, String> {
     const LEFT_OUT: [&str; 3] = ["del", "moveFrom", "pPrChange"];
     let mut reader = Reader::from_reader(xml);
     let mut out = Story::default();
     let mut open: Vec<ReadParagraph> = Vec::new();
-    let mut note: Option<(String, usize)> = None;
+    let mut note: Option<(NoteId, usize)> = None;
     let mut around = Around::default();
     // How deep the reader stands, and how deep what is left out began.
     let mut depth: usize = 0;
@@ -279,16 +149,23 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                     around.opened(name);
                 }
                 match name {
-                    "p" if !empty => open.push(ReadParagraph::new(around.cell())),
-                    "p" => out.paragraphs.push(ReadParagraph::new(around.cell())),
+                    "p" if !empty => open.push(ReadParagraph::new(around.tables.cell())),
+                    "p" => out
+                        .paragraphs
+                        .push(ReadParagraph::new(around.tables.cell())),
                     "pPr" => properties = !empty,
                     "showingPlcHdr" if is_on(&e) => around.prompts(),
                     "footnote" | "endnote" if !empty => {
                         // Those with a type are the lines Word draws above the notes.
+                        let endnote = name == "endnote";
                         note = attribute(&e, "id")
                             .filter(|_| attribute(&e, "type").is_none_or(|t| t == "normal"))
-                            .map(|id| (id, out.paragraphs.len()));
+                            .map(|id| (NoteId { endnote, id }, out.paragraphs.len()));
                     }
+                    // A picture, or a chart; in the older markup, a picture or another program's
+                    // object.
+                    "pic" | "chart" | "imagedata" => out.unread.pictures += 1,
+                    "commentReference" => out.unread.comments += 1,
                     _ => {
                         if let Some(p) = open.last_mut() {
                             match name {
@@ -299,18 +176,15 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                                 "noBreakHyphen" => p.push("-"),
                                 "pStyle" => {
                                     if let Some(id) = attribute(&e, "val") {
-                                        p.said = said_by(styles, &id);
+                                        p.styled(styles, &id);
                                     }
                                 }
                                 "ind" => p.left = left(&e),
                                 "numPr" => p.paragraph.list = true,
                                 "footnoteReference" | "endnoteReference" => {
                                     if let Some(id) = attribute(&e, "id") {
-                                        p.calls.push(Call {
-                                            at: p.chars,
-                                            endnote: name == "endnoteReference",
-                                            id,
-                                        });
+                                        let endnote = name == "endnoteReference";
+                                        p.call(NoteId { endnote, id });
                                     }
                                 }
                                 _ => {}
@@ -340,8 +214,8 @@ pub(super) fn story(xml: &[u8], styles: &HashMap<String, Style>) -> Result<Story
                     "footnote" | "endnote" => {
                         if let Some((id, from)) = note.take() {
                             let paragraphs = out.paragraphs.drain(from..);
-                            out.notes
-                                .push((id, paragraphs.map(|p| p.paragraph).collect()));
+                            let paragraphs = paragraphs.map(|p| p.paragraph).collect();
+                            out.notes.insert(id, paragraphs);
                         }
                     }
                     _ => {}

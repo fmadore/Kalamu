@@ -155,3 +155,24 @@ async fn a_word_file_is_sent_with_its_notes_and_a_job_made_before_goes_on_withou
         ]
     );
 }
+
+#[tokio::test]
+async fn a_libreoffice_file_is_sent_with_its_notes_and_the_provenance_says_how_it_was_read() {
+    let t = two();
+    let bytes = kalamu_media::sample_odt("Le Hajj de 1957", "Triaud, p. 23.");
+    let source = t.file("article.odt", &bytes);
+    assert_eq!(source.read_as, Some(TextReading::OpenDocument));
+
+    let job = correction(&t, source);
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    assert_eq!(
+        t.reader.inputs(),
+        ["Le Hajj de 1957[^1]\n\n[^1]: Triaud, p. 23."]
+    );
+    let provenance = t.read("article.corrected.provenance.json");
+    let provenance: serde_json::Value = serde_json::from_str(&provenance).unwrap_or_default();
+    assert_eq!(
+        provenance["preprocessing"],
+        serde_json::json!(["open_document"])
+    );
+}

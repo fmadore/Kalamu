@@ -20,7 +20,7 @@ export const literature: typeof en = french({
 		steps: [
 			[
 				'Réunissez les publications dans un projet',
-				'Des PDF, des fichiers Word, ou des scans dont Kalamu lit d’abord le texte.'
+				'Des PDF, des fichiers Word ou LibreOffice, ou des scans dont Kalamu lit d’abord le texte.'
 			],
 			[
 				'Posez-leur votre question',
@@ -57,7 +57,7 @@ export const literature: typeof en = french({
 
 	quotations: {
 		heading: 'Vos citations sont-elles justes ?',
-		lede: 'Donnez à Kalamu votre brouillon en fichier Word. Il cherche chaque citation de cinq mots ou plus dans les textes de votre projet, notes comprises, et vous dit ce qui diffère. Tout se passe sur votre ordinateur, sans aucun modèle.',
+		lede: 'Donnez à Kalamu votre brouillon en fichier Word ou LibreOffice. Il cherche chaque citation de cinq mots ou plus dans les textes de votre projet, notes comprises, et vous dit ce qui diffère. Tout se passe sur votre ordinateur, sans aucun modèle.',
 		cited: (n: number) => `p. ${n}`,
 		otherPage: (cited: number, found: number) =>
 			`Le brouillon donne la page ${cited}. Les mots sont à la page ${found}.`,

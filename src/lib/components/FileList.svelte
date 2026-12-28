@@ -128,7 +128,8 @@
 	 * are split; a text layer only where it is not what the task reads, and pages lying on their
 	 * side only where they are looked at, not their text layer. The engine checks a page
 	 * turned or cropped as it will be read (#53), and a spread among such pages is shown apart:
-	 * its preparation, not *Split double pages*, decides whether it is read as two. */
+	 * its preparation, not *Split double pages*, decides whether it is read as two. What a word
+	 * processor's file holds beside its words is said after its name: nothing is wrong with it. */
 	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
 		const rule = rulesFor(app.rules, task);
 		const prepared = preparedPageNumbers(file.source);
@@ -142,6 +143,7 @@
 			if (w.kind === 'has_text_layer' && rule.reads_text_layer) return [];
 			if (w.kind === 'unreadable_text_layer' && !rule.reads_text_layer) return [];
 			if (w.kind === 'sideways' && rule.reads_text_layer) return [];
+			if (w.kind === 'only_words') return [];
 			return [w];
 		});
 	}
@@ -241,6 +243,7 @@
 					file.source?.derived_from ? file.source.file_name : baseName(file.path)
 				)}
 				{const warnings = $derived(shownWarnings(file))}
+				{const beside = $derived(file.warnings.find((w) => w.kind === 'only_words'))}
 				{const prepared = $derived(preparedPageNumbers(file.source))}
 				{const photoWarnings = $derived(
 					photos && file.source ? photos.warningsFor(file.source.id, present) : []
@@ -259,6 +262,7 @@
 										: m.newJob.frozenText}{/if}
 								{#if file.source?.page_count}{m.newJob.pages(file.source.page_count)}{/if}
 								{#if file.source?.duration_ms}{duration(Number(file.source.duration_ms), m)}{/if}
+								{#if beside}{warningText(beside, m)}{/if}
 								{#if preparedPages(file.source)}<span class="prepared">
 										{m.prepare.prepared(preparedPages(file.source))}
 									</span>{/if}

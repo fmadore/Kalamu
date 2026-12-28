@@ -41,6 +41,10 @@
     "consent",
     "interview_number"
   ],
+  "draft_extensions": [
+    "docx",
+    "odt"
+  ],
   "extensions": {
     "audio": [
       "mp3",
@@ -72,6 +76,7 @@
       "txt",
       "md",
       "docx",
+      "odt",
       "csv"
     ],
     "video": [

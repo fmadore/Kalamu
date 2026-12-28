@@ -15,6 +15,7 @@ mod ffmpeg;
 mod fitted;
 mod image_source;
 mod look_for;
+mod open_document;
 mod open_source;
 mod page_set;
 mod pdf;
@@ -29,6 +30,7 @@ mod text_source;
 mod video;
 mod wav;
 mod word;
+mod written;
 
 use std::fs::File;
 use std::io::{BufReader, Read};
@@ -47,6 +49,8 @@ pub use image_source::ImageSource;
 #[cfg(any(test, feature = "test-support"))]
 pub use image_source::{sample_tiff, scanned_tiff};
 pub use look_for::{Bounds, look_for};
+#[cfg(any(test, feature = "test-support"))]
+pub use open_document::sample_odt;
 pub use open_source::{OpenSource, Photographed};
 pub use page_set::{PageSet, turns_by_file};
 pub use pdf::PdfSource;
@@ -59,9 +63,9 @@ pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
 pub use text_source::TextSource;
 pub use video::{VideoSource, video_mime};
-pub use word::read_draft;
 #[cfg(any(test, feature = "test-support"))]
 pub use word::{sample_docx, with_picture};
+pub use written::read_draft;
 
 #[derive(Debug, Error)]
 pub enum MediaError {
@@ -167,15 +171,14 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
 }
 
 /// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
-/// or one that cannot be read, which its job reports. A Word file that cannot be read now is
-/// read in full once it can.
+/// or one that cannot be read, which its job reports. A word processor's file that cannot be read
+/// now is read in full once it can.
 pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
     if kind != InputKind::Text {
         return None;
     }
     let text = TextSource::open(path).ok()?;
-    let unread = text.is_word().then_some(TextReading::WordInFull);
-    text.reading().ok().or(unread)
+    text.reading().ok().or_else(|| text.reading_once_read())
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.

@@ -28,12 +28,15 @@ pub enum TextReading {
     /// notes, text boxes, equations, tables in a table's cell, paragraphs in a content control,
     /// text moved with changes tracked, no-break hyphens.
     WordInFull,
+    /// A file of LibreOffice, OpenOffice and the programs that save as they do (`.odt`).
+    OpenDocument,
 }
 
 impl TextReading {
-    /// A Word file, whose text holds one paragraph to a line and no blank line between two.
-    pub fn is_word(self) -> bool {
-        matches!(self, Self::Word | Self::WordInFull)
+    /// A word processor's file, whose text holds one paragraph to a line and no blank line
+    /// between two.
+    pub fn a_paragraph_a_line(self) -> bool {
+        matches!(self, Self::Word | Self::WordInFull | Self::OpenDocument)
     }
 
     /// What the cache key and the provenance file say of it. `None` for what was read the same
@@ -44,6 +47,7 @@ impl TextReading {
             Self::Utf16 => Some("read_as_utf_16"),
             Self::Windows1252 => Some("read_as_windows_1252"),
             Self::WordInFull => Some("word_in_full"),
+            Self::OpenDocument => Some("open_document"),
         }
     }
 }
@@ -68,7 +72,10 @@ pub fn read_as(bytes: &[u8], reading: TextReading) -> String {
     match reading {
         TextReading::Utf16 => utf16(bytes),
         TextReading::Windows1252 => bytes.iter().map(|&b| windows_1252(b)).collect(),
-        TextReading::Utf8 | TextReading::Word | TextReading::WordInFull => as_utf8(bytes),
+        TextReading::Utf8
+        | TextReading::Word
+        | TextReading::WordInFull
+        | TextReading::OpenDocument => as_utf8(bytes),
     }
 }
 
@@ -187,6 +194,7 @@ mod tests {
         assert_eq!(TextReading::Utf8.step(), None);
         assert_eq!(TextReading::Word.step(), None);
         assert_eq!(TextReading::WordInFull.step(), Some("word_in_full"));
+        assert_eq!(TextReading::OpenDocument.step(), Some("open_document"));
         assert_eq!(TextReading::Utf16.step(), Some("read_as_utf_16"));
         assert_eq!(
             TextReading::Windows1252.step(),

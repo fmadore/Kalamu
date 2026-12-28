@@ -73,7 +73,7 @@ test('a quotation is graded with the words that differ, and a draft’s are filt
 	await expect(card.locator('del')).toHaveText('réuni');
 	await expect(card.locator('ins')).toHaveText('rassemblé');
 
-	await main.getByRole('button', { name: 'Check a Word draft…' }).click();
+	await main.getByRole('button', { name: 'Check a draft…' }).click();
 	const show = main.getByRole('group', { name: 'Show' });
 	await expect(show.getByRole('button', { name: 'Not found 1' })).toBeVisible();
 	await show.getByRole('button', { name: 'Differs 1' }).click();

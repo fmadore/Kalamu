@@ -1,5 +1,10 @@
-//! A researcher's own Word draft as Kalamu reads it to check its quotations (#478): its
-//! paragraphs and its notes, with what tells a quotation from the rest. Read, never changed.
+//! A researcher's own draft, written in Word or LibreOffice, as Kalamu reads it to check its
+//! quotations (#478): its paragraphs and its notes, with what tells a quotation from the rest.
+//! Read, never changed.
+
+/// The extensions of the files a draft may be, lowercase: what `kalamu-media` reads as one, and
+/// what the interface's file picker offers (`coreLists.json`).
+pub const EXTENSIONS: &[&str] = &["docx", "odt"];
 
 /// A draft's text, in the order it is read.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

@@ -4,9 +4,9 @@
 //!
 //! The text is the snapshot's when the source was frozen from a result, with the snapshot's
 //! turns, or the turns read again from its text when it was frozen before turns were kept; a
-//! text file is read in paragraphs, which a Word file holds one to a line. A scan or a recording given directly has no text to
-//! quote, and such a job is refused before anything is sent ([`Engine::check_cited`]). A text
-//! longer than the model reads at once is read in parts ([`crate::windows`]); only one the model
+//! text file is read in paragraphs, which a word processor's holds one to a line. A scan or a
+//! recording given directly has no text to quote, and such a job is refused before anything is
+//! sent ([`Engine::check_cited`]). A text longer than the model reads at once is read in parts ([`crate::windows`]); only one the model
 //! cannot read even so, a turn of it alone too long, is refused ([`Engine::check_length`]),
 //! which the estimate says before Start.
 //!
@@ -231,7 +231,7 @@ impl Engine {
         // it did: its quotations name those numbers.
         let turns = if source
             .read_as
-            .is_some_and(kalamu_core::TextReading::is_word)
+            .is_some_and(kalamu_core::TextReading::a_paragraph_a_line)
         {
             kalamu_core::snapshot::turns_by_line(&text, &parts)
         } else {

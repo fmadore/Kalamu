@@ -159,7 +159,7 @@ pub async fn check_quotation(
     .await
 }
 
-/// Checks every quotation of the Word draft at `path`, which is only read (#478).
+/// Checks every quotation of the draft at `path`, which is only read (#478).
 #[tauri::command]
 pub async fn check_draft(
     app: AppHandle,

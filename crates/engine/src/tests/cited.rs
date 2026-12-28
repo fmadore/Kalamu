@@ -296,20 +296,14 @@ async fn a_plain_text_is_read_in_paragraphs_and_a_scan_is_refused() {
     assert_eq!(f.model.calls(), 1);
 }
 
-/// A Word file's text holds a paragraph to a line and no blank line between two: each is a
-/// passage of its own, where the whole file was one (#581). A job made before Kalamu kept how its
-/// files are read numbers it as it did, since its quotations name those numbers.
-#[tokio::test]
-async fn a_word_file_is_read_in_its_paragraphs() {
-    let f = interviews();
-    let path = f.dir.path().join("entretien.docx");
-    let text = "Nous partions tôt au marché.\nLe soir, on comptait.\nLa tontine a payé.";
-    std::fs::write(
-        &path,
-        kalamu_media::sample_docx(text, "Une caisse commune."),
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
-    let word = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+const INTERVIEW: &str = "Nous partions tôt au marché.\nLe soir, on comptait.\nLa tontine a payé.";
+
+/// A word processor's text holds a paragraph to a line and no blank line between two: each is a
+/// passage of its own, where the whole file was one (#581).
+async fn read_in_its_paragraphs(f: &Interviews, name: &str, bytes: &[u8]) -> SourceFile {
+    let path = f.dir.path().join(name);
+    std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
     f.model.script(&[serde_json::json!({
         "summary": "s",
         "themes": [],
@@ -319,7 +313,7 @@ async fn a_word_file_is_read_in_its_paragraphs() {
                         "quotes": [{"turn": 3, "words": "La tontine a payé"}]}],
     })]);
     let job = f
-        .analysis(vec![word.clone()], None)
+        .analysis(vec![source.clone()], None)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(f.run(job.id).await, JobStatus::Completed);
     assert_eq!(
@@ -333,6 +327,22 @@ async fn a_word_file_is_read_in_its_paragraphs() {
         (evidence.quote.as_str(), evidence.turn),
         ("La tontine a payé", 3)
     );
+    source
+}
+
+#[tokio::test]
+async fn a_libreoffice_file_is_read_in_its_paragraphs() {
+    let odt = kalamu_media::sample_odt(INTERVIEW, "Une caisse commune.");
+    read_in_its_paragraphs(&interviews(), "entretien.odt", &odt).await;
+}
+
+/// A job made before Kalamu kept how its files are read numbers a Word file as it did, since its
+/// quotations name those numbers.
+#[tokio::test]
+async fn a_word_file_is_read_in_its_paragraphs() {
+    let f = interviews();
+    let docx = kalamu_media::sample_docx(INTERVIEW, "Une caisse commune.");
+    let word = read_in_its_paragraphs(&f, "entretien.docx", &docx).await;
 
     let earlier = kalamu_core::SourceFile {
         read_as: None,

@@ -105,7 +105,7 @@ export const newJob = {
 		folders: (names: string, task: string) =>
 			`Nothing added from ${names}: no file in it that ${task} reads.`,
 		kinds:
-			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, CSV).',
+			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, LibreOffice, CSV).',
 		youtube:
 			'Here videos are added by their YouTube link. Recordings and video files on this computer are read by “Transcribe audio”.',
 		instead: (task: string) => `${task} instead`,
@@ -643,6 +643,15 @@ export const warning = {
 	/** A text file read as older Windows programs save Western European text. */
 	not_utf8:
 		'This text is not saved as UTF-8. Kalamu reads it as Windows-1252, as older Windows programs save Western European languages. For another language, save it as UTF-8 and add it again.',
+	/** What a word processor's file holds beside its words, said after its name and not as a
+	 * problem: the words are all read. */
+	only_words: (pictures: number, comments: number) => {
+		const held = [
+			pictures > 0 && (pictures === 1 ? '1 picture' : `${pictures} pictures`),
+			comments > 0 && (comments === 1 ? '1 comment' : `${comments} comments`)
+		];
+		return `${held.filter(Boolean).join(' and ')} not read`;
+	},
 	unsupported_image: (detail: string) => detail,
 	large_file: 'This file is large; it will be split before sending.',
 	tool_missing:
@@ -710,7 +719,7 @@ export const tips = {
 	correctionCheck:
 		'The review highlights every change against the original text. Check names, numbers and dates, which machine reading gets wrong most often.',
 	translationInput:
-		'Kalamu translates text that already exists: a text or Word file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
+		'Kalamu translates text that already exists: a text, Word or LibreOffice file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
 	translationCheck:
 		'The review shows each page of the text beside its translation. Check names, figures and dates, and the words the model marked as unsure, such as [word?].'
 };

@@ -1,15 +1,20 @@
-//! Text inputs: plain text, Markdown, CSV and Word files, read as text.
+//! Text inputs: plain text, Markdown, CSV and the files of word processors, read as text.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use kalamu_core::{InputKind, PageHalf, PieceRef, SourceFile, TextReading, text_reading};
+use kalamu_core::{
+    InputKind, PageHalf, PieceRef, SourceFile, TextReading, WarningKind, text_reading,
+};
 
+use crate::written::{Processor, Unread};
 use crate::{MediaError, word};
 
 pub struct TextSource {
     path: PathBuf,
     how: How,
+    /// The word processor whose file it is; `None` for a file that is its text alone.
+    processor: Option<Processor>,
 }
 
 /// How a text file is read.
@@ -44,19 +49,41 @@ impl TextSource {
         Ok(Self {
             path: path.to_path_buf(),
             how: How::Found,
+            processor: Processor::of(path),
         })
     }
 
-    /// The document's text: a Word file's paragraphs, tables and notes ([`word::text`]), any
-    /// other read in the encoding it is saved in ([`text_reading`]).
+    /// The document's text: the paragraphs, tables and notes of a word processor's file
+    /// ([`crate::written::Written::text`]), any other read in the encoding it is saved in
+    /// ([`text_reading`]).
     pub fn text(&self) -> Result<String, MediaError> {
         let bytes = self.bytes()?;
-        match (self.is_word(), self.how) {
-            (true, How::Earlier) => word::earlier_text(&bytes).map_err(|e| self.unread(e)),
-            (true, _) => word::text(&bytes).map_err(|e| self.unread(e)),
-            (false, How::Found) => Ok(text_reading::read(&bytes)),
-            (false, How::Kept(reading)) => Ok(text_reading::read_as(&bytes, reading)),
-            (false, How::Earlier) => Ok(text_reading::as_utf8(&bytes)),
+        match (self.processor, self.how) {
+            (Some(Processor::Word), How::Earlier) => {
+                word::earlier_text(&bytes).map_err(|e| self.failed(e))
+            }
+            (Some(processor), _) => {
+                let read = processor.read(&bytes).map_err(|e| self.failed(e))?;
+                Ok(read.text())
+            }
+            (None, How::Found) => Ok(text_reading::read(&bytes)),
+            (None, How::Kept(reading)) => Ok(text_reading::read_as(&bytes, reading)),
+            (None, How::Earlier) => Ok(text_reading::as_utf8(&bytes)),
+        }
+    }
+
+    /// What the researcher is told of the file as it is added: that a word processor's holds
+    /// pictures or comments, which no model is given, or that a text is not saved as UTF-8. A
+    /// file that cannot be read is reported by its job.
+    pub(crate) fn warning(&self) -> Option<WarningKind> {
+        match self.processor {
+            Some(processor) => {
+                let Unread { pictures, comments } =
+                    processor.read(&self.bytes().ok()?).ok()?.unread;
+                (pictures + comments > 0).then_some(WarningKind::OnlyWords { pictures, comments })
+            }
+            None => matches!(self.reading(), Ok(TextReading::Windows1252))
+                .then_some(WarningKind::NotUtf8),
         }
     }
 
@@ -66,40 +93,47 @@ impl TextSource {
             return Ok(reading);
         }
         let bytes = self.bytes()?;
-        if self.is_word() {
-            return word::reading(&bytes).map_err(|e| self.unread(e));
+        match self.processor {
+            Some(Processor::Word) => word::reading(&bytes).map_err(|e| self.failed(e)),
+            Some(Processor::OpenDocument) => Ok(TextReading::OpenDocument),
+            None => Ok(text_reading::reading(&bytes)),
         }
-        Ok(text_reading::reading(&bytes))
     }
 
     /// At most how many characters the text holds, told from the file's size without reading it:
     /// a text has no more than its bytes, and a Word file, which is compressed, no more than it
-    /// says its own unpack to. `None` where that is not known.
+    /// says its own unpack to. `None` where that is not known, as for LibreOffice's file, which
+    /// says how many spaces there are where it holds none.
     pub fn most_chars(&self, size_bytes: u64) -> Option<u64> {
-        if self.is_word() {
-            word::most_chars(&self.path)
-        } else {
-            (size_bytes > 0).then_some(size_bytes)
+        match self.processor {
+            Some(Processor::Word) => word::most_chars(&self.path),
+            Some(Processor::OpenDocument) => None,
+            None => (size_bytes > 0).then_some(size_bytes),
         }
     }
 
     /// How many bytes the text takes, where its file's size tells it: the file is its text. Not
-    /// a Word file, compressed and holding its pictures too, nor one in UTF-16, two bytes a
-    /// letter: those have to be read to know.
+    /// a word processor's, compressed and holding its pictures too, nor one in UTF-16, two bytes
+    /// a letter: those have to be read to know.
     pub fn bytes_told(&self, size_bytes: u64) -> Option<u64> {
-        let apart = self.is_word() || matches!(self.how, How::Kept(TextReading::Utf16));
+        let apart = self.processor.is_some() || matches!(self.how, How::Kept(TextReading::Utf16));
         (!apart).then_some(size_bytes)
     }
 
-    pub(crate) fn is_word(&self) -> bool {
-        extension(&self.path) == "docx"
+    /// How the text is read once it can be, for a file that cannot be read now: a word
+    /// processor's in full. `None` for a file that is its text alone, whose bytes say.
+    pub(crate) fn reading_once_read(&self) -> Option<TextReading> {
+        Some(match self.processor? {
+            Processor::Word => TextReading::WordInFull,
+            Processor::OpenDocument => TextReading::OpenDocument,
+        })
     }
 
     fn bytes(&self) -> Result<Vec<u8>, MediaError> {
-        std::fs::read(&self.path).map_err(|e| self.unread(e.to_string()))
+        std::fs::read(&self.path).map_err(|e| self.failed(e.to_string()))
     }
 
-    fn unread(&self, message: String) -> MediaError {
+    fn failed(&self, message: String) -> MediaError {
         MediaError::Read {
             path: self.path.display().to_string(),
             message,
@@ -258,7 +292,7 @@ fn cut(paragraph: &str) -> Vec<String> {
     out
 }
 
-fn extension(path: &Path) -> String {
+pub(crate) fn extension(path: &Path) -> String {
     path.extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")

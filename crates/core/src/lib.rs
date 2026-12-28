@@ -218,11 +218,11 @@ pub const PIPELINE_VERSION: u32 = 1;
 mod interface_lists {
     /// The lists the interface would otherwise copy from Rust's enums and rules: the parts of a
     /// source description in order, every task in New job's order and those whose results are
-    /// a text, the queue's reasons, the extensions of each kind of file and the kinds each task
-    /// reads (the file pickers), the formats written only from a model that reports layout, and
-    /// those written only from text whose lines have times (subtitles), those written only for a
-    /// PDF source (a searchable PDF), the limits of a passage corrected from the review, and the
-    /// characters a system refuses in a file's name.
+    /// a text, the queue's reasons, the extensions of each kind of file, those a draft may have
+    /// and the kinds each task reads (the file pickers), the formats written only from a model
+    /// that reports layout, those written only from text whose lines have times (subtitles), those
+    /// written only for a PDF source (a searchable PDF), the limits of a passage corrected from
+    /// the review, and the characters a system refuses in a file's name.
     /// `cargo test` keeps `src/lib/coreLists.json` current, as it does `searchRules.json`; the
     /// interface imports it, so the two sides cannot drift.
     #[test]
@@ -271,6 +271,7 @@ mod interface_lists {
                 "context": crate::passage_correction::CONTEXT_CHARS,
             },
             "extensions": extensions,
+            "draft_extensions": crate::draft::EXTENSIONS,
             "task_sources": task_sources,
             "layout_formats": layout_formats,
             "timed_formats": timed_formats,

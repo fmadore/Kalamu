@@ -289,9 +289,9 @@ pub fn turns_of(task: Task, text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
         .collect()
 }
 
-/// The turns of a text that holds a paragraph to a line, as a Word file's does
-/// ([`crate::TextReading::is_word`]): one to each line, where [`turns_of`], which cuts at blank
-/// lines, would find a single one for the whole file.
+/// The turns of a text that holds a paragraph to a line, as a word processor's file does
+/// ([`crate::TextReading::a_paragraph_a_line`]): one to each line, where [`turns_of`], which cuts
+/// at blank lines, would find a single one for the whole file.
 pub fn turns_by_line(text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
     parts
         .iter()

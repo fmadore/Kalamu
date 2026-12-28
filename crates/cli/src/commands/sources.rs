@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use kalamu_core::{InputWarning, SourceFile, Task};
+use kalamu_core::{InputWarning, SourceFile, Task, WarningKind};
 use kalamu_engine::{Engine, EngineError};
 use kalamu_prompts::Pipeline;
 use serde_json::json;
@@ -257,7 +257,7 @@ fn read<'a>(
 }
 
 /// One warning about a file. The interface words each in the researcher's language; here, its
-/// kind, and the first of the pages it is about.
+/// kind, and the first of the pages it is about or what was not read.
 pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
     let value = serde_json::to_value(&warning.kind).unwrap_or_default();
     let kind = value["kind"]
@@ -270,11 +270,19 @@ pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
         .flatten()
         .map(ToString::to_string)
         .collect();
-    let about = match pages.as_slice() {
-        [] => String::new(),
-        [one] => format!(" (page {one})"),
-        some if some.len() <= 6 => format!(" (pages {})", some.join(", ")),
-        many => format!(" (pages {}…)", many[..6].join(", ")),
+    let about = match (&warning.kind, pages.as_slice()) {
+        (WarningKind::OnlyWords { pictures, comments }, _) => {
+            let not_read: Vec<String> = [(pictures, "picture"), (comments, "comment")]
+                .into_iter()
+                .filter(|(count, _)| **count > 0)
+                .map(|(count, what)| format!("{count} {what}(s)"))
+                .collect();
+            format!(" ({} not read)", not_read.join(" and "))
+        }
+        (_, []) => String::new(),
+        (_, [one]) => format!(" (page {one})"),
+        (_, some) if some.len() <= 6 => format!(" (pages {})", some.join(", ")),
+        (_, many) => format!(" (pages {}…)", many[..6].join(", ")),
     };
     out.say(
         format!("{file}: warning, {kind}{about}"),

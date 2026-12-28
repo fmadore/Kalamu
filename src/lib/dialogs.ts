@@ -7,6 +7,7 @@ import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import { mayResumeChanged, mayUseChanged, usedBy } from './changedModels.js';
+import lists from './coreLists.json';
 import { listNames, messages } from './i18n/index.js';
 import { documentExtensions, taskExtensions } from './newJob.js';
 import { baseName, offeredName } from './paths.js';
@@ -87,13 +88,13 @@ export function pickMarkdownSave(name: string): Promise<string | null> {
 	return pickSave(name, 'Markdown', 'md');
 }
 
-/** A researcher's Word draft, to check its quotations (#478). */
+/** A researcher's draft, to check its quotations (#478). */
 export async function pickDraft(): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { open } = await dialogPlugin();
 	const picked = await open({
 		multiple: false,
-		filters: [{ name: messages().quotations.fileType, extensions: ['docx'] }]
+		filters: [{ name: messages().quotations.fileType, extensions: lists.draft_extensions }]
 	});
 	return typeof picked === 'string' ? picked : null;
 }

@@ -19,7 +19,7 @@ export const literature = {
 		steps: [
 			[
 				'Put the publications in a project',
-				'PDFs, Word files, or scans that Kalamu reads into text beforehand.'
+				'PDFs, Word or LibreOffice files, or scans that Kalamu reads into text beforehand.'
 			],
 			[
 				'Ask them your question',
@@ -56,7 +56,7 @@ export const literature = {
 
 	quotations: {
 		heading: 'Do your quotations match?',
-		lede: 'Give Kalamu your draft as a Word file. It looks for each quotation of five words or more in the texts of your project, notes included, and tells you what differs. This happens on your computer, without any model.',
+		lede: 'Give Kalamu your draft as a Word or LibreOffice file. It looks for each quotation of five words or more in the texts of your project, notes included, and tells you what differs. This happens on your computer, without any model.',
 		cited: (n: number) => `p. ${n}`,
 		otherPage: (cited: number, found: number) =>
 			`The draft says page ${cited}. The words are on page ${found}.`,

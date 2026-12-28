@@ -121,9 +121,11 @@ entry true in the pull request that changes its crate.
   in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
   its pieces (`open_source.rs`).
 - The files a drop of files and folders gives a task (`expand`).
-- A Word file's paragraphs, tables and notes, for the text a model reads and for a draft whose
-  quotations are checked (`word.rs`, the file's parts found in `word/parts.rs`; `word/earlier.rs`
-  reads one as jobs made before 2.3 do).
+- A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
+  whose quotations are checked: what the two readers share (`written.rs`: a story and its notes put in
+  order, tables, white space, the zip), and what each file says its own way (`word.rs`, its parts found in
+  `word/parts.rs`; `open_document.rs` for LibreOffice). `word/earlier.rs` reads a Word file as jobs made
+  before 2.3 do.
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
 - Photographs measured and compared, for retakes and blur (`photos.rs`), and which way a page's
@@ -376,7 +378,7 @@ entry true in the pull request that changes its crate.
   answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
   text made again only when it differs (`snapshot/freshness.rs`).
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
-  lie, which way each page's lines run, and how long a Word file's text is (`facts.rs`).
+  lie, which way each page's lines run, and how long the text of a word processor's file is (`facts.rs`).
 - The pages that lie on their side, as they will be read, and how many are looked at (`sides.rs`).
 - Photographs' preparations kept, given back to a source, and made for its every page at once
   (`prepared.rs`).

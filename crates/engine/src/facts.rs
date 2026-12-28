@@ -1,7 +1,7 @@
 //! What the researcher's files say of themselves, read once while Kalamu is open and kept by
-//! their content: how a TIFF's pages lie, which way the lines of a page run, and how long a Word
-//! file's text is. New job asks again at every change of a setting and every job made, for each
-//! file of a document that may hold hundreds.
+//! their content: how a TIFF's pages lie, which way the lines of a page run, and how long the text
+//! of a word processor's file is. New job asks again at every change of a setting and every job
+//! made, for each file of a document that may hold hundreds.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -39,8 +39,8 @@ impl Facts {
         turns
     }
 
-    /// How many bytes the text of a text source takes, for an estimate: its file's, or for a
-    /// Word file, compressed and holding its pictures too, those of the text read from it. One
+    /// How many bytes the text of a text source takes, for an estimate: its file's, or for a word
+    /// processor's, compressed and holding its pictures too, those of the text read from it. One
     /// that cannot be read now counts as its file, and is asked again.
     pub(crate) fn text_bytes(&self, source: &SourceFile) -> u64 {
         let Ok(text) = TextSource::of_job(source) else {

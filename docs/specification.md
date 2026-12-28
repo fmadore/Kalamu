@@ -49,8 +49,8 @@ Where Kalamu departs from these projects, the reason is written down in
 | **Transcribe audio or video** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
 | **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
-| **Correct existing text** | A PDF's text layer, or a text or Word file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
-| **Translate a text** | A PDF's text layer, a text or Word file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
+| **Correct existing text** | A PDF's text layer, or a text, Word or LibreOffice file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
+| **Translate a text** | A PDF's text layer, a text, Word or LibreOffice file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
 | **Quick decision** | Pictures, PDFs and text files, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
 
 **OCR and HTR are one task.** Current vision models read print and handwriting with the same
@@ -354,7 +354,7 @@ text back word for word is kept and pointed out, as the page may be in that lang
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads
-(a PDF's text layer, a text or Word file) and, above all, a result's text frozen through *Use
+(a PDF's text layer, a text, Word or LibreOffice file) and, above all, a result's text frozen through *Use
 this text in a new job*: an extraction, a transcription or a correction as the researcher left
 it. It sends that text page by page, or in passages, and the answer comes back as the one field
 of a correction's, so every model that answers in fields and reads text can translate, cloud,
@@ -597,7 +597,7 @@ permissive, the non-free `LFM Open License v1.0` download notice applies only to
 - **Current models.** The latest models for each task, updated as better ones appear (see
   [Keeping models current](#keeping-models-current)). Very expensive models carry a note that
   they are most likely more than the task needs.
-- **Estimated cost before starting**, from file length (for a Word file, that of its text) and the
+- **Estimated cost before starting**, from file length (for a word processor's file, that of its text) and the
   provider's published prices; a
   server of the researcher's own has a price only where the researcher gave its model one;
   otherwise its jobs read as nothing to pay when it is on this computer, as Kalamu's own
@@ -1746,7 +1746,7 @@ Three ways to read a project's texts as a whole, on this computer and with no mo
   words often beside it. A thousand lines at most are shown, spread over the documents; everything
   is counted and exported (XLSX with CSV).
 - **Quotations** ([#478](https://github.com/fmadore/Kalamu/issues/478)): one quotation typed, or all
-  those of a Word draft (between quotation marks, five words or more, or paragraphs set apart; text
+  those of a Word or LibreOffice draft (between quotation marks, five words or more, or paragraphs set apart; text
   and notes), found in the corrected text and graded exact, close, different or not found, with the
   words that differ and, where the draft cites a page, whether it agrees. Several documents that
   hold the same words are all named, and one that quotes them itself is said to. The draft is read,
@@ -2633,11 +2633,13 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
   researcher turned the page.
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences with a short overlap.
-- **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed
-  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A Word file
-  is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a note,
-  and the notes after the text. A job made before version 2.3, which read none of these but the
-  tables, goes on reading its files as it did.
+- **Reading inputs** for analyses: Word, LibreOffice (`.odt`), PDF, Markdown, CSV and plain text, and a
+  photographed page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A word
+  processor's file is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a
+  note, and the notes after the text. Its headers and footers are not read, nor its pictures and comments,
+  which its row in New job counts. The two are read alike, by one set of rules
+  ([decision](decisions/2026-12-28-libreoffice-files.md)). A job made before version 2.3, which read none of
+  a Word file but its paragraphs and tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party
