@@ -520,6 +520,80 @@ fn decisions_survive_a_restart_and_entries_without_evidence_are_marked() {
 }
 
 #[test]
+fn many_rows_are_marked_reviewed_together_or_none_is() {
+    let f = fixture();
+    let letter = f.document("letter");
+    f.analysis(
+        std::slice::from_ref(&letter),
+        &[&[(
+            &["Père Éric", "Pere Eric", "Imam Diallo", "Governor Clozel"],
+            &[],
+        )]],
+    );
+    let entry = f
+        .dictionary
+        .merge(
+            f.project,
+            "people",
+            &[form("Père Éric"), form("Pere Eric")],
+            "Père Éric",
+        )
+        .unwrap();
+    let mark = |items: &[Item], reviewed| {
+        f.dictionary
+            .set_reviewed(f.project, "people", items, reviewed)
+    };
+    let reviewed = || -> Vec<(String, bool)> {
+        let mut rows: Vec<(String, bool)> = f
+            .view()
+            .rows
+            .into_iter()
+            .map(|r| (r.label, r.reviewed))
+            .collect();
+        rows.sort();
+        rows
+    };
+    let all = |a: bool, b: bool, c: bool| {
+        [("Governor Clozel", a), ("Imam Diallo", b), ("Père Éric", c)]
+            .map(|(label, done)| (label.to_string(), done))
+    };
+    let eric = Item::Entry { id: entry.id };
+    mark(std::slice::from_ref(&eric), false).unwrap();
+    assert_eq!(reviewed(), all(false, false, false));
+
+    // One of them is no longer there: the others are left as they were.
+    let gone = Item::Entry { id: EntryId::new() };
+    assert!(matches!(
+        mark(&[form("Imam Diallo"), eric.clone(), gone], true),
+        Err(DictionaryError::NoEntry)
+    ));
+    assert_eq!(reviewed(), all(false, false, false));
+
+    // A form twice makes one entry, and one an entry holds marks that entry.
+    mark(
+        &[
+            form("Imam Diallo"),
+            form("Imam Diallo"),
+            form("Pere Eric"),
+            form("Governor Clozel"),
+        ],
+        true,
+    )
+    .unwrap();
+    assert_eq!(reviewed(), all(true, true, true));
+    assert_eq!(f.store.entries(f.project).unwrap().len(), 3);
+
+    // Not reviewed again: an entry is, a form alone was never.
+    let diallo = f.view().rows.into_iter().find(|r| r.label == "Imam Diallo");
+    let diallo = Item::Entry {
+        id: diallo.unwrap().entry.unwrap(),
+    };
+    mark(&[diallo, form("Moussa Keita")], false).unwrap();
+    assert_eq!(reviewed(), all(true, false, true));
+    assert_eq!(f.store.entries(f.project).unwrap().len(), 3);
+}
+
+#[test]
 fn a_collection_shows_what_its_documents_name() {
     let f = fixture();
     let letter = f.document("letter");

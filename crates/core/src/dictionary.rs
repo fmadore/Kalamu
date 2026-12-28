@@ -329,7 +329,11 @@ impl DictionaryError {
 
 /// Persistence of the researcher's dictionary decisions, beside the project's rows.
 pub trait DictionaryStore: Send + Sync {
-    fn put_entry(&self, entry: &Entry) -> Result<(), StoreError>;
+    fn put_entry(&self, entry: &Entry) -> Result<(), StoreError> {
+        self.put_entries(std::slice::from_ref(entry))
+    }
+    /// Keeps several entries at once: all of them, or none.
+    fn put_entries(&self, entries: &[Entry]) -> Result<(), StoreError>;
     /// The project's entries in the order they were made.
     fn entries(&self, project: ProjectId) -> Result<Vec<Entry>, StoreError>;
     /// Removes the entry and the pairs it was kept apart in; its forms are their own again.

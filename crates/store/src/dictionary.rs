@@ -9,7 +9,7 @@ use kalamu_core::{
 };
 use rusqlite::params;
 
-use super::{SqliteStore, corrupt, db, to_json};
+use super::{Cached, SqliteStore, corrupt, db, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE dictionary_entries (
@@ -94,9 +94,11 @@ where
 }
 
 impl DictionaryStore for SqliteStore {
-    fn put_entry(&self, entry: &Entry) -> Result<(), StoreError> {
-        self.conn()
-            .execute(
+    fn put_entries(&self, entries: &[Entry]) -> Result<(), StoreError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(db)?;
+        for entry in entries {
+            tx.execute_cached(
                 "INSERT INTO dictionary_entries
                     (id, project_id, namespace, label, forms, reviewed, created_at, updated_at,
                      translations)
@@ -116,7 +118,8 @@ impl DictionaryStore for SqliteStore {
                 ],
             )
             .map_err(db)?;
-        Ok(())
+        }
+        tx.commit().map_err(db)
     }
 
     fn entries(&self, project: ProjectId) -> Result<Vec<Entry>, StoreError> {

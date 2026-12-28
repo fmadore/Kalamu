@@ -2,6 +2,8 @@
 //! naming an entry, marking it reviewed, and keeping two apart. Each is kept, survives a
 //! restart, and can be undone by its opposite; none touches a result.
 
+use std::collections::{HashMap, HashSet};
+
 use kalamu_core::{
     DictionaryError, Entry, EntryId, KeptApart, ProjectId, Timestamp, dictionary::form_of,
 };
@@ -12,6 +14,22 @@ use crate::{Dictionary, Item};
 /// A label with its spaces tidied, refused when nothing is left.
 fn labelled(label: &str) -> Result<String, DictionaryError> {
     form_of(label).ok_or(DictionaryError::NoLabel)
+}
+
+/// An entry made from a form alone, not reviewed yet.
+fn of_form(project: ProjectId, namespace: &str, form: &str) -> Entry {
+    let now = Timestamp::now();
+    Entry {
+        id: EntryId::new(),
+        project_id: project,
+        namespace: namespace.to_string(),
+        label: form.to_string(),
+        forms: vec![form.to_string()],
+        reviewed: false,
+        translations: Default::default(),
+        created_at: now,
+        updated_at: now,
+    }
 }
 
 impl Dictionary {
@@ -68,18 +86,7 @@ impl Dictionary {
                 if let Some(entry) = holder(&entries, namespace, form) {
                     return Ok(entry.clone());
                 }
-                let now = Timestamp::now();
-                let entry = Entry {
-                    id: EntryId::new(),
-                    project_id: project,
-                    namespace: namespace.to_string(),
-                    label: form.clone(),
-                    forms: vec![form.clone()],
-                    reviewed: false,
-                    translations: Default::default(),
-                    created_at: now,
-                    updated_at: now,
-                };
+                let entry = of_form(project, namespace, form);
                 self.store.put_entry(&entry)?;
                 Ok(entry)
             }
@@ -229,7 +236,8 @@ impl Dictionary {
         Ok(entry)
     }
 
-    /// Marks rows reviewed, or not; a form no entry holds becomes an entry of its own.
+    /// Marks rows reviewed, or not; a form no entry holds becomes an entry of its own. The
+    /// dictionary is read once and written once, however many the rows: all are marked, or none.
     pub fn set_reviewed(
         &self,
         project: ProjectId,
@@ -238,15 +246,39 @@ impl Dictionary {
         reviewed: bool,
     ) -> Result<(), DictionaryError> {
         self.check_project(project)?;
-        for item in items {
-            if !reviewed && matches!(item, Item::Form { .. }) {
-                continue;
+        let entries = self.store.entries(project)?;
+        let by_id: HashMap<EntryId, &Entry> = entries.iter().map(|e| (e.id, e)).collect();
+        // The entry that holds each form, the first made where two do, as `holder` finds it.
+        let mut holding: HashMap<&str, &Entry> = HashMap::new();
+        for entry in entries.iter().filter(|e| e.namespace == namespace) {
+            for form in &entry.forms {
+                holding.entry(form).or_insert(entry);
             }
-            let mut entry = self.materialise(project, namespace, item)?;
+        }
+        let mut made: HashSet<&str> = HashSet::new();
+        let mut marked: Vec<Entry> = Vec::with_capacity(items.len());
+        for item in items {
+            let mut entry = match item {
+                Item::Entry { id } => {
+                    let entry = by_id.get(id).ok_or(DictionaryError::NoEntry)?;
+                    if entry.namespace != namespace {
+                        return Err(DictionaryError::Namespaces);
+                    }
+                    (*entry).clone()
+                }
+                // A form no one decided on is not reviewed as it is.
+                Item::Form { .. } if !reviewed => continue,
+                Item::Form { form } => match holding.get(form.as_str()) {
+                    Some(entry) => (*entry).clone(),
+                    None if !made.insert(form) => continue,
+                    None => of_form(project, namespace, form),
+                },
+            };
             entry.reviewed = reviewed;
             entry.updated_at = Timestamp::now();
-            self.store.put_entry(&entry)?;
+            marked.push(entry);
         }
+        self.store.put_entries(&marked)?;
         Ok(())
     }
 
