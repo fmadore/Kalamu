@@ -58,7 +58,7 @@ fn the_store_tells_a_long_text_s_parts_as_the_pieces_do() -> Result<(), StoreErr
         })
         .collect();
     store.upsert_pieces(&pieces)?;
-    let counted = store.result_counts(job.id)?;
+    let counted = store.result_counts(job.id, None)?;
     let standing = kinds.iter().filter(|k| !k.is_window()).count() as u32;
     assert!(standing < kinds.len() as u32, "a part is among them");
     assert_eq!(
@@ -186,7 +186,7 @@ fn busy(store: &SqliteStore) -> Result<Job, StoreError> {
 fn results_are_counted_as_reading_every_piece_counts_them() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;
     let job = busy(&store)?;
-    let counted = store.result_counts(job.id)?;
+    let counted = store.result_counts(job.id, None)?;
     assert_eq!(counted, JobReading::read(&store, job.id)?.counts());
 
     let of = |setup: usize, source: usize| {
@@ -223,7 +223,17 @@ fn results_are_counted_as_reading_every_piece_counts_them() -> Result<(), StoreE
         })
     );
     assert_eq!(counted.len(), 4);
-    assert!(store.result_counts(JobId::new())?.is_empty());
+    assert!(store.result_counts(JobId::new(), None)?.is_empty());
+
+    // One source's alone are its lines of the whole count.
+    for source in &job.sources {
+        let mut own = counted.clone();
+        own.retain(|(_, s), _| *s == source.id);
+        assert_eq!(own.len(), 2);
+        assert_eq!(store.result_counts(job.id, Some(source.id))?, own);
+    }
+    let elsewhere = store.result_counts(job.id, Some(SourceId::new()))?;
+    assert!(elsewhere.is_empty());
     Ok(())
 }
 
@@ -317,7 +327,9 @@ fn the_counts_and_the_cost_seek_their_rows() -> Result<(), StoreError> {
     let conn = store.conn();
     for (query, args) in [
         (crate::counted::PIECES, 1),
+        (crate::counted::PIECES_OF_ONE, 2),
         (crate::counted::CORRECTIONS, 1),
+        (crate::counted::CORRECTIONS_OF_ONE, 2),
         (crate::counted::COSTS, 3),
         (crate::counted::FIELDS, 1),
     ] {

@@ -9,6 +9,7 @@ use kalamu_core::{PieceRef, PieceStatus, ProviderId, SetupId, SourceId, Timestam
 
 mod ahead;
 mod counted;
+mod documents;
 mod fixtures;
 mod forgotten;
 mod full;

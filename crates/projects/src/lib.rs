@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use kalamu_core::{
-    Collection, CollectionId, JobId, JobStore, Project, ProjectError, ProjectId, ProjectStore,
-    StoreError, Timestamp,
+    Collection, CollectionId, JobStore, Project, ProjectError, ProjectId, ProjectStore, StoreError,
+    Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -62,8 +62,8 @@ pub use timeline::{
     MAX_GROUPS, Timeline, TimelineBar, TimelineDocument, TimelineGroup, TimelineSeries,
 };
 pub use views::{
-    CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectView,
-    TagView, TaskBrief,
+    CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectOutline,
+    ProjectView, TagView, TaskBrief,
 };
 
 /// A project as the list of projects shows it.
@@ -108,20 +108,19 @@ impl Projects {
     }
 
     pub fn list(&self) -> Result<Vec<ProjectSummary>, ProjectError> {
-        let mut out = Vec::new();
-        for project in self.store.projects()? {
-            let links = self.store.links(project.id)?;
-            let mut jobs: Vec<JobId> = links.iter().map(|l| l.job_id).collect();
-            jobs.sort();
-            jobs.dedup();
-            out.push(ProjectSummary {
-                documents: self.store.documents(project.id)?.len() as u32,
-                collections: self.store.collections(project.id)?.len() as u32,
-                jobs: jobs.len() as u32,
-                project,
-            });
-        }
-        Ok(out)
+        let held = self.store.project_counts()?;
+        let projects = self.store.projects()?.into_iter();
+        Ok(projects
+            .map(|project| {
+                let counts = held.get(&project.id).copied().unwrap_or_default();
+                ProjectSummary {
+                    documents: counts.documents,
+                    collections: counts.collections,
+                    jobs: counts.jobs,
+                    project,
+                }
+            })
+            .collect())
     }
 
     pub fn create(&self, name: &str, description: &str) -> Result<Project, ProjectError> {

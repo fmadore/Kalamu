@@ -7,25 +7,47 @@
 use std::collections::HashMap;
 
 use kalamu_core::{CacheKey, FieldAnswer, JobId, ResultCounts, SetupId, SourceId, StoreError};
-use rusqlite::params;
+use rusqlite::{params, params_from_iter};
 
 use super::{SqliteStore, corrupt, db, to_json};
 
 /// A job's pieces counted by result, a long text's parts left out
-/// ([`kalamu_core::PieceRef::is_window`], which a test holds this to).
-pub(crate) const PIECES: &str = "SELECT setup_id, source_id, COUNT(*),
+/// ([`kalamu_core::PieceRef::is_window`], which a test holds this to), for the sources `$of`
+/// keeps. A macro, so all of them and one hold the same words.
+macro_rules! pieces {
+    ($of:literal) => {
+        concat!(
+            "SELECT setup_id, source_id, COUNT(*),
         SUM(status IN ('done', 'cached')), SUM(status = 'failed')
     FROM pieces
-    WHERE job_id = ?1 AND json_extract(piece, '$.kind') IS NOT 'turns'
-    GROUP BY setup_id, source_id";
+    WHERE job_id = ?1",
+            $of,
+            " AND json_extract(piece, '$.kind') IS NOT 'turns'
+    GROUP BY setup_id, source_id"
+        )
+    };
+}
 
 /// A job's corrections counted by result: those that mark a piece reviewed, and those that
 /// change it. Whether a text is there is read from its row's head, never the text.
-pub(crate) const CORRECTIONS: &str = "SELECT setup_id, source_id, COALESCE(SUM(reviewed != 0), 0),
+macro_rules! corrections {
+    ($of:literal) => {
+        concat!(
+            "SELECT setup_id, source_id, COALESCE(SUM(reviewed != 0), 0),
         COALESCE(SUM(text IS NOT NULL OR fields IS NOT NULL), 0)
     FROM corrections
-    WHERE job_id = ?1
-    GROUP BY setup_id, source_id";
+    WHERE job_id = ?1",
+            $of,
+            "
+    GROUP BY setup_id, source_id"
+        )
+    };
+}
+
+pub(crate) const PIECES: &str = pieces!("");
+pub(crate) const PIECES_OF_ONE: &str = pieces!(" AND source_id = ?2");
+pub(crate) const CORRECTIONS: &str = corrections!("");
+pub(crate) const CORRECTIONS_OF_ONE: &str = corrections!(" AND source_id = ?2");
 
 /// The priced answers one result's own pieces stored, in the pieces' order, read from
 /// `results_costs` as the job list reads them.
@@ -50,12 +72,21 @@ fn result(setup: String, source: String) -> Result<(SetupId, SourceId), StoreErr
 pub(crate) fn result_counts(
     store: &SqliteStore,
     job: JobId,
+    source: Option<SourceId>,
 ) -> Result<HashMap<(SetupId, SourceId), ResultCounts>, StoreError> {
+    let (pieces, corrections) = match source {
+        Some(_) => (PIECES_OF_ONE, CORRECTIONS_OF_ONE),
+        None => (PIECES, CORRECTIONS),
+    };
+    let of: Vec<String> = [Some(job.to_string()), source.map(|s| s.to_string())]
+        .into_iter()
+        .flatten()
+        .collect();
     let conn = store.read();
     let mut out: HashMap<(SetupId, SourceId), ResultCounts> = HashMap::new();
-    let mut stmt = conn.prepare_cached(PIECES).map_err(db)?;
+    let mut stmt = conn.prepare_cached(pieces).map_err(db)?;
     let rows = stmt
-        .query_map([job.to_string()], |row| {
+        .query_map(params_from_iter(&of), |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
@@ -72,9 +103,9 @@ pub(crate) fn result_counts(
         counts.finished = finished;
         counts.failed = failed;
     }
-    let mut stmt = conn.prepare_cached(CORRECTIONS).map_err(db)?;
+    let mut stmt = conn.prepare_cached(corrections).map_err(db)?;
     let rows = stmt
-        .query_map([job.to_string()], |row| {
+        .query_map(params_from_iter(&of), |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,

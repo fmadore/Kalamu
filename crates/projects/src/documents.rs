@@ -181,13 +181,8 @@ impl Projects {
         tag: &str,
     ) -> Result<(), ProjectError> {
         let tag = tag_name(tag).ok_or(ProjectError::NoTag)?;
-        let documents = self.store.documents(project)?;
-        let spelled = documents
-            .iter()
-            .flat_map(|d| &d.tags)
-            .find(|t| same_tag(t, &tag))
-            .cloned()
-            .unwrap_or(tag);
+        let mut carried = self.store.tags(project)?.into_iter();
+        let spelled = carried.find(|t| same_tag(t, &tag)).unwrap_or(tag);
         let mut chosen = Vec::new();
         for id in ids {
             chosen.push(self.document_in(project, *id)?);
@@ -256,18 +251,14 @@ impl Projects {
         if changed {
             self.store.put_document(&kept)?;
         }
-        for link in self.store.links(project)? {
-            if link.document_id == from {
-                self.store.put_link(&DocumentLink {
-                    document_id: into,
-                    ..link
-                })?;
-            }
+        for link in self.store.document_links(from)? {
+            self.store.put_link(&DocumentLink {
+                document_id: into,
+                ..link
+            })?;
         }
-        for (collection, document) in self.store.members(project)? {
-            if document == from {
-                self.store.add_member(collection, into)?;
-            }
+        for collection in self.store.document_collections(from)? {
+            self.store.add_member(collection, into)?;
         }
         let preferred = self.store.preferred(project)?;
         for choice in preferred.iter().filter(|p| p.document_id == from) {
@@ -307,9 +298,9 @@ impl Projects {
         if let Some((job_id, setup_id)) = choice {
             let linked = self
                 .store
-                .links(project)?
+                .document_links(document)?
                 .iter()
-                .any(|l| l.document_id == document && l.job_id == job_id);
+                .any(|l| l.job_id == job_id);
             let job = self.jobs.job(job_id).map_err(missing)?;
             if !linked || job.task != task || !job.setups.iter().any(|s| s.id == setup_id) {
                 return Err(ProjectError::Elsewhere("The result".into()));

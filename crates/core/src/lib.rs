@@ -155,7 +155,7 @@ pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, Pr
 pub use progress::{ERRORS_LISTED, FileError, FileProgress, JobProgress, UnwrittenFiles};
 pub use project::{
     Collection, DescribedBy, DescriptionField, Document, DocumentLink, PreferredResult, Project,
-    ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,
+    ProjectCounts, ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,
 };
 pub use project_file::{
     ArchivePlaces, FilesRemoved, MissingText, ProjectArchive, ProjectFileCheck, ProjectFileError,

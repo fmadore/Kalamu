@@ -13,6 +13,7 @@ import type { DocumentResult } from '../bindings/DocumentResult.js';
 import type { Job } from '../bindings/Job.js';
 import type { Project } from '../bindings/Project.js';
 import type { ProjectSummary } from '../bindings/ProjectSummary.js';
+import type { ProjectOutline } from '../bindings/ProjectOutline.js';
 import type { ProjectView } from '../bindings/ProjectView.js';
 import type { QueueView } from '../bindings/QueueView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
@@ -257,18 +258,27 @@ export function missingOriginal(document: Document): boolean {
  *  project: deleting the project says it removes them. */
 export const copiedOriginals = new Map<string, number>();
 
-function view(id: string): ProjectView {
+/** What a document's page shows of its project (`ProjectOutline`). */
+function outline(id: string): ProjectOutline {
 	const project = projects.find((p) => p.id === id) ?? projects[0];
-	const mine = documents.filter((d) => d.project_id === project.id);
 	return {
 		project,
 		collections: collections
 			.filter((c) => c.project_id === project.id)
-			.sort((a, b) => a.name.localeCompare(b.name))
-			.map((collection) => ({
-				collection,
-				documents: members.filter(([c]) => c === collection.id).length
-			})),
+			.sort((a, b) => a.name.localeCompare(b.name)),
+		tags: tagsOf(documents.filter((d) => d.project_id === project.id)).map((t) => t.name)
+	};
+}
+
+function view(id: string): ProjectView {
+	const { project, collections: held } = outline(id);
+	const mine = documents.filter((d) => d.project_id === project.id);
+	return {
+		project,
+		collections: held.map((collection) => ({
+			collection,
+			documents: members.filter(([c]) => c === collection.id).length
+		})),
 		documents: mine.map((document) => {
 			const rs = results(document.id);
 			const tasks = [...new Set(rs.map((r) => r.task))].map((task) => {
@@ -485,7 +495,8 @@ export function projectCommand(cmd: string, a: Record<string, unknown>): unknown
 				missing: missingOriginal(document),
 				same_content: [],
 				results: results(document.id),
-				described: described(document)
+				described: described(document),
+				project: outline(document.project_id)
 			};
 			return detail;
 		}

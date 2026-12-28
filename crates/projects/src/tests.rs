@@ -6,9 +6,9 @@
 use std::sync::Arc;
 
 use kalamu_core::{
-    Correction, DescriptionField, InputKind, Job, JobSettings, JobStatus, JobStore, MemoTarget,
-    OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput, PromptSnapshot, ProviderId,
-    Setup, SetupId, SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
+    Correction, DescriptionField, InputKind, Job, JobId, JobSettings, JobStatus, JobStore,
+    MemoTarget, OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput, PromptSnapshot,
+    ProviderId, Setup, SetupId, SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
 };
 use kalamu_store::SqliteStore;
 
@@ -24,6 +24,7 @@ mod kept;
 mod profiled;
 mod project_file;
 mod queue;
+mod scale;
 mod screened;
 mod tags;
 mod timeline;
@@ -84,7 +85,7 @@ impl Fixture {
     /// reviewed, at $0.01 a page.
     fn job(&self, task: Task, sources: Vec<SourceFile>) -> Job {
         let job = Job {
-            id: kalamu_core::JobId::new(),
+            id: JobId::new(),
             name: format!("{} job", task.as_str()),
             task,
             created_at: Timestamp::now(),
@@ -358,7 +359,7 @@ fn several_jobs_are_linked_together_or_not_at_all() {
     let second = f.job(Task::Analysis, vec![a, b]);
 
     // A job that does not exist stops the whole selection before anything is written.
-    let missing = kalamu_core::JobId::new();
+    let missing = JobId::new();
     assert!(
         f.projects
             .link_jobs(p.id, &[first.id, missing], Some(c.id))

@@ -107,3 +107,41 @@ fn merged_documents_keep_both_tags_and_tags_survive_a_restart() {
         vec!["Box 4", "Damaged", "Letters"]
     );
 }
+
+/// A document's page is told what there is to choose from in its project, which it does not
+/// read: the collections and the tags as the project's own page lists them, whichever document
+/// carries them, and none of another project's.
+#[test]
+fn a_document_s_page_is_told_its_project_s_collections_and_tags() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap();
+    let q = f.projects.create("Elsewhere", "").unwrap();
+    let docs = f
+        .projects
+        .add_documents(p.id, vec![f.file("a.pdf", "a"), f.file("b.pdf", "b")], None)
+        .unwrap();
+    let theirs = f
+        .projects
+        .add_documents(q.id, vec![f.file("c.pdf", "c")], None)
+        .unwrap();
+    for (project, name) in [(p.id, "Letters"), (p.id, "Box 3"), (q.id, "Theirs")] {
+        f.projects.create_collection(project, name).unwrap();
+    }
+    f.projects
+        .tag_documents(p.id, &docs[..1], "Pilgrimage")
+        .unwrap();
+    f.projects.tag_documents(p.id, &docs, "dakar").unwrap();
+    f.projects.tag_documents(q.id, &theirs, "Theirs").unwrap();
+
+    let view = f.projects.view(p.id).unwrap();
+    let page = f.projects.document(p.id, docs[1]).unwrap();
+    assert_eq!(page.project.project, view.project);
+    let listed: Vec<_> = view.collections.into_iter().map(|c| c.collection).collect();
+    assert_eq!(page.project.collections, listed);
+    assert_eq!(
+        listed.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
+        ["Box 3", "Letters"]
+    );
+    assert_eq!(page.project.tags, ["dakar", "Pilgrimage"]);
+    assert_eq!(page.document.tags, ["dakar"]);
+}

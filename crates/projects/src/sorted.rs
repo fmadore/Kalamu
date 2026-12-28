@@ -397,7 +397,7 @@ impl Projects {
             documents.iter().map(|d| (d.id, d.clone())).collect();
         let spell = |word: &str| -> Result<String, ProjectError> {
             let word = tag_name(word).ok_or(ProjectError::NoTag)?;
-            Ok(spelled_in(&documents, &word).unwrap_or(word))
+            Ok(spelled_in(documents.iter().flat_map(|d| &d.tags), &word).unwrap_or(word))
         };
         let (keep, aside) = (spell(&words.keep)?, spell(&words.set_aside)?);
         let mut applied = SortApplied {

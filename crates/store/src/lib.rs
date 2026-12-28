@@ -400,9 +400,10 @@ impl JobStore for SqliteStore {
     fn result_counts(
         &self,
         job: JobId,
+        source: Option<SourceId>,
     ) -> Result<std::collections::HashMap<(SetupId, SourceId), kalamu_core::ResultCounts>, StoreError>
     {
-        counted::result_counts(self, job)
+        counted::result_counts(self, job, source)
     }
 
     fn result_cost(
@@ -706,6 +707,7 @@ mod batches;
 mod checks;
 mod counted;
 mod dictionary;
+mod documents;
 mod frozen_references;
 mod index_file;
 mod jobs;
