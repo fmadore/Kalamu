@@ -112,8 +112,6 @@ Proposed by the audit, not decided: reading with the researcher's corrected page
 
 ### 5. Smaller open items
 
-- **From the audit**: a look at the files over 500 lines
-  ([#586](https://github.com/fmadore/Kalamu/issues/586)).
 - **YouTube**: live run on long/multilingual videos and of the visual notes, description and
   summary (whether notes keep the `[Visual:` mark, small text at low resolution), `countTokens` pre-run estimates, and clipped
   segments once Gemini supports audio clipping on YouTube links again.
