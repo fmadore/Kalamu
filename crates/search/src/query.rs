@@ -1,8 +1,7 @@
 //! A search: the results in scope chosen, the index brought up to date with them, the passages
 //! holding the words found, and every match placed in the text shown.
 
-use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use kalamu_core::contents;
 use kalamu_core::{
@@ -11,10 +10,11 @@ use kalamu_core::{
 };
 
 use crate::fold::folded;
+use crate::listing::Listing;
 use crate::passages::searched;
-use crate::terms::{Found, hits, parse};
+use crate::terms::{listed, matches, parse};
 use crate::{
-    Coverage, DocumentHits, MAX_LISTED, ResultHits, ResultPolicy, ReviewFilter, Search,
+    Coverage, DocumentHits, Hit, MAX_LISTED, ResultHits, ResultPolicy, ReviewFilter, Search,
     SearchError, SearchRequest, SearchView,
 };
 
@@ -51,19 +51,89 @@ fn labels(job: &Job, setup: SetupId) -> HashMap<String, String> {
     out
 }
 
-/// A result with its matches, before they are listed, and where its file stands in its job.
-struct Listed {
-    result: ResultHits,
-    place: usize,
-    found: Vec<Found>,
+/// Titles as a reader sorts them: capitals and accents set aside, then as written.
+pub(crate) fn title_key(title: &str) -> (String, String) {
+    (folded(title), title.to_string())
 }
-/// The results of each document with matches, by job, set-up and file: a document another was
-/// merged into may hold two files of one job.
-type Grouped = BTreeMap<(JobId, SetupId, SourceId), Listed>;
 
-/// Titles as a reader sorts them: capitals and accents set aside.
-pub(crate) fn by_title(a: &str, b: &str) -> Ordering {
-    folded(a).cmp(&folded(b)).then_with(|| a.cmp(b))
+/// A result searched, with its job and its file's name there.
+struct Ranked<'a> {
+    result: &'a TiedResult,
+    job: &'a Job,
+    file_name: &'a str,
+}
+
+impl Ranked<'_> {
+    /// The result as it is listed, with those of its matches that are.
+    fn with(&self, hits: Vec<Hit>) -> ResultHits {
+        let (r, job) = (self.result, self.job);
+        let setup = job.setups.iter().find(|s| s.id == r.setup_id);
+        ResultHits {
+            job_id: r.job_id,
+            job_name: job.name.clone(),
+            setup_id: r.setup_id,
+            setup_label: setup.map(|s| s.label.clone()).unwrap_or_default(),
+            source_id: r.source_id,
+            file_name: self.file_name.to_string(),
+            task: job.task,
+            preferred: r.preferred,
+            generated: !job.task.yields_text(),
+            stale: false,
+            hits,
+        }
+    }
+}
+
+/// The results in the order their matches are listed: their documents by title, each document's
+/// by task and when their job was made, and the files of one job as it holds them, as a document
+/// another was merged into may have two.
+fn ranked<'a>(
+    chosen: &[&'a TiedResult],
+    tied: &'a TiedResults,
+    titles: &HashMap<DocumentId, &str>,
+) -> Vec<Ranked<'a>> {
+    let mut by_title: Vec<(&DocumentId, &&str)> = titles.iter().collect();
+    by_title.sort_by_cached_key(|(id, title)| (title_key(title), **id));
+    let document: HashMap<DocumentId, usize> = by_title
+        .into_iter()
+        .enumerate()
+        .map(|(place, (id, _))| (*id, place))
+        .collect();
+    let jobs: BTreeSet<JobId> = chosen.iter().map(|c| c.job_id).collect();
+    let files: HashMap<(JobId, SourceId), (usize, &str)> = jobs
+        .into_iter()
+        .filter_map(|id| tied.job(id))
+        .flat_map(|job| {
+            let named = job.sources.iter().enumerate();
+            named.map(|(place, s)| ((job.id, s.id), (place, s.file_name.as_str())))
+        })
+        .collect();
+    let mut out: Vec<(_, Ranked)> = chosen
+        .iter()
+        .filter_map(|r| {
+            let job = tied.job(r.job_id)?;
+            let (place, file_name) = files
+                .get(&(r.job_id, r.source_id))
+                .copied()
+                .unwrap_or_default();
+            let order = (
+                document.get(&r.document_id).copied(),
+                Task::ALL.iter().position(|t| *t == job.task),
+                job.created_at,
+                r.job_id,
+                r.setup_id,
+                place,
+            );
+            let ranked = Ranked {
+                result: r,
+                job,
+                file_name,
+            };
+            Some((order, ranked))
+        })
+        .collect();
+    out.sort_by_key(|(order, _)| *order);
+    out.into_iter().map(|(_, ranked)| ranked).collect()
 }
 
 impl Search {
@@ -157,144 +227,92 @@ impl Search {
         coverage.searched = searched_documents.len() as u32;
         coverage.unread = coverage.documents - coverage.searched;
 
-        // The passages holding the words, each placed in the results that read it.
-        let mut by_result: HashMap<(JobId, SetupId, SourceId), Vec<&TiedResult>> = HashMap::new();
-        for c in &chosen {
+        // The results in the order their matches are listed, and those that read each passage.
+        let ranked = ranked(&chosen, &tied, &titles);
+        let mut by_result: HashMap<(JobId, SetupId, SourceId), Vec<usize>> = HashMap::new();
+        for (place, r) in ranked.iter().enumerate() {
+            let c = r.result;
             by_result
                 .entry((c.job_id, c.setup_id, c.source_id))
                 .or_default()
-                .push(c);
+                .push(place);
         }
-        let mut grouped: HashMap<DocumentId, Grouped> = HashMap::new();
+        let jobs: BTreeSet<JobId> = by_result.keys().map(|(job, _, _)| *job).collect();
+        let jobs: Vec<JobId> = jobs.into_iter().collect();
+
+        // The passages holding the words: every match counted, the first ones kept.
+        let mut matched = 0usize;
+        let mut documents_matched: HashSet<DocumentId> = HashSet::new();
+        let mut listing = Listing::new(MAX_LISTED);
         let mut label_cache: HashMap<(JobId, SetupId), HashMap<String, String>> = HashMap::new();
-        let mut jobs: Vec<JobId> = by_result.keys().map(|(job, _, _)| *job).collect();
-        jobs.sort();
-        jobs.dedup();
-        let files: HashMap<(JobId, SourceId), (usize, &str)> = jobs
-            .iter()
-            .filter_map(|id| tied.job(*id))
-            .flat_map(|job| {
-                let named = job.sources.iter().enumerate();
-                named.map(|(place, s)| ((job.id, s.id), (place, s.file_name.as_str())))
-            })
-            .collect();
-        for passage in self.index.find(&query.index_terms(), &jobs)? {
-            let k = passage.key;
-            let Some(results) = by_result.get(&(k.job_id, k.setup_id, k.source_id)) else {
-                continue;
-            };
-            let reviewed_ok = match request.review {
-                ReviewFilter::Any => true,
-                ReviewFilter::Reviewed => passage.reviewed,
-                ReviewFilter::NotReviewed => !passage.reviewed,
-            };
-            let Some(job) = tied.job(k.job_id) else {
-                continue;
-            };
-            if !reviewed_ok {
-                continue;
-            }
-            let labels = label_cache
-                .entry((k.job_id, k.setup_id))
-                .or_insert_with(|| labels(job, k.setup_id));
-            let found = hits(&passage, &query, request.mode, request.near, labels);
-            if found.is_empty() {
-                continue;
-            }
-            for c in results {
-                let setup = job.setups.iter().find(|s| s.id == k.setup_id);
-                grouped
-                    .entry(c.document_id)
-                    .or_default()
-                    .entry((k.job_id, k.setup_id, k.source_id))
-                    .or_insert_with(|| {
-                        let (place, file_name) = files
-                            .get(&(k.job_id, k.source_id))
-                            .copied()
-                            .unwrap_or_default();
-                        let result = ResultHits {
-                            job_id: k.job_id,
-                            job_name: job.name.clone(),
-                            setup_id: k.setup_id,
-                            setup_label: setup.map(|s| s.label.clone()).unwrap_or_default(),
-                            source_id: k.source_id,
-                            file_name: file_name.to_string(),
-                            task: job.task,
-                            preferred: c.preferred,
-                            generated: !job.task.yields_text(),
-                            stale: false,
-                            hits: Vec::new(),
-                        };
-                        Listed {
-                            result,
-                            place,
-                            found: Vec::new(),
-                        }
-                    })
-                    .found
-                    .extend(found.iter().cloned());
-            }
+        let mut stopped = false;
+        self.index
+            .visit(&query.index_terms(), &jobs, &mut |passage| {
+                if stop() {
+                    stopped = true;
+                    return false;
+                }
+                let k = passage.key;
+                let Some(places) = by_result.get(&(k.job_id, k.setup_id, k.source_id)) else {
+                    return true;
+                };
+                let wanted = match request.review {
+                    ReviewFilter::Any => true,
+                    ReviewFilter::Reviewed => passage.reviewed,
+                    ReviewFilter::NotReviewed => !passage.reviewed,
+                };
+                if !wanted {
+                    return true;
+                }
+                let mut found = matches(&passage, &query, request.mode, request.near);
+                if found.is_empty() {
+                    return true;
+                }
+                matched += found.len() * places.len();
+                documents_matched.extend(places.iter().map(|p| ranked[*p].result.document_id));
+                let places: Vec<usize> = places
+                    .iter()
+                    .copied()
+                    .filter(|place| listing.takes(*place))
+                    .collect();
+                if let Some(first) = places.first() {
+                    let labels = label_cache
+                        .entry((k.job_id, k.setup_id))
+                        .or_insert_with(|| labels(ranked[*first].job, k.setup_id));
+                    found.truncate(MAX_LISTED);
+                    let hits = listed(&passage, &query, found, labels);
+                    for place in places {
+                        listing.add(place, hits.iter().cloned());
+                    }
+                }
+                true
+            })?;
+        if stopped {
+            return Err(SearchError::Stopped);
         }
 
-        // In title order, each document's results by task and when their job was made, two
-        // files of one job as it holds them, each result's matches in reading order; the first
-        // matches listed, all counted.
-        let order = |task: Task| Task::ALL.iter().position(|t| *t == task);
-        let created = |id: JobId| tied.job(id).map(|j| j.created_at.0);
-        let title = |id: &DocumentId| titles.get(id).copied().unwrap_or("");
-        let mut documents: Vec<(DocumentId, Vec<Listed>)> = grouped
-            .into_iter()
-            .map(|(document_id, results)| {
-                let mut results: Vec<Listed> = results.into_values().collect();
-                results.sort_by_key(
-                    |Listed {
-                         result: r, place, ..
-                     }| {
-                        (
-                            order(r.task),
-                            created(r.job_id),
-                            r.job_id,
-                            r.setup_id,
-                            *place,
-                        )
-                    },
-                );
-                for listed in &mut results {
-                    listed.found.sort_by_key(|f| (f.hit.index, f.order));
-                }
-                (document_id, results)
-            })
-            .collect();
-        documents.sort_by(|a, b| by_title(title(&a.0), title(&b.0)));
-        let mut matches = 0usize;
-        let documents_matched = documents.len() as u32;
-        let mut documents_hit = Vec::new();
-        for (document_id, results) in documents {
-            let mut listed = Vec::new();
-            for Listed {
-                mut result, found, ..
-            } in results
-            {
-                let room = MAX_LISTED.saturating_sub(matches);
-                matches += found.len();
-                result.hits = found.into_iter().take(room).map(Found::listed).collect();
-                if !result.hits.is_empty() {
-                    listed.push(result);
-                }
-            }
-            if !listed.is_empty() {
-                documents_hit.push(DocumentHits {
+        let listed = listing.len() as u32;
+        let mut documents: Vec<DocumentHits> = Vec::new();
+        for (place, hits) in listing.into_results() {
+            let result = ranked[place].with(hits);
+            let document_id = ranked[place].result.document_id;
+            match documents.last_mut() {
+                Some(last) if last.document_id == document_id => last.results.push(result),
+                _ => documents.push(DocumentHits {
                     document_id,
-                    title: title(&document_id).to_string(),
-                    results: listed,
-                });
+                    title: titles
+                        .get(&document_id)
+                        .map(ToString::to_string)
+                        .unwrap_or_default(),
+                    results: vec![result],
+                }),
             }
         }
         Ok(SearchView {
-            documents: documents_hit,
-            matches: matches as u32,
-            documents_matched,
-            listed: matches.min(MAX_LISTED) as u32,
+            documents,
+            matches: matched as u32,
+            documents_matched: documents_matched.len() as u32,
+            listed,
             terms: query.terms.into_iter().map(|t| t.typed).collect(),
             ignored: query.ignored,
             coverage,

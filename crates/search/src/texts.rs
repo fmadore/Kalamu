@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::passages::searched;
-use crate::query::by_title;
+use crate::query::title_key;
 use crate::{ReviewFilter, Search, SearchError};
 
 /// Which of a project's documents are read, and in which text.
@@ -109,7 +109,7 @@ impl Search {
     ) -> Result<Texts, SearchError> {
         self.check_project(project)?;
         let mut documents = self.documents_in(project, scope.collection, scope.tag.as_deref())?;
-        documents.sort_by(|a, b| by_title(&a.title, &b.title).then(a.id.cmp(&b.id)));
+        documents.sort_by_cached_key(|d| (title_key(&d.title), d.id));
         let ids: HashSet<DocumentId> = documents.iter().map(|d| d.id).collect();
         let tied = TiedResults::read(
             &self.projects.links(project)?,

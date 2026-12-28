@@ -146,7 +146,8 @@ fn several_terms_are_all_required_anywhere_in_the_passage() {
             .unwrap()
             .is_empty()
     );
-    assert!(every(&index, &[]).unwrap().is_empty());
+    // No term at all is every passage, as the quotations of a draft are looked for in.
+    assert_eq!(every(&index, &[]).unwrap().len(), 2);
 }
 
 #[test]
@@ -246,12 +247,26 @@ fn a_file_that_fails_to_open_for_another_reason_is_kept() {
     );
 }
 
+/// The passages of `jobs` that hold `terms`, in the order the index gives them.
+fn found(
+    index: &SqliteIndex,
+    terms: &[Vec<String>],
+    jobs: &[JobId],
+) -> Result<Vec<Passage>, kalamu_core::StoreError> {
+    let mut out = Vec::new();
+    index.visit(terms, jobs, &mut |passage| {
+        out.push(passage);
+        true
+    })?;
+    Ok(out)
+}
+
 /// What every job's passages hold of `terms`: the search of a project that has them all.
 fn every(
     index: &SqliteIndex,
     terms: &[Vec<String>],
 ) -> Result<Vec<Passage>, kalamu_core::StoreError> {
-    index.find(terms, &index.indexed_jobs()?)
+    found(index, terms, &index.indexed_jobs()?)
 }
 
 #[test]
@@ -264,23 +279,21 @@ fn only_the_jobs_asked_are_searched() {
     );
     index.put_passages(&[a.clone(), b.clone()]).unwrap();
     assert_eq!(
-        index.find(&terms(&["mission"]), &[mine]).unwrap(),
+        found(&index, &terms(&["mission"]), &[mine]).unwrap(),
         vec![a.0.clone()]
     );
     assert_eq!(
-        index.find(&terms(&["mission"]), &[other]).unwrap(),
+        found(&index, &terms(&["mission"]), &[other]).unwrap(),
         vec![b.0]
     );
     // No job, nothing; a job with no passage beside one with, only the latter's.
-    assert!(index.find(&terms(&["mission"]), &[]).unwrap().is_empty());
+    assert!(found(&index, &terms(&["mission"]), &[]).unwrap().is_empty());
     assert_eq!(
-        index
-            .find(&terms(&["mission"]), &[JobId::new(), mine])
-            .unwrap(),
+        found(&index, &terms(&["mission"]), &[JobId::new(), mine]).unwrap(),
         vec![a.0]
     );
     // More jobs than a statement takes arguments.
     let mut many: Vec<JobId> = (0..40_000).map(|_| JobId::new()).collect();
     many.push(other);
-    assert_eq!(index.find(&terms(&["mission"]), &many).unwrap().len(), 1);
+    assert_eq!(found(&index, &terms(&["mission"]), &many).unwrap().len(), 1);
 }

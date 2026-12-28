@@ -6,12 +6,12 @@
 //! so the review, opened on it, finds the same place with its own search for those words.
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use kalamu_core::table_tags::{JOINER, blanked};
 use kalamu_core::{Passage, PieceRef};
 
 use crate::fold::{context, fold, folded, index_term, is_word, long_enough, spots};
+use crate::words::shown;
 use crate::{FieldRef, Hit, Mark, MatchMode};
 
 /// Marks that keep words together in a query that looks for each word: straight, curly and
@@ -156,29 +156,46 @@ pub(crate) fn parse(query: &str, mode: MatchMode) -> Query {
     out
 }
 
-/// A match before it is listed: the words around it are cut from its text only if it is.
-#[derive(Clone)]
+/// Where a match stands in its passage: enough to count it, and to list it ([`listed`]) once it
+/// is known to be among the first.
 pub(crate) struct Found {
-    pub hit: Hit,
-    /// Where it stands in its passage, to list a passage's matches in reading order: its part,
-    /// then its first character.
-    pub order: (usize, usize),
-    text: Rc<str>,
+    /// The part of the passage it is in.
+    part: usize,
+    /// The term it opens with.
+    term: usize,
+    /// Which match of that term it is in the piece, as the review counts them.
+    nth: u32,
     span: (usize, usize),
-    /// The terms' own places within `span`.
+    /// The terms' own places within `span`; none when one term is the whole of it.
     marks: Vec<(usize, usize)>,
+    at_ms: Option<u64>,
 }
 
-impl Found {
-    pub fn listed(mut self) -> Hit {
-        let (before, words, after) = context(&self.text, self.span);
+/// The matches of a passage as they are listed, with the words around each. `labels`: the names
+/// of its job's fields, by key.
+pub(crate) fn listed(
+    passage: &Passage,
+    query: &Query,
+    found: Vec<Found>,
+    labels: &HashMap<String, String>,
+) -> Vec<Hit> {
+    let mut out = Vec::with_capacity(found.len());
+    // The text of the part being listed, read once for all its matches.
+    let mut text: Vec<char> = Vec::new();
+    let mut read = None;
+    for f in found {
+        let part = &passage.parts[f.part];
+        if read != Some(f.part) {
+            text = shown(&part.text);
+            read = Some(f.part);
+        }
+        let (start, end) = f.span;
+        let (before, words, after) = context(&text, f.span);
         // Each term's place in the words shown, where a run of white space is one space.
-        let start = self.span.0;
-        let shown = |at: usize| -> u32 {
+        let place = |at: usize| -> u32 {
             let mut n = 0u32;
             let mut space = false;
-            let before = self.text.chars().skip(start).take(at.saturating_sub(start));
-            for c in before.filter(|c| *c != JOINER) {
+            for c in text[start..at].iter().filter(|c| **c != JOINER) {
                 if !(c.is_whitespace() && space) {
                     n += 1;
                 }
@@ -186,19 +203,37 @@ impl Found {
             }
             n
         };
-        self.hit.marks = self
-            .marks
-            .iter()
-            .map(|&(a, b)| Mark {
-                start: shown(a),
-                end: shown(b),
-            })
-            .collect();
-        self.hit.before = before;
-        self.hit.words = words;
-        self.hit.after = after;
-        self.hit
+        let mark = |&(a, b): &(usize, usize)| Mark {
+            start: place(a),
+            end: place(b),
+        };
+        out.push(Hit {
+            index: passage.key.index,
+            piece: passage.piece.clone(),
+            term: query.terms[f.term].typed.clone(),
+            nth: f.nth,
+            field: part.field.as_ref().map(|key| FieldRef {
+                key: key.clone(),
+                label: labels.get(key).cloned().unwrap_or_else(|| key.clone()),
+            }),
+            entry: part.entry.clone(),
+            entry_number: part.entry_number,
+            reason: part.reason,
+            before,
+            words,
+            after,
+            marks: if f.marks.is_empty() {
+                vec![mark(&f.span)]
+            } else {
+                f.marks.iter().map(mark).collect()
+            },
+            at_ms: f.at_ms,
+            reviewed: passage.reviewed,
+            corrected: passage.corrected,
+            by_hand: part.by_hand.iter().any(|&(a, b)| a <= start && end <= b),
+        });
     }
+    out
 }
 
 /// One place a term stands in a part of a passage.
@@ -251,15 +286,9 @@ pub(crate) fn clusters(places: &[(usize, u32, u32)], groups: usize, near: u32) -
 }
 
 /// The matches of `query` in one passage, as `mode` finds them, within at most `near` words in
-/// [`MatchMode::Near`]. A match never runs from one part of the passage into the next. Each
-/// part, and each of a recording's lines, is folded once for every term.
-pub(crate) fn hits(
-    passage: &Passage,
-    query: &Query,
-    mode: MatchMode,
-    near: u32,
-    labels: &HashMap<String, String>,
-) -> Vec<Found> {
+/// [`MatchMode::Near`], in reading order. A match never runs from one part of the passage into
+/// the next. Each part, and each of a recording's lines, is folded once for every term.
+pub(crate) fn matches(passage: &Passage, query: &Query, mode: MatchMode, near: u32) -> Vec<Found> {
     let start_ms = match passage.piece {
         PieceRef::Segment { start_ms, .. } => Some(start_ms),
         _ => None,
@@ -306,43 +335,20 @@ pub(crate) fn hits(
             continue;
         }
         places.sort_by_key(|q| (q.span.0, q.term));
-        let text: Rc<str> = Rc::from(blanked(&part.text));
         let found = |first: &Place, span: (usize, usize), marks: Vec<(usize, usize)>| Found {
-            hit: Hit {
-                index: passage.key.index,
-                piece: passage.piece.clone(),
-                term: query.terms[first.term].typed.clone(),
-                nth: first.nth,
-                field: part.field.as_ref().map(|key| FieldRef {
-                    key: key.clone(),
-                    label: labels.get(key).cloned().unwrap_or_else(|| key.clone()),
-                }),
-                entry: part.entry.clone(),
-                entry_number: part.entry_number,
-                reason: part.reason,
-                before: String::new(),
-                words: String::new(),
-                after: String::new(),
-                marks: Vec::new(),
-                at_ms: first.at_ms,
-                reviewed: passage.reviewed,
-                corrected: passage.corrected,
-                by_hand: part
-                    .by_hand
-                    .iter()
-                    .any(|&(start, end)| start <= span.0 && span.1 <= end),
-            },
-            order: (p, span.0),
-            text: text.clone(),
+            part: p,
+            term: first.term,
+            nth: first.nth,
             span,
             marks,
+            at_ms: first.at_ms,
         };
         match mode {
             MatchMode::Phrase | MatchMode::AllWords => {
-                out.extend(places.iter().map(|q| found(q, q.span, vec![q.span])));
+                out.extend(places.iter().map(|q| found(q, q.span, Vec::new())));
             }
             MatchMode::Near => {
-                let numbers = word_numbers(&text);
+                let numbers = word_numbers(&blanked(&part.text));
                 let word = |at: usize| numbers.get(at).copied().unwrap_or_default();
                 let stands: Vec<(usize, u32, u32)> = places
                     .iter()
