@@ -807,12 +807,12 @@ async fn what_there_is_to_check_in_a_comparison() {
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(3_000);
-    // A page of a letter, a word of it read otherwise by the second model on one page in ten.
+    // A page of a letter, a word of each read otherwise by the second model.
     let page = |setup: usize, n: usize| {
-        let line = format!("Ligne {n} de la lettre, avec les mots que tient une page. ");
-        let read = match (setup, n % 10) {
-            (1, 0) => "Bien à vous.",
-            _ => "Bien à toi.",
+        let line = format!("Ligne {n} de la lettre : l’élève présent à l'école, et d’autres. ");
+        let read = match setup {
+            0 => "Bien à toi.",
+            _ => "Bien à vous.",
         };
         line.repeat(30) + read
     };
@@ -895,9 +895,6 @@ async fn what_there_is_to_check_in_a_comparison() {
             let of = |s: &kalamu_core::Signal| matches!(s, kalamu_core::Signal::Disagrees { .. });
             item.signals.iter().any(of)
         };
-        assert_eq!(
-            queue.items.iter().filter(disagree).count(),
-            2 * pages.div_ceil(10)
-        );
+        assert_eq!(queue.items.iter().filter(disagree).count(), 2 * pages);
     }
 }

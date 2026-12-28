@@ -3,15 +3,17 @@
 //! reference length, here summed over every scored page rather than averaged page by page.
 //! What a job is scored against, and how, is [`crate::scores`]'s.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::ops::Range;
 
 use kalamu_core::entities;
 use kalamu_core::table_tags::{JOINER, blanked, tags};
 use serde::{Deserialize, Serialize};
-use similar::{ChangeTag, DiffableStr, TextDiff};
+use similar::{ChangeTag, DiffTag, DiffableStr, TextDiff};
 use ts_rs::TS;
-use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
 
 /// A stretch of text in the side-by-side view, marked as shared or different.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -44,8 +46,15 @@ fn plain_quote(c: char) -> char {
 }
 
 /// A text as two readings are compared: its quotes as a keyboard types them, and each letter with
-/// its accent as one character, which some models write as two.
-fn plain(text: &str) -> String {
+/// its accent as one character, which some models write as two. Most words are so already, and
+/// are taken as they stand.
+fn plain(text: &str) -> Cow<'_, str> {
+    let as_it_stands = |c: char| c != JOINER && plain_quote(c) == c;
+    if text.is_ascii()
+        || text.chars().all(as_it_stands) && is_nfc_quick(text.chars()) == IsNormalized::Yes
+    {
+        return Cow::Borrowed(text);
+    }
     let shown = text.nfc().filter(|c| *c != JOINER);
     shown.map(plain_quote).collect()
 }
@@ -55,11 +64,14 @@ fn plain(text: &str) -> String {
 /// differs is told from the one beside it. A tag is compared by its name, a heading's cell as
 /// any other, and an entity in a cell as the character it names: how a table is written is no
 /// difference in what was read.
-fn cut(text: &str) -> (Vec<&str>, Vec<String>) {
-    fn words(stretch: &str, in_table: bool) -> impl Iterator<Item = (&str, String)> {
+fn cut(text: &str) -> (Vec<&str>, Vec<Cow<'_, str>>) {
+    fn words(stretch: &str, in_table: bool) -> impl Iterator<Item = (&str, Cow<'_, str>)> {
         let words = stretch.tokenize_words().into_iter();
         words.map(move |word| match in_table && word.contains('&') {
-            true => (word, plain(&entities::decoded(word))),
+            true => (
+                word,
+                Cow::Owned(plain(&entities::decoded(word)).into_owned()),
+            ),
             false => (word, plain(word)),
         })
     }
@@ -70,7 +82,8 @@ fn cut(text: &str) -> (Vec<&str>, Vec<String>) {
         pieces.extend(words(&text[from..tag.at.start], in_table));
         let name = if tag.name == "th" { "td" } else { tag.name };
         let closing = if tag.closing { "/" } else { "" };
-        pieces.push((&text[tag.at.clone()], format!("<{closing}{name}>")));
+        let compared = Cow::Owned(format!("<{closing}{name}>"));
+        pieces.push((&text[tag.at.clone()], compared));
         if name == "table" {
             in_table = !tag.closing;
         }
@@ -86,12 +99,9 @@ fn cut(text: &str) -> (Vec<&str>, Vec<String>) {
 /// of another length there as the left does, so that its places can be counted in the left text.
 pub fn diff(left: &str, right: &str) -> Vec<DiffSpan> {
     let ((left, plain_left), (right, plain_right)) = (cut(left), cut(right));
-    let (compared, with): (Vec<&str>, Vec<&str>) = (
-        plain_left.iter().map(String::as_str).collect(),
-        plain_right.iter().map(String::as_str).collect(),
-    );
     // As the interface counts a text's length.
     let length = |word: &str| word.encode_utf16().count();
+    let (compared, with) = (strs(&plain_left), strs(&plain_right));
     let diff = TextDiff::from_slices(&compared, &with);
     let mut spans: Vec<DiffSpan> = Vec::new();
     for change in diff.iter_all_changes() {
@@ -114,6 +124,28 @@ pub fn diff(left: &str, right: &str) -> Vec<DiffSpan> {
         }
     }
     spans
+}
+
+/// How many words [`diff`] marks as only one text's.
+pub(crate) fn words_apart(left: &str, right: &str) -> u32 {
+    if left == right {
+        return 0;
+    }
+    let ((left, plain_left), (right, plain_right)) = (cut(left), cut(right));
+    let (compared, with) = (strs(&plain_left), strs(&plain_right));
+    let diff = TextDiff::from_slices(&compared, &with);
+    let words = |pieces: &[&str], at: Range<usize>| {
+        let pieces = pieces.get(at).unwrap_or_default().iter();
+        pieces.filter(|piece| !piece.trim().is_empty()).count() as u32
+    };
+    let apart = diff.ops().iter().filter(|op| op.tag() != DiffTag::Equal);
+    apart
+        .map(|op| words(&left, op.old_range()) + words(&right, op.new_range()))
+        .sum()
+}
+
+fn strs<'a>(words: &'a [Cow<'_, str>]) -> Vec<&'a str> {
+    words.iter().map(AsRef::as_ref).collect()
 }
 
 /// Edit distance between `hypothesis` and `reference`: the insertions, deletions and
@@ -201,7 +233,9 @@ fn characters(text: &str) -> Vec<char> {
 }
 
 fn words(text: &str) -> Vec<String> {
-    blanked(text).split_whitespace().map(plain).collect()
+    let text = blanked(text);
+    let words = text.split_whitespace();
+    words.map(|word| plain(word).into_owned()).collect()
 }
 
 pub(crate) fn cer(hypothesis: &str, reference: &str) -> f64 {
@@ -418,6 +452,68 @@ mod tests {
             .map(|s| s.text.as_str())
             .collect();
         assert_eq!(removed, ["Sall"]);
+    }
+
+    /// Only a word already written as two readings are compared is left as it stands.
+    #[test]
+    fn a_word_left_as_it_stands_is_what_it_would_be_made() {
+        let as_they_stand = [
+            "",
+            "Bamako",
+            "l'imam",
+            "élève",
+            "ɓaawo",
+            "السلام",
+            "\u{FEB3}\u{FEFC}م",
+            "\u{AC00}",
+        ];
+        let made = [
+            "e\u{301}le\u{300}ve",
+            "ẹ\u{300}kọ",
+            "l\u{2019}imam",
+            "\u{201E}Gruß\u{201C}",
+            "\u{2BC}ya",
+            "&\u{34F}\u{34F}",
+            "\u{34F}",
+            "\u{1100}\u{1161}",
+            "\u{212B}ngström",
+            "\u{958}",
+        ];
+        for (words, left) in [(&as_they_stand[..], true), (&made[..], false)] {
+            for word in words {
+                let whole: String = word
+                    .nfc()
+                    .filter(|c| *c != JOINER)
+                    .map(plain_quote)
+                    .collect();
+                let plain = plain(word);
+                assert_eq!(plain, whole, "{word}");
+                assert_eq!(matches!(plain, Cow::Borrowed(_)), left, "{word}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_words_apart_are_those_the_comparison_marks() {
+        let texts = [
+            "",
+            "   ",
+            "Bamako, le 3 mai 1957\n\nMonsieur le Gouverneur,",
+            "Bamako,  le 5 mai 1957\nMonsieur le gouverneur ,",
+            "l\u{2019}imam dit \u{201C}salam\u{201D} à l'e\u{301}cole",
+            "L'imam dit \"salam\" à l'école de Kayes",
+            "\u{34F} Bamako &\u{34F}\u{34F} mai mai 1957",
+            "صدر العدد الأول في باماكو",
+            "صدر العدد الثاني في باماكو",
+        ];
+        for left in texts {
+            for right in texts {
+                let spans = diff(left, right);
+                let marked = spans.iter().filter(|s| s.kind != DiffKind::Same);
+                let words: usize = marked.map(|s| s.text.split_whitespace().count()).sum();
+                assert_eq!(words_apart(left, right) as usize, words, "{left} | {right}");
+            }
+        }
     }
 
     #[test]

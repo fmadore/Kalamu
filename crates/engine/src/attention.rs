@@ -23,7 +23,7 @@ use kalamu_core::{
     ReviewTarget, Setup, Signal, SourceId, StoreError, StoredResult, Task,
 };
 
-use crate::compare::{DiffKind, diff};
+use crate::compare::words_apart;
 use crate::cuts::part_of;
 use crate::sample::Pool;
 use crate::snapshot::Freshness;
@@ -343,11 +343,7 @@ impl<'a> Others<'a> {
 /// Words that only one of two texts has, as the comparison review highlights them; a table's
 /// tags are none.
 pub(crate) fn differing_words(a: &str, b: &str) -> u32 {
-    let spans = diff(&blanked(a), &blanked(b));
-    let only_one = spans.iter().filter(|s| s.kind != DiffKind::Same);
-    only_one
-        .map(|s| s.text.split_whitespace().count() as u32)
-        .sum()
+    words_apart(&blanked(a), &blanked(b))
 }
 
 /// A field's values as a set, each as [`item_key`] compares it, as the analysis review's sigla
