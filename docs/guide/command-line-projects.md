@@ -194,6 +194,8 @@ kalamu-cli projects export selection interviews 5b1e0d44 selection.json
   the text that was read, and the job and file it became
   ([its columns](../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)).
 
+`projects export matrix` and `projects export evidence` write the [comparison table](#matrix).
+
 `projects export qda` writes the whole project for NVivo, MAXQDA or ATLAS.ti, as the **Themes**
 tab's **Export project (.qdpx)…** does: one REFI-QDA file (`.qdpx` is added when the name has
 another extension), with each document's text, its quotations coded under the dictionary's labels,
@@ -627,6 +629,8 @@ command ends with exit `9`.
   corrected it or the file itself. The texts, for a pipeline that reads texts.
 - `--question <QUESTION>`: the question whose answers stand beside your decisions, by its words or by
   the job that asked it; `none` for none.
+- `--document <DOCUMENT>`, `--lacking` and `--outdated`: these documents only, or those the
+  [comparison table](#matrix) says are left to read or were read under an earlier prompt.
 - `--leave-behind`: go on without the documents kept that cannot be read, or that were read several
   times with no reading preferred (`projects prefer` chooses one). Without it they stop the command
   (exit `2`).
@@ -639,6 +643,48 @@ send the documents of a project kept on this computer is refused (exit `5`).
 `continued` lists what went on, the last selection first; name one, by the first characters of its id or
 of its job's, to see its documents as they were that day. `status` names the selection a job was made
 from.
+
+## Comparing documents side by side (`projects matrix`) {#matrix}
+
+`projects matrix <PROJECT>` is **Comparison table**
+([Projects](projects.md#compare-documents-side-by-side)): what the project's analyses answered of each
+document, and what became of those they did not read. It reads what is stored. No model is called.
+
+```bash
+kalamu-cli projects matrix mosques                    # what became of each document
+kalamu-cli projects matrix mosques --with-answers     # its answers too, with their passages
+kalamu-cli projects matrix mosques --answer "Sources and data/Kind=Archives" \
+  --answer "Sources and data/Role=Used by the authors"
+kalamu-cli projects export matrix mosques comparison.xlsx --order year
+kalamu-cli projects export evidence mosques passages.xlsx
+```
+
+It starts with the analyses of these documents, each with how many it read, and, for the one shown, its
+readings and its columns. A document follows on each line.
+
+- `--collection`, `--tag`, `--decision` (`kept`, `set-aside`, `undecided` or `all`): which documents. Those
+  kept, or all of them where none is.
+- `--analysis <ANALYSIS>`, repeated for several: the analysis that read the most otherwise.
+- `--reading <READING>`: the reading that counts where a document was read several times. `projects prefer`
+  chooses for one document.
+- `--column` or `--without-column <COLUMN>`, repeated: which columns, by their labels.
+- `--words <WORDS>`, `--state <STATE>` and `--answer <COLUMN>=<VALUE>` narrow the rows. In a column that
+  quotes its text, `<COLUMN>/<FIELD>=<VALUE>` asks what one entry says, and several asked of that column are
+  looked for in the same entry. Nothing after the `=` finds the documents without an answer.
+- `--order title`, `author` or `year`.
+
+`projects export matrix` and `projects export evidence` write the two files of the table's **Export**
+menu, with the same options, so a filtered table can be written again later. `--profile <NAME>` gives the
+documents the columns of an [export profile](#export-profiles-profiles) instead.
+[What each column holds](../formats.md#the-comparison-table).
+
+To read what is missing, `projects continue` takes `--lacking` (the documents that the pipeline's questions
+have not been asked of, or that changed since), `--outdated` (those read under an earlier prompt), or
+`--document`, repeated, for documents you name:
+
+```bash
+kalamu-cli projects continue mosques --pipeline "Literature review" --lacking
+```
 
 ## Comparing chosen documents (`projects compare`)
 

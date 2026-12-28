@@ -61,6 +61,8 @@ library_unread
 library_volume
 listening_cleared
 match
+matrix
+matrix_document
 meaning_document
 meaning_done
 meaning_model_chosen

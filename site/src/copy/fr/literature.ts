@@ -46,6 +46,30 @@ export const literature: typeof en = french({
 		]
 	},
 
+	compare: {
+		heading: 'Celles que vous gardez, côte à côte',
+		lede: 'Les publications gardées partent ensemble vers votre analyse. Un tableau place ensuite leurs réponses les unes à côté des autres. L’ouvrir n’envoie rien.',
+		alt: 'Le tableau comparatif : une ligne par publication, et une réponse ouverte. Les auteurs ont lu les registres de deux mosquées, et ne font que mentionner les archives d’un ministère. Chaque source a son passage et sa page.',
+		points: [
+			[
+				'Employées, ou seulement mentionnées',
+				'Demandez les travaux dont les auteurs sont allés aux archives. Ceux qui ne font que les citer restent de côté.'
+			],
+			[
+				'D’une réponse à ses mots',
+				'Ouvrez une réponse pour lire ses passages. Un clic de plus les montre dans le texte, où vous corrigez ce qui est faux.'
+			],
+			[
+				'Un vide n’est pas un résultat',
+				'Une page absente du scan, un texte pas encore lu, une question restée sans réponse : chacun est signalé pour ce qu’il est.'
+			],
+			[
+				'Vos propres tableaux',
+				`La comparaison et ses passages vont dans Excel, avec vos clés de citation. <a href="${guide('projects', 'comparer-les-documents-cote-a-cote')}">Comparer les documents</a>, dans le guide.`
+			]
+		]
+	},
+
 	zotero: {
 		heading: 'Avec votre bibliothèque Zotero',
 		points: [

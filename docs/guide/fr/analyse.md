@@ -64,6 +64,9 @@ demande aussi ce qu’un résumé cache le mieux : si les auteurs ont travaill�
 qu’en parler, et si un résultat est le leur ou celui de quelqu’un d’autre. Un article qui débat des
 sondages d’opinion, et repose sur quarante entretiens, est vite rangé parmi les sondages.
 
+Une fois que plusieurs publications ont répondu, le **Tableau comparatif** du projet les place côte à
+côte : voir [Comparer les documents côte à côte](projects.md#comparer-les-documents-cote-a-cote).
+
 Seuls un texte ou une transcription peuvent être cités. Pour un scan, un PDF ou un enregistrement,
 lisez-le d’abord en texte, vérifiez ce texte, puis choisissez **Utiliser ce texte dans un nouveau
 traitement**. Nouveau traitement le dit au-dessus de **Lancer**, qui reste désactivé.

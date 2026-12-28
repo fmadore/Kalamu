@@ -19,6 +19,7 @@ import type { QueueView } from '../bindings/QueueView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import { FIELDS, kept, type Draft } from '../described.js';
 import { decideTags, decisionOfTags } from './mockDecided.js';
+import { literature, literatureProject } from './mockLiterature.js';
 import { dictionaryCommand } from './mockDictionary.js';
 import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
 import { screeningChoices, screeningCommand } from './mockScreening.js';
@@ -117,6 +118,7 @@ function described(document: Document): Described[] {
 /** Fills the sample project from the sample jobs, once. */
 export function seedProjects(sample: MockJobs): void {
 	if (documents.length > 0) return;
+	if (literature()) return seedLiterature();
 	jobs = [sample.job, sample.audioJob, sample.analysisJob];
 	const doc = (id: string, title: string, source: SourceFile, age: number): Document => ({
 		id,
@@ -178,6 +180,17 @@ export function seedProjects(sample: MockJobs): void {
 	documents[1].tags = ['Interviews'];
 	documents[2].tags = ['Dakar'];
 	preferred.add(`${DOCUMENT_ID}/${sample.job.setups[1].id}`);
+}
+
+/** The sample project as a literature review (`?literature`). */
+function seedLiterature(): void {
+	const { name, description, collection, ...held } = literatureProject(PROJECT_ID);
+	projects = projects.map((p) => (p.id === PROJECT_ID ? { ...p, name, description } : p));
+	collections = [
+		{ id: collection.id, project_id: PROJECT_ID, name: collection.name, created_at: now - 40 * day }
+	];
+	members = collection.members.map((d) => [collection.id, d]);
+	({ documents, links, jobs } = held);
 }
 
 /** Gives a document a tag it does not carry, as when the sample selection begins. */

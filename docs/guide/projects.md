@@ -152,6 +152,62 @@ model's answer, the text that was read and the job that read it. The job's own p
 
 Looking at a selection sends nothing and costs nothing. The job sends and costs what its pipeline does.
 
+## Compare documents side by side
+
+Sixty publications have answered the same questions. **Comparison table**, in the project's side panel, sets the answers side
+by side: a row for each document, a column for each question. It is the table a literature review is written from, and here
+each answer leads back to the author's own words. Opening it sends nothing and costs nothing.
+
+![The comparison table: the documents, what became of each, their answers in columns, and one answer opened with its passages](images/en/comparison-table.png)
+*One answer opened under its row, with the passages it rests on.*
+
+1. Open **Comparison table**. It is there once an analysis has read a document of the project:
+   [**Evidence for a literature review**](analyse.md#answers-with-the-passages-that-show-them), or any other, your own included.
+2. The documents you kept come first. The lists above the table choose others, by collection, by decision or by tag.
+   **Analyses compared** sets several analyses side by side.
+3. Click an answer to read all of it, with its passages. **Show in the text** opens the review at that passage, and **Back**
+   returns to the table as you left it.
+4. Look for what you need: a word, an author, an answer chosen under **With the answer…**. **Columns** hides those you do not
+   want.
+
+Two answers asked of the same column are looked for in one and the same entry. *Archives* with *Used by the authors* finds the
+works whose authors went to the archives, not those that only mention them.
+
+### What became of each document
+
+The **Reading** column says it. Tick one of these above the table to see only the documents it is said of:
+
+| It reads | What it means |
+| --- | --- |
+| **Reading to choose** | The document was read several times. **Make preferred** chooses the reading that counts in the whole project. **Several readings**, above the table, takes the same model or the same version of the prompt for all of them |
+| **Not read**, **Waiting**, **Failed** | This analysis has no answers for it |
+| **Incomplete text** | The text that was read lacks pages, and the row names them |
+| **Input changed** | You have corrected the text, or replaced the file, since it was read |
+| **Earlier prompt** | It was read before you changed the prompt. A question that was not in the prompt yet shows **Not asked** |
+| **Not reviewed**, **Reviewed** | Whether you have marked its answers as reviewed |
+
+**No answer** is not a finding. What the model did not see may still be in the text. Read it before you write that an author
+says nothing of a subject.
+
+**Read these 3…** takes the documents left to read, and those that changed, to the [reviewed
+selection](#continue-with-what-you-kept), with the pipeline that asks the same questions. You see what will be read and what it
+costs before anything is sent. The earlier readings stay.
+
+### Your notes, and the files
+
+**Add a memo**, under a title, holds what you think of a work. It stays apart from the answers.
+
+**Export** writes what the table shows, as an Excel workbook with a CSV beside it ([every
+column](../formats.md#the-comparison-table)):
+
+- **Comparison table…**: a row for each document, with its citation key.
+- **Supporting passages…**: a row for each passage, with its page.
+- **With the profile “…”…**: the documents, in the columns of one of your [export
+  profiles](describe-sources.md#export-the-descriptions).
+
+The first two give each document the same `document_id`. Join them on it, not on the citation key, which may be missing or used
+twice.
+
 ## Keep a project on this computer
 
 Some material must not leave your computer: interviews promised confidentiality, records an ethics board restricts. Open

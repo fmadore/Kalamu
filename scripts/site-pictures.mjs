@@ -71,6 +71,28 @@ const SCENES = {
 		arrange: (page, m) => button(page, m.themes.tab).click(),
 		clip: async () => ({ x: 512, y: 68, width: 728, height: 495 })
 	},
+	'site/comparison': {
+		at: 'view=matrix&literature',
+		window: [1560, 900],
+		// The table alone, with the two kinds of answer that tell most, and one of them opened.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			const chosen = main.getByRole('button', { name: m.matrix.columns(5, 5) });
+			await chosen.click();
+			const columns = main.getByRole('group', { name: m.matrix.columnsLegend });
+			for (const at of [1, 3, 4]) await columns.getByRole('checkbox').nth(at).uncheck();
+			await main.getByRole('button', { name: m.matrix.columns(2, 5) }).click();
+			const row = main.locator('tr[data-row]').first();
+			await row.locator('button[data-opens*="sources_and_data"]').click();
+			await page.locator('#comparison-opened').waitFor();
+			await page.locator('table').evaluate((table) => table.scrollIntoView({ block: 'start' }));
+		},
+		async clip(page) {
+			const { x, y, width } = await page.locator('table').boundingBox();
+			const opened = await page.locator('#comparison-opened').boundingBox();
+			return { x, y, width, height: opened.y + opened.height - y };
+		}
+	},
 	'site/new-job': {
 		at: 'view=new',
 		window: [1296, 660],
@@ -161,6 +183,18 @@ const SCENES = {
 			const pipeline = main.getByRole('combobox', { name: m.handoff.pipeline });
 			await pipeline.selectOption({ index: 2 });
 			await main.locator('[data-group="reads"] summary').click();
+		}
+	},
+	'guide/comparison-table': {
+		at: 'view=matrix&literature',
+		window: [1280, 960],
+		// An answer opened with its passage, under the settings of the table.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await main.getByRole('combobox', { name: m.projects.sortBy }).selectOption('year');
+			const row = main.locator('tr[data-row]').first();
+			await row.locator('button[data-opens*="central_argument"]').click();
+			await page.locator('#comparison-opened').waitFor();
 		}
 	},
 	'guide/dictionary': {

@@ -24,6 +24,11 @@ collection: HandoffCollection | null, reads: HandoffReads, question: HandoffQues
  */
 earlier: HandoffId | null, 
 /**
+ * The researcher named the documents one by one: `documents` are those, and not every
+ * document of the project or of the collection.
+ */
+named?: boolean, 
+/**
  * Every document the selection was made from, in the project's order.
  */
 documents: Array<HandoffDocument>, };

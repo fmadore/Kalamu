@@ -125,6 +125,7 @@ impl SelectionManifest {
             match d.decided_by {
                 Some(DecidedBy::Hand) => "hand",
                 Some(DecidedBy::Sort { .. }) => "thresholds",
+                Some(DecidedBy::Named) => "named",
                 None => "",
             }
             .to_string(),

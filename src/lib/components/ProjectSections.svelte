@@ -1,8 +1,8 @@
 <script lang="ts">
 	// A project's sections down the side of its screen: all its documents, each collection and a
 	// new one named in place, then its search, its map, what needs checking, going on with the
-	// documents kept once some are, its dictionary and its activity. The one shown reads as the
-	// current page.
+	// documents kept once some are, comparing them once an analysis read some, its dictionary and
+	// its activity. The one shown reads as the current page.
 	import Icon from './Icon.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -31,6 +31,8 @@
 	const m = messages();
 	/** Going on with the documents kept is offered once one was kept or set aside. */
 	const decided = $derived(view.documents.some((d) => d.decision));
+	/** Comparing them, once an analysis read one. */
+	const analysed = $derived(view.documents.some((d) => d.tasks.some((t) => t.task === 'analysis')));
 </script>
 
 <nav class="sections" aria-label={m.projects.collections}>
@@ -73,7 +75,7 @@
 		{/if}
 	</div>
 
-	<div class="views">
+	<div class={['views', { all: decided && analysed }]}>
 		<button
 			class={['section search', { current: pane === 'search' }]}
 			aria-current={pane === 'search' ? 'page' : undefined}
@@ -109,6 +111,15 @@
 				onclick={() => onpane('handoff')}
 			>
 				<Icon name="check" size={14} /><span class="grow">{m.handoff.tab}</span>
+			</button>
+		{/if}
+		{#if analysed || pane === 'matrix'}
+			<button
+				class={['section', { current: pane === 'matrix' }]}
+				aria-current={pane === 'matrix' ? 'page' : undefined}
+				onclick={() => onpane('matrix')}
+			>
+				<Icon name="table" size={14} /><span class="grow">{m.matrix.title}</span>
 			</button>
 		{/if}
 		<button
@@ -219,6 +230,12 @@
 		}
 		.section.search {
 			margin-top: 0;
+		}
+	}
+	/* The project's views with every one of them there: the words alone, so they keep to a row. */
+	@container project (max-width: 64rem) {
+		.views.all .section :global(.icon) {
+			display: none;
 		}
 	}
 	/* The narrowest windows: the words alone, so the sections keep to two rows. */

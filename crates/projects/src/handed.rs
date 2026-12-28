@@ -8,22 +8,21 @@
 //! never as a decision; between two readings of a document none of which is preferred, nothing
 //! is chosen.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use kalamu_core::decision::{Question, QuestionRead};
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::handoff::EarlierRead;
 use kalamu_core::{
-    AskedOf, CollectionId, DecidedBy, Document, DocumentId, DocumentLink, HandoffCollection,
-    HandoffQuestion, HandoffSort, InputFrom, InputKind, JobId, Memberships, Memo, MemoTarget, Pick,
-    Project, ProjectError, ProjectId, ProviderId, ResultCounts, Setup, SetupId, SourceFile,
-    SourceId, StoreError, TEXT_TASKS, TagDecision, Task, TextOf, TiedResult, TiedResults, handoff,
+    AskedOf, CollectionId, Document, DocumentId, DocumentLink, HandoffCollection, HandoffQuestion,
+    HandoffSort, InputFrom, JobId, MemoTarget, Pick, Project, ProjectError, ProjectId, ProviderId,
+    ResultCounts, SetupId, SourceFile, SourceId, Task, TiedResult, handoff,
 };
 
-use crate::answered::{ChoiceAnswers, LoadedJob, LoadedJobs, alike, read_again};
-use crate::sorted::{given_by, said_of};
-use crate::views::Loaded;
-use crate::{DecisionWords, Projects, decision_of, missing};
+use crate::answered::{ChoiceAnswers, LoadedJob, alike, read_again};
+use crate::gathered::{Decision, Gathered};
+use crate::sorted::said_of;
+use crate::{DecisionWords, Projects};
 
 mod manifest;
 mod records;
@@ -68,22 +67,11 @@ pub enum ReadIn {
     Nothing,
 }
 
-/// A decision and whose it is; nobody's for two that contradict each other.
-pub type Decision = (TagDecision, Option<DecidedBy>);
-
 /// The documents a selection is made from, with what has been read and decided of them, read
 /// once.
 pub struct Reviewed {
-    pub project: Project,
-    pub collection: Option<HandoffCollection>,
-    /// In the project's order.
-    pub documents: Vec<Document>,
-    links: Vec<DocumentLink>,
-    tied: TiedResults,
-    jobs: LoadedJobs,
+    pub(crate) of: Gathered,
     choices: Vec<ChoiceAnswers>,
-    /// What quick decisions applied at a threshold recorded, the oldest first.
-    records: Vec<Memo>,
 }
 
 impl Projects {
@@ -94,44 +82,9 @@ impl Projects {
         project: ProjectId,
         collection: Option<CollectionId>,
     ) -> Result<Reviewed, ProjectError> {
-        let named = self.store.project(project).map_err(missing)?;
-        let collection = collection
-            .map(|id| self.collection(project, id))
-            .transpose()?
-            .map(|c| HandoffCollection {
-                id: c.id,
-                name: c.name,
-            });
-        let mut documents = self.store.documents(project)?;
-        if let Some(chosen) = &collection {
-            let members = Memberships::new(&self.store.members(project)?);
-            documents.retain(|d| members.holds(chosen.id, d.id));
-        }
-        let links = self.store.links(project)?;
-        let preferred = self.store.preferred(project)?;
-        let Loaded { jobs } = Loaded::read(self, &links, true)?;
-        let choices = self.choice_answers(project, &jobs, &links)?;
-        let here: HashSet<DocumentId> = documents.iter().map(|d| d.id).collect();
-        let tied = TiedResults::read(
-            &links,
-            &preferred,
-            |d| here.contains(&d),
-            |id| {
-                jobs.get(&id)
-                    .map(|read| read.job.clone())
-                    .ok_or(StoreError::NotFound)
-            },
-        )?;
-        Ok(Reviewed {
-            project: named,
-            collection,
-            documents,
-            links,
-            tied,
-            jobs,
-            choices,
-            records: self.sort_records(project)?,
-        })
+        let of = self.gathered(project, collection, true)?;
+        let choices = self.choice_answers(project, &of.jobs, &of.links)?;
+        Ok(Reviewed { of, choices })
     }
 }
 
@@ -143,10 +96,24 @@ fn question_version(question: &Question, resolution: Option<&str>) -> String {
 }
 
 impl Reviewed {
+    pub fn project(&self) -> &Project {
+        &self.of.project
+    }
+
+    /// The collection the documents were taken from; none for the whole project.
+    pub fn collection(&self) -> Option<&HandoffCollection> {
+        self.of.collection.as_ref()
+    }
+
+    /// In the project's order.
+    pub fn documents(&self) -> &[Document] {
+        &self.of.documents
+    }
+
     /// Every question the project's documents were asked, the one asked last first.
     pub fn questions(&self) -> Vec<QuestionAsked> {
         let mut out: Vec<QuestionAsked> = self.choices.iter().map(|c| self.choice(c)).collect();
-        for LoadedJob { job, .. } in self.newest_first() {
+        for LoadedJob { job, .. } in self.of.newest_first() {
             if job.task != Task::QuickDecision {
                 continue;
             }
@@ -192,7 +159,10 @@ impl Reviewed {
         }
         let asked_at = |q: &QuestionAsked| {
             let job = q.question.job_id;
-            self.jobs.get(&job).map(|read| (read.job.created_at, job))
+            self.of
+                .jobs
+                .get(&job)
+                .map(|read| (read.job.created_at, job))
         };
         // Two questions of one job keep the order it asked them in.
         out.sort_by_key(|q| std::cmp::Reverse(asked_at(q)));
@@ -201,9 +171,9 @@ impl Reviewed {
 
     /// An analysis's choice as a question, with every analysis that asked it alike.
     fn choice(&self, c: &ChoiceAnswers) -> QuestionAsked {
-        let head = self.setup(c.job_id, c.setup_id);
+        let head = self.of.setup(c.job_id, c.setup_id);
         let mut by = vec![(c.job_id, c.setup_id)];
-        for LoadedJob { job, .. } in self.newest_first() {
+        for LoadedJob { job, .. } in self.of.newest_first() {
             for setup in &job.setups {
                 if job.task == Task::Analysis
                     && head.is_some_and(|head| alike(head, setup))
@@ -252,7 +222,7 @@ impl Reviewed {
 
     /// The question a record says its thresholds were on, among those its job asked.
     fn applied_question(&self, sort: &HandoffSort) -> Option<String> {
-        let job = &self.jobs.get(&sort.job_id)?.job;
+        let job = &self.of.jobs.get(&sort.job_id)?.job;
         let asked = job
             .setups
             .iter()
@@ -268,7 +238,7 @@ impl Reviewed {
     /// What became of a source an earlier selection gave a job.
     pub fn earlier(&self, job: JobId, source: SourceId) -> EarlierRead {
         // A job deleted, or taken out of the project with its results.
-        let Some(read) = self.jobs.get(&job) else {
+        let Some(read) = self.of.jobs.get(&job) else {
             return EarlierRead::Unread;
         };
         let every = |ok: fn(&ResultCounts) -> bool| {
@@ -284,22 +254,6 @@ impl Reviewed {
         } else {
             EarlierRead::Unread
         }
-    }
-
-    /// The jobs that read the project's documents, the newest first.
-    fn newest_first(&self) -> Vec<&LoadedJob> {
-        let mut jobs: Vec<&LoadedJob> = self.jobs.values().collect();
-        jobs.sort_by_key(|read| std::cmp::Reverse((read.job.created_at, read.job.id)));
-        jobs
-    }
-
-    fn setup(&self, job: JobId, setup: SetupId) -> Option<&Setup> {
-        self.jobs
-            .get(&job)?
-            .job
-            .setups
-            .iter()
-            .find(|s| s.id == setup)
     }
 
     /// What came of `asked` for each document it was asked of: its newest answer where a job
@@ -320,14 +274,14 @@ impl Reviewed {
             .map(|a| ((a.document, a.job_id), a.value.as_str()))
             .collect();
         let by_id: HashMap<DocumentId, &Document> =
-            self.documents.iter().map(|d| (d.id, d)).collect();
+            self.of.documents.iter().map(|d| (d.id, d)).collect();
         let mut tied: HashMap<JobId, Vec<&DocumentLink>> = HashMap::new();
-        for link in &self.links {
+        for link in &self.of.links {
             tied.entry(link.job_id).or_default().push(link);
         }
         let mut out: HashMap<DocumentId, Answered> = HashMap::new();
         for &(job_id, setup_id) in &asked.by {
-            let Some(read) = self.jobs.get(&job_id) else {
+            let Some(read) = self.of.jobs.get(&job_id) else {
                 continue;
             };
             let sources: HashMap<SourceId, &SourceFile> =
@@ -370,7 +324,8 @@ impl Reviewed {
                 };
                 // An older job's answer stands before a newer one's failure.
                 if known.is_none() || of.answered() {
-                    let again = read_again(&self.text_now(document), Some(source), &self.jobs);
+                    let again =
+                        read_again(&self.of.text_now(document), Some(source), &self.of.jobs);
                     out.insert(
                         document.id,
                         Answered {
@@ -391,25 +346,9 @@ impl Reviewed {
         &self,
         words: &DecisionWords,
     ) -> (HashMap<DocumentId, Decision>, Vec<HandoffSort>) {
-        let given = given_by(&self.records);
-        let mut named = HashSet::new();
-        let decided = self
-            .documents
-            .iter()
-            .filter_map(|document| {
-                let decision = decision_of(&document.tags, words)?;
-                let by = match (decision, given.get(&document.id)) {
-                    (TagDecision::Both, _) => None,
-                    (now, Some((memo_id, Some(then)))) if now == *then => {
-                        named.insert(*memo_id);
-                        Some(DecidedBy::Sort { memo_id: *memo_id })
-                    }
-                    _ => Some(DecidedBy::Hand),
-                };
-                Some((document.id, (decision, by)))
-            })
-            .collect();
+        let (decided, named) = self.of.decisions(words);
         let sorts = self
+            .of
             .records
             .iter()
             .filter(|m| named.contains(&m.id))
@@ -433,16 +372,16 @@ impl Reviewed {
     /// of the first task that has any.
     pub fn text_of(&self, document: DocumentId, task: Task) -> ReadIn {
         let tasks = handoff::text_tasks(task);
-        match self.tied.text_of(document, tasks, |r| self.read(r)) {
+        match self.of.tied.text_of(document, tasks, |r| self.of.read(r)) {
             Pick::One(r) => self.reading(r).map_or(ReadIn::Nothing, ReadIn::Text),
             Pick::Nothing => ReadIn::Nothing,
             Pick::Several => {
                 let several = |task: &&Task| {
-                    self.tied.pick(document, **task, |r| self.read(r)) == Pick::Several
+                    self.of.tied.pick(document, **task, |r| self.of.read(r)) == Pick::Several
                 };
                 let mut readings: Vec<InputFrom> = Vec::new();
                 if let Some(task) = tasks.iter().find(several) {
-                    for result in self.tied.of(document, *task).filter(|r| self.read(r)) {
+                    for result in self.of.tied.of(document, *task).filter(|r| self.of.read(r)) {
                         if let Some(reading) = self.reading(result)
                             && !readings.contains(&reading)
                         {
@@ -455,17 +394,8 @@ impl Reviewed {
         }
     }
 
-    /// Whether a result holds anything read.
-    fn read(&self, result: &TiedResult) -> bool {
-        self.jobs.get(&result.job_id).is_some_and(|read| {
-            read.counts
-                .get(&(result.setup_id, result.source_id))
-                .is_some_and(|c| c.finished > 0)
-        })
-    }
-
     fn reading(&self, result: &TiedResult) -> Option<InputFrom> {
-        let job = self.tied.job(result.job_id)?;
+        let job = self.of.tied.job(result.job_id)?;
         let setup = job.setups.iter().find(|s| s.id == result.setup_id)?;
         Some(InputFrom::Reading {
             job_id: job.id,
@@ -477,34 +407,15 @@ impl Reviewed {
         })
     }
 
-    /// What a document's words are read in now, whatever reads them.
-    fn text_now(&self, document: &Document) -> TextOf {
-        match self
-            .tied
-            .text_of(document.id, &TEXT_TASKS, |r| self.read(r))
-        {
-            Pick::One(r) => TextOf::Result {
-                job_id: r.job_id,
-                setup_id: r.setup_id,
-                source_id: r.source_id,
-            },
-            Pick::Several => TextOf::Undecided,
-            Pick::Nothing if document.source.kind == InputKind::Text => {
-                TextOf::Own(Box::new(document.source.clone()))
-            }
-            Pick::Nothing => TextOf::Nothing,
-        }
-    }
-
     /// The providers that have read something of a document, each once: whether handing it on
     /// sends it somewhere for the first time is told from them.
     pub fn read_by(&self, document: DocumentId) -> Vec<ProviderId> {
         let mut out: Vec<ProviderId> = Vec::new();
-        for result in self.tied.of_document(document) {
-            if !self.read(result) {
+        for result in self.of.tied.of_document(document) {
+            if !self.of.read(result) {
                 continue;
             }
-            if let Some(setup) = self.setup(result.job_id, result.setup_id)
+            if let Some(setup) = self.of.setup(result.job_id, result.setup_id)
                 && !out.contains(&setup.provider)
             {
                 out.push(setup.provider.clone());

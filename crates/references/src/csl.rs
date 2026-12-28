@@ -7,11 +7,11 @@
 //! The file must be JSON, or nothing in it can be trusted; each item is then read on its own,
 //! and one in a shape Kalamu cannot read is set aside with its place and why.
 
+use kalamu_core::reference::{date_of, kept, names_of};
 use serde_json::{Map, Value};
 
 use crate::{
-    Bibliography, BibliographyFormat, Name, Reference, ReferenceError, SetAside, SetAsideReason,
-    bare_doi, kept,
+    Bibliography, BibliographyFormat, Reference, ReferenceError, SetAside, SetAsideReason, bare_doi,
 };
 
 /// A CSL JSON text read: a list of items, or one item alone.
@@ -110,9 +110,9 @@ fn reference(item: &Map<String, Value>, place: u32) -> Result<Reference, &'stati
         kind: text("type")?.unwrap_or_default(),
         title: text("title")?,
         short_title: text("title-short")?,
-        authors: names(item, "author")?,
-        editors: names(item, "editor")?,
-        date: date(item.get("issued")).ok_or("issued")?,
+        authors: names_of(item, "author").ok_or("author")?,
+        editors: names_of(item, "editor").ok_or("editor")?,
+        date: date_of(item.get("issued")).ok_or("issued")?,
         container: text("container-title")?,
         volume: text("volume")?,
         issue: text("issue")?,
@@ -127,96 +127,4 @@ fn reference(item: &Map<String, Value>, place: u32) -> Result<Reference, &'stati
         files: Vec::new(),
         item: Some(crate::item::without_places(item)),
     })
-}
-
-/// A list of names; `Err` when it is not a list of names.
-fn names(item: &Map<String, Value>, field: &'static str) -> Result<Vec<Name>, &'static str> {
-    let list = match item.get(field) {
-        None | Some(Value::Null) => return Ok(Vec::new()),
-        Some(Value::Array(list)) => list,
-        Some(_) => return Err(field),
-    };
-    let mut out = Vec::new();
-    for name in list {
-        let Value::Object(name) = name else {
-            return Err(field);
-        };
-        let part = |key: &str| -> Result<String, &'static str> {
-            match name.get(key) {
-                None | Some(Value::Null) => Ok(String::new()),
-                Some(Value::String(s)) => Ok(kept(s).unwrap_or_default()),
-                Some(_) => Err(field),
-            }
-        };
-        let literal = part("literal")?;
-        let family = [part("non-dropping-particle")?, part("family")?]
-            .into_iter()
-            .filter(|p| !p.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ");
-        let given = [part("given")?, part("dropping-particle")?]
-            .into_iter()
-            .filter(|p| !p.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ");
-        let suffix = part("suffix")?;
-        let given = if suffix.is_empty() {
-            given
-        } else {
-            format!("{given}, {suffix}")
-        };
-        if !literal.is_empty() {
-            out.push(Name::whole(&literal));
-        } else if !family.is_empty() {
-            out.push(Name::person(&family, &given));
-        } else if !given.is_empty() {
-            out.push(Name::whole(&given));
-        }
-    }
-    Ok(out)
-}
-
-/// The date as given: its parts written `2019-03-05`, else its `raw` or `literal` text.
-/// `None` (the outer) when its shape cannot be read.
-fn date(value: Option<&Value>) -> Option<Option<String>> {
-    let value = match value {
-        None | Some(Value::Null) => return Some(None),
-        Some(Value::String(s)) => return Some(kept(s)),
-        Some(Value::Object(date)) => date,
-        Some(_) => return None,
-    };
-    let number = |v: &Value| -> Option<i64> {
-        match v {
-            Value::Number(n) => n.as_i64(),
-            Value::String(s) => s.trim().parse().ok(),
-            _ => None,
-        }
-    };
-    if let Some(parts) = value.get("date-parts") {
-        let Value::Array(ranges) = parts else {
-            return None;
-        };
-        if let Some(Value::Array(first)) = ranges.first() {
-            let mut numbers = Vec::new();
-            for part in first.iter().take(3) {
-                numbers.push(number(part)?);
-            }
-            match numbers.as_slice() {
-                [year] => return Some(Some(format!("{year}"))),
-                [year, month] => return Some(Some(format!("{year}-{month:02}"))),
-                [year, month, day] => return Some(Some(format!("{year}-{month:02}-{day:02}"))),
-                _ => {}
-            }
-        } else if !ranges.is_empty() {
-            return None;
-        }
-    }
-    for text in ["raw", "literal"] {
-        match value.get(text) {
-            Some(Value::String(s)) if kept(s).is_some() => return Some(kept(s)),
-            Some(Value::Number(n)) => return Some(Some(n.to_string())),
-            _ => {}
-        }
-    }
-    Some(None)
 }

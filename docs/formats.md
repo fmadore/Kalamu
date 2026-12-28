@@ -688,6 +688,41 @@ under the label it froze, a `<field> (reason)` column after each field that asks
 Cells a model wrote that a spreadsheet would read as a formula start with an apostrophe in the
 CSV.
 
+## The comparison table
+
+Written by **Export › Comparison table…** in a project's *Comparison table*, and by `kalamu-cli projects
+export matrix`: an Excel workbook and a CSV beside it, with the same columns, one row per document shown and
+one column per question shown, in the order of the screen
+([decision](decisions/2026-12-28-a-literature-review-matrix.md)).
+
+| Column | What it holds |
+| --- | --- |
+| `document_id` | The document's own identifier: always there, never shared. Join on it |
+| `document`, `authors`, `year`, `citation_key` | Its title, and what its description gives |
+| `state` | `read`, `to_choose` (read several times, no reading chosen), `waiting`, `failed` or `not_read`; with `read`, joined by `; `, what there is to know of it: `incomplete`, `changed`, `earlier_version` |
+| one column per question | Under the question's label, as you corrected it; a `<question> (reason)` column after one that asks for a reason. For a question that quotes the text, its entries, one per line, with where their passages stand |
+| `no_answer` | The questions that were asked and got no answer: never a finding by itself |
+| `not_asked` | The questions this version of the prompt did not ask |
+| `without_passage` | The questions with an answer that no passage of the text shows |
+| `missing` | The pages the text read lacks, and the parts of it that were not read |
+| `review_status` | `reviewed` or `not_reviewed`; empty for a document that was not read |
+| `analysis`, `prompt_fingerprint`, `model`, `read_at`, `job_id` | Which reading it is: two fingerprints that differ are two versions of the prompt |
+| `decision`, `tags`, `file` | `keep`, `set_aside`, `both` or empty; your tags, joined with `; `; the file's name |
+
+With several analyses, each has its own set of the columns from `state` to `job_id`, headed by its name:
+`Reading grid: state`. Only the last three, and those that name the document, are not repeated.
+
+**Supporting passages**, written by **Export › Supporting passages…** and by `kalamu-cli projects export
+evidence`, has one row per answer and passage of the questions that quote the text, for the same documents
+and questions. Its columns are those of an analysis's [two tables of
+quotations](#an-analysis-that-quotes-its-text), in one: a row with a `problem` stands for an answer that no
+passage shows. `document_id` and `document` come first, and `analysis`, `prompt_fingerprint` and `job_id` say
+which reading each row is of.
+
+**With an export profile**, the documents shown are written in the profile's columns, as
+[Export descriptions](guide/describe-sources.md#export-the-descriptions) writes them, their answers taken from
+the readings the table shows: a JSON file, an Excel workbook and a CSV.
+
 ## Spending ledger and pseudonym exports
 
 - **Spending ledger** (**Settings › Spending › Export as spreadsheet…**): writes one Excel workbook

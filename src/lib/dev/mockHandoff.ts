@@ -26,6 +26,7 @@ import type { Pipeline } from '../bindings/Pipeline.js';
 import type { SinceEarlier } from '../bindings/SinceEarlier.js';
 import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
 import { decisionOfTags } from './mockDecided.js';
+import { ASKED } from './mockLiterature.js';
 import {
 	collectionNamed,
 	documentsIn,
@@ -141,14 +142,17 @@ function documentsOf(
 	question: HandoffQuestion | null
 ): HandoffDocument[] {
 	const answers = screeningChoices(documentsIn({}))[0]?.answers ?? [];
-	return documentsIn({ collection: ask.collection }).map((d) => {
+	const named = ask.documents;
+	return documentsIn({ collection: ask.collection, ids: named }).map((d) => {
 		const decision = decisionOfTags(d.tags);
 		const said = question ? answers.find((x) => x.document === d.id) : undefined;
 		const by: DecidedBy = byThresholds.has(d.id)
 			? { kind: 'sort', memo_id: SORT }
 			: { kind: 'hand' };
+		// One the researcher names goes on without being decided; one set aside never does.
+		const chosen = named !== undefined && decision === null;
 		const outcome: Outcome =
-			decision === 'keep'
+			decision === 'keep' || chosen
 				? before(d, given(d, ask, task), ask)
 				: { kind: decision === 'set_aside' ? 'set_aside' : 'undecided' };
 		return {
@@ -158,6 +162,7 @@ function documentsOf(
 			sha256: 'f'.repeat(64),
 			...(decision ? { decision } : {}),
 			...(decision && decision !== 'both' ? { decided_by: by } : {}),
+			...(chosen ? { decided_by: { kind: 'named' as const } } : {}),
 			...(said ? { asked: { kind: 'answer', job_id: said.job_id, value: said.value } } : {}),
 			...(said && d.title === INTERVIEW_TITLE ? { changed: true } : {}),
 			outcome
@@ -171,12 +176,13 @@ function counts(of: HandoffDocument[]): HandoffCounts {
 	const is = (kind: Outcome['kind']) => (d: HandoffDocument) => d.outcome.kind === kind;
 	return {
 		documents: of.length,
-		kept: n((d) => d.decision === 'keep'),
+		kept: n((d) => d.decision === 'keep' || d.decided_by?.kind === 'named'),
 		kept_by_hand: n((d) => d.decision === 'keep' && hand(d)),
 		set_aside: n(is('set_aside')),
 		set_aside_by_hand: n((d) => is('set_aside')(d) && hand(d)),
 		undecided: n(is('undecided')),
 		suggested: n((d) => is('undecided')(d) && d.asked?.kind === 'answer'),
+		named: n((d) => d.decided_by?.kind === 'named'),
 		contradictory: n((d) => d.decision === 'both'),
 		reads: n(is('reads')),
 		read_before: n(is('read_before')),
@@ -240,7 +246,14 @@ function preview(pipeline: Pipeline, ask: HandoffAsk): HandoffPreview {
 		nothing_to_pay: false
 	};
 	return {
-		digest: JSON.stringify([pipeline.id, ask.collection, ask.reads, documents, turned]),
+		digest: JSON.stringify([
+			pipeline.id,
+			ask.collection,
+			ask.documents,
+			ask.reads,
+			documents,
+			turned
+		]),
 		project_id: PROJECT_ID,
 		project_name: name,
 		...(ask.collection
@@ -274,9 +287,10 @@ function preview(pipeline: Pipeline, ask: HandoffAsk): HandoffPreview {
 				provider: s.provider,
 				model: s.model,
 				prompt_name:
-					s.preset_id === 'analysis.entities'
+					ASKED.find((x) => x.preset_id === s.preset_id)?.name ??
+					(s.preset_id === 'analysis.entities'
 						? 'People, places and organisations'
-						: 'Printed or typed document',
+						: 'Printed or typed document'),
 				prompt: 'c'.repeat(64),
 				leaves: s.provider !== 'tesseract'
 			}))
@@ -336,6 +350,7 @@ const summaryOf = (h: Handoff): HandoffSummary => ({
 	reads: h.reads,
 	pipeline_id: h.pipeline.id,
 	pipeline_name: h.pipeline.name,
+	...(h.named ? { named: true } : {}),
 	counts: counts(h.documents)
 });
 
@@ -378,7 +393,10 @@ export function handoffCommand(
 			const now = preview(pipeline(), ask);
 			if (now.digest !== agreed.digest) return { kind: 'changed', preview: now };
 			const id = `00000000-0000-0000-0000-0000000001h${records.length}`;
-			records.unshift(recordOf(now, id, made.id, agreed.name ?? now.pipeline.name, Date.now()));
+			records.unshift({
+				...recordOf(now, id, made.id, agreed.name ?? now.pipeline.name, Date.now()),
+				...(ask.documents ? { named: true } : {})
+			});
 			return { kind: 'made', job: made, total_usd: now.total_usd, handoff: id };
 		}
 		case 'handoffs':

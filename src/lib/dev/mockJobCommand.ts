@@ -41,6 +41,7 @@ import { cutAudio, cutJob, cutPieces, cutScores } from './mockCut.js';
 import { otherLettersOf } from './mockLetters.js';
 import { editRows, recordsJob, recordsPieces } from './mockRecords.js';
 import { evidenceListed, evidencePieces } from './mockEvidence.js';
+import { literatureListed } from './mockLiterature.js';
 import { interviewPieces, interviewSummaries } from './mockInterview.js';
 import { openedJobs } from './mockProjectFile.js';
 import { labelledJobSummaries } from './mockLabelled.js';
@@ -284,6 +285,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 				...archiveJobs.map(({ files: _, ...summary }) => summary),
 				...scanAnalysisListed(summaries[0]),
 				...evidenceListed(summaries[0]),
+				...literatureListed(summaries[0]),
 				...decisionListed(summaries[0]),
 				...openedJobs
 			].filter((j) => !deletedJobs.has(j.id));

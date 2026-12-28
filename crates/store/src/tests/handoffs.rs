@@ -29,6 +29,7 @@ fn record(project: ProjectId, documents: &[Document], job: &Job, at: i64) -> Han
             setups: Vec::new(),
         },
         earlier: None,
+        named: false,
         documents: documents
             .iter()
             .map(|d| HandoffDocument {

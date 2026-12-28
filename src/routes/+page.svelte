@@ -241,13 +241,13 @@
 				{:else if app.view.name === 'allJobs'}
 					<AllJobs />
 				{:else if app.view.name === 'review'}
-					{const { jobId, sourceId, index, setupId, find, at } = $derived(app.view)}
+					{const { jobId, sourceId, index, setupId, find, at, answer } = $derived(app.view)}
 					{const task = $derived(app.jobs.find((j) => j.id === jobId)?.task)}
 					<!-- Another source, or another set-up shown first, is another review, loaded afresh;
 				     another page of it is not. -->
 					{#key `${jobId}/${sourceId}/${setupId ?? ''}`}
 						{#if task === 'analysis'}
-							<AnalysisReview {jobId} {sourceId} start={index} lead={setupId} {find} />
+							<AnalysisReview {jobId} {sourceId} start={index} lead={setupId} {find} {answer} />
 						{:else if task === 'contents'}
 							<ContentsReview {jobId} {sourceId} start={index} lead={setupId} {find} />
 						{:else}
@@ -262,6 +262,8 @@
 						pane={app.view.pane}
 						selection={app.view.selection}
 						handoffId={app.view.handoffId}
+						pipelineId={app.view.pipelineId}
+						documents={app.view.documents}
 					/>
 				{:else if app.view.name === 'workflows'}
 					<WorkflowsView

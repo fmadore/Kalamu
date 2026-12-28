@@ -362,7 +362,7 @@ test('a passage selected in the transcript is added as the researcher’s quotat
 	await expect(quotes.last()).toHaveText('Les premiers mois, mes clientes étaient mes voisines');
 	// Marked as the researcher's, with the speaker and time of its turn.
 	const mine = first.locator('[data-quote="2"]');
-	await expect(mine).toHaveClass(/hand/);
+	await expect(mine.locator('blockquote')).toHaveClass(/hand/);
 	await expect(mine.getByText('Added by you')).toBeVisible();
 	await expect(mine).toContainText('Mariam · 00:01:09');
 	const toast = page

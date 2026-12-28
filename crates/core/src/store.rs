@@ -336,6 +336,20 @@ pub trait JobStore: Send + Sync {
         }
         Ok(out)
     }
+    /// When the answers stored under `keys` were given, by key, read together; a key with
+    /// nothing stored is left out.
+    fn answered_at(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, crate::Timestamp>, StoreError> {
+        let mut out = std::collections::HashMap::with_capacity(keys.len());
+        for key in keys {
+            if let Some(result) = self.cached_result(key)? {
+                out.insert(key.0.clone(), result.created_at);
+            }
+        }
+        Ok(out)
+    }
     /// What a job's own calls cost, in US dollars: the results its pieces stored, not those
     /// reused from the cache, the answers billed but refused ([`Charge`]), and the passages
     /// corrected from its review.
@@ -531,6 +545,26 @@ pub trait JobStore: Send + Sync {
     /// Keeps a snapshot of corrected text; one already kept under its id is left as it is.
     fn put_snapshot(&self, snapshot: &crate::Snapshot) -> Result<(), StoreError>;
     fn snapshot(&self, id: &str) -> Result<crate::Snapshot, StoreError>;
+    /// The pages or parts each of these frozen texts lacks ([`crate::Snapshot::missing`]), by
+    /// the text's id, read together; one that lacks none, or is no longer kept, is left out.
+    /// Where the store can, the texts themselves are not read.
+    fn snapshots_missing(
+        &self,
+        ids: &[&str],
+    ) -> Result<std::collections::HashMap<String, Vec<u32>>, StoreError> {
+        let mut out = std::collections::HashMap::new();
+        for id in ids {
+            match self.snapshot(id) {
+                Ok(snapshot) if snapshot.missing.is_empty() => {}
+                Ok(snapshot) => {
+                    out.insert(snapshot.id, snapshot.missing);
+                }
+                Err(StoreError::NotFound) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
     /// Keeps one snapshot of a comparison's reference (#361) with its text, both or neither;
     /// deleting the comparison deletes the link and the text, deleting the job it was taken
     /// from deletes neither.

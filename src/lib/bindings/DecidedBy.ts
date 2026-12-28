@@ -2,6 +2,6 @@
 import type { MemoId } from "./MemoId";
 
 /**
- * Whose decision a document carries.
+ * Whose decision a document carries, or what gives it to the pipeline without one.
  */
-export type DecidedBy = { "kind": "hand" } | { "kind": "sort", memo_id: MemoId, };
+export type DecidedBy = { "kind": "hand" } | { "kind": "sort", memo_id: MemoId, } | { "kind": "named" };

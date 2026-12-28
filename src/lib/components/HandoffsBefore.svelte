@@ -98,7 +98,7 @@
 							<strong dir="auto">
 								{t.went(s.counts.reads, s.pipeline_name)}{#if s.collection}{' '}{t.of(
 										s.collection.name
-									)}{/if}
+									)}{/if}{#if s.named}{' '}{t.chosenBefore(s.counts.reads)}{/if}
 							</strong>
 							<span class="muted">
 								{t.left(

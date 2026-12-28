@@ -114,6 +114,10 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Read a corpus as a whole**: list every occurrence of a word in its context with its frequency
   over time, check the quotations of a Word or LibreOffice draft word for word against your sources, and
   see where a collection is dense or has gaps on a timeline. All on your computer, without a model.
+- **Compare documents side by side**: for a literature review or a set of interviews, one table with
+  a row per document and its answers in columns. Each answer opens on the passages it rests on, and a
+  question left unanswered is told from one never asked. The table and its passages export to Excel,
+  with your citation keys. Nothing is sent.
 - **Search by meaning and map a project**: find passages that discuss a topic in different words
   using Gemini, OpenAI, Mistral or local EmbeddingGemma 2 (which sends nothing off your computer),
   and view your project's documents as a 2D map where similar texts cluster together. Nothing is

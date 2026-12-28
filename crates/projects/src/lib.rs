@@ -23,9 +23,11 @@ mod decided;
 mod described;
 mod documents;
 mod filled;
+mod gathered;
 mod handed;
 mod kept;
 mod manifest;
+mod matrix;
 mod memos;
 mod new_files;
 mod originals;
@@ -47,13 +49,18 @@ pub use decided::{
 };
 pub use described::{Described, TagRenamed, described};
 pub use filled::{Fill, Filled, Planned, PlannedPart, TitleChange};
-pub use handed::{
-    Answered, Decision, DecisionsSaid, QuestionAsked, ReadIn, Reviewed, SelectionManifest,
-};
+pub use gathered::Decision;
+pub use handed::{Answered, DecisionsSaid, QuestionAsked, ReadIn, Reviewed, SelectionManifest};
 pub use kalamu_core::{DescribedBy, TagDecision, TextOf};
 pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
+pub use matrix::{
+    AnswerMatrix, MatrixAnalysis, MatrixAnswer, MatrixAsk, MatrixCell, MatrixColumn, MatrixColumns,
+    MatrixCounts, MatrixDecision, MatrixDecisions, MatrixFilter, MatrixKind, MatrixOrder,
+    MatrixPage, MatrixReading, MatrixRow, MatrixSource, MatrixState, MatrixValue, MatrixVersion,
+};
 pub use memos::memos_markdown;
 pub use new_files::FolderAsk;
+pub use profiled::ProfiledOf;
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
 pub use sorted::{FilePlaced, SortApplied, SortRecord};

@@ -1,6 +1,6 @@
 //! `projects continue` and `projects continued`: a saved pipeline run on the documents of a
-//! project that were kept, as the app's *Continue with the reviewed selection* runs it
-//! (`kalamu_shell::handoff`), and what went on before (#671).
+//! project that were kept, or on those named, as the app's *Continue with the reviewed selection*
+//! runs it (`kalamu_shell::handoff`), and what went on before (#671).
 //!
 //! Without `--approve` the selection is shown as it stands, with the code that approves exactly
 //! that; nothing is made and nothing is sent. With it the selection is worked out again, made
@@ -47,6 +47,17 @@ pub struct ContinueArgs {
     /// Only this collection's documents.
     #[arg(long)]
     collection: Option<String>,
+    /// Only this document, by title or file name (any case) or the first characters of its id;
+    /// repeated for several. One you decided nothing of is read too; one you set aside is not.
+    #[arg(long = "document", value_name = "DOCUMENT", conflicts_with = "lacking")]
+    documents: Vec<String>,
+    /// Only the documents that `projects matrix` says the pipeline's analysis lacks: those it has
+    /// not read, could not read, or read in a text or a file that has changed since.
+    #[arg(long)]
+    lacking: bool,
+    /// With --lacking, those read under an earlier version of its prompt too.
+    #[arg(long, requires = "lacking")]
+    outdated: bool,
     /// The question shown beside the decisions: its words, or the name or the id of the job that
     /// asked it; `none` for none. The one the decisions rest on otherwise.
     #[arg(long, value_name = "QUESTION")]
@@ -90,9 +101,26 @@ pub fn go_on(ctx: &Ctx, asked: ContinueArgs, out: Out) -> Result<Code, CliError>
         .as_deref()
         .map(|c| find::collection(&view, c))
         .transpose()?;
+    let documents = match (asked.lacking, asked.documents.is_empty()) {
+        (true, _) => {
+            let of = (project, collection);
+            let lacking = super::matrix::lacking(ctx, of, &pipeline, asked.outdated)?;
+            if lacking.is_empty() {
+                out.note(format!(
+                    "“{}” lacks none of these documents: there is nothing to read.",
+                    pipeline.name
+                ));
+                return Ok(Code::Done);
+            }
+            Some(lacking)
+        }
+        (false, false) => Some(find::documents(&view, &asked.documents)?),
+        (false, true) => None,
+    };
     let ask = HandoffAsk {
         project,
         collection,
+        documents,
         reads: asked
             .read
             .map(|read| reads(read, pipeline.task))

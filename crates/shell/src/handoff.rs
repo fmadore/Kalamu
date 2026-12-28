@@ -1,7 +1,7 @@
 //! *Continue with the reviewed selection* (#671), for both shells: the documents of a project
-//! that were kept, set aside or left undecided, with what a saved pipeline would read of those
-//! kept; shown as a preview, and, once the researcher approves that very preview, made into a
-//! job and recorded.
+//! that were kept, set aside or left undecided, or those the researcher names (what a comparison
+//! table lacks), with what a saved pipeline would read of those kept; shown as a preview, and,
+//! once the researcher approves that very preview, made into a job and recorded.
 //!
 //! The project says what was decided and which reading each document has
 //! (`kalamu_projects::Reviewed`), the engine what each gives now and what the pipeline takes
@@ -19,10 +19,10 @@ use std::path::Path;
 
 use kalamu_core::handoff::{Shown, compare, digest};
 use kalamu_core::{
-    AskedOf, CannotReadWhy, CollectionId, DocumentId, Handoff, HandoffCollection, HandoffCounts,
-    HandoffDocument, HandoffId, HandoffPipeline, HandoffQuestion, HandoffReads, HandoffSort,
-    InputKind, Job, JobId, Outcome, OutputDestination, ProjectId, SetupId, SinceEarlier, SourceId,
-    TagDecision, Timestamp,
+    AskedOf, CannotReadWhy, CollectionId, DecidedBy, Document, DocumentId, Handoff,
+    HandoffCollection, HandoffCounts, HandoffDocument, HandoffId, HandoffPipeline, HandoffQuestion,
+    HandoffReads, HandoffSort, InputKind, Job, JobId, Outcome, OutputDestination, ProjectId,
+    SetupId, SinceEarlier, SourceId, TagDecision, Timestamp,
 };
 use kalamu_engine::{Engine, EngineError, Estimate, ModelMissing, NewJob, ResultText};
 use kalamu_projects::{DecisionWords, Projects, Reviewed};
@@ -63,6 +63,11 @@ pub struct HandoffAsk {
     #[serde(default)]
     #[ts(optional)]
     pub collection: Option<CollectionId>,
+    /// Of those, the ones the researcher names, whether they kept them or decided nothing of
+    /// them; one they set aside is named in vain. Every document when absent.
+    #[serde(default)]
+    #[ts(optional)]
+    pub documents: Option<Vec<DocumentId>>,
     /// What the pipeline is given of each; the first its task offers when absent.
     #[serde(default)]
     #[ts(optional)]
@@ -254,6 +259,7 @@ pub fn approve(
         sorts: preview.sorts,
         pipeline: preview.pipeline,
         earlier: preview.since.map(|s| s.handoff_id),
+        named: ask.documents.is_some(),
         documents: preview.documents,
     };
     if let Err(e) = projects.put_handoff(&record) {
@@ -304,15 +310,27 @@ fn gather(
     };
     let changed = changed_since(engine, &answers)?;
 
-    let kept: Vec<DocumentId> = reviewed
-        .documents
+    let named: Option<HashSet<DocumentId>> =
+        (ask.documents.as_ref()).map(|named| named.iter().copied().collect());
+    let chosen: Vec<&Document> = reviewed
+        .documents()
         .iter()
-        .map(|d| d.id)
+        .filter(|d| named.as_ref().is_none_or(|named| named.contains(&d.id)))
+        .collect();
+    // Nothing decided of a document the researcher names: naming it gives it to the pipeline.
+    let decided = |d: &Document| match decisions.get(&d.id) {
+        Some((decision, by)) => (Some(*decision), *by),
+        None => (None, named.is_some().then_some(DecidedBy::Named)),
+    };
+    let kept: Vec<DocumentId> = chosen
+        .iter()
         .filter(|d| {
-            decisions
-                .get(d)
-                .is_some_and(|(decision, _)| *decision == TagDecision::Keep)
+            matches!(
+                decided(d),
+                (Some(TagDecision::Keep), _) | (None, Some(DecidedBy::Named))
+            )
         })
+        .map(|d| d.id)
         .collect();
     let mut new = NewJob::from_pipeline(pipeline, Vec::new());
     new.output.options = settings.export_options.clone();
@@ -322,30 +340,27 @@ fn gather(
     let mut given = given_of(engine, &reviewed, pipeline.task, reads, &kept)?;
     leave_unread(engine, pipeline, reads, &mut new, &mut given)?;
 
-    let mut documents: Vec<HandoffDocument> = reviewed
-        .documents
+    let mut documents: Vec<HandoffDocument> = chosen
         .iter()
         .map(|document| {
-            let decided = decisions.get(&document.id).copied();
-            let outcome = match decided {
-                Some((TagDecision::Keep, _)) => {
-                    given
-                        .outcomes
-                        .remove(&document.id)
-                        .unwrap_or(Outcome::CannotRead {
-                            why: CannotReadWhy::NoText,
-                        })
-                }
-                Some((TagDecision::SetAside, _)) => Outcome::SetAside,
-                Some((TagDecision::Both, _)) | None => Outcome::Undecided,
+            let (decision, decided_by) = decided(document);
+            let outcome = match (decision, decided_by) {
+                (Some(TagDecision::Keep), _) | (None, Some(DecidedBy::Named)) => given
+                    .outcomes
+                    .remove(&document.id)
+                    .unwrap_or(Outcome::CannotRead {
+                        why: CannotReadWhy::NoText,
+                    }),
+                (Some(TagDecision::SetAside), _) => Outcome::SetAside,
+                (Some(TagDecision::Both), _) | (None, _) => Outcome::Undecided,
             };
             HandoffDocument {
                 document_id: document.id,
                 title: document.title.clone(),
                 file_name: document.source.file_name.clone(),
                 sha256: document.source.sha256.clone(),
-                decision: decided.map(|(decision, _)| decision),
-                decided_by: decided.and_then(|(_, by)| by),
+                decision,
+                decided_by,
                 asked: answers.get(&document.id).map(|a| a.of.clone()),
                 changed: changed.contains(&document.id),
                 outcome,
@@ -355,6 +370,10 @@ fn gather(
     let since = projects
         .handed_before(ask.project, ask.collection, &pipeline.id, reads)?
         .map(|earlier| {
+            let earlier = match &named {
+                Some(named) => earlier.only(named),
+                None => earlier,
+            };
             compare(
                 &earlier,
                 &stands.version,
@@ -394,9 +413,9 @@ fn gather(
     Ok(Gathered {
         preview: HandoffPreview {
             digest,
-            project_id: reviewed.project.id,
-            project_name: reviewed.project.name.clone(),
-            collection: reviewed.collection.clone(),
+            project_id: reviewed.project().id,
+            project_name: reviewed.project().name.clone(),
+            collection: reviewed.collection().cloned(),
             reads,
             offered: offered.to_vec(),
             questions: questions.into_iter().map(|q| q.question).collect(),

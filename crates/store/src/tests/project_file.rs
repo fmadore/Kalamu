@@ -144,6 +144,7 @@ fn handoff(project: ProjectId, letter: &Document, job: &Job, derived: &Job) -> H
             setups: Vec::new(),
         },
         earlier: None,
+        named: false,
         documents: vec![HandoffDocument {
             document_id: letter.id,
             title: letter.title.clone(),

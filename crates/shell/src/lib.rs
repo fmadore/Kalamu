@@ -19,7 +19,9 @@
 //! manifest and made one document (`library`); Keep and Set aside given to a project's
 //! documents by hand or by a quick decision at a threshold, in every interface language's words
 //! (`decided`); a reviewed selection shown as a saved pipeline would read it, then approved,
-//! made into a job and recorded (`handoff`); what is new in a project's folders (`new_files`);
+//! made into a job and recorded (`handoff`); a project's analyses compared document by document,
+//! with what changed since each was made (`matrix`, `changed`); what is new in a project's
+//! folders (`new_files`);
 //! the researcher's consent to send their files to a provider, as the engine asks it of the
 //! settings and as the command line asks before it agrees for one run (`consent`).
 //! A crate of its own that the app (`src-tauri`) and `kalamu-cli` (`crates/cli`) both depend on,
@@ -31,6 +33,7 @@
 
 pub mod awake;
 pub mod catalog;
+mod changed;
 mod collate;
 pub mod consent;
 pub mod decided;
@@ -44,6 +47,7 @@ pub mod handoff;
 pub mod keychain;
 pub mod launch;
 pub mod library;
+pub mod matrix;
 pub mod new_files;
 pub mod offline;
 pub mod ollama;

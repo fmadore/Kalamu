@@ -151,6 +151,57 @@ le texte qui a été lu et le traitement qui l’a lu. La page du traitement y r
 
 Regarder une sélection n’envoie rien et ne coûte rien. Le traitement envoie et coûte ce que prévoit sa configuration.
 
+## Comparer les documents côte à côte {#comparer-les-documents-cote-a-cote}
+
+Soixante publications ont répondu aux mêmes questions. **Tableau comparatif**, dans le panneau latéral du projet, place les réponses côte à côte : une ligne
+par document, une colonne par question. C’est le tableau à partir duquel on écrit un état de l’art, et ici chaque réponse ramène aux mots de l’auteur.
+L’ouvrir n’envoie rien et ne coûte rien.
+
+![Le tableau comparatif : les documents, ce que chacun est devenu, leurs réponses en colonnes, et une réponse ouverte avec ses passages](../images/fr/comparison-table.png)
+*Une réponse ouverte sous sa ligne, avec les passages sur lesquels elle repose.*
+
+1. Ouvrez **Tableau comparatif**. Il y figure dès qu’une analyse a lu un document du projet :
+   [**État de l’art : réponses avec leurs passages**](analyse.md#reponses-avec-passages), ou n’importe quelle autre, les vôtres comprises.
+2. Les documents que vous avez gardés viennent d’abord. Les listes au-dessus du tableau en choisissent d’autres, par collection, par décision ou par
+   étiquette. **Analyses comparées** place plusieurs analyses côte à côte.
+3. Cliquez sur une réponse pour la lire en entier, avec ses passages. **Voir dans le texte** ouvre la relecture à ce passage, et **Retour** ramène au tableau
+   tel que vous l’avez laissé.
+4. Cherchez ce qu’il vous faut : un mot, un auteur, une réponse choisie sous **Avec la réponse…**. **Colonnes** masque celles dont vous n’avez pas besoin.
+
+Deux réponses demandées dans une même colonne sont cherchées dans une seule et même entrée. *Archives* avec *Employée par les auteurs* trouve les travaux
+dont les auteurs sont allés aux archives, pas ceux qui ne font que les mentionner.
+
+### Ce que chaque document est devenu
+
+La colonne **Lecture** le dit. Cochez l’une de ces mentions au-dessus du tableau pour ne voir que les documents qui la portent :
+
+| Il est écrit | Ce que cela veut dire |
+| --- | --- |
+| **Lecture à choisir** | Le document a été lu plusieurs fois. **Retenir** choisit la lecture qui compte dans tout le projet. **Plusieurs lectures**, au-dessus du tableau, prend le même modèle ou la même version du prompt pour tous |
+| **Non lu**, **En attente**, **En échec** | Cette analyse n’a pas de réponses pour lui |
+| **Texte incomplet** | Il manque des pages au texte qui a été lu, et la ligne les nomme |
+| **Source modifiée** | Vous avez corrigé le texte, ou remplacé le fichier, depuis la lecture |
+| **Prompt antérieur** | Il a été lu avant que vous changiez le prompt. Une question qui n’y était pas encore porte **Non demandé** |
+| **Non relu**, **Relu** | Si vous avez marqué ses réponses comme relues |
+
+**Sans réponse** n’est pas un résultat. Ce que le modèle n’a pas vu peut se trouver dans le texte. Lisez-le avant d’écrire qu’un auteur ne dit rien d’un sujet.
+
+**Lire ces 3 documents…** emmène les documents qui restent à lire, et ceux qui ont changé, vers la [sélection
+vérifiée](#continuer-avec-ce-que-vous-avez-garde), avec la configuration qui pose les mêmes questions. Vous voyez ce qui sera lu et ce que cela coûte avant
+tout envoi. Les lectures antérieures restent.
+
+### Vos notes, et les fichiers
+
+**Ajouter un mémo**, sous un titre, garde ce que vous pensez d’un travail. Il reste à part des réponses.
+
+**Exporter** écrit ce que montre le tableau, dans un classeur Excel accompagné d’un CSV ([chaque colonne](../../formats.md#the-comparison-table), en anglais) :
+
+- **Tableau comparatif…** : une ligne par document, avec sa clé de citation.
+- **Passages à l’appui…** : une ligne par passage, avec sa page.
+- **Avec le profil « … »…** : les documents, dans les colonnes d’un de vos [profils d’export](describe-sources.md#exporter-les-descriptions).
+
+Les deux premiers donnent à chaque document le même `document_id`. Reliez-les par lui, et non par la clé de citation, qui peut manquer ou servir deux fois.
+
 ## Garder un projet sur cet ordinateur
 
 Certains documents ne doivent pas quitter votre ordinateur : des entretiens dont la confidentialité a été promise, des archives qu’un comité d’éthique

@@ -305,8 +305,8 @@ pub(super) enum Action {
         #[command(subcommand)]
         action: Option<MemoAction>,
     },
-    /// Write a project's descriptions, an analysis's answers, its review list or the whole
-    /// project for QDA software to files.
+    /// Write a project's descriptions, an analysis's answers, its documents compared and the
+    /// evidence for it, its review list or the whole project for QDA software to files.
     Export {
         #[command(subcommand)]
         what: ExportAction,
@@ -379,6 +379,18 @@ pub(super) enum Action {
     /// Which of the project's documents speak of your question: one analysis of their texts,
     /// each answered relevant, not relevant or unsure, with the passages that show it.
     Screen(Box<screen::ScreenArgs>),
+    /// The project's documents side by side, one line each, by what its analyses answered of
+    /// them: which each one read, which it lacks and which has to be chosen, then its columns.
+    /// From what is stored: no model is called.
+    Matrix {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// Show each document's answers too, with the passages that show them.
+        #[arg(long)]
+        with_answers: bool,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
+    },
     /// Run a saved pipeline on the documents you kept: shown first, with the code that approves
     /// exactly what is shown; then, with --approve, made into a job, recorded and run.
     Continue(Box<continued::ContinueArgs>),
@@ -544,6 +556,31 @@ pub(super) enum ExportAction {
         /// The job's set-up, by label or id, when it ran several.
         #[arg(long)]
         setup: Option<String>,
+    },
+    /// The comparison table (`projects matrix`), a row per document shown, as a workbook with a
+    /// CSV beside it.
+    Matrix {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The workbook to write (.xlsx is added); the CSV goes beside it. With --profile, the
+        /// JSON file, the workbook and the CSV beside it.
+        file: PathBuf,
+        /// The same documents, in the readings the table shows, through the columns of a saved
+        /// export profile, by name or id.
+        #[arg(long)]
+        profile: Option<String>,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
+    },
+    /// The evidence of the comparison table, a row per answer and passage of the columns that
+    /// quote their text, as a workbook with a CSV beside it. Joined to the table by document_id.
+    Evidence {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
+        file: PathBuf,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
     },
     /// The review list (what needs you, the sample, what was set aside), as JSON with a
     /// workbook and a CSV beside it.

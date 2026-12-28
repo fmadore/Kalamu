@@ -1517,6 +1517,24 @@ analysed, compared. A **project** keeps it together
   Nothing done later changes that record, and it outlives the job. The next selection for the same pipeline
   says what was added, changed or no longer goes on. *Export…* writes the record for a colleague
   ([format](formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)). No tag ever starts a job.
+- **A literature review matrix** ([decision](decisions/2026-12-28-a-literature-review-matrix.md),
+  [#675](https://github.com/fmadore/Kalamu/issues/675)). *Comparison table*, in a project once an analysis has
+  read one of its documents, sets the documents side by side with what its analyses answered, one row each:
+  those kept, or others by collection, tag or decision. One analysis is shown, or several; jobs that asked the
+  same questions are one analysis, whatever their models and the versions of the prompt. Each document stands
+  in its preferred or only reading; read several times with none preferred, it waits for the researcher to
+  choose one, or takes the model or the prompt chosen for the whole table. What became of each document is
+  said and counted: read, a reading to choose, waiting, failed, not read; and of a reading, that its text was
+  incomplete, has changed since, or was read under an earlier prompt, and whether it is reviewed. An answer
+  the model did not give is told from a question it was not asked, and neither is taken for a finding.
+  Documents are found by words, by these states and by their answers; answers asked of one column must stand
+  in one and the same entry. An answer opens under its row with the passages it rests on, each a step from its
+  place in the review, where it is corrected; one that quotes nothing says so. Memos on a document are written
+  from its row and stay apart from the answers. The documents left to read, changed, or read under an earlier
+  prompt go to the reviewed selection, with the saved pipeline that asks the same questions: nothing is sent
+  before its preview. *Export* writes the documents and columns shown, the passages behind them, or the
+  documents in the columns of an export profile, joined by the document's own identifier
+  ([format](formats.md#the-comparison-table)). Opening the table calls no model and stores nothing.
 - **What to check**: one list, for the project, a collection or a selection, of the pages and
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).

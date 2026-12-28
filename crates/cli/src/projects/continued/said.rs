@@ -31,8 +31,13 @@ pub fn preview(shell: &Shell, shown: &HandoffPreview, out: Out) {
         .collection
         .as_ref()
         .map_or_else(String::new, |c| format!(", collection “{}”", c.name));
+    let named = match n.named {
+        0 => String::new(),
+        named => format!(", {named} named with no decision"),
+    };
     out.note(format!(
-        "“{}”{of}: {} document(s), {} kept ({} by hand), {} set aside ({} by hand), {} undecided",
+        "“{}”{of}: {} document(s), {} kept ({} by hand{named}), {} set aside ({} by hand), {} \
+         undecided",
         shown.project_name,
         n.documents,
         n.kept,
@@ -104,11 +109,12 @@ pub fn summary(s: &HandoffSummary, out: Out) {
         .map_or_else(String::new, |c| format!(" of “{}”", c.name));
     out.say(
         format!(
-            "{}  {}  {} document(s){of} to “{}”, job {} “{}”; {} left behind, {} set aside, {} \
+            "{}  {}  {} document(s){of}{} to “{}”, job {} “{}”; {} left behind, {} set aside, {} \
              undecided",
             short(s.id),
             s.approved_at.utc_date(),
             n.reads,
+            if s.named { ", named one by one," } else { "" },
             s.pipeline_name,
             short(s.job_id),
             s.job_name,
@@ -215,9 +221,11 @@ fn about(d: &HandoffDocument) -> String {
         (Some(TagDecision::Both), _) => parts.push("tagged both kept and set aside".into()),
         (Some(_), Some(DecidedBy::Hand)) => parts.push("decided by hand".into()),
         (Some(_), Some(DecidedBy::Sort { .. })) => parts.push("decided by the thresholds".into()),
+        (None, Some(DecidedBy::Named)) => parts.push("named, with no decision".into()),
         _ => {}
     }
-    let waits = d.decision.is_none();
+    // Named, it is read whatever the model answered: nothing waits for a decision.
+    let waits = d.decision.is_none() && d.decided_by.is_none();
     match &d.asked {
         Some(AskedOf::Answer { value, .. }) => parts.push(answered(value, waits)),
         Some(AskedOf::Decision { said, .. }) => parts.push(answered(&said.words(""), waits)),
@@ -299,7 +307,10 @@ fn compared(since: &SinceEarlier, out: Out) {
         out.note(format!("  {}: {why}", gone.title));
     }
     if since.pipeline_changed {
-        out.note("  The pipeline asks otherwise than it did then: every document is given again.");
+        out.note(
+            "  The pipeline asks otherwise than it did then: what it read before that is given \
+             again.",
+        );
     }
 }
 

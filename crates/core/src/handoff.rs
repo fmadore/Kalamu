@@ -12,10 +12,14 @@
 //! tags given, texts corrected and a pipeline edited later change nothing in it. What a later
 //! run of the same pipeline finds new, gone or changed is told from it ([`compare`]).
 //!
+//! A selection is every document kept, or those the researcher names one by one ([`Handoff::named`]):
+//! the ones a comparison table lacks. Naming a document they decided nothing of gives it to the
+//! pipeline, and is recorded as that ([`DecidedBy::Named`]); one they set aside is never read.
+//!
 //! Gathered by `projects`, its texts frozen by the engine, put together by the shell. Nothing
 //! here reads a file or a database.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -26,6 +30,10 @@ use crate::{
     CollectionId, DocumentId, Field, HandoffId, JobId, MemoId, ProjectId, ProviderId, SetupId,
     SourceId, TEXT_TASKS, Task, Timestamp,
 };
+
+mod since;
+
+pub use since::{Earlier, EarlierRead, Removed, RemovedWhy, SinceEarlier, compare};
 
 /// The decision a document's tags carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -75,7 +83,7 @@ pub fn text_tasks(task: Task) -> &'static [Task] {
     }
 }
 
-/// Whose decision a document carries.
+/// Whose decision a document carries, or what gives it to the pipeline without one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
@@ -84,6 +92,8 @@ pub enum DecidedBy {
     Hand,
     /// A quick decision applied at a threshold, whose record is among [`Handoff::sorts`].
     Sort { memo_id: MemoId },
+    /// Nobody: no decision was made of it, and the researcher named it for this run.
+    Named,
 }
 
 /// What came of the question for a document: what a model said, never a decision.
@@ -258,7 +268,8 @@ pub struct HandoffDocument {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub decision: Option<TagDecision>,
-    /// Whose it is; none without a decision, and for two that contradict each other.
+    /// Whose it is; none without a decision, unless the document was named, and for two that
+    /// contradict each other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub decided_by: Option<DecidedBy>,
@@ -372,6 +383,11 @@ pub struct Handoff {
     pub pipeline: HandoffPipeline,
     /// The run it was compared with: the last one of this pipeline, from the same documents.
     pub earlier: Option<HandoffId>,
+    /// The researcher named the documents one by one: `documents` are those, and not every
+    /// document of the project or of the collection.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub named: bool,
     /// Every document the selection was made from, in the project's order.
     pub documents: Vec<HandoffDocument>,
 }
@@ -384,8 +400,11 @@ pub struct Handoff {
 pub struct HandoffCounts {
     pub documents: u32,
     pub kept: u32,
-    /// Kept by hand; the rest of `kept` by a quick decision's thresholds.
+    /// Kept by hand; the rest of `kept`, but for `named`, by a quick decision's thresholds.
     pub kept_by_hand: u32,
+    /// Counted as kept though nothing was decided of them: the researcher named them.
+    #[serde(default)]
+    pub named: u32,
     pub set_aside: u32,
     pub set_aside_by_hand: u32,
     pub undecided: u32,
@@ -429,6 +448,7 @@ impl HandoffCounts {
                 kept => {
                     n.kept += 1;
                     n.kept_by_hand += u32::from(by_hand);
+                    n.named += u32::from(d.decided_by == Some(DecidedBy::Named));
                     match kept {
                         Outcome::Reads { .. } => n.reads += 1,
                         Outcome::ReadBefore { .. } => n.read_before += 1,
@@ -462,6 +482,10 @@ pub struct HandoffSummary {
     pub reads: HandoffReads,
     pub pipeline_id: String,
     pub pipeline_name: String,
+    /// Its documents were named one by one ([`Handoff::named`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub named: bool,
     pub counts: HandoffCounts,
 }
 
@@ -477,6 +501,7 @@ impl Handoff {
             reads: self.reads,
             pipeline_id: self.pipeline.id.clone(),
             pipeline_name: self.pipeline.name.clone(),
+            named: self.named,
             counts: HandoffCounts::of(&self.documents),
         }
     }
@@ -501,137 +526,6 @@ impl Handoff {
             })
             .collect()
     }
-}
-
-/// Why a document that went forward last time does not now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum RemovedWhy {
-    SetAside,
-    Undecided,
-    /// Still kept, and nothing of it can be read, or no reading is chosen.
-    NotReadable,
-    /// No longer in the project, or in the collection.
-    Gone,
-}
-
-/// A document that went forward last time and does not now.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct Removed {
-    pub document_id: DocumentId,
-    pub title: String,
-    pub why: RemovedWhy,
-}
-
-/// What changed in what goes forward since the last run of the same pipeline.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct SinceEarlier {
-    pub handoff_id: HandoffId,
-    pub approved_at: Timestamp,
-    pub job_id: JobId,
-    pub job_name: String,
-    /// The pipeline asks otherwise than it did (another model, option, setting or prompt), so
-    /// every document is given to it again.
-    pub pipeline_changed: bool,
-    pub added: Vec<DocumentId>,
-    /// Read in another text or file than last time.
-    pub changed: Vec<DocumentId>,
-    /// Given then as they are now, and read, or still to be read by that job.
-    pub unchanged: Vec<DocumentId>,
-    /// Given then as they are now, and nothing came of it: that job could not read them, or was
-    /// deleted with its answers. They go again.
-    pub unread: Vec<DocumentId>,
-    pub removed: Vec<Removed>,
-}
-
-/// What an earlier job made of a source it was given.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EarlierRead {
-    Read,
-    /// It waits, is running or was stopped, and is resumed instead of given again.
-    Waiting,
-    /// It failed on it, was cancelled before it, or was deleted.
-    Unread,
-}
-
-/// Compares what goes forward now with what went forward in `earlier`, document by document,
-/// and leaves out of the job, unless they are asked for `again`, those the earlier run already
-/// gave, text for text, to this very version of the pipeline: they are said to be read by that
-/// run's job. `version` is the pipeline's now; `read` says what became of a source of an
-/// earlier job.
-pub fn compare(
-    earlier: &Handoff,
-    version: &str,
-    again: bool,
-    read: impl Fn(JobId, SourceId) -> EarlierRead,
-    now: &mut [HandoffDocument],
-) -> SinceEarlier {
-    let given = earlier.given();
-    let mut out = SinceEarlier {
-        handoff_id: earlier.id,
-        approved_at: earlier.approved_at,
-        job_id: earlier.job_id,
-        job_name: earlier.job_name.clone(),
-        pipeline_changed: earlier.pipeline.version != version,
-        added: Vec::new(),
-        changed: Vec::new(),
-        unchanged: Vec::new(),
-        unread: Vec::new(),
-        removed: Vec::new(),
-    };
-    for d in now.iter_mut() {
-        let before = given.get(&d.document_id);
-        let Some(input) = d.outcome.input() else {
-            if before.is_some() {
-                out.removed.push(Removed {
-                    document_id: d.document_id,
-                    title: d.title.clone(),
-                    why: match d.outcome {
-                        Outcome::SetAside => RemovedWhy::SetAside,
-                        Outcome::Undecided => RemovedWhy::Undecided,
-                        _ => RemovedWhy::NotReadable,
-                    },
-                });
-            }
-            continue;
-        };
-        let Some((job_id, source_id, then)) = before else {
-            out.added.push(d.document_id);
-            continue;
-        };
-        if !then.same_as(input) {
-            out.changed.push(d.document_id);
-            continue;
-        }
-        let made = read(*job_id, *source_id);
-        if made == EarlierRead::Unread {
-            out.unread.push(d.document_id);
-            continue;
-        }
-        out.unchanged.push(d.document_id);
-        if !again && !out.pipeline_changed {
-            d.outcome = Outcome::ReadBefore {
-                job_id: *job_id,
-                source_id: *source_id,
-                input: input.clone(),
-                waiting: made == EarlierRead::Waiting,
-            };
-        }
-    }
-    let here: HashSet<DocumentId> = now.iter().map(|d| d.document_id).collect();
-    for d in &earlier.documents {
-        if given.contains_key(&d.document_id) && !here.contains(&d.document_id) {
-            out.removed.push(Removed {
-                document_id: d.document_id,
-                title: d.title.clone(),
-                why: RemovedWhy::Gone,
-            });
-        }
-    }
-    out
 }
 
 /// What a document's row says to the digest: everything shown of it but the job's own source

@@ -51,6 +51,7 @@
 	import Settings from '@lucide/svelte/icons/settings';
 	import SpellCheck from '@lucide/svelte/icons/spell-check';
 	import Star from '@lucide/svelte/icons/star';
+	import Table2 from '@lucide/svelte/icons/table-2';
 	import Tag from '@lucide/svelte/icons/tag';
 	import TextSearch from '@lucide/svelte/icons/text-search';
 	import Unlink from '@lucide/svelte/icons/unlink';
@@ -94,6 +95,7 @@
 		settings: Settings,
 		close: X,
 		compare: Columns2,
+		table: Table2,
 		copy: Copy,
 		crop: Crop,
 		download: Download,

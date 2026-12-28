@@ -385,8 +385,8 @@ pub(super) fn say_written(
     Ok(())
 }
 
-/// A project's descriptions, an analysis's answers, its review list or a selection that went on,
-/// written to files.
+/// A project's descriptions, an analysis's answers, its documents compared, its review list or a
+/// selection that went on, written to files.
 pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError> {
     match what {
         ExportAction::Descriptions {
@@ -470,6 +470,17 @@ pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError>
             let json = manifest.json().map_err(refused)?;
             table(ctx, &file, Asked::Json(json), &manifest.table(), out)
         }
+        ExportAction::Matrix {
+            project,
+            file,
+            profile,
+            asked,
+        } => super::matrix::export(ctx, &project, &file, *asked, profile.as_deref(), out),
+        ExportAction::Evidence {
+            project,
+            file,
+            asked,
+        } => super::matrix::export_evidence(ctx, &project, &file, *asked, out),
         ExportAction::Qda { project, file } => super::qda::project(ctx, &project, &file, out),
     }
 }

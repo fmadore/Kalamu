@@ -201,7 +201,12 @@ export class CitedAnswers {
 	open(e: CitedEvidence): void {
 		const to = this.recording(e);
 		if (to) go(to);
-		else if (this.source) this.span = utf16Span(this.source.text, e.anchor);
+		else this.show(e);
+	}
+
+	/** Shows the quotation where it stands in the text beside the answers. */
+	show(e: CitedEvidence): void {
+		if (this.source) this.span = utf16Span(this.source.text, e.anchor);
 	}
 
 	/**

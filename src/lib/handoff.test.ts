@@ -119,6 +119,10 @@ describe('whose decision it is', () => {
 		expect(decisionWords(kept({ kind: 'hand' }), m)).toBe('Kept, by hand');
 		expect(decisionWords(kept({ kind: 'sort', memo_id: 'x' }), m)).toBe('Kept, by the thresholds');
 		expect(decisionWords(undecided('a', { decision: 'both' }), m)).toBe('Kept and set aside');
+		// One going on for having been chosen, with no decision, is not said to be kept.
+		expect(decisionWords(document('a', reads, { decided_by: { kind: 'named' } }), m)).toBe(
+			'No decision: chosen in the comparison table'
+		);
 	});
 });
 

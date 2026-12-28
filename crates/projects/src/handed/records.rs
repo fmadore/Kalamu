@@ -1,6 +1,7 @@
 //! The selections already handed on: written with the ties of the job each was made into, read
 //! back, and found again for the next one to be compared with.
 
+use kalamu_core::handoff::Earlier;
 use kalamu_core::{
     CollectionId, DocumentLink, Handoff, HandoffId, HandoffReads, HandoffSummary, JobId, Outcome,
     ProjectError, ProjectId, Timestamp,
@@ -46,20 +47,37 @@ impl Projects {
         Ok(self.store.handoff_of_job(job)?)
     }
 
-    /// The last selection of these documents handed on as asked now: from the same project or
-    /// collection, to the same saved pipeline, which was given the same thing of each.
+    /// What the same saved pipeline was given before of these documents, from the same project or
+    /// collection, reading the same thing of each: the last selection of every document kept,
+    /// and those of documents named one by one since.
     pub fn handed_before(
         &self,
         project: ProjectId,
         collection: Option<CollectionId>,
         pipeline: &str,
         reads: HandoffReads,
-    ) -> Result<Option<Handoff>, ProjectError> {
-        let last = self.store.handoffs(project)?.into_iter().find(|h| {
-            h.pipeline_id == pipeline
+    ) -> Result<Option<Earlier>, ProjectError> {
+        let mut runs: Vec<HandoffId> = Vec::new();
+        for h in self.store.handoffs(project)? {
+            if h.pipeline_id == pipeline
                 && h.reads == reads
                 && h.collection.as_ref().map(|c| c.id) == collection
-        });
-        last.map(|h| self.handoff(h.id)).transpose()
+            {
+                runs.push(h.id);
+                if !h.named {
+                    break;
+                }
+            }
+        }
+        let Some(last) = runs.pop() else {
+            return Ok(None);
+        };
+        Ok(Some(Earlier {
+            last: self.handoff(last)?,
+            named: runs
+                .into_iter()
+                .map(|id| self.handoff(id))
+                .collect::<Result<_, _>>()?,
+        }))
     }
 }

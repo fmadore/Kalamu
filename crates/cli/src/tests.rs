@@ -43,6 +43,7 @@ mod ipc;
 mod job_commands;
 mod keys;
 mod library;
+mod matrix;
 mod new_files;
 mod new_job;
 mod offline;

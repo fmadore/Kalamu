@@ -79,6 +79,10 @@ export type View =
 			selection?: string[];
 			/** A reviewed selection that went on, opened from the page of its job (#671). */
 			handoffId?: string;
+			/** What the reviewed selection opens with, from a comparison table (#675): the pipeline
+			 * that asks the same, and the documents alone it is to read. */
+			pipelineId?: string;
+			documents?: string[];
 	  }
 	| { name: 'jobs'; jobId?: string }
 	/** Every job in a table, found, filtered and sorted. */
@@ -96,6 +100,8 @@ export type View =
 			/** For a recording, the moment to play from, in milliseconds on its clock: where a
 			 * quotation of an interview analysis was said. */
 			at?: number;
+			/** The answer of an analysis to open on, from a comparison table (#675). */
+			answer?: ReviewAnswer;
 	  }
 	| {
 			name: 'workflows';
@@ -125,6 +131,14 @@ export type View =
 	  }
 	| { name: 'glossary'; term?: GlossaryTarget };
 
+/** An answer to open its review on: the field, or one of its entries, with one of the passages
+ * it rests on shown in the text; both by their place, from 0. */
+export interface ReviewAnswer {
+	field: string;
+	entry?: number;
+	quote?: number;
+}
+
 /** The panes of a project, down its side. */
 export type ProjectPane =
 	| 'documents'
@@ -133,6 +147,7 @@ export type ProjectPane =
 	| 'map'
 	| 'queue'
 	| 'handoff'
+	| 'matrix'
 	| 'dictionary'
 	| 'themes'
 	| 'activity';

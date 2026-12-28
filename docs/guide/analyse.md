@@ -62,6 +62,9 @@ summary hides best: whether the authors worked from a source or only discuss it,
 is theirs or reported from someone else. An article that debates opinion surveys, and rests on forty
 interviews, is easily put down as a survey.
 
+Once several publications have answered, the project's **Comparison table** sets them side by side: see
+[Compare documents side by side](projects.md#compare-documents-side-by-side).
+
 Only a text or a transcript can be quoted. For a scan, a PDF or a recording, read it into text first,
 check the text, then choose **Use this text in a new job**. New job says so above **Start**, which
 stays off.

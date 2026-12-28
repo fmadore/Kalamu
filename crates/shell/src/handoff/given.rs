@@ -8,9 +8,11 @@ use kalamu_core::{
     CannotReadWhy, DocumentId, HandoffInput, HandoffReads, InputFrom, InputKind, JobId, Outcome,
     SetupId, SourceFile, SourceId, Task,
 };
-use kalamu_engine::{Engine, EngineError, Freshness, NewJob, ResultText, prepared_as};
+use kalamu_engine::{Engine, EngineError, NewJob, ResultText, prepared_as};
 use kalamu_projects::{Answered, DecisionsSaid, QuestionAsked, ReadIn, Reviewed};
 use kalamu_prompts::Pipeline;
+
+use crate::changed::changed;
 
 /// What the kept documents give the pipeline, by document.
 #[derive(Default)]
@@ -50,31 +52,14 @@ pub(super) fn changed_since(
     engine: &Engine,
     answers: &HashMap<DocumentId, Answered>,
 ) -> Result<HashSet<DocumentId>, EngineError> {
-    let mut changed = HashSet::new();
-    let mut texts: HashMap<JobId, HashMap<SourceId, Vec<DocumentId>>> = HashMap::new();
-    for (document, answer) in answers.iter().filter(|(_, a)| a.of.answered()) {
-        if answer.read_again {
-            changed.insert(*document);
-        } else if answer.source.derived_from.is_some() {
-            texts
-                .entry(answer.of.job_id())
-                .or_default()
-                .entry(answer.source.id)
-                .or_default()
-                .push(*document);
-        } else if engine.file_changed(&answer.source) {
-            changed.insert(*document);
-        }
-    }
-    for (job, sources) in texts {
-        let asked: HashSet<SourceId> = sources.keys().copied().collect();
-        for state in engine.derived_states_of(job, &asked)? {
-            if state.freshness == Freshness::Changed {
-                changed.extend(sources.get(&state.source_id).into_iter().flatten());
-            }
-        }
-    }
-    Ok(changed)
+    let answered = answers.iter().filter(|(_, a)| a.of.answered());
+    let (again, as_read): (Vec<_>, Vec<_>) = answered.partition(|(_, a)| a.read_again);
+    let as_read = as_read
+        .into_iter()
+        .map(|(document, a)| (*document, a.of.job_id(), a.source.clone()));
+    let mut out = changed(engine, as_read)?;
+    out.extend(again.into_iter().map(|(document, _)| *document));
+    Ok(out)
 }
 
 /// What each document kept gives a pipeline of `task` told to read `reads`: a reading's
@@ -90,7 +75,7 @@ pub(super) fn given_of(
     let mut out = Given::default();
     let mut wanted = Vec::new();
     let mut own = Vec::new();
-    for document in reviewed.documents.iter().filter(|d| kept.contains(&d.id)) {
+    for document in reviewed.documents().iter().filter(|d| kept.contains(&d.id)) {
         let read_in = match reads {
             HandoffReads::Texts => reviewed.text_of(document.id, task),
             HandoffReads::Files => ReadIn::Nothing,
@@ -156,7 +141,7 @@ pub(super) fn given_of(
     }
     // The job reads them in the project's order.
     out.sources = reviewed
-        .documents
+        .documents()
         .iter()
         .filter_map(|d| Some((d.id, sources.remove(&d.id)?)))
         .collect();

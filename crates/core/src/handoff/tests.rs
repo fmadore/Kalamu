@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use super::*;
 
 fn input(text: &str) -> HandoffInput {
@@ -68,6 +70,7 @@ fn handoff(documents: Vec<HandoffDocument>, version: &str) -> Handoff {
         sorts: Vec::new(),
         pipeline: pipeline(version),
         earlier: None,
+        named: false,
         documents,
     }
 }
@@ -141,6 +144,7 @@ fn each_document_is_counted_once_by_its_decision_and_once_by_what_becomes_of_it(
             documents: 8,
             kept: 4,
             kept_by_hand: 3,
+            named: 0,
             set_aside: 1,
             set_aside_by_hand: 1,
             undecided: 3,
@@ -186,7 +190,7 @@ fn a_later_run_says_what_came_what_went_and_what_reads_otherwise() {
         },
         kept("new", "five"),
     ];
-    let said = compare(&earlier, "v1", false, all_read, &mut now);
+    let said = compare(&earlier.clone().into(), "v1", false, all_read, &mut now);
     assert_eq!(said.added, [now[3].document_id]);
     assert_eq!(said.changed, [corrected.document_id]);
     assert_eq!(said.unchanged, [same.document_id]);
@@ -219,7 +223,7 @@ fn a_later_run_says_what_came_what_went_and_what_reads_otherwise() {
 
     // A third run is compared with the second, which knows who read the unchanged one.
     let second = handoff(now.clone(), "v1");
-    let third = compare(&second, "v1", false, all_read, &mut now[..1]);
+    let third = compare(&second.clone().into(), "v1", false, all_read, &mut now[..1]);
     assert_eq!(third.unchanged, [same.document_id]);
     assert_eq!(second.given()[&same.document_id].0, earlier.job_id);
 }
@@ -237,7 +241,7 @@ fn a_document_the_earlier_job_could_not_read_goes_again() {
     let it_failed = source(&failed);
     let mut now = vec![failed.clone(), waiting.clone()];
     let said = compare(
-        &earlier,
+        &earlier.clone().into(),
         "v1",
         false,
         |job, source| {
@@ -266,11 +270,62 @@ fn unchanged_documents_go_again_when_asked_or_when_the_pipeline_asks_otherwise()
     let earlier = handoff(vec![document.clone()], "v1");
     for (version, again) in [("v1", true), ("v2", false)] {
         let mut now = [document.clone()];
-        let said = compare(&earlier, version, again, all_read, &mut now);
+        let said = compare(&earlier.clone().into(), version, again, all_read, &mut now);
         assert_eq!(said.unchanged, [document.document_id]);
         assert_eq!(said.pipeline_changed, version == "v2");
         assert!(matches!(now[0].outcome, Outcome::Reads { .. }), "{version}");
     }
+}
+
+/// Documents named one by one (#675), one of them with no decision, are a selection of their
+/// own, and the next selection of every document kept knows what they were given.
+#[test]
+fn documents_named_one_by_one_are_known_to_the_runs_after() {
+    let (read, missing, undecided) = (
+        kept("read", "one"),
+        kept("missing", "two"),
+        row("undecided", None, reads("three")),
+    );
+    let whole = handoff(vec![read.clone()], "v1");
+    let named = Handoff {
+        named: true,
+        documents: vec![
+            missing.clone(),
+            HandoffDocument {
+                decided_by: Some(DecidedBy::Named),
+                ..undecided.clone()
+            },
+        ],
+        ..handoff(Vec::new(), "v2")
+    };
+    let n = named.summary().counts;
+    assert_eq!((n.documents, n.kept, n.kept_by_hand, n.named), (2, 2, 1, 1));
+
+    // The pipeline asks otherwise since the first run, and not since the second: what the
+    // first was given goes again, what the second was given does not.
+    let earlier = Earlier {
+        last: whole.clone(),
+        named: vec![named.clone()],
+    };
+    let mut now = [
+        read.clone(),
+        missing.clone(),
+        row("undecided", None, Outcome::Undecided),
+    ];
+    now[2].document_id = undecided.document_id;
+    let said = compare(&earlier, "v2", false, all_read, &mut now);
+    assert_eq!(said.handoff_id, whole.id);
+    assert!(said.pipeline_changed);
+    assert_eq!(said.unchanged, [read.document_id, missing.document_id]);
+    assert!(matches!(now[0].outcome, Outcome::Reads { .. }));
+    assert!(matches!(now[1].outcome, Outcome::ReadBefore { job_id, .. } if job_id == named.job_id));
+    assert_eq!(said.removed[0].why, RemovedWhy::Undecided);
+
+    // One document named: the others are neither gone nor new.
+    let alone = earlier.only(&HashSet::from([missing.document_id]));
+    let said = compare(&alone, "v2", false, all_read, &mut [missing.clone()]);
+    assert_eq!(said.unchanged, [missing.document_id]);
+    assert!(said.removed.is_empty() && !said.pipeline_changed);
 }
 
 /// Each thing shown before approving changes the digest; the sources' ids, made anew each time

@@ -106,7 +106,7 @@ impl Engine {
     /// Where the quotations of these answers stand that the result `source` was frozen from no
     /// longer holds as they were read; none for a text file, or while that result says the same.
     /// The answers themselves are never touched: they were made from the text as it was.
-    pub(crate) fn changed_passages<'a>(
+    pub fn changed_passages<'a>(
         &self,
         source: &SourceFile,
         answers: impl IntoIterator<Item = &'a [FieldAnswer]>,

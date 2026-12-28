@@ -9,6 +9,7 @@ import { contentsPresets } from './mockContents.js';
 import { recordsPreset } from './mockRecords.js';
 import { researchCommand, researchPresets, screeningPreset } from './mockResearch.js';
 import { EXPORT_OPTIONS } from './mockJobs.js';
+import { literature, literaturePipeline } from './mockLiterature.js';
 import { SHIPPED_PROMPTS } from '../i18n/index.js';
 import shippedFields from '../i18n/defaultFields.json';
 import shippedNames from '../i18n/defaultNames.json';
@@ -351,6 +352,9 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 				: ordered;
 		}
 		case 'list_pipelines':
+			// A literature review has the pipeline that asks its questions.
+			if (literature() && !pipelines.some((p) => p.id === literaturePipeline().id))
+				pipelines = [...pipelines, literaturePipeline()];
 			return pipelines;
 		case 'save_pipeline': {
 			const pipeline = a.pipeline as Pipeline;

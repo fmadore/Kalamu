@@ -10,4 +10,8 @@ import type { Timestamp } from "./Timestamp";
 /**
  * A record in a list: which run it was, without its documents.
  */
-export type HandoffSummary = { id: HandoffId, project_id: ProjectId, approved_at: Timestamp, job_id: JobId, job_name: string, collection: HandoffCollection | null, reads: HandoffReads, pipeline_id: string, pipeline_name: string, counts: HandoffCounts, };
+export type HandoffSummary = { id: HandoffId, project_id: ProjectId, approved_at: Timestamp, job_id: JobId, job_name: string, collection: HandoffCollection | null, reads: HandoffReads, pipeline_id: string, pipeline_name: string, 
+/**
+ * Its documents were named one by one ([`Handoff::named`]).
+ */
+named?: boolean, counts: HandoffCounts, };

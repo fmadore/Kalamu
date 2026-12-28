@@ -18,7 +18,9 @@
 		target,
 		refresh = 0,
 		compact = false,
-		showExport = false
+		showExport = false,
+		writing = false,
+		onchange
 	}: {
 		projectId: string;
 		projectName?: string;
@@ -26,6 +28,10 @@
 		refresh?: number;
 		compact?: boolean;
 		showExport?: boolean;
+		/** Opens with a new memo to write, where there is none yet. */
+		writing?: boolean;
+		/** Told of a memo saved or deleted, for a count of them kept elsewhere. */
+		onchange?: () => void;
 	} = $props();
 
 	const m = messages();
@@ -65,6 +71,9 @@
 		!!editing && (editing.title !== opened.title || editing.body !== opened.body)
 	);
 	onMount(() => guardDraft({ dirty: () => unsaved, discard: () => (editing = null) }));
+	onMount(() => {
+		if (writing) startNew();
+	});
 
 	function startNew() {
 		opened = { title: '', body: '' };
@@ -93,6 +102,7 @@
 			);
 			editing = null;
 			await load();
+			onchange?.();
 			toast(m.memos.saved);
 		}, null);
 	}
@@ -103,6 +113,7 @@
 			await citedApi.deleteMemo(projectId, memo.id);
 			if (editing?.id === memo.id) editing = null;
 			await load();
+			onchange?.();
 			toast(m.memos.deleted);
 		}, null);
 	}

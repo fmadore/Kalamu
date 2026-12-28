@@ -4,7 +4,7 @@
 // the sample data (`?mock&view=search&meaning=ready`, the text already prepared).
 
 import { expect, test, type Page } from '@playwright/test';
-import { openView } from './helpers.js';
+import { heldBack, openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 // A window small enough for the answer to lie below the fold.
@@ -76,4 +76,28 @@ test('back from a match’s review finds the search by words where it was left',
 	await expect(last).toBeFocused();
 	await expect.poll(() => scrolled(page)).toBeGreaterThan(left - 2);
 	expect(await scrolled(page)).toBeLessThan(left + 2);
+});
+
+test('a match in an answer opens its review at that answer', async ({ page }) => {
+	// A window too short for every answer: the one opened on is brought up to be read.
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await openView(page, 'search');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Words', exact: true }).click();
+	await main.getByRole('button', { name: /^Filters/ }).click();
+	await main.getByRole('checkbox', { name: /^Also search what models wrote about them/ }).check();
+	await main.getByRole('searchbox').first().fill('cordial');
+	const match = main.getByRole('button', { name: /^Open / }).first();
+	await expect(match).toBeVisible();
+	// The answers come after the document's name and the questions asked of it.
+	const letGo = await heldBack(page, 'source_pieces', 'waits');
+	await match.click();
+	await expect(main.getByText('bulletin-1957-05').first()).toBeVisible();
+	await letGo();
+	const tone = main.locator('[data-field="tone"]');
+	await expect(tone).toHaveClass(/opened/);
+	await expect
+		.poll(() => main.locator('.page').evaluate((pane) => pane.scrollTop))
+		.toBeGreaterThan(0);
+	await expect(tone).toBeInViewport();
 });

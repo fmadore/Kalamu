@@ -14,7 +14,8 @@ export type HandoffDocument = { document_id: DocumentId, title: string,
  */
 file_name: string, sha256: string, decision?: TagDecision, 
 /**
- * Whose it is; none without a decision, and for two that contradict each other.
+ * Whose it is; none without a decision, unless the document was named, and for two that
+ * contradict each other.
  */
 decided_by?: DecidedBy, 
 /**

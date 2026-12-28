@@ -10,8 +10,8 @@ import type { Timestamp } from "./Timestamp";
  */
 export type SinceEarlier = { handoff_id: HandoffId, approved_at: Timestamp, job_id: JobId, job_name: string, 
 /**
- * The pipeline asks otherwise than it did (another model, option, setting or prompt), so
- * every document is given to it again.
+ * The pipeline asks otherwise than when it was given some of these documents (another
+ * model, option, setting or prompt): those are given to it again.
  */
 pipeline_changed: boolean, added: Array<DocumentId>, 
 /**

@@ -376,12 +376,12 @@ const pagesRead: PieceView[] = PAGES.map((paragraphs, index) => ({
 /** What was read of both, whose corrections are kept as every sample's. */
 export const evidencePieces: PieceView[] = [answers, ...pagesRead];
 
-/** The two jobs, listed only where the preview opens on this sample, so that the other screens'
- * lists stay as they are. */
+/** The two jobs, listed only where the preview opens on this sample or on the literature review
+ * it is part of (`?literature`), so that the other screens' lists stay as they are. */
 export function evidenceListed(like: JobSummary | undefined): JobSummary[] {
 	const opened =
 		typeof location !== 'undefined' &&
-		new URLSearchParams(location.search).get('view') === 'review-evidence';
+		(new URLSearchParams(location.search).get('view') === 'review-evidence' || flag('literature'));
 	if (!opened || !like) return [];
 	return [articleJob, evidenceJob].map((j) => ({
 		...like,

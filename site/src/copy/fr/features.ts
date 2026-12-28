@@ -234,6 +234,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'continuer-avec-ce-que-vous-avez-garde')
 			],
 			[
+				'Côte à côte',
+				'Ce que vos analyses ont répondu de chaque document, dans un seul tableau. Chaque réponse s’ouvre sur les passages dont elle vient, et le tableau va dans Excel.',
+				guide('projects', 'comparer-les-documents-cote-a-cote')
+			],
+			[
 				'Recherche par mot',
 				'Sur votre ordinateur, quels que soient les majuscules, les accents ou les voyelles brèves de l’arabe.',
 				guide('search', 'trouver-un-passage')

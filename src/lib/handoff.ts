@@ -140,9 +140,10 @@ export function pipelineWords(p: HandoffPipeline, catalog: Catalog | null, m: Me
 	return [m.task[p.task], ...models].join(' · ');
 }
 
-/** Whose decision a document carries, in words; empty when it carries none. */
+/** Whose decision a document carries, in words; empty when it carries none, unless it goes on
+ * for having been chosen in a comparison table. */
 export function decisionWords(d: HandoffDocument, m: Messages): string {
-	if (!d.decision) return '';
+	if (!d.decision) return d.decided_by?.kind === 'named' ? m.handoff.chosenThere : '';
 	const said = m.handoff.decided[d.decision];
 	if (!d.decided_by) return said;
 	const by = d.decided_by.kind === 'hand' ? m.handoff.byHand : m.handoff.byThresholds;

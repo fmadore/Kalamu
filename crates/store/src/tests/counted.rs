@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use kalamu_core::{JobReading, PageHalf, ResultCounts};
+use kalamu_core::{JobReading, PageHalf, ResultCounts, Snapshot};
 
 use super::*;
 
@@ -277,14 +277,17 @@ fn answers_read_together_are_the_answers_read_one_by_one() -> Result<(), StoreEr
         .iter()
         .map(|k| CacheKey((*k).to_string()))
         .collect();
-    let mut one_by_one = HashMap::new();
+    let (mut one_by_one, mut given) = (HashMap::new(), HashMap::new());
     for key in &keys {
         if let Some(result) = store.cached_result(key)? {
             one_by_one.insert(key.0.clone(), result.output.fields);
+            given.insert(key.0.clone(), result.created_at);
         }
     }
     let together = store.stored_fields(&keys)?;
     assert_eq!(together, one_by_one);
+    assert_eq!(store.answered_at(&keys)?, given);
+    assert_eq!(given.len(), 3);
     assert_eq!(together.len(), 3, "a key with nothing stored is left out");
     assert_eq!(
         together["key-1-0-0"],
@@ -296,6 +299,38 @@ fn answers_read_together_are_the_answers_read_one_by_one() -> Result<(), StoreEr
         Some("It says so")
     );
     assert!(store.stored_fields(&[])?.is_empty());
+    assert!(store.answered_at(&[])?.is_empty());
+    Ok(())
+}
+
+/// What several frozen texts lack is what each, read whole, says it lacks.
+#[test]
+fn what_frozen_texts_lack_is_read_without_them() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let frozen = |id: &str, missing: &[u32]| Snapshot {
+        id: id.to_string(),
+        job_id: JobId::new(),
+        setup_id: SetupId::new(),
+        source_id: SourceId::new(),
+        task: Task::TextExtraction,
+        original_path: "/scans/article.pdf".into(),
+        sha256: id.repeat(8),
+        parts: Vec::new(),
+        missing: missing.to_vec(),
+        created_at: Timestamp(1),
+        lines: Vec::new(),
+        turns: Vec::new(),
+        speaker_roles: Default::default(),
+        page_regions: Vec::new(),
+        original_source: None,
+    };
+    for snapshot in [frozen("whole", &[]), frozen("torn", &[3, 12])] {
+        store.put_snapshot(&snapshot)?;
+    }
+    let lack = store.snapshots_missing(&["whole", "torn", "gone"])?;
+    assert_eq!(lack, HashMap::from([("torn".to_string(), vec![3, 12])]));
+    assert_eq!(lack["torn"], store.snapshot("torn")?.missing);
+    assert!(store.snapshots_missing(&[])?.is_empty());
     Ok(())
 }
 
@@ -332,6 +367,8 @@ fn the_counts_and_the_cost_seek_their_rows() -> Result<(), StoreError> {
         (crate::counted::CORRECTIONS_OF_ONE, 2),
         (crate::counted::COSTS, 3),
         (crate::counted::FIELDS, 1),
+        (crate::counted::ANSWERED_AT, 1),
+        (crate::snapshots::MISSING, 1),
     ] {
         let mut stmt = conn
             .prepare(&format!("EXPLAIN QUERY PLAN {query}"))
@@ -343,7 +380,7 @@ fn the_counts_and_the_cost_seek_their_rows() -> Result<(), StoreError> {
             .map_err(db)?
             .collect::<Result<_, _>>()
             .map_err(db)?;
-        for table in ["pieces", "p", "corrections", "results", "r"] {
+        for table in ["pieces", "p", "corrections", "results", "r", "snapshots"] {
             assert!(
                 !plan.iter().any(|s| s.starts_with(&format!("SCAN {table}"))),
                 "{query}: {plan:?}"

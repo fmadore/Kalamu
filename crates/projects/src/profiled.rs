@@ -3,15 +3,39 @@
 //! says. From what is stored only: no model is called, and another profile only writes again.
 //! Columns that read a document's result are filled by [`crate::resulted`].
 
+use std::collections::HashMap;
+
 use kalamu_core::{
-    CollectionId, CsvCells, Document, ExportProfile, Labels, ProfileValue, ProjectError, ProjectId,
-    Table, Timestamp,
+    CollectionId, CsvCells, Document, DocumentId, ExportProfile, Labels, ProfileValue,
+    ProjectError, ProjectId, Table, Timestamp,
 };
 use serde::Serialize;
 use serde::ser::SerializeMap;
 
-use crate::Projects;
-use crate::described::{described, failed};
+use crate::described::{Listed, described, failed};
+use crate::{AnswerMatrix, Projects};
+
+/// Which of a project's documents a profile writes, and in which of their readings.
+#[derive(Debug, Clone, Copy)]
+pub enum ProfiledOf<'a> {
+    /// All of them, or those of a collection, in the project's order; each in the reading the
+    /// researcher prefers, or its only one.
+    Listed(Option<CollectionId>),
+    /// Those a comparison table shows, in its order and in the readings it shows.
+    Shown(&'a AnswerMatrix),
+}
+
+impl From<Option<CollectionId>> for ProfiledOf<'_> {
+    fn from(collection: Option<CollectionId>) -> Self {
+        Self::Listed(collection)
+    }
+}
+
+impl<'a> From<&'a AnswerMatrix> for ProfiledOf<'a> {
+    fn from(matrix: &'a AnswerMatrix) -> Self {
+        Self::Shown(matrix)
+    }
+}
 
 /// What a column holds for one document.
 pub(crate) enum Cell {
@@ -121,19 +145,37 @@ struct ProfiledOut<'a> {
 }
 
 impl Projects {
-    /// Each document shown, one row of the profile's cells.
+    /// Each document written, one row of the profile's cells.
     fn profiled_rows(
         &self,
         project: ProjectId,
-        collection: Option<CollectionId>,
+        of: ProfiledOf<'_>,
         profile: &ExportProfile,
         labels: &Labels,
-    ) -> Result<(crate::described::Listed, Vec<Vec<Cell>>), ProjectError> {
-        let listed = self.listed(project, collection)?;
+    ) -> Result<(Listed, Vec<Vec<Cell>>), ProjectError> {
+        let listed = match of {
+            ProfiledOf::Listed(collection) => self.listed(project, collection)?,
+            ProfiledOf::Shown(matrix) => {
+                let mut listed = self.listed(project, None)?;
+                let mut all: HashMap<DocumentId, _> = std::mem::take(&mut listed.documents)
+                    .into_iter()
+                    .map(|(document, names)| (document.id, (document, names)))
+                    .collect();
+                let rows = matrix.rows.iter();
+                listed.documents = rows
+                    .filter_map(|row| all.remove(&row.document_id))
+                    .collect();
+                listed
+            }
+        };
         // The job store is read only when a column needs a result.
         let results = if profile.columns.iter().any(|c| c.value.reads_result()) {
             let ids: Vec<_> = listed.documents.iter().map(|(d, _)| d.id).collect();
-            Some(self.results_of(project, &ids)?)
+            let results = self.results_of(project, &ids)?;
+            Some(match of {
+                ProfiledOf::Listed(_) => results,
+                ProfiledOf::Shown(matrix) => results.those_shown(matrix),
+            })
         } else {
             None
         };
@@ -161,19 +203,19 @@ impl Projects {
         Ok((listed, rows))
     }
 
-    /// The documents of a project, or of a collection, through a profile, as a table for a
-    /// spreadsheet: its headings, then one row per document, lists joined with its separator
-    /// and missing values written as it says. `labels` are the project dictionary's, for the
+    /// The documents of a project, of a collection or shown in a comparison table, through a
+    /// profile, as a table for a spreadsheet: its headings, then one row per document, lists
+    /// joined with its separator and missing values written as it says. `labels` are the project dictionary's, for the
     /// columns that write through them; empty when none does. The `export` crate writes it as
     /// CSV.
-    pub fn profiled_table(
+    pub fn profiled_table<'a>(
         &self,
         project: ProjectId,
-        collection: Option<CollectionId>,
+        of: impl Into<ProfiledOf<'a>>,
         profile: &ExportProfile,
         labels: &Labels,
     ) -> Result<Table, ProjectError> {
-        let (_, rows) = self.profiled_rows(project, collection, profile, labels)?;
+        let (_, rows) = self.profiled_rows(project, of.into(), profile, labels)?;
         // A profile says what each cell holds, often for another tool's import (a catalogue's
         // CSV import), which would take an added apostrophe as part of the value.
         Ok(Table {
@@ -196,14 +238,14 @@ impl Projects {
 
     /// The same as JSON: each row an object under the profile's headings, in its order, lists
     /// kept as arrays and missing values `null`.
-    pub fn export_profiled_json(
+    pub fn export_profiled_json<'a>(
         &self,
         project: ProjectId,
-        collection: Option<CollectionId>,
+        of: impl Into<ProfiledOf<'a>>,
         profile: &ExportProfile,
         labels: &Labels,
     ) -> Result<String, ProjectError> {
-        let (listed, rows) = self.profiled_rows(project, collection, profile, labels)?;
+        let (listed, rows) = self.profiled_rows(project, of.into(), profile, labels)?;
         let headings: Vec<&str> = profile.columns.iter().map(|c| c.heading.as_str()).collect();
         let out = ProfiledOut {
             format: "kalamu-profiled-descriptions",

@@ -53,14 +53,15 @@
 	import { Review } from '#lib/review.svelte.js';
 	import { find, searchable } from '#lib/search.js';
 	import { guardDraft } from '#lib/nav.svelte.js';
-	import { type ReviewFind } from '#lib/state.svelte.js';
+	import type { ReviewAnswer, ReviewFind } from '#lib/state.svelte.js';
 
 	let {
 		jobId,
 		sourceId,
 		find: opening,
 		start,
-		lead: leadSetup
+		lead: leadSetup,
+		answer: opened
 	}: {
 		jobId: string;
 		sourceId: string;
@@ -69,6 +70,9 @@
 		start?: number;
 		/** The set-up to show first: an item's from the list of what to check. */
 		lead?: string;
+		/** The answer to open on, from a comparison table: its field, one of its entries, and one
+		 * of the passages it rests on. */
+		answer?: ReviewAnswer;
 	} = $props();
 	const m = messages();
 	// svelte-ignore state_referenced_locally
@@ -147,18 +151,23 @@
 		return clearFound;
 	});
 
-	// Opened from a project's search on an answer: that field brought into view, once.
-	let opened = false;
-	$effect(() => {
-		const key = opening?.field;
-		if (opened || !key || !answersPane || !shown.some((f) => f.key === key)) return;
-		opened = true;
-		void tick().then(() =>
-			answersPane
-				?.querySelector(`[data-field="${CSS.escape(key)}"]`)
-				?.scrollIntoView({ block: 'start' })
-		);
-	});
+	/** The field the review was opened on: a search's, or a comparison table's. */
+	const openedOn = $derived(opened?.field ?? opening?.field);
+
+	/** Brings it into view, or the one of its entries named, and shows the passage named where it
+	 * stands in the text: once the answers are there, which come after the fields. */
+	async function showOpened() {
+		if (!openedOn) return;
+		await tick();
+		const field = answersPane?.querySelector(`[data-field="${CSS.escape(openedOn)}"]`);
+		const at = opened?.entry;
+		const entry = at === undefined ? null : field?.querySelector(`[data-entry="${at}"]`);
+		(entry ?? field)?.scrollIntoView({ block: 'start' });
+		if (opened?.entry === undefined || opened.quote === undefined) return;
+		const said = citedOf(answersOf(lead), opened.field)?.entries[opened.entry];
+		const passage = said?.evidence[opened.quote];
+		if (passage) cited.show(passage);
+	}
 
 	/** The researcher's regions on the scan page shown (#84). */
 	// svelte-ignore state_referenced_locally
@@ -276,7 +285,10 @@
 	const editedSetup = $derived(setups.find((s) => s.id === editing?.setupId));
 
 	onMount(() => {
-		void review.load().then(() => cited.load());
+		void review
+			.load()
+			.then(() => cited.load())
+			.then(showOpened);
 		const release = guardDraft({
 			dirty: () =>
 				cited.unsaved || (editing !== null && JSON.stringify(editing.draft) !== editing.from),
@@ -437,7 +449,7 @@
 			{#if shown.length === 0}<p class="muted">{m.review.noAnswerFound}</p>{/if}
 			{#each shown as f (f.key)}
 				{const readings = $derived(collate(f.key, witnesses))}
-				<div class={['answer', { opened: opening?.field === f.key }]} data-field={f.key}>
+				<div class={['answer', { opened: openedOn === f.key }]} data-field={f.key}>
 					<h2>{f.label}</h2>
 					{#if f.kind.type === 'cited'}
 						<CitedAnswer
@@ -527,7 +539,7 @@
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
-	/* The answer a project's search opened on. */
+	/* The answer a project's search or its comparison table opened on. */
 	.answer.opened {
 		scroll-margin-top: var(--space-3);
 		box-shadow: inset 3px 0 0 var(--text-muted);

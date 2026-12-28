@@ -23,6 +23,7 @@ mod filled;
 mod handed;
 mod kept;
 mod manifest;
+mod matrix;
 mod new_files;
 mod profiled;
 mod project_file;

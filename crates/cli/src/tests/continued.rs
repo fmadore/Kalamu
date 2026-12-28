@@ -18,6 +18,7 @@ use crate::Command;
 
 mod changed;
 mod mixed;
+mod named;
 mod next;
 mod refusals;
 mod stopped;

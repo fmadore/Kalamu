@@ -7,6 +7,7 @@ import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
+import type { Memo } from '../bindings/Memo.js';
 import type { Pipeline } from '../bindings/Pipeline.js';
 import type { Preset } from '../bindings/Preset.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
@@ -16,9 +17,11 @@ import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
-import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
+import { keptHolding, PROJECT_ID, projectCommand, seedProjects } from './mockProjects.js';
 import { newFilesCommand } from './mockNewFiles.js';
 import { handoffCommand } from './mockHandoff.js';
+import { literatureCommand } from './mockLiterature.js';
+import { matrixCommand } from './mockMatrix.js';
 import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { referencesCommand } from './mockReferences.js';
@@ -269,6 +272,16 @@ export function installMock(): void {
 			analysisJob
 		);
 		if (handed !== undefined) return handed;
+		const compared = matrixCommand(
+			cmd,
+			a,
+			analysisJob,
+			() => presetCommand('list_pipelines', {}) as Pipeline[],
+			() => themesCommand('list_memos', { project: PROJECT_ID }) as Memo[]
+		);
+		if (compared !== undefined) return compared;
+		const publication = literatureCommand(cmd, a);
+		if (publication !== undefined) return publication;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;

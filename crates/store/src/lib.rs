@@ -422,6 +422,13 @@ impl JobStore for SqliteStore {
         counted::stored_fields(self, keys)
     }
 
+    fn answered_at(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, kalamu_core::Timestamp>, StoreError> {
+        counted::answered_at(self, keys)
+    }
+
     fn spent(&self, job: JobId) -> Result<f64, StoreError> {
         jobs::spent(self, job)
     }
@@ -621,6 +628,13 @@ impl JobStore for SqliteStore {
 
     fn snapshot(&self, id: &str) -> Result<kalamu_core::Snapshot, StoreError> {
         snapshots::get(self, id)
+    }
+
+    fn snapshots_missing(
+        &self,
+        ids: &[&str],
+    ) -> Result<std::collections::HashMap<String, Vec<u32>>, StoreError> {
+        snapshots::missing(self, ids)
     }
 
     fn put_reference(&self, reference: &kalamu_core::FrozenReference) -> Result<(), StoreError> {

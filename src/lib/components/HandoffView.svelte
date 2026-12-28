@@ -38,6 +38,7 @@
 		view,
 		collectionId,
 		handoffId,
+		opening = {},
 		onchange
 	}: {
 		view: ProjectView;
@@ -45,6 +46,9 @@
 		collectionId?: string;
 		/** A selection that went on, to open among those that did. */
 		handoffId?: string;
+		/** What a comparison table opens it with (#675): the pipeline that asks the same, and the
+		 * documents alone it is to read. */
+		opening?: { pipelineId?: string; documents?: string[] };
 		/** Reads the project again, after a decision or a reading chosen here. */
 		onchange: () => Promise<void>;
 	} = $props();
@@ -56,7 +60,7 @@
 	const projectId = $derived(view.project.id);
 	// The pane is made anew for each project.
 	// svelte-ignore state_referenced_locally
-	const c = new Continuing(view.project.id, collectionId);
+	const c = new Continuing(view.project.id, collectionId, opening);
 	const action = new Action();
 	let el = $state<HTMLElement | null>(null);
 	let notice = $state<HTMLElement | null>(null);
@@ -72,7 +76,7 @@
 		set_aside: false
 	});
 
-	const rows = $derived(taken(view.documents, c.collection));
+	const rows = $derived(taken(view.documents, c.collection, c.documents));
 	const held = $derived(new Set(view.documents.map((d) => d.document.id)));
 	const kept = $derived(rows.filter((r) => r.decision === 'keep').length);
 	const aside = $derived(rows.filter((r) => r.decision === 'set_aside').length);
@@ -174,15 +178,17 @@
 					{#each c.pipelines as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 				</select>
 			</label>
-			<label class="field">
-				<span>{t.scope}</span>
-				<select value={c.collection} onchange={(e) => c.chooseCollection(e.currentTarget.value)}>
-					<option value="">{t.wholeProject}</option>
-					{#each view.collections as x (x.collection.id)}
-						<option value={x.collection.id}>{x.collection.name}</option>
-					{/each}
-				</select>
-			</label>
+			{#if !c.documents}
+				<label class="field">
+					<span>{t.scope}</span>
+					<select value={c.collection} onchange={(e) => c.chooseCollection(e.currentTarget.value)}>
+						<option value="">{t.wholeProject}</option>
+						{#each view.collections as x (x.collection.id)}
+							<option value={x.collection.id}>{x.collection.name}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
 			{#if preview && preview.offered.length > 1}
 				<label class="field">
 					<span>{t.reads}</span>
@@ -211,6 +217,12 @@
 			{/if}
 		</div>
 		{#if preview}<p class="muted with">{pipelineWords(preview.pipeline, app.catalog, m)}</p>{/if}
+		{#if c.documents}
+			<div class="notice slim quiet">
+				<span>{t.onlyThese(c.documents.length)}</span>
+				<button type="button" class="btn sm" onclick={() => c.takeAll()}>{t.everyDocument}</button>
+			</div>
+		{/if}
 	{/if}
 
 	{#if c.error}<p class="chip danger" role="alert">{c.error}</p>{/if}

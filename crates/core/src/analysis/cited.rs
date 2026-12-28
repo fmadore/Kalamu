@@ -34,6 +34,7 @@ mod edit;
 pub mod links;
 mod place;
 mod request;
+pub mod rows;
 mod since;
 pub mod windows;
 pub use edit::{CitedEdit, CitedError, edit, edit_in, keeps_evidence, keeps_evidence_in};

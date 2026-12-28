@@ -51,6 +51,8 @@ export class Continuing {
 	pipelineId = $state('');
 	/** The collection whose documents are taken; empty for the whole project. */
 	collection = $state('');
+	/** The documents alone that are taken, chosen in a comparison table; null for all of them. */
+	documents = $state.raw<string[] | null>(null);
 	/** What the pipeline is given of each document; the first its task offers when not chosen. */
 	reads = $state<HandoffReads | undefined>(undefined);
 	question = $state.raw<QuestionPicked>({ kind: 'suggested' });
@@ -78,7 +80,11 @@ export class Continuing {
 	/** What is asked of Rust, as the choices stand. */
 	readonly ask = $derived.by<HandoffAsk>(() => ({
 		project: this.#project,
-		...(this.collection ? { collection: this.collection } : {}),
+		...(this.documents
+			? { documents: this.documents }
+			: this.collection
+				? { collection: this.collection }
+				: {}),
 		...(this.reads ? { reads: this.reads } : {}),
 		question: this.question,
 		again: this.again,
@@ -88,10 +94,16 @@ export class Continuing {
 	readonly asked = $derived(JSON.stringify([this.pipelineId, this.ask]));
 	readonly #behind = $derived(leftBehind(this.preview?.documents ?? []));
 
-	constructor(project: string, collection: string | undefined) {
+	/** `opening` is what a comparison table gives it: a pipeline, and the documents to read. */
+	constructor(
+		project: string,
+		collection: string | undefined,
+		opening: { pipelineId?: string; documents?: string[] } = {}
+	) {
 		this.#project = project;
 		const last = recallFor(KEY, project, remembered);
-		this.pipelineId = last?.pipeline ?? '';
+		this.pipelineId = opening.pipelineId ?? last?.pipeline ?? '';
+		this.documents = opening.documents ?? null;
 		this.collection = collection ?? last?.collection ?? '';
 		this.ceiling = formatCeilingInput(app.settings?.default_ceiling_usd, exchangeRate());
 	}
@@ -152,6 +164,13 @@ export class Continuing {
 		this.question = { kind: 'suggested' };
 		this.again = false;
 		this.#remember();
+	}
+
+	/** Every document of the collection again, not only those chosen in a comparison table. */
+	takeAll(): void {
+		this.documents = null;
+		this.question = { kind: 'suggested' };
+		this.again = false;
 	}
 
 	#remember(): void {
@@ -222,7 +241,12 @@ export class Continuing {
 	}
 }
 
-/** The documents of the project the choices take: all, or the collection's. */
-export function taken(rows: DocumentRow[], collection: string): DocumentRow[] {
+/** The documents of the project the choices take: all, the collection's, or those chosen. */
+export function taken(
+	rows: DocumentRow[],
+	collection: string,
+	chosen: string[] | null = null
+): DocumentRow[] {
+	if (chosen) return rows.filter((r) => chosen.includes(r.document.id));
 	return collection ? rows.filter((r) => r.collections.includes(collection)) : rows;
 }

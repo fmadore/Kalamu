@@ -45,6 +45,30 @@ export const literature = {
 		]
 	},
 
+	compare: {
+		heading: 'The ones you keep, side by side',
+		lede: 'The publications you kept go to your analysis together. A table then sets their answers next to one another. Opening it sends nothing.',
+		alt: 'The comparison table: a row for each publication, and one answer opened. The authors read the registers of two mosques, and only mention the archives of a ministry. Each source has its passage and its page.',
+		points: [
+			[
+				'Used, or only mentioned',
+				'Ask for the works whose authors went to the archives. Those that only cite them are left out.'
+			],
+			[
+				'From an answer to its words',
+				'Open an answer to read its passages. One more click shows them in the text, where you correct what is wrong.'
+			],
+			[
+				'A gap is not a finding',
+				'A page missing from a scan, a text not read yet, a question left unanswered: each is marked as what it is.'
+			],
+			[
+				'Your own tables',
+				`The comparison and its passages go to Excel, with your citation keys. <a href="${guide('projects', 'compare-documents-side-by-side')}">Comparing documents</a>, in the guide.`
+			]
+		]
+	},
+
 	zotero: {
 		heading: 'With your Zotero library',
 		points: [

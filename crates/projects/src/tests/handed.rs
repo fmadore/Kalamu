@@ -196,9 +196,9 @@ fn a_collection_is_a_selection_of_its_own() {
         .unwrap();
     f.projects.decide(p, &docs, Decide::Keep, &words()).unwrap();
     let reviewed = f.projects.reviewed(p, Some(letters.id)).unwrap();
-    assert_eq!(reviewed.documents.len(), 1);
-    assert_eq!(reviewed.documents[0].id, docs[1]);
-    assert_eq!(reviewed.collection.as_ref().unwrap().name, "Letters");
+    assert_eq!(reviewed.documents().len(), 1);
+    assert_eq!(reviewed.documents()[0].id, docs[1]);
+    assert_eq!(reviewed.collection().as_ref().unwrap().name, "Letters");
     assert_eq!(of(&reviewed, docs[0]), None, "not in it");
     // A collection of another project is refused.
     let elsewhere = f.projects.create("Elsewhere", "").unwrap().id;

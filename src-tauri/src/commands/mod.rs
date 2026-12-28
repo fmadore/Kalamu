@@ -12,6 +12,7 @@ pub mod jobs;
 pub mod keys;
 pub mod library;
 mod looking;
+pub mod matrix;
 pub mod meaning;
 pub mod memos;
 pub mod new_files;

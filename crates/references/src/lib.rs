@@ -19,11 +19,13 @@ pub mod matched;
 mod paths;
 pub mod ris;
 
+use kalamu_core::reference::{kept, year_in};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
 pub use described::{citation, description};
+pub use kalamu_core::reference::Name;
 pub use matched::{MatchedBy, Matching, ReferenceFit, SeveralFit, matched};
 pub use paths::file_name_of;
 
@@ -43,46 +45,6 @@ pub enum BibliographyFormat {
     Bibtex,
     /// RIS, as Zotero, EndNote and library catalogues write it.
     Ris,
-}
-
-/// A person's name, or one written whole (a corporate author, an institution).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Name {
-    /// The family name, particles included, or the whole name when it has no given name.
-    pub family: String,
-    pub given: Option<String>,
-}
-
-impl Name {
-    pub fn person(family: &str, given: &str) -> Self {
-        let given = given.trim();
-        Self {
-            family: family.trim().to_string(),
-            given: (!given.is_empty()).then(|| given.to_string()),
-        }
-    }
-
-    pub fn whole(name: &str) -> Self {
-        Self {
-            family: name.trim().to_string(),
-            given: None,
-        }
-    }
-
-    /// The names a list ends without giving, BibTeX's `and others`. It is kept as a name of that
-    /// word, as a CSL JSON item made from BibTeX has it, and written *et al.*.
-    fn is_the_others(&self) -> bool {
-        self.given.is_none() && self.family == "others"
-    }
-
-    /// `Family, Given`, or the name written whole.
-    pub fn written(&self) -> String {
-        match &self.given {
-            Some(given) => format!("{}, {given}", self.family),
-            None if self.is_the_others() => "et al.".to_string(),
-            None => self.family.clone(),
-        }
-    }
 }
 
 /// One reference as the file gives it, its values plain text (LaTeX taken out).
@@ -125,14 +87,9 @@ pub struct Reference {
 }
 
 impl Reference {
-    /// Its year: the first four digits written together in its date, so that the day of
-    /// "3 mai 1957" is not read as the start of one.
+    /// Its year, when its date has one.
     pub fn year(&self) -> Option<String> {
-        self.date
-            .as_deref()?
-            .split(|c: char| !c.is_ascii_digit())
-            .find_map(|digits| digits.get(..4))
-            .map(str::to_string)
+        year_in(self.date.as_deref()?)
     }
 
     /// What the preview shows of it.
@@ -272,12 +229,6 @@ pub fn read(bytes: &[u8]) -> Result<Bibliography, ReferenceError> {
         return Err(ReferenceError::NoReference);
     }
     Ok(read)
-}
-
-/// A value trimmed, `None` when nothing is left.
-pub(crate) fn kept(value: &str) -> Option<String> {
-    let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
-    (!value.is_empty()).then_some(value)
 }
 
 /// A DOI without the address or prefix it may be written with.

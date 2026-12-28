@@ -26,7 +26,8 @@ entry true in the pull request that changes its crate.
 - An analysis that quotes its text (`analysis/cited.rs`): its quotations looked for and placed
   (`cited/place.rs`), its parts brought together (`cited/consolidate.rs`), the researcher's changes
   to it (`cited/edit.rs`), and each answer with its passages, what it lacks and who vouches for it, as
-  every file, table and count reads them (`cited/links.rs`). What became of a passage in a text
+  every file, table and count reads them (`cited/links.rs`), and as the cells of a row, the same in one
+  analysis's export and in the comparison table's (`cited/rows.rs`). What became of a passage in a text
   corrected since (`cited/since.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
@@ -56,8 +57,9 @@ entry true in the pull request that changes its crate.
 - Which folders a project looks in for what is new, and what tells a new file from one it holds,
   one left out and one that was there before (`new_files`).
 - A project's documents given to a pipeline once decided: whose decision each carries, what became of it,
-  how two selections compare, and the fingerprint of what was shown (`handoff`).
-- A document's reference kept whole from a library (`reference`).
+  how two selections compare, and the fingerprint of what was shown (`handoff`), and what an earlier job of
+  the same version has read already (`handoff/since.rs`).
+- A document's reference kept whole from a library, with who made the work and when (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
 - No I/O.
@@ -266,6 +268,11 @@ entry true in the pull request that changes its crate.
 - The documents as they were decided, what a question said of each and what each is read in, for a pipeline
   (`handed.rs`), the record of a selection given to one (`handed/records.rs`) and its manifest
   (`handed/manifest.rs`).
+- The comparison table: the project's documents with what its analyses answered, one row each (`matrix.rs`).
+  What is asked of it (`matrix/ask.rs`), the prompts told apart as analyses and versions
+  (`matrix/analyses.rs`), the reading that stands for each document (`matrix/standing.rs`), the rows read from
+  the stores (`matrix/readings.rs`), filtered, ordered and counted (`matrix/filter.rs`), and its two files
+  (`matrix/export.rs`). It and the reviewed selection start from one gathering of the project (`gathered.rs`).
 - Organises only: never calls a model or changes a result.
 
 ## `dictionary`
@@ -465,7 +472,9 @@ entry true in the pull request that changes its crate.
   shared, and a saved set found by name (`questions.rs`), Keep and Set aside's words in every
   interface language and a quick decision's sort shown and applied (`decided.rs`), the documents
   kept shown as a pipeline would read them, then made into its job and recorded, or shown again when
-  something changed (`handoff.rs`, what each document gives in `handoff/given.rs`), the
+  something changed (`handoff.rs`, what each document gives in `handoff/given.rs`), the comparison table with
+  what only the texts and the pipelines tell of it (`matrix.rs`), whether what each job read is still as it
+  read it (`changed.rs`), the
   researcher's consent answered to the engine from the settings as they are now and asked by the
   command line before it agrees for one run (`consent.rs`).
 - The middle of a launch, the same in both shells: the providers and embedders made, and the

@@ -15,6 +15,11 @@ export const handoff: Messages['handoff'] = {
 	lede: 'Confie les documents que vous avez gardés à l’une de vos configurations enregistrées. Vous voyez ce qu’elle lira, ce qui reste de côté, où cela part et ce que cela coûte avant que rien ne soit créé ni envoyé. La réponse d’un modèle ne fait jamais avancer un document : seule votre décision le fait.',
 	scope: 'Documents de',
 	wholeProject: 'Tout le projet',
+	onlyThese: (n) =>
+		n <= 1
+			? 'Seul le document choisi dans le tableau comparatif est pris.'
+			: `Seuls les ${n} documents choisis dans le tableau comparatif sont pris.`,
+	everyDocument: 'Prendre tous les documents',
 	pipeline: 'Configuration enregistrée',
 	choosePipeline: 'Choisir une configuration…',
 	noPipeline:
@@ -80,6 +85,7 @@ export const handoff: Messages['handoff'] = {
 		both: 'Gardé et écarté'
 	},
 	byHand: 'à la main',
+	chosenThere: 'Sans décision : choisi dans le tableau comparatif',
 	byThresholds: 'par les seuils',
 	asked: {
 		none: 'Question non posée',
@@ -127,7 +133,7 @@ export const handoff: Messages['handoff'] = {
 	},
 	moreRemoved: (n) => (n === 1 ? 'et 1 autre' : `et ${n} autres`),
 	pipelineChanged:
-		'La configuration a changé depuis (son modèle, son prompt ou ses réglages) : tous les documents sont relus.',
+		'La configuration a changé depuis (son modèle, son prompt ou ses réglages) : les documents qu’elle avait lus auparavant sont relus.',
 	nothingBefore: 'Cette configuration n’a lu aucune sélection antérieure de ces documents.',
 
 	start: 'Avant de lancer',
@@ -159,6 +165,8 @@ export const handoff: Messages['handoff'] = {
 	beforeNone: 'Aucune sélection de ce projet n’a encore continué.',
 	went: (n, pipeline) => `${documents(n)} vers « ${pipeline} »`,
 	of: (collection) => `de « ${collection} »`,
+	chosenBefore: (n) =>
+		n <= 1 ? '(choisi dans le tableau comparatif)' : '(choisis dans le tableau comparatif)',
 	left: (b, a, undecided) => `${behind(b)}, ${aside(a)}, ${undecided} sans décision`,
 	readBefore: (n) => `${n} lu${n <= 1 ? '' : 's'} par un traitement antérieur`,
 	job: (name) => `Ouvrir le traitement « ${name} »`,

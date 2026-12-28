@@ -202,6 +202,9 @@ kalamu-cli projects export selection entretiens 5b1e0d44 selection.json
   ([ses colonnes](../../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1), en
   anglais).
 
+`projects export matrix` et `projects export evidence` écrivent le
+[tableau comparatif](#tableau-comparatif).
+
 `projects export qda` écrit tout le projet pour NVivo, MAXQDA ou ATLAS.ti, comme **Exporter le projet
 (.qdpx)…** dans l’onglet **Thèmes** : un seul fichier REFI-QDA (`.qdpx` s’ajoute quand le nom a une
 autre extension), avec le texte de chaque document, ses citations codées sous les libellés du
@@ -662,6 +665,9 @@ nouveau avec un nouveau code, rien n’est créé, et la commande s’arrête av
   textes.
 - `--question <QUESTION>` : la question dont les réponses figurent à côté de vos décisions, par ses
   mots ou par le traitement qui l’a posée ; `none` pour aucune.
+- `--document <DOCUMENT>`, `--lacking` et `--outdated` : ces documents seulement, ou ceux dont le
+  [tableau comparatif](#tableau-comparatif) dit qu’ils restent à lire ou qu’ils ont été lus avec un
+  prompt antérieur.
 - `--leave-behind` : continuer sans les documents gardés qui ne peuvent pas être lus, ou qui l’ont été
   plusieurs fois sans résultat retenu (`projects prefer` en choisit un). Sans cette option, ils
   arrêtent la commande (code `2`).
@@ -676,6 +682,51 @@ configuration qui enverrait les documents d’un projet gardé sur cet ordinateu
 `continued` liste ce qui a continué, la dernière sélection d’abord ; nommez-en une, par les premiers
 caractères de son identifiant ou de celui de son traitement, pour voir ses documents tels qu’ils
 étaient ce jour-là. `status` nomme la sélection dont un traitement est issu.
+
+## Comparer les documents côte à côte (`projects matrix`) {#tableau-comparatif}
+
+`projects matrix <PROJECT>` est le **Tableau comparatif**
+([Projets](projects.md#comparer-les-documents-cote-a-cote)) : ce que les analyses du projet ont répondu
+de chaque document, et ce que sont devenus ceux qu’elles n’ont pas lus. La commande lit ce qui est
+enregistré. Aucun modèle n’est interrogé.
+
+```bash
+kalamu-cli projects matrix mosquees                   # ce que chaque document est devenu
+kalamu-cli projects matrix mosquees --with-answers    # ses réponses aussi, avec leurs passages
+kalamu-cli projects matrix mosquees --answer "Sources and data/Kind=Archives" \
+  --answer "Sources and data/Role=Used by the authors"
+kalamu-cli projects export matrix mosquees comparaison.xlsx --order year
+kalamu-cli projects export evidence mosquees passages.xlsx
+```
+
+Elle commence par les analyses de ces documents, chacune avec le nombre de ceux qu’elle a lus, et, pour
+celle qui est montrée, ses lectures et ses colonnes. Suit une ligne par document.
+
+- `--collection`, `--tag`, `--decision` (`kept`, `set-aside`, `undecided` ou `all`) : quels documents.
+  Ceux que vous avez gardés, ou tous si aucun ne l’est.
+- `--analysis <ANALYSIS>`, répété pour plusieurs : sinon l’analyse qui en a lu le plus.
+- `--reading <READING>` : la lecture qui compte quand un document a été lu plusieurs fois.
+  `projects prefer` choisit pour un seul document.
+- `--column` ou `--without-column <COLUMN>`, répétés : quelles colonnes, par leurs libellés. Ceux des
+  prompts fournis avec Kalamu, et leurs choix, sont ici en anglais, comme ils sont enregistrés.
+- `--words <WORDS>`, `--state <STATE>` et `--answer <COLUMN>=<VALUE>` restreignent les lignes. Dans une
+  colonne qui cite son texte, `<COLUMN>/<FIELD>=<VALUE>` demande ce que dit une entrée, et plusieurs
+  réponses demandées dans cette colonne sont cherchées dans la même entrée. Rien après le `=` trouve les
+  documents sans réponse.
+- `--order title`, `author` ou `year`.
+
+`projects export matrix` et `projects export evidence` écrivent les deux fichiers du menu **Exporter** du
+tableau, avec les mêmes options : un tableau filtré peut ainsi être écrit de nouveau plus tard.
+`--profile <NAME>` donne plutôt aux documents les colonnes d’un [profil d’export](#profils).
+[Ce que contient chaque colonne](../../formats.md#the-comparison-table), en anglais.
+
+Pour lire ce qui manque, `projects continue` accepte `--lacking` (les documents à qui les questions de la
+configuration n’ont pas été posées, ou qui ont changé depuis), `--outdated` (ceux lus avec un prompt
+antérieur), ou `--document`, répété, pour des documents que vous nommez :
+
+```bash
+kalamu-cli projects continue mosquees --pipeline "État de l’art" --lacking
+```
 
 ## Comparer des documents choisis (`projects compare`) {#comparer-des-documents}
 

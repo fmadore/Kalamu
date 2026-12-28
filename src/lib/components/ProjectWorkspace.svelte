@@ -19,6 +19,7 @@
 	import ProjectNewFiles from './ProjectNewFiles.svelte';
 	import ProjectSearch from './ProjectSearch.svelte';
 	import ProjectMap from './ProjectMap.svelte';
+	import MatrixView from './MatrixView.svelte';
 	import TimelineView from './TimelineView.svelte';
 	import ProjectSections from './ProjectSections.svelte';
 	import ProjectStart from './ProjectStart.svelte';
@@ -50,7 +51,9 @@
 		collectionId,
 		opening,
 		selection = [],
-		handoffId
+		handoffId,
+		pipelineId,
+		documents
 	}: {
 		projectId: string;
 		collectionId?: string;
@@ -60,6 +63,9 @@
 		selection?: string[];
 		/** A reviewed selection that went on, to open among those that did. */
 		handoffId?: string;
+		/** The pipeline the reviewed selection opens with, and the documents alone it takes. */
+		pipelineId?: string;
+		documents?: string[];
 	} = $props();
 	const m = messages();
 
@@ -73,6 +79,7 @@
 		'map',
 		'queue',
 		'handoff',
+		'matrix',
 		'dictionary',
 		'themes',
 		'activity'
@@ -117,7 +124,9 @@
 		leaveThen(() => {
 			pane = to;
 			keepFor(PANE_KEY, projectId, to, 100);
-			if (app.view.name === 'projects') settle({ ...app.view, pane: to });
+			// What the reviewed selection was opened with was for that once.
+			const once = { pipelineId: undefined, documents: undefined };
+			if (app.view.name === 'projects') settle({ ...app.view, ...once, pane: to });
 		});
 	}
 
@@ -435,7 +444,18 @@
 						/>
 					{/key}
 				{:else if pane === 'handoff'}
-					<HandoffView {view} {collectionId} {handoffId} onchange={load} />
+					<!-- Opened anew with the documents another table lacks. -->
+					{#key documents}
+						<HandoffView
+							{view}
+							{collectionId}
+							{handoffId}
+							opening={{ pipelineId, documents }}
+							onchange={load}
+						/>
+					{/key}
+				{:else if pane === 'matrix'}
+					<MatrixView {view} {collectionId} onchange={load} />
 				{:else if pane === 'dictionary'}
 					<DictionaryView
 						{projectId}

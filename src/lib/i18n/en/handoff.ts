@@ -11,6 +11,12 @@ export const handoff = {
 	lede: 'Gives the documents you kept to one of your saved pipelines. You see what it will read, what stays behind, where it goes and what it costs before anything is made or sent. A model’s answer never sends a document on: only your decision does.',
 	scope: 'Documents of',
 	wholeProject: 'The whole project',
+	/** Opened from the comparison table, with the documents it lacks. */
+	onlyThese: (n: number) =>
+		n === 1
+			? 'Only the document chosen in the comparison table is taken.'
+			: `Only the ${n} documents chosen in the comparison table are taken.`,
+	everyDocument: 'Take every document',
 	pipeline: 'Saved pipeline',
 	choosePipeline: 'Choose a pipeline…',
 	noPipeline:
@@ -88,6 +94,8 @@ export const handoff = {
 		both: 'Kept and set aside'
 	},
 	byHand: 'by hand',
+	/** In place of a decision, for one that goes on without. */
+	chosenThere: 'No decision: chosen in the comparison table',
 	byThresholds: 'by the thresholds',
 	/** What came of the question for a document. */
 	asked: {
@@ -137,7 +145,7 @@ export const handoff = {
 	},
 	moreRemoved: (n: number) => (n === 1 ? 'and 1 more' : `and ${n} more`),
 	pipelineChanged:
-		'The pipeline has changed since (its model, its prompt or its settings): every document is read again.',
+		'The pipeline has changed since (its model, its prompt or its settings): the documents it read before that are read again.',
 	nothingBefore: 'This pipeline has read no earlier selection of these documents.',
 
 	/** What it costs, where it goes, and the start. */
@@ -169,6 +177,9 @@ export const handoff = {
 	beforeNone: 'No selection of this project has gone on yet.',
 	went: (n: number, pipeline: string) => `${documents(n)} to “${pipeline}”`,
 	of: (collection: string) => `of “${collection}”`,
+	/** After how many documents went, and to which pipeline. */
+	chosenBefore: (n: number): string =>
+		n === 1 ? '(chosen in the comparison table)' : '(those chosen in the comparison table)',
 	left: (behind: number, aside: number, undecided: number) =>
 		`${behind} left behind, ${aside} set aside, ${undecided} undecided`,
 	/** Those an earlier job had read, which this one was not given. */

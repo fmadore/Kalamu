@@ -92,8 +92,10 @@
 			{const said = $derived(saidBy(q))}
 			{const plays = $derived(cited.recording(q) !== null)}
 			{const page = $derived(cited.page(q))}
-			<li data-quote={n} class={{ hand: q.added }}>
-				<blockquote lang="" dir="auto">{q.quote}</blockquote>
+			<li data-quote={n}>
+				<blockquote class={['quotation', { hand: q.added }]} lang="" dir="auto">
+					{q.quote}
+				</blockquote>
 				<div class="said">
 					<button
 						class="btn sm"
@@ -231,28 +233,6 @@
 	.quotes > li > .remove {
 		grid-area: 1 / 2;
 		align-self: start;
-	}
-	blockquote {
-		margin: 0;
-		padding-inline-start: var(--space-3);
-		border-inline-start: 3px solid var(--line-strong);
-		font-size: var(--type-md);
-		font-style: italic;
-		color: var(--text-bright);
-	}
-	/* French guillemets keep their no-break spaces. */
-	:global(:root:lang(fr)) blockquote {
-		quotes: '«\a0' '\a0»';
-	}
-	blockquote::before {
-		content: open-quote;
-	}
-	blockquote::after {
-		content: close-quote;
-	}
-	/* A quotation the researcher added: their blue rule, as every correction of theirs. */
-	.hand blockquote {
-		border-inline-start-color: var(--hand);
 	}
 	.said {
 		display: flex;

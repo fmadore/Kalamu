@@ -244,6 +244,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'continue-with-what-you-kept')
 			],
 			[
+				'Side by side',
+				'What your analyses answered of each document, in one table. Every answer opens on the passages it rests on, and the table goes to Excel.',
+				guide('projects', 'compare-documents-side-by-side')
+			],
+			[
 				'Search by word',
 				'On your computer, whatever the capitals, the accents or the vowel marks of Arabic.',
 				guide('search', 'find-a-passage')

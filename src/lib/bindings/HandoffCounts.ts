@@ -7,9 +7,13 @@
  */
 export type HandoffCounts = { documents: number, kept: number, 
 /**
- * Kept by hand; the rest of `kept` by a quick decision's thresholds.
+ * Kept by hand; the rest of `kept`, but for `named`, by a quick decision's thresholds.
  */
-kept_by_hand: number, set_aside: number, set_aside_by_hand: number, undecided: number, 
+kept_by_hand: number, 
+/**
+ * Counted as kept though nothing was decided of them: the researcher named them.
+ */
+named: number, set_aside: number, set_aside_by_hand: number, undecided: number, 
 /**
  * Undecided, and answered by the question's model: a suggestion waiting for the
  * researcher.
