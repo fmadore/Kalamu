@@ -49,6 +49,7 @@ Where Kalamu departs from these projects, the reason is written down in
 | **Transcribe audio or video** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
 | **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
+| **Extract bibliographic references** | The bibliography of an article, a book or a thesis: the pages of a PDF or of a scan, a text, Word or LibreOffice file, the text of an earlier result | One reference for each work cited, checked beside its page, then one BibTeX, RIS or CSL JSON file for them all |
 | **Correct existing text** | A PDF's text layer, or a text, Word or LibreOffice file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
 | **Translate a text** | A PDF's text layer, a text, Word or LibreOffice file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
 | **Quick decision** | Pictures, PDFs and text files, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
@@ -359,6 +360,39 @@ answer.
   ([formats](formats.md#an-analysis-that-quotes-its-text)).
 - ([decision](decisions/2026-12-28-answers-with-their-passages.md),
   [#670](https://github.com/fmadore/Kalamu/issues/670)).
+
+**The works a publication cites.** *Extract bibliographic references* reads the bibliography of an article, a book
+or a thesis into one reference for each work, which the researcher checks beside its page and takes into Zotero,
+EndNote or LaTeX. It is a set of [records](#prompts-and-analyses) whose columns say which part of a reference they
+hold; the review, the files and *To check* go by those parts, so a prompt of the researcher's own with such columns
+is read the same way.
+- **Only the pages chosen are read.** *Read only the bibliographies* looks for them in the text each file has: a
+  heading, in the languages Kalamu knows one in, then the pages after it that are dense in years. No model is asked.
+  What it finds is a proposal, shown beside each file and changed with *Choose pages…* (`24-31, 60`), which every
+  task that reads a file page by page offers. A file with no text says so, and every page is read unless some are
+  chosen. The estimate counts the pages chosen.
+- **A reference cut by a page break is one.** Each page is sent with the last reference of the page before, so the
+  pages of a file are read in order. A text file, or a Word or LibreOffice file, which marks no pages, is read in
+  passages the same way, and a reference then names its passage.
+- **Only what is printed.** Nothing is looked up or completed. A dash for a repeated author stays a dash, with the
+  names it stands for beside it, marked as inferred.
+- **What is worth a look is said, with why**: a part missing that such a work has, a part whose words are not
+  printed, a DOI or an ISBN that is not one, two references that may have been read as one, a number of the list
+  skipped, a page before or after that was not read, the model's own doubt. A reason goes when what it is about is
+  corrected. F and Shift+F go from one such reference to the next, over the whole document.
+- **In the review**, a part is corrected where it stands; a reference is marked as checked, left out of the files,
+  joined to the one before, split in two, added or removed. Each change is a layer over the model's rows. A page
+  without a reference says so, and one that could not be read is never taken for it.
+- **In the files**: BibTeX, RIS and CSL JSON hold the references as corrected, without those left out. A table
+  beside them has every one, with the publication that cites it, its page, the words printed and the reasons. A
+  citation key joins the two, and stays the same whatever is corrected. *References*, on the job's page, writes one
+  file for the whole job and says how many it holds, how many are still to check and what the format had no place
+  for ([formats](formats.md#references)).
+- A project's *To check* lists such pages as *References to check*.
+- Works cited in notes alone, the same work met in two publications and a look-up in a library's catalogue are not
+  part of this version
+  ([decision](decisions/2026-12-28-the-works-a-publication-cites.md),
+  [#664](https://github.com/fmadore/Kalamu/issues/664)).
 
 **Existing text is corrected, not read again.** Many researchers already have machine-read
 text, often noisy: the text layer of a PDF from a digital library, a text file downloaded
@@ -1541,7 +1575,7 @@ analysed, compared. A **project** keeps it together
   Pieces that failed or are not read yet come first, apart from the answers; an answer is
   listed when it was cut off at the model's limit, when it cites its text and left answers no
   passage shows, or passages that stand in several places, which the researcher has not put back
-  or confirmed, when another set-up of its job read it
+  or confirmed, when it holds references to check, when another set-up of its job read it
   differently (words in a text; names, choices or entries in an analysis or a table of
   contents, never prose), when it read a text corrected since (or an item of a table of contents since given other
   pages), and while it is not reviewed.
@@ -1928,6 +1962,7 @@ is remembered per task. Details are in [formats.md](formats.md).
 | **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv`, TEI XML |
 | **Analysis** | `.txt`, `.md`, `.docx`, `.json` (answers by field, with reasons), `.xlsx` and `.csv` (one row per document, one column per field; for records one row per entry); later a column added to an existing `.xlsx` |
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
+| **References** | `.bib`, `.ris` and `.csl.json`, each with every reference kept; `.xlsx` and `.csv` (one row per reference, those left out included), `.json`; `.txt`, `.md` and `.docx` as an analysis |
 | **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
 
@@ -2445,11 +2480,14 @@ same engine, never a second way of doing the work:
   freezes it; `--like <job>` for an earlier job's set-up in place of a pipeline; `--only-new` for what the
   pipeline, or that set-up, has not read yet; `--turn`, `--split-double-pages`
   and `--fold` for every page, [as *Turn or crop…* and *Split double
-  pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md)), `watch <folder>` (each new
+  pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md); `--pages` for the pages to read of
+  a file, `--bibliography-pages` for those of its bibliography), `watch <folder>` (each new
   file read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
   `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
-  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the
+  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `references <job>`
+  (the works its publications cite: listed, those to check alone, corrected, checked, left out, joined or split,
+  and written as one file), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and

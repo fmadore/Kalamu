@@ -60,6 +60,13 @@ entry true in the pull request that changes its crate.
   how two selections compare, and the fingerprint of what was shown (`handoff`), and what an earlier job of
   the same version has read already (`handoff/since.rs`).
 - A document's reference kept whole from a library, with who made the work and when (`reference`).
+- The works a publication cites (`bibliography`), a set of records whose columns say which part of a reference
+  they hold: a document's references gathered from its pages' rows (`bibliography/gathered.rs`, a value cut by a
+  page break in `merged.rs`), changed one at a time beside the model's rows (`edit.rs`), the citation key each
+  keeps (`keys.rs`), who made a work and the dash that stands for them (`names.rs`), why one is to be checked
+  (`doubts.rs`), what its files are made from and what a format has no place for (`files.rs`), and the pages a
+  bibliography seems to be on (`printed_at.rs`, the headings it knows in `printed_at/headings.rs`).
+- The pages of a document chosen to be read, written and read as a researcher types them (`page_ranges`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
 - No I/O.
@@ -130,7 +137,8 @@ entry true in the pull request that changes its crate.
 
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images (a TIFF's pages
   in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
-  its pieces (`open_source.rs`).
+  its pieces (`open_source.rs`), and a PDF page's text line by line, for what is looked for by its lines
+  (`pdf/lines.rs`).
 - The files a drop of files and folders gives a task, or a project (`expand`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
@@ -309,6 +317,9 @@ entry true in the pull request that changes its crate.
   right to left marked so (`word.rs`).
 - Where a line may be cut in a script that writes no space (`breaks.rs`).
 - A register's entries joined over their page breaks (`records/joined.rs`).
+- The works a publication cites (`references.rs`): BibTeX, RIS and CSL JSON (`references/bibtex.rs`, `ris.rs`,
+  `csl.rs`) from one reading of a reference's names and dates (`work.rs`, `when.rs`), and the table that says where
+  each was read (`table.rs`).
 - A text as TEI, by rule (`tei.rs`, its header `tei/header.rs`).
 
 ## `speech-protocol`
@@ -410,6 +421,8 @@ entry true in the pull request that changes its crate.
 - A text whose passages are quoted: sent with its passages numbered, its answer's quotations checked,
   and refused when a file has no words yet (`cited.rs`, `Engine::check_cited`); the text an answer
   quotes, as the review opens it (`cited/source.rs`).
+- A publication's bibliography (`references.rs`): the pages it seems to be on looked for in the text the file has,
+  the pages chosen checked, its references as the researcher left them, and one of them changed.
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, which way each page's lines run, and how long the text of a word processor's file is (`facts.rs`).
 - The pages that lie on their side, as they will be read, and how many are looked at (`sides.rs`).
@@ -464,7 +477,8 @@ entry true in the pull request that changes its crate.
   files and whether each can run (`offline.rs`), a suggested Ollama model's checks (`ollama.rs`), the second place of the
   safety copies (`second_place.rs`), a dictionary's proposals asked (`dictionary.rs`), a
   document's pseudonymised copy and its frozen snapshot (`pseudonyms.rs`), a bibliography file
-  matched, filled and undone (`references.rs`), a job's or a project's REFI-QDA file (`qda.rs`),
+  matched, filled and undone (`references.rs`), the works a job's publications cite, counted and written as one
+  file with its table (`bibliographies.rs`), a job's or a project's REFI-QDA file (`qda.rs`),
   export profiles opened, shared and imported (`profiles.rs`), the interview's and the
   screening's jobs with Settings' usual formats, a job made from another joined to its projects
   (`starts.rs`, `projects.rs`), a library's volume fetched
@@ -542,8 +556,11 @@ entry true in the pull request that changes its crate.
   `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
   compared, the documents kept given to a pipeline (`projects/continued.rs`).
 - `run` in `commands/` (a saved pipeline, an earlier job's set-up or none; files, a project's documents,
-  a library's volume), what is done to every page before it is read (`commands/pages.rs`), and what of its files
-  the pipeline has not read (`commands/given.rs`).
+  a library's volume), what is done to every page before it is read (`commands/pages.rs`), the pages to read of
+  each file, typed or those of its bibliography (`commands/chosen_pages.rs`), and what of its files the pipeline
+  has not read (`commands/given.rs`).
+- The works a job's publications cite, listed, corrected and written as one file (`bibliographies.rs`, what it
+  takes in `bibliographies/args.rs`, what it says in `bibliographies/said.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch

@@ -168,7 +168,8 @@ export const home = {
 			['To subtitle a recording', 'SRT, WebVTT'],
 			['To keep words in their place on the page', 'searchable PDF, ALTO XML, PAGE XML'],
 			['To prepare an edition', 'TEI XML'],
-			['To go on coding in NVivo, MAXQDA or ATLAS.ti', 'REFI-QDA project']
+			['To go on coding in NVivo, MAXQDA or ATLAS.ti', 'REFI-QDA project'],
+			['To take references into Zotero or EndNote', 'BibTeX, RIS, CSL JSON']
 		],
 		method: 'For your methods section',
 		sentence:

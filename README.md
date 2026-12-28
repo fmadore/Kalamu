@@ -84,6 +84,10 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   provider) merges them into one entry per article or item with page numbers, authors, dates and
   summaries. Any entry can then be split out as its own document to extract, analyse or export
   separately.
+- **Extract bibliographic references** from articles, books and theses: Kalamu finds the pages a
+  bibliography is on, a model reads each work cited into its authors, date, title and the rest, and
+  you check them beside the page, starting with those that look wrong. Export them all as one
+  BibTeX, RIS or CSL JSON file for Zotero, EndNote or LaTeX. Nothing is looked up or guessed.
 - **Correct existing text**: clean up noisy OCR from a PDF text layer, digital-library export or
   earlier extraction page by page while preserving historical spelling, with every edit shown
   against the original — optionally sending each page's image alongside its text and keeping word
@@ -162,8 +166,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   separate job, so rerunning a workflow only pays for steps that changed.
 - **Export with full provenance**: export to plain text, Markdown, Word, JSON, Excel workbooks,
   CSV, subtitles, searchable PDF, ALTO XML, PAGE XML (preserving word coordinates alongside your
-  corrections), TEI XML and REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti). Every export includes a
-  `provenance.json` file recording the model, prompt and settings used.
+  corrections), TEI XML, REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti) and, for a bibliography,
+  BibTeX, RIS and CSL JSON. Every export includes a `provenance.json` file recording the model,
+  prompt and settings used.
 - **Built-in glossary**: plain-language explanations of OCR, tokens, error rates, hallucination
   and related terms for colleagues new to AI workflows.
 

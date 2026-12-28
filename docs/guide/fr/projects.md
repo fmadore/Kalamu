@@ -254,6 +254,7 @@ motifs :
 | **En échec** | La page n’a pas pu être lue. **Ouvrir le traitement** mène au bouton qui essaie de nouveau |
 | **Tronqué** | La réponse s’est arrêtée trop tôt : la fin manque peut-être |
 | **Passages à vérifier** | Une analyse qui cite son texte a donné des réponses qu’aucun passage n’appuie, ou un passage qui figure à plusieurs endroits ([Vérifier une analyse](review.md#verifier-une-analyse)) |
+| **Références à vérifier** | Une page de bibliographie contient une référence qui mérite un coup d’œil ([Vérifier les références](references.md#verifier-les-references)) |
 | **Les modèles divergent** | Deux modèles ont lu la page différemment |
 | **Source modifiée** | Une analyse a lu un texte que vous avez corrigé depuis |
 | **Non relu** | Personne ne l’a encore marqué comme relu |

@@ -43,6 +43,9 @@ reference, documents and references without a match, and entries of the file it 
 its file. **RIS** is read too, as Zotero, EndNote and library catalogues write it; Zotero puts the names of the
 PDFs in it only when **Export Files** is ticked. **CSL JSON** never has them, so only the titles can match.
 
+The other way round, the works your documents cite can go into Zotero: see [Extract bibliographic
+references](references.md).
+
 ### The reference stays with the document
 
 Kalamu keeps the whole reference of each document it filled, with its citation key. The key joins your results

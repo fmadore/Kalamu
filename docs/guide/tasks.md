@@ -1,8 +1,8 @@
 ---
 title: What Kalamu can do
-nav: The eight tasks
-lede: Eight kinds of job, all started from New job and all checked the same way, side by side with their source.
-description: "The eight kinds of job in Kalamu: extract text, transcribe, read YouTube videos, analyse, make tables of contents, correct, translate, and quick decisions."
+nav: The nine tasks
+lede: Nine kinds of job, all started from New job and all checked the same way, side by side with their source.
+description: "The nine kinds of job in Kalamu: extract text, transcribe, read YouTube videos, analyse, list contents or references, correct, translate, and quick decisions."
 ---
 
 [Français](fr/tasks.md)
@@ -16,6 +16,7 @@ Every job begins in **New job**, with your files and one of these tasks.
 | The link of a public YouTube video | [**Read a YouTube video**](transcribe.md#youtube-videos) | Its transcript, a description of what it shows, or a summary |
 | Texts, interviews, PDFs or images to question | [**Analyse texts**](analyse.md) | The same questions answered for every document, in one table |
 | An issue, an archival file or a book in one PDF | [**Detailed table of contents**](contents.md) | One entry per article or item, with its pages |
+| An article, a book or a thesis with a bibliography | [**Extract bibliographic references**](references.md) | A reference for each work it cites, for Zotero, EndNote or LaTeX |
 | Text that a machine read badly | [**Correct existing text**](correct.md) | The same text, repaired, with every change shown |
 | Text in another language | [**Translate a text**](correct.md#translate-a-text) | The translation, page by page, beside the text |
 | A pile to sort before you read it | [**Quick decision**](quick-decision.md) | Yes or no, one choice, or a mark on a scale for each file, with how sure the model is |

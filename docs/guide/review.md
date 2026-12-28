@@ -99,6 +99,8 @@ The answers stand field by field beside the document. Each one comes with the mo
 - **Say who is speaking.** Under **Speakers**, a role (**Interviewer**, **Interlocutor**, **Interpreter**, **Other participant**) tells the next analysis whose words count.
 - **A very long text is read in parts**, in an analysis that quotes it. If one failed, the review says which pages or minutes are missing, and offers **Read it again**.
 
+The works read from a bibliography have a review of their own, reference by reference: see [Check the references](references.md#check-the-references).
+
 ### Do the passages support the answer?
 
 An analysis with [supporting passages](analyse.md#answers-with-the-passages-that-show-them) lays each answer over the words it rests on. Kalamu has checked that those words are in the text. The rest is reading, and it is yours.

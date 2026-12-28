@@ -11,8 +11,8 @@ description: What Kalamu sends, to whom and when, and what it keeps on your comp
 
 Kalamu is a desktop application for Windows, macOS and Linux built for researchers. It extracts text from
 scanned or handwritten documents, corrects existing text, builds detailed tables of contents for
-long documents, transcribes audio and video, and analyses texts, using whichever mode you choose
-for each job:
+long documents, reads the works a publication cites, transcribes audio and video, and analyses texts,
+using whichever mode you choose for each job:
 
 - **Cloud AI providers** configured with your own API key: Google Gemini, OpenAI, Anthropic
   Claude, or Mistral;
@@ -103,15 +103,18 @@ transcription answer returns (and Google expires any file that could not be dele
 *Read each page with the page before*, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
-nothing crosses from one document to another. What the page was read with, the values inferred
-and the words they rest on are kept with the page's result and written into its exports and
-`provenance.json`. When you use *Ask a model to propose merges*
-in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
-the titles of up to three documents mentioning each name, and any pairs you marked to keep
-apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
-only when you request it. Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions
-and the field definitions from which none of their words can be read, so that requests sharing
-the same instructions can reuse Mistral's prompt cache.
+nothing crosses from one document to another. *Extract bibliographic references* always reads so,
+the pages of a PDF or the passages of a text, since a page break cuts a reference in two. *Find
+their pages*, which looks for the pages a bibliography is on, reads the text of your files on your
+computer and sends nothing; only the pages chosen are sent when the job starts. What the page was
+read with, the values inferred and the words they rest on are kept with the page's result and written
+into its exports and `provenance.json`. When you use *Ask a model to propose merges* in a project
+dictionary, Kalamu sends only the extracted names and terms for the chosen field, the titles of up
+to three documents mentioning each name, and any pairs you marked to keep apart, never the documents
+themselves. This runs as its own job with a cost estimate upfront, only when you request it.
+Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions and the field
+definitions from which none of their words can be read, so that requests sharing the same
+instructions can reuse Mistral's prompt cache.
 
 **With a server of your own**, the same pages, text passages, recordings (for speech models on an
 OpenAI-style server that passed their audio trial, sent to `/audio/transcriptions` with your
@@ -975,7 +978,8 @@ given release is the one dated for it in the repository.
 - **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
   from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
   it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;
-  nothing of this is sent.
+  nothing of this is sent. *Extract bibliographic references* sends each page of a bibliography with the last
+  reference the model read on the page before, and the pages the user chose in a file are kept with the job.
 - **26 December 2026 (AfriqueQwen 8B)**: adds AfriqueQwen 8B, an offline language model for African
   languages, downloaded when the user asks from a pinned repository on Hugging Face
   (`mradermacher/AfriqueQwen-8B-GGUF`) and verified by size and SHA-256. It reads texts on the

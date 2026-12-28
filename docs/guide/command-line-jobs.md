@@ -2,7 +2,7 @@
 title: Running and following jobs
 nav: Jobs
 lede: Run a pipeline on files, folders, a project's documents or a library's volume, have each new scan in a folder read as it lands, follow and resume the job, and take its text and results where you need them, from a terminal.
-description: "Run OCR, transcription and analysis jobs from a terminal with kalamu-cli: run, watch, jobs, status, resume, retry, text, export, compare, sample and interview."
+description: "Run OCR, transcription and analysis jobs from a terminal with kalamu-cli: run, watch, jobs, status, resume, retry, text, export, references, compare and sample."
 ---
 
 [Français](fr/command-line-jobs.md)
@@ -97,6 +97,25 @@ nothing is remembered.
 The pages of a PDF can be split, in the middle, but not turned yet: `run --turn` stops and names the PDF.
 Turn those in a PDF editor. To crop, or to turn only some pages of a document, use **Turn or crop…** in the
 app.
+
+### Only some pages (`--pages`, `--bibliography-pages`) {#only-some-pages}
+
+`--pages` is **Choose pages…** in **New job**: the other pages are neither sent nor paid for.
+
+```bash
+kalamu-cli run -p Letters --pages 24-31,60 thesis.pdf
+kalamu-cli run -p "Works cited" --bibliography-pages --pages "scanned.pdf=212-219" articles
+```
+
+- `--pages <PAGES>`: these pages of every file, counted from its start. `<FILE>=<PAGES>` gives those of one
+  file, by its name, and `<FILE>=all` reads it whole. Repeat the option for several files.
+- `--bibliography-pages`: the pages each file prints its bibliography on. They are looked for in its text, as
+  **Find their pages** does, and nothing is sent for that. `run` says which they are, and under which heading,
+  before anything is read, with `--dry-run` too.
+- When no bibliography is found in a file, as in a scan without text, no job is made (exit `2`): give its pages,
+  as above. With `--only-new`, that file alone is left out and named (exit `6`).
+
+A job that reads its files whole, such as a summary or a transcription, takes neither option (exit `2`).
 
 ### Only what is new (`--only-new`) {#only-what-is-new}
 
@@ -217,7 +236,7 @@ kalamu-cli library https://iiif.example.org/manifest/ms-12.json
 kalamu-cli run -p Letters --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out results
 ```
 
-- `--pages <LIST>`: only these pages, by their place in the manifest (`1-20,25`).
+- `--pages <LIST>`: fetch only these pages, by their place in the manifest (`1-20,25`).
 - `--many-pages`: more than 300 pages are fetched only with it, or with your answer at a terminal.
 - The document is named after the volume's title, or `--name`.
 - The pages lie in Kalamu's data folder, so the results need a folder of your choice: `--out`, or
@@ -388,6 +407,8 @@ it is needed. Then it waits. The files that land together are read in one job, w
   Give more than the time between two pages to a scanner that adds each page to the same file.
 - `--turn`, `--split-double-pages`, `--fold`: prepare each scan as
   [`run` does](#sideways-and-double-pages), for a scanner that saves its pages on their side.
+- `--bibliography-pages`: read only the pages each new publication prints its bibliography on, as
+  [`run` does](#only-some-pages). One where none is found is named, and not read.
 - `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says. They may
   also lie beside the scans: what Kalamu wrote is never read in its turn.
 - `--allow-send`: agree, for as long as the watch runs, to the providers the pipeline sends to when
@@ -500,7 +521,8 @@ kalamu-cli export 3f2a91c0 alto --to results --source letter.pdf
 ```
 
 - `<FORMAT>`: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
-  `alto`, `page-xml` or `tei`. Formats that need the place of words or blocks (`searchable-pdf`, `alto`,
+  `alto`, `page-xml` or `tei`; for a [bibliography](#references-in-a-publication-references), `bibtex`, `ris`
+  or `csl-json` too. Formats that need the place of words or blocks (`searchable-pdf`, `alto`,
   `page-xml`) are written only when the job's model recorded it, or when the job corrects an
   extraction that did. A format that does not apply to the job's task (subtitles for a text
   extraction) is refused.
@@ -669,6 +691,38 @@ kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4
 - `export <FOLDER>` is **Export**: each item's pages as a PDF in the folder, with the list of them
   as an Excel workbook, a CSV and JSON (`<document> units.xlsx`…); every item without `--unit`.
   Files already there are kept and the new ones numbered. Only a PDF's items are cut out for now.
+
+## References in a publication (`references`)
+
+A job with the prompt `references` is **Extract bibliographic references** ([the task](references.md)).
+`references <JOB>` lists the works its publications cite, each with its page and why it should be checked, and
+does what the review and the job's page do with them. Nothing is sent.
+
+```bash
+kalamu-cli run --task analysis --prompt references --bibliography-pages --out bibliographies articles
+kalamu-cli references 4c7e12aa
+kalamu-cli references 4c7e12aa --to-check --source thesis.pdf
+kalamu-cli references 4c7e12aa set traore2004fleuve.1 "title=Le fleuve Niger" "authors=Traoré, M.; Sow, F."
+kalamu-cli references 4c7e12aa split sow1997marches.1 --at "Keïta, B. (1998)"
+kalamu-cli references 4c7e12aa check traore2004fleuve.1 sow1997marches.1
+kalamu-cli references 4c7e12aa export works.bib
+```
+
+- A reference is named by its key, the one it has in the files. Correcting it does not change its key. A key
+  the job does not have is refused (exit `8`), and nothing changes.
+- `--to-check` lists only those to check, and `--left-out` those kept out of the files. `--source <FILE>` keeps
+  to one file of the job, and `--setup <SETUP>` names the model when it compared several.
+- `set <KEY> <PART=VALUE>…` corrects parts of a reference, by the names its help lists (`title`, `authors`,
+  `date`…) or by the column's own. Names are separated by semicolons, and `volume=` empties the volume.
+  `put-back <KEY> <PART>…` takes back what the model read.
+- `check` is **Mark as checked**, and `leave-out` **Leave out**. `uncheck` and `include` undo them.
+- `split <KEY> --at "<WORDS>"` is **Split in two…**, at the words the second begins with. `join <KEY>` is **Join
+  to the reference before**, and `separate <KEY>` **Not the same reference**.
+- `add "<WORDS>"`, with `--after <KEY>` or `--page <PAGE>`, is **Add a reference**, its words as printed.
+  `remove <KEY>` takes out one you added.
+- `export <FILE>` is **Export…** on the job's page. The file's ending chooses the format: `.bib`, `.ris`,
+  `.json` (CSL JSON), or `.xlsx` for the table alone. The table is written beside the others, as `.xlsx` and
+  `.csv`. A table of your own under that name is kept, and the new one numbered.
 
 ## For QDA software (`qda`)
 

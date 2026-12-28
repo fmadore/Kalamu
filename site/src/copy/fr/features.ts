@@ -186,6 +186,11 @@ const parts: FeaturePart[] = [
 				guide('contents')
 			],
 			[
+				'Des références pour Zotero',
+				'La bibliographie d’un article, d’un livre ou d’une thèse devient une liste de références, vérifiées à côté de leur page. Pour EndNote et LaTeX aussi.',
+				guide('references')
+			],
+			[
 				'Correction',
 				'Un mauvais OCR réparé, chaque changement marqué, et les mots gardés à leur place sur la page.',
 				guide('correct')
@@ -400,6 +405,11 @@ const parts: FeaturePart[] = [
 				'Pour continuer à coder',
 				'Un projet REFI-QDA pour NVivo, MAXQDA ou ATLAS.ti.',
 				guide('export', 'pour-nvivo-maxqda-ou-atlasti')
+			],
+			[
+				'Pour citer',
+				'BibTeX, RIS ou CSL JSON, pour Zotero, EndNote ou LaTeX.',
+				guide('references', 'ouvrir-dans-zotero')
 			],
 			[
 				'Pour cataloguer',

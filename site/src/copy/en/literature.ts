@@ -81,8 +81,12 @@ export const literature = {
 				'The table of answers has a column with each citation key, so every row leads back to its reference.'
 			],
 			[
+				'The works they cite',
+				`A model reads the <a href="${guide('references')}">bibliography</a> of a publication, and you check each reference beside its page. The list then opens in Zotero.`
+			],
+			[
 				'Nothing to connect',
-				'The file is read on your computer. No Zotero account is asked for, and nothing is sent.'
+				'Kalamu and Zotero exchange files on your computer. No Zotero account is asked for.'
 			]
 		]
 	},

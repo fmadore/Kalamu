@@ -47,6 +47,9 @@ fichier. **RIS** est lu aussi, tel que l’écrivent Zotero, EndNote et les cata
 nom des PDF que si **Exporter les fichiers** est coché. **CSL JSON** ne les contient jamais : seuls les titres peuvent
 alors correspondre.
 
+Dans l’autre sens, les ouvrages que citent vos documents peuvent aller dans Zotero : voyez [Extraire les
+références d’une bibliographie](references.md).
+
 ### La référence reste avec le document
 
 Kalamu garde la référence entière de chaque document rempli, avec sa clé de citation. Cette clé relie vos résultats à

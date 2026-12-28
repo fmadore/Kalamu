@@ -99,6 +99,8 @@ Les réponses sont affichées champ par champ à côté du document. Chacune s�
 - **Dites qui parle.** Sous **Locuteurs**, un rôle (**Enquêteur / Enquêtrice**, **Interlocuteur / Interlocutrice**, **Interprète**, **Autre participant**) indique à l’analyse suivante de qui viennent les mots.
 - **Un texte très long est lu en plusieurs morceaux**, dans une analyse qui le cite. Si l’un a échoué, la relecture dit quelles pages ou quelles minutes manquent, et propose **Le relire**.
 
+Les ouvrages lus dans une bibliographie ont leur propre relecture, référence par référence : voyez [Vérifier les références](references.md#verifier-les-references).
+
 ### Les passages appuient-ils la réponse ? {#passages-et-reponse}
 
 Une analyse avec des [passages à l’appui](analyse.md#reponses-avec-passages) place chaque réponse au-dessus des mots sur lesquels elle repose. Kalamu a vérifié que ces mots sont dans le texte. Le reste est affaire de lecture, et vous revient.

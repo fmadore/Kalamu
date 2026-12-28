@@ -46,18 +46,17 @@ const TAKEN = new Date('2026-12-22T10:30:00Z');
 
 const button = (within, name) => within.getByRole('button', { name, exact: true }).first();
 
-/** The estimate comes once the files are read; a moment later their pages are looked at, and the
- *  note that says so has come and gone. */
+/** The estimate comes once the files are read, and about then their pages are looked at: the note
+ *  that says so has come and gone, before the estimate or after it. */
 async function priced(page, m) {
-	await page
+	const estimate = page
 		.getByRole('main')
 		.getByText(/\d[.,]\d{2,3}/)
 		.filter({ visible: true })
-		.first()
-		.waitFor();
+		.first();
 	const looking = page.getByRole('status').filter({ hasText: m.warning.sidewaysChecking });
-	await looking.waitFor();
-	await looking.waitFor({ state: 'detached' });
+	const looked = looking.waitFor().then(() => looking.waitFor({ state: 'detached' }));
+	await Promise.all([estimate.waitFor(), looked]);
 }
 
 /** Each scene: how it is reached (the preview's address, then what is clicked) and, for the
@@ -192,9 +191,33 @@ const SCENES = {
 		async arrange(page, m) {
 			const main = page.getByRole('main');
 			await main.getByRole('combobox', { name: m.projects.sortBy }).selectOption('year');
+			// The rows come in their new order a moment later, the earliest of these first.
 			const row = main.locator('tr[data-row]').first();
+			await row.filter({ hasText: 'Fall 2012' }).waitFor();
 			await row.locator('button[data-opens*="central_argument"]').click();
 			await page.locator('#comparison-opened').waitFor();
+		}
+	},
+	'guide/references-pages': {
+		at: 'view=new&publications',
+		// The pages of each publication's bibliography, beside its name.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.newJob.addFiles).click();
+			await main.getByRole('button', { name: m.task.references }).click();
+			const offer = main.getByRole('region', { name: m.newJob.bibliographies.title });
+			await offer.getByRole('button').first().click();
+			await offer.getByRole('button', { name: m.newJob.bibliographies.every }).waitFor();
+		}
+	},
+	'guide/references': {
+		at: 'view=review-references',
+		window: [1280, 800],
+		// The first reference to check, its reason beside it.
+		async arrange(page) {
+			await page.locator('[data-ref]').first().waitFor();
+			await page.keyboard.press('f');
+			await page.waitForTimeout(600);
 		}
 	},
 	'guide/dictionary': {

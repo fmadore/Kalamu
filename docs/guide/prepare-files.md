@@ -93,6 +93,16 @@ The pages of a PDF cannot be prepared yet, only images. For an open book scanned
 double pages** beside the file. From a terminal, `kalamu-cli` turns or splits
 [every image of a folder](command-line-jobs.md#sideways-and-double-pages) at once.
 
+## Reading only some pages
+
+A file may hold far more than you need: one chapter of a book, the bibliography of a thesis. Press **Choose
+pages…** on its row, and type the pages under **Pages to read**, as in `24-31, 60`. The others are neither
+sent nor paid for. Leave the field empty to read them all.
+
+Pages are counted from the start of the file, whatever number is printed on them. The button is there when the
+task reads a file page by page: to extract its text, correct or translate it, make its table of contents, or
+read a register or a [bibliography](references.md). An analysis that reads a document whole does not have it.
+
 ## Naming the pages of a document of photos
 
 A folder of photographs can be one document. Under *How the images are read*, choose **Pages of one

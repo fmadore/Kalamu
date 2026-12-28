@@ -2,7 +2,7 @@
 title: Lancer et suivre des traitements
 nav: Traitements
 lede: Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, faire lire chaque nouveau fichier d’un dossier dès qu’il arrive, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal.
-description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, watch, jobs, status, resume, retry, text, export, compare, sample et interview."
+description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, watch, jobs, status, resume, retry, text, export, references, compare et sample."
 ---
 
 [English](../command-line-jobs.md)
@@ -106,6 +106,28 @@ entière. Avec `--dry-run`, ou si aucun traitement n’est créé, rien n’est 
 Les pages d’un PDF peuvent être scindées, au milieu, mais pas encore tournées : `run --turn` s’arrête et
 nomme le PDF. Tournez celles-là dans un éditeur de PDF. Pour recadrer, ou pour ne tourner que certaines
 pages d’un document, passez par **Tourner ou recadrer…** dans l’application.
+
+### Seulement certaines pages (`--pages`, `--bibliography-pages`) {#certaines-pages}
+
+`--pages` correspond à **Choisir les pages…** dans **Nouveau traitement** : les autres pages ne sont ni
+envoyées ni payées.
+
+```bash
+kalamu-cli run -p Lettres --pages 24-31,60 these.pdf
+kalamu-cli run -p "Ouvrages cités" --bibliography-pages --pages "scan.pdf=212-219" articles
+```
+
+- `--pages <PAGES>` : ces pages de chaque fichier, comptées depuis son début. `<FILE>=<PAGES>` donne celles
+  d’un seul fichier, par son nom, et `<FILE>=all` le lit en entier. Répétez l’option pour plusieurs fichiers.
+- `--bibliography-pages` : les pages où chaque fichier imprime sa bibliographie. Elles sont cherchées dans son
+  texte, comme le fait **Trouver leurs pages**, et rien n’est envoyé pour cela. `run` dit lesquelles, et sous
+  quel titre, avant de rien lire, avec `--dry-run` aussi.
+- Quand aucune bibliographie n’est trouvée dans un fichier, comme dans un scan sans texte, aucun traitement
+  n’est créé (code `2`) : donnez ses pages, comme ci-dessus. Avec `--only-new`, seul ce fichier est laissé de
+  côté et nommé (code `6`).
+
+Un traitement qui lit ses fichiers d’un seul tenant, comme un résumé ou une transcription, ne prend aucune des
+deux options (code `2`).
 
 ### Seulement ce qui est nouveau (`--only-new`) {#seulement-le-nouveau}
 
@@ -234,7 +256,7 @@ kalamu-cli library https://iiif.example.org/manifest/ms-12.json
 kalamu-cli run -p Lettres --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out resultats
 ```
 
-- `--pages <LIST>` : seulement ces pages, par leur place dans le manifeste (`1-20,25`).
+- `--pages <LIST>` : ne télécharger que ces pages, par leur place dans le manifeste (`1-20,25`).
 - `--many-pages` : plus de 300 pages ne se téléchargent qu’avec cette option, ou avec votre réponse
   dans un terminal.
 - Le document porte le titre du volume, ou `--name`.
@@ -426,6 +448,8 @@ les autres.
   deux pages.
 - `--turn`, `--split-double-pages`, `--fold` : préparer chaque numérisation comme
   [le fait `run`](#images-couchees-et-doubles-pages), pour un scanner qui enregistre ses pages couchées.
+- `--bibliography-pages` : ne lire que les pages où chaque nouvelle publication imprime sa bibliographie, comme
+  [le fait `run`](#certaines-pages). Celle où aucune n’est trouvée est nommée, et n’est pas lue.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la configuration.
   Ils peuvent aussi rester à côté des numérisations : ce que Kalamu a écrit n’est jamais lu à son tour.
 - `--allow-send` : accepter, tant que dure la surveillance, les fournisseurs auxquels la configuration
@@ -550,7 +574,8 @@ kalamu-cli export 3f2a91c0 alto --to resultats --source lettre.pdf
 ```
 
 - `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
-  `alto`, `page-xml` ou `tei`. Les formats qui ont besoin de la place des mots ou des blocs
+  `alto`, `page-xml` ou `tei` ; pour une [bibliographie](#references-publication), `bibtex`, `ris` ou
+  `csl-json` aussi. Les formats qui ont besoin de la place des mots ou des blocs
   (`searchable-pdf`, `alto`, `page-xml`) ne s’écrivent que si le modèle du traitement l’a donnée, ou
   si le traitement corrige une extraction qui l’a donnée. Un format qui ne convient pas à la tâche du
   traitement (des sous-titres pour une extraction de texte) est refusé.
@@ -731,6 +756,41 @@ kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4
   avec leur liste en classeur Excel, en CSV et en JSON (`<document> units.xlsx`…) ; toutes les
   pièces sans `--unit`. Les fichiers déjà présents sont gardés et les nouveaux numérotés. Seules
   les pièces d’un PDF se découpent pour l’instant.
+
+## Les références d’une publication (`references`) {#references-publication}
+
+Un traitement avec le prompt `references` est **Extraire les références bibliographiques** ([la
+tâche](references.md)). `references <JOB>` liste les ouvrages que citent ses publications, chacun avec sa page
+et pourquoi le vérifier, et en fait ce qu’en font la relecture et la page du traitement. Rien n’est envoyé.
+
+```bash
+kalamu-cli run --task analysis --prompt references --bibliography-pages --out bibliographies articles
+kalamu-cli references 4c7e12aa
+kalamu-cli references 4c7e12aa --to-check --source these.pdf
+kalamu-cli references 4c7e12aa set traore2004fleuve.1 "title=Le fleuve Niger" "authors=Traoré, M.; Sow, F."
+kalamu-cli references 4c7e12aa split sow1997marches.1 --at "Keïta, B. (1998)"
+kalamu-cli references 4c7e12aa check traore2004fleuve.1 sow1997marches.1
+kalamu-cli references 4c7e12aa export ouvrages.bib
+```
+
+- Une référence se désigne par sa clé, celle qu’elle a dans les fichiers. La corriger ne change pas sa clé.
+  Une clé que le traitement n’a pas est refusée (code `8`), et rien ne change.
+- `--to-check` ne liste que celles qui sont à vérifier, et `--left-out` celles qui sont hors des fichiers.
+  `--source <FILE>` s’en tient à un fichier du traitement, et `--setup <SETUP>` désigne le modèle quand il en a
+  comparé plusieurs.
+- `set <KEY> <PART=VALUE>…` corrige des parties d’une référence, par les noms que liste son aide (`title`,
+  `authors`, `date`…) ou par celui de la colonne. Les noms de personnes se séparent par des points-virgules, et
+  `volume=` vide le volume. `put-back <KEY> <PART>…` remet ce que le modèle avait lu.
+- `check` correspond à **Marquer comme vérifiée**, et `leave-out` à **Écarter**. `uncheck` et `include` les
+  annulent.
+- `split <KEY> --at "<WORDS>"` correspond à **Séparer en deux…**, aux mots par lesquels la seconde commence.
+  `join <KEY>` correspond à **Joindre à la référence précédente**, et `separate <KEY>` à **Pas la même
+  référence**.
+- `add "<WORDS>"`, avec `--after <KEY>` ou `--page <PAGE>`, correspond à **Ajouter une référence**, ses mots
+  tels qu’imprimés. `remove <KEY>` retire celle que vous avez ajoutée.
+- `export <FILE>` correspond à **Exporter…** sur la page du traitement. La terminaison du fichier choisit le
+  format : `.bib`, `.ris`, `.json` (CSL JSON), ou `.xlsx` pour le tableau seul. Le tableau est écrit à côté des
+  autres, en `.xlsx` et en `.csv`. Un tableau à vous sous ce nom est gardé, et le nouveau numéroté.
 
 ## Pour les logiciels d’analyse qualitative (`qda`) {#qda}
 

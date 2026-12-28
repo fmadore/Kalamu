@@ -100,6 +100,17 @@ numérisé en PDF, cochez **Scinder les doubles pages** à côté du fichier. De
 tourne ou scinde [toutes les images d’un dossier](command-line-jobs.md#images-couchees-et-doubles-pages)
 en une fois.
 
+## Ne lire que certaines pages {#certaines-pages}
+
+Un fichier peut contenir bien plus que ce qu’il vous faut : un chapitre d’un livre, la bibliographie d’une
+thèse. Appuyez sur **Choisir les pages…** sur sa ligne, et saisissez les pages sous **Pages à lire**, sous la
+forme `24-31, 60`. Les autres ne sont ni envoyées ni payées. Laissez le champ vide pour les lire toutes.
+
+Les pages se comptent depuis le début du fichier, quel que soit le numéro imprimé dessus. Le bouton est là
+quand la tâche lit un fichier page par page : pour en extraire le texte, le corriger ou le traduire, dresser sa
+table des matières, ou lire un registre ou une [bibliographie](references.md). Une analyse qui lit un document
+d’un seul tenant ne l’a pas.
+
 ## Nommer les pages d’un document de photos
 
 Un dossier de photos peut être un seul document. Sous *Comment lire les images*, choisissez **Les pages

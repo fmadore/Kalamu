@@ -82,8 +82,12 @@ export const literature: typeof en = french({
 				'Le tableau des réponses a une colonne avec chaque clé de citation : chaque ligne ramène à sa référence.'
 			],
 			[
+				'Les ouvrages qu’elles citent',
+				`Un modèle lit la <a href="${guide('references')}">bibliographie</a> d’une publication, et vous vérifiez chaque référence à côté de sa page. La liste s’ouvre ensuite dans Zotero.`
+			],
+			[
 				'Rien à connecter',
-				'Le fichier est lu sur votre ordinateur. Aucun compte Zotero n’est demandé, et rien n’est envoyé.'
+				'Kalamu et Zotero échangent des fichiers sur votre ordinateur. Aucun compte Zotero n’est demandé.'
 			]
 		]
 	},

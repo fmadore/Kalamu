@@ -1,8 +1,8 @@
 ---
 title: Ce que Kalamu sait faire
-nav: Les huit tâches
-lede: Huit sortes de traitements, tous lancés depuis Nouveau traitement et tous vérifiés de la même façon, à côté de leur source.
-description: "Les huit sortes de traitements de Kalamu : extraire, transcrire, lire une vidéo YouTube, analyser, dresser une table des matières, corriger, traduire, décider."
+nav: Les neuf tâches
+lede: Neuf sortes de traitements, tous lancés depuis Nouveau traitement et tous vérifiés de la même façon, à côté de leur source.
+description: "Les neuf sortes de traitements de Kalamu : extraire, transcrire, lire une vidéo YouTube, analyser, relever contenus et références, corriger, traduire, décider."
 ---
 
 [English](../tasks.md)
@@ -16,6 +16,7 @@ Tout traitement commence dans **Nouveau traitement**, avec vos fichiers et l’u
 | Le lien d’une vidéo YouTube publique | [**Lire une vidéo YouTube**](transcribe.md#vidéos-youtube) | Sa transcription, une description de ce qu’elle montre, ou un résumé |
 | Des textes, des entretiens, des PDF ou des images à interroger | [**Analyser des textes**](analyse.md) | Les réponses aux mêmes questions pour chaque document, dans un seul tableau |
 | Un numéro, un dossier d’archives ou un livre en un seul PDF | [**Table des matières détaillée**](contents.md) | Une entrée par article ou par pièce, avec ses pages |
+| Un article, un livre ou une thèse qui a une bibliographie | [**Extraire les références bibliographiques**](references.md) | Une référence pour chaque ouvrage cité, pour Zotero, EndNote ou LaTeX |
 | Un texte qu’une machine a mal lu | [**Corriger un texte existant**](correct.md) | Le même texte, réparé, avec chaque modification signalée |
 | Un texte dans une autre langue | [**Traduire un texte**](correct.md#traduire-un-texte) | La traduction, page par page, à côté du texte |
 | Une pile à trier avant de la lire | [**Décision rapide**](quick-decision.md) | Oui ou non, un choix ou une note sur une échelle pour chaque fichier, avec le degré de certitude du modèle |

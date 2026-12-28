@@ -392,6 +392,85 @@ and its files hold one row per entry, from the corrected rows.
 - **Text formats** (`.txt`, `.md`, `.docx`) are not yet made for rows: each page shows only
   its rows' first column, joined with semicolons. Use the Excel workbook, CSV or JSON.
 
+### References
+
+The works a publication cites ([#664](https://github.com/fmadore/Kalamu/issues/664)) are records whose
+columns each say which part of a reference they hold (`part`, among the prompt's fields: `printed`,
+`kind`, `authors`, `editors`, `translators`, `title`, `container`, `series`, `date`, `volume`, `issue`,
+`pages`, `edition`, `publisher`, `place`, `doi`, `isbn`, `issn`, `url`, `accessed`, `language`,
+`doubt`). The formats go by those parts, whatever the researcher calls the columns. What is written is
+the reference those rows come to: one a page break cut, or that the researcher joined, is one, and one
+they split is two. Nothing is looked up: a file says what the publication prints and what the
+researcher typed.
+
+**Citation keys** (`diallo2019archives`: the first author's family name, the year, the first telling
+word of the title, in small letters without accents) are the same in every file. A key comes from the
+page as the model read it, so nothing corrected, left out, joined or read later changes it. Two alike
+in a document are told apart by a letter, in the order their pages were read. In a job of several
+documents each key ends with its document's number (`diallo2019archives.2`): the same work cited by two
+has two keys.
+
+**BibTeX** (`<name>.analysis.bib`), **RIS** (`<name>.analysis.ris`) and **CSL JSON**
+(`<name>.analysis.csl.json`) hold every reference not left out, those still to check among them, in the
+order printed, in UTF-8.
+
+| Kind of work | BibTeX | RIS | CSL JSON |
+| --- | --- | --- | --- |
+| Journal article | `article` | `JOUR` | `article-journal` |
+| Book | `book` | `BOOK` | `book` |
+| Book chapter | `incollection` | `CHAP` | `chapter` |
+| Thesis | `phdthesis` | `THES` | `thesis` |
+| Report | `techreport` | `RPRT` | `report` |
+| Conference paper | `inproceedings` | `CPAPER` | `paper-conference` |
+| Newspaper article | `article` | `NEWS` | `article-newspaper` |
+| Magazine article | `article` | `MGZN` | `article-magazine` |
+| Web page | `misc` | `ELEC` | `webpage` |
+| Manuscript or archive | `unpublished` | `MANSCPT` | `manuscript` |
+| Other, or not known | `misc` | `GEN` | `document` |
+
+- **Names** are divided at the comma (`Family, Given, Jr.`), and one with none is an organisation's, or
+  whole: between braces in BibTeX, `literal` in CSL JSON. RIS has no way to say so, and a program may
+  divide one that holds a comma. *Et al.* is `others`.
+- **A dash for the authors of the reference before** is written as their names, and the reference is to
+  check. When nothing says whose it is, the entry has no author.
+- **Dates** are in figures when they are certain: a day, a month, a year, or two years. Any other
+  (`n.d.`, `in press`, `[1806]`) is written as printed. BibTeX gives a date longer than a year twice,
+  whole in `date` (BibLaTeX, Zotero, JabRef) and as `year` and `month`. The letter of `2019a` is no part of a
+  date: CSL JSON keeps it (`year-suffix`), the two others do not.
+- **A reference without a title** has its printed words in its note.
+- **BibTeX** has the characters LaTeX gives a meaning escaped, and braces around the capitals a style
+  would lower: a name in a title (`{Burkina} {Faso}`), letters inside a word (`{UNESCO}`).
+
+What a format cannot hold is counted when a job's references are written together, and stays in the
+table.
+
+**The table** (`.csv`, `.xlsx`) has a row for each reference, those left out among them, and one for each
+page that could not be read, so that what it cites is never taken for nothing:
+
+| Column | Holds |
+| --- | --- |
+| `key` | The citation key |
+| `file`, `file_key` | The publication, and the key of its own reference in the project ([Fill descriptions from Zotero](guide/describe-sources.md#fill-descriptions-from-zotero)), when one of the documents has one |
+| `pages`, `page_labels`, `positions` | Where it is printed: each page (or passage, `§9`, of a text that marks no page), its label when it was given one, and its place among the references of that page |
+| The prompt's columns | The reference as printed, then each part, as corrected. The dash stays a dash |
+| `Authors (inferred)`, `Editors (inferred)`, `inferred_from` | The names a dash stands for, and the key of the reference they come from |
+| `included` | `false` when the researcher left it out of the files |
+| `to_check`, `reasons`, `checked` | Whether it still asks for a look, why, and whether the researcher marked it as checked |
+| `corrected` | `true` when the researcher typed one of its values, or added it |
+| `not_read` | On a page's row, `[Not read: reason]` |
+
+**JSON** has the same under `references`, beside the pages' `rows`: `key`, `file`, `file_key`, `pages`,
+`page_labels`, `positions`, `parts` (by the names above), `fields` (columns of the researcher's own),
+`inferred` (`part`, `names`, `from`), `included`, `to_check`, `reasons` (each with its `kind`: `said`,
+`missing`, `unclassified`, `repeated`, `unresolved`, `not_printed`, `malformed`, `in_two`, `several`,
+`gap`, `start_missing`, `end_missing`), `checked` and `corrected`. **Text, Markdown and Word** have each
+reference as printed, or as corrected, a paragraph each, without those left out.
+
+**One file for a whole job** is written from the job's page, or by `kalamu-cli references <job> export`:
+BibTeX, RIS or CSL JSON (then named `.json`, as Zotero looks for it) with the table of every document
+beside it as `.xlsx` and `.csv`, or the table alone. The same references give the same files, with no
+model asked.
+
 ## Tables of contents
 
 Written as `<name>.contents.md` (and `.docx`, `.xlsx`, `.csv`, `.txt`, `.json`) beside the
@@ -528,10 +607,11 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |
 | `truncated` | Pages or segments whose answer stopped before its end, at the model's output limit or for another reason the provider gave, so their end may be missing; for a table of contents, the pages read and the combined entries alike. Absent when none was |
 | `cut_by_filter` | Those of `truncated` that a provider's filter (safety, a blocked term) stopped, rather than the output limit. Absent when none was |
-| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it. For a text file not saved as UTF-8, how it was read (`read_as_windows_1252`, `read_as_utf_16`). For a Word file with notes, text boxes or anything else that jobs made before version 2.3 did not read, `word_in_full`; for a LibreOffice file, `open_document` |
+| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it. Where only some pages were read, those chosen, as the file counts them (`chosen_pages:24-31, 60`). For a text file not saved as UTF-8, how it was read (`read_as_windows_1252`, `read_as_utf_16`). For a Word file with notes, text boxes or anything else that jobs made before version 2.3 did not read, `word_in_full`; for a LibreOffice file, `open_document` |
 | `renamed_speakers` | The model's speaker labels the researcher gave names, which replace them in every file. The names are in the files, not here, so the record can be shared without them. Absent when none was |
 | `usage`, `cost_usd` | Tokens, audio seconds or pages billed, the input read from or written to the provider's prompt cache (`cached_input_tokens`, `cache_write_tokens`, parts of `input_tokens`), whether the calls went through a batch service (`batch`), and the cost from catalogue prices with those discounts, for the results kept |
 | `refused` | Answers the provider billed but nothing was kept from: analysis answers that broke the fields and were asked for again, or several pages read together whose page marks could not be used (each page then read again alone). `answers`, their `usage` and `cost_usd`, not included above. Absent when none was |
+| `references` | For the works a publication cites, `counts` (`found`, `included`, `left_out`, `to_check`, `corrected`, `pages_without`, `pages_not_read`) and `read`: each reference's `key`, `pages` and `positions`, and whether it was `corrected`, `checked` or `left_out`. Absent for any other result |
 | `workflow` | For a result read by a workflow step: the run (`run_id`), the workflow (`workflow_id`, `name`) and its `version` when the run started, this `step` of `steps` and its `step_name`, the step it `reads` (numbered from 1; absent when it read the files, and `source.derived_from` names the snapshot), and the researcher's `approval` of that step (`at`, and `partial` when they went on although some pieces were not read). Absent for a job run on its own |
 
 Added on 18 November 2026 without a new version, both absent when empty: `listed_by_hand`,
