@@ -1,6 +1,7 @@
-//! A source of a running job: opened and planned ([`Engine::prepare`]), its units sent from
-//! the job's one pool of calls ([`Engine::send_unit`]), and finished once none of them is left
-//! running ([`Engine::finish_source`]): pages combined, parts brought together, files written.
+//! A source of a running job: opened and planned ([`Engine::prepare`]), then its units sent from
+//! the job's one pool of calls ([`Engine::send_unit`]): its pieces, and once they are all back
+//! what brings them together ([`Opened::come_back`]), a table of contents' pages combined or a
+//! long text's parts, while the other sources go on. It is finished once none of them is left.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -77,8 +78,10 @@ pub(super) struct Opened<'j> {
     /// in the same comparison does not need images, fail only the `with_page` set-ups.
     page_images_error: Option<Box<Failure>>,
     queue: std::vec::IntoIter<Unit>,
+    /// What brings its pieces together, sent once they are all back ([`Opened::come_back`]).
+    together: Vec<Unit>,
     /// Its units sent and not yet back.
-    pub(super) running: usize,
+    running: usize,
     /// What its calls are estimated to cost, counted while they are in flight.
     costs: Costs,
 }
@@ -94,6 +97,19 @@ impl Opened<'_> {
             .as_slice()
             .first()
             .and_then(|u| self.costs.unit(u))
+    }
+
+    /// One of its units is back: once the last of its pieces is, what brings them together is
+    /// next to be sent.
+    pub(super) fn come_back(&mut self) {
+        self.running -= 1;
+        self.bring_together();
+    }
+
+    fn bring_together(&mut self) {
+        if self.running == 0 && !self.has_next() {
+            self.queue = std::mem::take(&mut self.together).into_iter();
+        }
     }
 
     /// Nothing of it is running, and nothing is left to send or nothing more will be.
@@ -308,8 +324,20 @@ impl Engine {
             tally.batch.merge(outcome);
         }
 
-        let queue = self.units(job, source, work).into_iter();
-        Ok(Prepared::Ready(Box::new(Opened {
+        // A table of contents read in a batch is combined once the batch is back, and one
+        // combined by a model whose turn comes later, after the pass ([`super::passes`]).
+        let together = |setup: &&Arc<Setup>| {
+            run.sending.contains(&setup.id)
+                && if job.task == Task::Contents {
+                    !run.batched.contains(&setup.id) && !run.merge_later.contains(&setup.id)
+                } else {
+                    quotable.as_ref().is_some_and(|q| q.parts(setup).is_some())
+                }
+        };
+        let together = run.setups.iter().filter(together).cloned();
+        let mut opened = Opened {
+            together: together.map(Unit::Together).collect(),
+            queue: self.units(job, source, work).into_iter(),
             source,
             index,
             opened,
@@ -319,10 +347,12 @@ impl Engine {
             glossed,
             page_images,
             page_images_error,
-            queue,
             running: 0,
             costs,
-        })))
+        };
+        // Every piece of it may be read already.
+        opened.bring_together();
+        Ok(Prepared::Ready(Box::new(opened)))
     }
 
     /// Takes the next unit of `from` and returns its call, to run on its own task.
@@ -476,105 +506,19 @@ impl Engine {
                         )
                         .await
                 }
+                Unit::Together(setup) => {
+                    let _reserved = reserved;
+                    if job.task == Task::Contents {
+                        engine.merge_pages(job, source, &setup, &spent, &stop).await
+                    } else {
+                        let setup = &*setup;
+                        let parts = crate::windows::BringTogether { source, setup };
+                        engine
+                            .second_step(job, source, setup, &spent, &stop, &parts)
+                            .await
+                    }
+                }
             }
         })
-    }
-
-    /// Finishes a source none of whose units is running: combines its pages and brings its
-    /// parts together unless the job `stopped`. Returns the set-ups of the pass, whose outputs
-    /// the caller then writes where all their pieces of the source are done
-    /// ([`Engine::export_finished_apart`]).
-    pub(super) async fn finish_source(
-        &self,
-        run: &Shared<'_>,
-        tally: &mut Tally,
-        done: &Opened<'_>,
-        stopped: bool,
-    ) -> Result<Vec<SetupId>, EngineError> {
-        let (job, source): (&Job, _) = (run.job, done.source);
-        let settle = |outcome: Outcome, tally: &mut Tally| match outcome {
-            Outcome::Finished => {}
-            Outcome::Interrupted => tally.interrupted = true,
-            Outcome::Failed => tally.failed = true,
-            Outcome::Fatal(message) => {
-                stop_for(run.control, job.id, &message);
-                tally.failed = true;
-            }
-        };
-        // The combining call and the second step are paid like the pages: at the job's ceiling,
-        // past its estimate or at the month's ceiling, the job pauses before them, and they are
-        // made when it is resumed, as after any pause.
-        // This pass's set-ups, but those whose combining step waits for the pass's end.
-        let mine: Vec<&Setup> = job
-            .setups
-            .iter()
-            .filter(|s| run.sending.contains(&s.id))
-            .collect();
-        let merging = || {
-            mine.iter()
-                .copied()
-                .filter(|s| !run.batched.contains(&s.id) && !run.merge_later.contains(&s.id))
-        };
-        let contents = job.task == Task::Contents && merging().next().is_some();
-        let parts = done
-            .quotable
-            .as_ref()
-            .is_some_and(|text| mine.iter().any(|s| text.parts(s).is_some()));
-        // Counted with the calls of other sources still in flight, as a unit is.
-        let reserved = if !stopped && (contents || parts) {
-            self.wait_for_room(run, tally, done.costs.second(), false)
-                .await?
-        } else {
-            None
-        };
-        let stopped = stopped || ((contents || parts) && reserved.is_none());
-
-        // A table of contents: combine the pages of each set-up that read them all.
-        if job.task == Task::Contents && !stopped {
-            let mut first = true;
-            for setup in merging() {
-                if !std::mem::take(&mut first)
-                    && (stop_requested(run.control).is_some()
-                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
-                {
-                    tally.interrupted = true;
-                    break;
-                }
-                let outcome = self
-                    .merge_pages(job, source, setup, run.spent, run.stop)
-                    .await?;
-                let fatal = matches!(outcome, Outcome::Fatal(_));
-                settle(outcome, tally);
-                if fatal {
-                    break;
-                }
-            }
-        }
-
-        // A long text read in parts: bring the parts of each set-up together.
-        if let Some(text) = done.quotable.as_ref().filter(|_| !stopped) {
-            let mut first = true;
-            for setup in mine.iter().copied().filter(|s| text.parts(s).is_some()) {
-                if !std::mem::take(&mut first)
-                    && (stop_requested(run.control).is_some()
-                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
-                {
-                    tally.interrupted = true;
-                    break;
-                }
-                let how = crate::windows::BringTogether { source, setup };
-                let outcome = self
-                    .second_step(job, source, setup, run.spent, run.stop, &how)
-                    .await?;
-                let fatal = matches!(outcome, Outcome::Fatal(_));
-                settle(outcome, tally);
-                if fatal {
-                    break;
-                }
-            }
-        }
-        drop(reserved);
-
-        Ok(mine.iter().map(|s| s.id).collect())
     }
 }

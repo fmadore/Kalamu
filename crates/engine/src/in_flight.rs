@@ -158,14 +158,15 @@ impl Drop for Waiting<'_> {
 /// The reservations of the batches with the providers, by job and by batch.
 pub(crate) type BatchesOut = Mutex<HashMap<JobId, HashMap<String, Vec<Reservation>>>>;
 
-/// What a source's calls are estimated to cost, each set-up's piece apart, and the step after
-/// its pieces (a table of contents combined, the parts of a long text brought together).
+/// What a source's calls are estimated to cost for each set-up.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Costs {
     piece: HashMap<SetupId, Option<f64>>,
     /// A piece in a batch, at the batch's price.
     batched: HashMap<SetupId, Option<f64>>,
-    second: Option<f64>,
+    /// The step after its pieces: a table of contents combined, the parts of a long text brought
+    /// together.
+    second: HashMap<SetupId, Option<f64>>,
 }
 
 impl Costs {
@@ -176,6 +177,7 @@ impl Costs {
             Unit::One(work) => (work.0.id, 1),
             Unit::Group(setup, items) => (setup.id, items.len()),
             Unit::Chain(setup, _) => (setup.id, 1),
+            Unit::Together(setup) => return self.second.get(&setup.id).copied().flatten(),
         };
         self.piece
             .get(&setup)
@@ -187,11 +189,6 @@ impl Costs {
     /// What a piece of `setup` is estimated to cost in a batch.
     pub(crate) fn batched(&self, setup: SetupId) -> Option<f64> {
         self.batched.get(&setup).copied().flatten()
-    }
-
-    /// What the step after the pieces is estimated to cost, every set-up's together.
-    pub(crate) fn second(&self) -> Option<f64> {
-        self.second
     }
 }
 
@@ -376,10 +373,7 @@ impl Engine {
     /// priced one whose estimate is unknown (a recording whose length could not be read) is
     /// `None`.
     pub(crate) fn source_costs(&self, job: &Job, source: &SourceFile, plan: &SourcePlan) -> Costs {
-        let mut costs = Costs {
-            second: Some(0.0),
-            ..Costs::default()
-        };
+        let mut costs = Costs::default();
         for setup in &job.setups {
             let planned = plan.for_setup(setup.id);
             let pieces = if job.task == Task::Contents {
@@ -419,7 +413,7 @@ impl Engine {
             let piece = |batched| usd(false, batched).map(|usd| usd / divisor);
             costs.piece.insert(setup.id, piece(false));
             costs.batched.insert(setup.id, piece(true));
-            costs.second = costs.second.zip(usd(true, false)).map(|(a, b)| a + b);
+            costs.second.insert(setup.id, usd(true, false));
         }
         costs
     }

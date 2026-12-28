@@ -41,7 +41,7 @@ impl Engine {
         // Sources finished whose files wait to be written, and the one being written: off the
         // runtime's threads, one source after another in the order they finished, while units
         // go on being sent. The pass ends only once every write has.
-        let mut to_write: VecDeque<(SourceId, Vec<SetupId>)> = VecDeque::new();
+        let mut to_write: VecDeque<SourceId> = VecDeque::new();
         // Those read before this run, whose files are looked at when no other waits, and written
         // only when something is missing from them ([`crate::output::Found::leaves`]).
         let read = job.sources.iter().map(|source| source.id);
@@ -106,28 +106,25 @@ impl Engine {
             }
 
             // Each source none of whose units is running, with nothing left to send or nothing
-            // more to be sent, is finished: its files are written once its pieces are stored.
+            // more to be sent, is finished: its files are written, where all the pieces of a
+            // set-up are read.
             while engine_error.is_none() {
                 stopped |= stop_requested(control).is_some();
                 let Some(i) = open.iter().position(|o| o.settled(stopped)) else {
                     break;
                 };
-                let done = open.remove(i);
-                match self.finish_source(run, tally, &done, stopped).await {
-                    Ok(setups) => to_write.push_back((done.source.id, setups)),
-                    Err(e) => halt(stop, &mut stopped, &mut engine_error, e),
-                }
+                to_write.push_back(open.remove(i).source.id);
             }
             // After an engine error no further source is written, as none is finished; once the
             // run is stopped, those read before it are left to the next.
             if stopped {
                 read.clear();
             }
-            let before = || Some((read.pop_front()?, sending.clone()));
             if writing.is_none()
                 && engine_error.is_none()
-                && let Some((source, setups)) = to_write.pop_front().or_else(before)
+                && let Some(source) = to_write.pop_front().or_else(|| read.pop_front())
             {
+                let setups = sending.clone();
                 writing =
                     Some(self.export_finished_apart(run.job, run.names, run.found, source, setups));
             }
@@ -176,7 +173,7 @@ impl Engine {
                 }
             };
             if let Some(from) = open.iter_mut().find(|o| o.index == index) {
-                from.running -= 1;
+                from.come_back();
             }
             match done {
                 Ok(Ok(Outcome::Finished)) => {}

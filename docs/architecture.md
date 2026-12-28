@@ -307,6 +307,9 @@ entry true in the pull request that changes its crate.
 - Job orchestration: queue, splitting, calls, retries (one policy and one loop for every call
   that waits on its answer, `retry`, `retry::send`, and one way to keep its answer,
   `Engine::keep_answer`), caching, resume, progress events, cost.
+- One pool of calls for a whole job, fed document after document (`run/sources.rs`): a document's
+  pieces, then what brings them together, a table of contents' pages combined or a long text's
+  parts, while the others go on (`run/opened.rs`).
 - One pace per provider for every call to it (`gate`), a records document's pages read in order,
   each with the page before's last entry and keyed by it (`page_before`), and a job paused by
   Kalamu with its reason (`held`).
