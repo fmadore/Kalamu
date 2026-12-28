@@ -1,25 +1,10 @@
-<script module lang="ts">
-	import type { Refused } from '#lib/bindings/Refused.js';
-	import type { Mode } from '#lib/newJob.js';
-
-	/**
-	 * What the last files added gave that the task does not read, the tasks that read it, and
-	 * the files to move there; on YouTube, the recordings and videos dropped.
-	 */
-	export interface SetAside {
-		refused: Refused[];
-		readers: Mode[];
-		move: string[];
-		youtube: boolean;
-	}
-</script>
-
 <script lang="ts">
 	// New job's notice beside the files: what the files just added gave that the task does not
 	// read, and the tasks that read it, to move them there.
 	import Icon from './Icon.svelte';
 	import { listNames, messages } from '#lib/i18n/index.js';
-	import { taskOf } from '#lib/newJob.js';
+	import { type Mode, taskOf } from '#lib/newJob.js';
+	import type { SetAside } from '#lib/newJobForm.svelte.js';
 
 	let {
 		aside,

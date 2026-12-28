@@ -1,9 +1,8 @@
-// New job's files: those added (or, for videos, their links), what the last ones added gave
-// that the task does not read, several images read as the pages of one document in the order
-// the researcher leaves (#52), and the job's name, which follows the files until one of the
-// researcher's own is typed.
+// New job's files: those added (or, for videos, their links), those still being read, what the
+// last ones added gave that the task does not read, several images read as the pages of one
+// document in the order the researcher leaves (#52), and the job's name, which follows the files
+// until one of the researcher's own is typed.
 
-import type { SetAside } from './components/SetAsideNotice.svelte';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
@@ -12,14 +11,8 @@ import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import {
-	type Mode,
-	type NewJobForm,
-	nameOfFile,
-	readersOf,
-	suggestName,
-	suggestionFits
-} from './newJob.js';
+import { type Mode, nameOfFile, readersOf, suggestName, suggestionFits } from './newJob.js';
+import type { Addition, NewJobForm, SetAside } from './newJobForm.svelte.js';
 import {
 	type Grouping,
 	imageSources,
@@ -31,6 +24,10 @@ import {
 import { JobPhotos } from './newJobPhotos.svelte.js';
 import { app } from './state.svelte.js';
 import { api } from './tauri.js';
+import { splitLinks } from './youtube.js';
+
+/** Where a file is, or the one address of a video whatever the link pasted. */
+const placeOf = (file: InspectedFile) => file.source?.path ?? file.path;
 
 /** What New job gives its files: the task and its rules, whether the files are text frozen from
  * results, and where to say what went wrong (null clears it). */
@@ -46,9 +43,12 @@ export class JobFiles {
 	readonly #side: FilesSide;
 	readonly #m = messages();
 	list = $state<InspectedFile[]>([]);
-	/** The additions being read: files can be added while others are. */
-	#reading = $state(0);
-	readonly inspecting = $derived(this.#reading > 0);
+	/** What is being added: more can be while the rest is read. A folder of thousands takes a
+	 * while, so it is kept with the form: one left meanwhile lists the files once it is back. */
+	adding = $state.raw<readonly Addition[]>([]);
+	readonly inspecting = $derived(this.adding.length > 0);
+	/** The videos' links as typed, until they are added. */
+	typedLinks = $state('');
 	/** What the last files added gave that the task does not read, and where else it goes. */
 	setAside = $state<SetAside | null>(null);
 	/** Several images: each a document of its own, or the pages of one document (#52). */
@@ -101,6 +101,9 @@ export class JobFiles {
 		this.pageDoc = kept?.pageDoc ?? null;
 		this.docName = kept?.docName ?? '';
 		this.byHand = kept?.byHand ?? false;
+		this.setAside = kept?.setAside ?? null;
+		this.typedLinks = kept?.typedLinks ?? '';
+		for (const addition of kept?.adding ?? []) void this.#take(addition);
 
 		// A suggested name follows the files: once the file or folder it came from is removed, the
 		// first file left names the job, and no file leaves the field empty again. Images read as
@@ -195,47 +198,89 @@ export class JobFiles {
 		this.suggest(doc.source.file_name);
 	}
 
-	async add(paths: string[]) {
+	/** Adds files, and those in folders, once they are read. */
+	async add(paths: string[]): Promise<void> {
 		if (paths.length === 0) return;
 		this.#side.error(null);
 		this.setAside = null;
+		const expanded = api.expandPaths(paths, this.#side.task());
+		await this.#take({ paths, expanded, inspected: null });
+	}
+
+	/** Adds the videos whose links are typed, once they are checked; what was listed, `null` when
+	 * nothing was typed or the check failed. */
+	async addLinks(): Promise<InspectedFile[] | null> {
+		const links = splitLinks(this.typedLinks);
+		if (links.length === 0) return null;
+		this.#side.error(null);
+		this.typedLinks = '';
+		return this.#take({ links, checked: api.inspectLinks(links) });
+	}
+
+	/** Lists what is being added once it is read, and gives it back; `null` when it failed. */
+	async #take(addition: Addition): Promise<InspectedFile[] | null> {
+		this.adding = [...this.adding, addition];
 		try {
-			const expanded = await api.expandPaths(paths, this.#side.task());
-			// Videos are added by their link: recordings and videos dropped here are offered to
-			// Transcribe audio, which reads them.
-			if (this.#side.mode() === 'youtube') {
-				const move = expanded.paths;
-				this.setAside = {
-					refused: [],
-					readers: move.length > 0 ? ['audio_transcription'] : [],
-					move,
-					youtube: true
-				};
-				return;
-			}
-			if (expanded.refused.length > 0) {
-				this.setAside = {
-					refused: expanded.refused,
-					readers: readersOf(app.rules, expanded.refused, this.#side.mode()),
-					move: expanded.refused.filter((r) => r.kind).map((r) => r.path),
-					youtube: false
-				};
-			}
-			if (expanded.paths.length === 0) return;
-			this.#reading += 1;
-			try {
-				const listed = () => new Set(this.list.map((f) => f.path));
-				const before = listed();
-				const inspected = await api.inspectFiles(expanded.paths.filter((p) => !before.has(p)));
-				// The same files added again while these were read are listed by now.
-				const now = listed();
-				this.list = [...this.list, ...inspected.filter((f) => !now.has(f.path))];
-				this.suggest(suggestName(paths, expanded.paths));
-			} finally {
-				this.#reading -= 1;
-			}
+			return await ('links' in addition ? this.#takeLinks(addition) : this.#takeFiles(addition));
 		} catch (e) {
+			// Links that could not be checked are typed again, to be tried again.
+			if ('links' in addition) {
+				this.typedLinks = [...addition.links, this.typedLinks].join('\n').trim();
+			}
 			this.#side.error(describeError(e, this.#m));
+			return null;
+		} finally {
+			this.adding = this.adding.filter((a) => a !== addition);
 		}
+	}
+
+	async #takeFiles(addition: Extract<Addition, { paths: string[] }>): Promise<InspectedFile[]> {
+		const expanded = await addition.expanded;
+		// Videos are added by their link: recordings and videos dropped here are offered to
+		// Transcribe audio, which reads them.
+		if (this.#side.mode() === 'youtube') {
+			const move = expanded.paths;
+			this.setAside = {
+				refused: [],
+				readers: move.length > 0 ? ['audio_transcription'] : [],
+				move,
+				youtube: true
+			};
+			return [];
+		}
+		if (expanded.refused.length > 0) {
+			this.setAside = {
+				refused: expanded.refused,
+				readers: readersOf(app.rules, expanded.refused, this.#side.mode()),
+				move: expanded.refused.filter((r) => r.kind).map((r) => r.path),
+				youtube: false
+			};
+		}
+		if (expanded.paths.length === 0) return [];
+		const listed = new Set(this.list.map(placeOf));
+		addition.inspected ??= api.inspectFiles(expanded.paths.filter((p) => !listed.has(p)));
+		const added = this.#list(await addition.inspected);
+		this.suggest(suggestName(addition.paths, expanded.paths));
+		return added;
+	}
+
+	async #takeLinks(addition: Extract<Addition, { links: string[] }>): Promise<InspectedFile[]> {
+		const added = this.#list(await addition.checked);
+		const titled = added.find((l) => l.source?.title)?.source?.title;
+		if (titled) this.suggest(titled);
+		return added;
+	}
+
+	/** Lists what is not listed yet, and gives it back: the same file added again while it was
+	 * read, or a video pasted under two forms of its link, is listed once. */
+	#list(read: InspectedFile[]): InspectedFile[] {
+		const known = new Set(this.list.map(placeOf));
+		const added = read.filter((f) => {
+			if (known.has(placeOf(f))) return false;
+			known.add(placeOf(f));
+			return true;
+		});
+		this.list = [...this.list, ...added];
+		return added;
 	}
 }

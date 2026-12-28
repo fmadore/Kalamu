@@ -20,29 +20,21 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { ask } from '#lib/dialogs.js';
 	import { describeError, pipelineTaken } from '#lib/errors.js';
-	import { exchangeRate, messages } from '#lib/i18n/index.js';
+	import { messages } from '#lib/i18n/index.js';
 	import { primary } from '#lib/platform.js';
 	import { languageLabel } from '#lib/languages.js';
-	import {
-		type Mode,
-		nameOfFile,
-		forgetForm,
-		formToOpen,
-		glossaryTerms,
-		keepForm
-	} from '#lib/newJob.js';
+	import { glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobCost } from '#lib/newJobCost.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
-	import { formNow } from '#lib/newJobForm.svelte.js';
+	import { forgetForm, formNow, formToOpen, keepForm } from '#lib/newJobForm.svelte.js';
 	import { dictionaryNames, modelInfo } from '#lib/newJobModels.js';
 	import { JobReadiness } from '#lib/newJobReady.svelte.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
 	import { JobSummaries } from '#lib/newJobSummaries.svelte.js';
 	import { compatibleModes } from '#lib/newJobSummary.js';
 	import { pageBeforeCost } from '#lib/records.js';
-	import { formatCeilingInput, parseCeilingInCurrency } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
@@ -87,8 +79,8 @@
 	const choices: JobChoices = new JobChoices(files, kept, from.project?.id);
 	/** The analysis that can follow the reading. */
 	const following = new FollowingAnalysis(choices, kept);
-	/** What the job costs, and the pace it goes at. */
-	const cost = new JobCost(choices, files);
+	/** What the job costs, the pace it goes at, and the ceiling it stops at. */
+	const cost = new JobCost(choices, files, kept);
 	const task = $derived(choices.task);
 	const rule = $derived(choices.rule);
 	const catalog = $derived(choices.catalog);
@@ -165,9 +157,6 @@
 		}
 	}
 
-	/** Stop at…: the default ceiling from Settings › Spending, as typed at Start (#281). */
-	let ceiling = $state(formatCeilingInput(app.settings?.default_ceiling_usd, exchangeRate()));
-
 	async function start() {
 		error = null;
 		starting = true;
@@ -178,7 +167,7 @@
 				following,
 				pace: () => cost.pace,
 				project: from.project,
-				ceiling: () => parseCeilingInCurrency(ceiling, exchangeRate()),
+				ceiling: () => cost.ceilingUsd,
 				started
 			});
 		} catch (e) {
@@ -206,7 +195,7 @@
 
 	// The form is kept as it changes, so leaving New job (for Settings, say) loses nothing.
 	$effect(() => {
-		const form = formNow(choices, files, following, from);
+		const form = formNow(choices, files, following, cost, from);
 		if (!done) keepForm(form);
 	});
 
@@ -451,10 +440,11 @@
 		blocker={readiness.blocker?.text ?? null}
 		unblock={startUnblock}
 		{ready}
+		reading={files.inspecting}
 		{starting}
 		canSave={choices.drafts.length > 0}
 		bind:naming
-		bind:ceiling
+		bind:ceiling={cost.ceiling}
 		analysisAfter={following.chosen() !== undefined}
 		withPageNotice={choices.withPage}
 		onstart={start}

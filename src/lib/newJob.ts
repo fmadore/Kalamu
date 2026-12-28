@@ -4,7 +4,6 @@
 // in newJobModels.ts.
 
 import type { ExportFormat } from './bindings/ExportFormat.js';
-import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InputKind } from './bindings/InputKind.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { JobSettings } from './bindings/JobSettings.js';
@@ -21,8 +20,6 @@ import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import lists from './coreLists.json';
 import type { Draft } from './newJobModels.js';
-import type { FromProject } from './state.svelte.js';
-import type { Grouping } from './pageOrder.js';
 import { baseName, pathParts } from './paths.js';
 
 /**
@@ -410,76 +407,4 @@ export function draftsOf(p: Pipeline): Draft[] {
 		mergeProvider: s.merge?.provider ?? s.provider,
 		mergeModel: s.merge?.model ?? s.model
 	}));
-}
-
-/**
- * The New job form as the researcher left it: kept while they step away (to Settings for a
- * key, say) and given back when they come back to New job with nothing new to start from.
- */
-export interface NewJobForm {
-	mode: Mode;
-	/** What a YouTube video is asked for (#476). */
-	youtubeAsk?: YoutubeAsk;
-	files: InspectedFile[];
-	/** The files were text frozen from earlier results, not files to read. */
-	frozen: boolean;
-	/** The project the form was opened from, which the job joins. */
-	project: FromProject | undefined;
-	languageMode: 'auto' | 'explicit';
-	languages: string[];
-	lineBreaks: LineBreaks;
-	pace: Pace;
-	drafts: Draft[];
-	sample: boolean;
-	samplePages: number;
-	/** The sample's pages are spread through each document (#215). */
-	sampleSpread?: boolean;
-	together: Together;
-	togetherPages: number;
-	formats: ExportFormat[];
-	destination: OutputDestination;
-	name: string;
-	suggested: string;
-	/** The name the files suggest, while the document's name stands in for it. */
-	fromFiles?: string;
-	thenPreset: string | null;
-	thenCheck: boolean;
-	/** Several images: each its own document, or the pages of one (#52). */
-	grouping?: Grouping;
-	pageDoc?: ImageDocument | null;
-	docName?: string;
-	/** A page was moved by hand since the engine last put the pages in order. */
-	byHand?: boolean;
-}
-
-let keptForm: NewJobForm | null = null;
-
-/** Keeps the form as it stands, for the next time New job opens. */
-export function keepForm(form: NewJobForm): void {
-	keptForm = form;
-}
-
-/** Forgets the form kept: the job was started, or the researcher asked for a blank one. */
-export function forgetForm(): void {
-	keptForm = null;
-}
-
-/**
- * The form to open with: the one kept when New job opens plainly, none when it opens on
- * something to start from (a task, files, results or a project), which also forgets the one
- * kept so it cannot come back over the new start.
- */
-export function formToOpen(opening: {
-	task?: Task;
-	paths?: string[];
-	sources?: unknown[];
-	project?: FromProject;
-}): NewJobForm | null {
-	const fresh =
-		opening.task !== undefined ||
-		opening.paths !== undefined ||
-		opening.sources !== undefined ||
-		opening.project !== undefined;
-	if (fresh) keptForm = null;
-	return keptForm;
 }

@@ -1,5 +1,6 @@
-// What the specs share: opening the dev server's sample data (`?mock`) on a screen, the keys
-// that differ where the page runs as on a Mac, and a phrase selected in the text shown. A spec
+// What the specs share: opening the dev server's sample data (`?mock`) on a screen, a command
+// that fails or waits, the keys that differ where the page runs as on a Mac, and a phrase
+// selected in the text shown. A spec
 // that waits for more once its screen is open keeps a function of its own around these.
 
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -16,6 +17,39 @@ export async function openMock(page: Page, query = ''): Promise<Locator> {
  * to the address (`&kept`); gives the work area. */
 export function openView(page: Page, view: string, extra = ''): Promise<Locator> {
 	return openMock(page, `view=${view}${extra}`);
+}
+
+/** Makes a command fail, or wait, until the function given back is called. */
+export async function heldBack(page: Page, cmd: string, how: 'fails' | 'waits') {
+	await page.evaluate(
+		({ cmd, how }) => {
+			const w = window as unknown as {
+				__TAURI_INTERNALS__: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
+				__letGo: () => void;
+				__held: number;
+			};
+			w.__held = 0;
+			const { invoke } = w.__TAURI_INTERNALS__;
+			let held = true;
+			let release: () => void;
+			const released = new Promise<void>((resolve) => (release = resolve));
+			w.__letGo = () => {
+				held = false;
+				release();
+			};
+			w.__TAURI_INTERNALS__.invoke = async (name, args) => {
+				if (name === cmd && held && how === 'fails') throw { id: 'job.database', detail: 'disk' };
+				const answer = await invoke(name, args);
+				if (name === cmd && held) {
+					w.__held++;
+					await released;
+				}
+				return answer;
+			};
+		},
+		{ cmd, how }
+	);
+	return () => page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
 }
 
 /** Whether the page runs as on a Mac (src/lib/platform.ts reads the user agent, which

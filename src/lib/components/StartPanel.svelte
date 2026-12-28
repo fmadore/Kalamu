@@ -29,6 +29,7 @@
 		blocker,
 		unblock = null,
 		ready,
+		reading,
 		starting,
 		canSave,
 		naming = $bindable(),
@@ -64,6 +65,8 @@
 		/** Where what stops Start is put right, when it is elsewhere (Settings). */
 		unblock?: { label: string; open: () => void } | null;
 		ready: boolean;
+		/** Files just added are being read: Start waits for them, and says so. */
+		reading: boolean;
 		starting: boolean;
 		/** The form has set-ups to save as a pipeline. */
 		canSave: boolean;
@@ -248,7 +251,9 @@
 			aria-describedby={blocker && !starting ? 'start-blocker' : undefined}
 			onclick={onstart}
 		>
-			{starting ? m.newJob.starting : m.newJob.start}<span class="kbd">
+			{starting ? m.newJob.starting : reading ? m.newJob.inspecting : m.newJob.start}<span
+				class="kbd"
+			>
 				{shortcut(m.newJob.startShortcut)}
 			</span>
 		</button>

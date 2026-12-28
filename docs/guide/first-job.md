@@ -51,6 +51,9 @@ sent, or that they stay on this computer.
 ceiling. Then press **Start**. The first time you use a provider, Kalamu asks whether your files may be
 sent to it.
 
+You can leave New job before starting, to add a key for example: your files, choices and ceiling are there
+when you come back. **Start over** empties the form.
+
 The job appears in the sidebar under *Running*. Keep working, start another, or close Kalamu: each page
 is saved as it is read, and the job goes on from there when you come back.
 

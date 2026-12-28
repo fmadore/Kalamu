@@ -4,43 +4,10 @@
 // files added twice while they are read are listed once; and *Clear* and *Delete* in a table's
 // selection leave the keyboard in the table.
 
-import { expect, test, type Page } from '@playwright/test';
-import { openMock, openView } from './helpers.js';
+import { expect, test } from '@playwright/test';
+import { heldBack, openMock, openView } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
-
-/** Makes a command fail, or wait, until the function given back is called. */
-async function heldBack(page: Page, cmd: string, how: 'fails' | 'waits') {
-	await page.evaluate(
-		({ cmd, how }) => {
-			const w = window as unknown as {
-				__TAURI_INTERNALS__: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
-				__letGo: () => void;
-				__held: number;
-			};
-			w.__held = 0;
-			const { invoke } = w.__TAURI_INTERNALS__;
-			let held = true;
-			let release: () => void;
-			const released = new Promise<void>((resolve) => (release = resolve));
-			w.__letGo = () => {
-				held = false;
-				release();
-			};
-			w.__TAURI_INTERNALS__.invoke = async (name, args) => {
-				if (name === cmd && held && how === 'fails') throw { id: 'job.database', detail: 'disk' };
-				const answer = await invoke(name, args);
-				if (name === cmd && held) {
-					w.__held++;
-					await released;
-				}
-				return answer;
-			};
-		},
-		{ cmd, how }
-	);
-	return () => page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
-}
 
 test('a job that cannot be read says why, and is read again', async ({ page }) => {
 	const main = await openView(page, 'jobs');
@@ -80,15 +47,16 @@ test('files added twice while they are read are listed once', async ({ page }) =
 	const letGo = await heldBack(page, 'inspect_files', 'waits');
 	const held = () => page.evaluate(() => (window as unknown as { __held: number }).__held);
 	const add = main.getByRole('button', { name: 'Add files', exact: true });
+	const reading = main.getByRole('region', { name: 'Files' }).getByText('Reading files…');
 	await add.click();
 	await expect.poll(held).toBe(1);
-	await expect(main.getByText('Reading files…')).toBeVisible();
+	await expect(reading).toBeVisible();
 	await add.click();
 	await expect.poll(held).toBe(2);
 	const failures: Error[] = [];
 	page.on('pageerror', (e) => failures.push(e));
 	await letGo();
-	await expect(main.getByText('Reading files…')).toHaveCount(0);
+	await expect(reading).toHaveCount(0);
 	const removes = main.getByRole('button', { name: /^Remove .*\.\w+$/ });
 	await expect(removes.first()).toBeVisible();
 	const names = await removes.evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));

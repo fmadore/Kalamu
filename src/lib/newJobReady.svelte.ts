@@ -49,6 +49,8 @@ export class JobReadiness {
 		const { choices, files, cost, formats } = this.#form;
 		return (
 			files.sources.length > 0 &&
+			// Started now, the job would leave out the files still being read.
+			!files.inspecting &&
 			!choices.offCatalog &&
 			choices.languagesReady &&
 			choices.drafts.length > 0 &&

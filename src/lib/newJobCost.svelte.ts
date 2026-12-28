@@ -1,13 +1,16 @@
 // What New job's form costs: the engine's estimate followed as the form changes, the pace it
-// can go at, and the whole job's price at each.
+// can go at, the whole job's price at each, and the ceiling it stops at.
 
 import type { Estimate } from './bindings/Estimate.js';
 import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { Pace } from './bindings/Pace.js';
-import { formatUsd, messages } from './i18n/index.js';
+import { exchangeRate, formatUsd, messages } from './i18n/index.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import { followEstimate, tooLongOf } from './newJobEstimate.svelte.js';
 import type { JobFiles } from './newJobFiles.svelte.js';
+import type { NewJobForm } from './newJobForm.svelte.js';
+import { formatCeilingInput, parseCeilingInCurrency } from './spending.js';
+import { app } from './state.svelte.js';
 
 export class JobCost {
 	readonly #choices: JobChoices;
@@ -35,9 +38,21 @@ export class JobCost {
 		return this.#m.newJob.batchFastShort;
 	});
 
+	/** The default ceiling from Settings › Spending, as the field writes it. */
+	readonly #standing = formatCeilingInput(app.settings?.default_ceiling_usd, exchangeRate());
+	/** Stop at…, as typed at Start (#281): the default until the researcher changes it. */
+	ceiling = $state(this.#standing);
+	/** The same in US dollars, `null` for none. */
+	readonly ceilingUsd = $derived(parseCeilingInCurrency(this.ceiling, exchangeRate()));
+	/** The ceiling to keep with the form: none of its own while the default stands. */
+	readonly ownCeiling = $derived(this.ceiling === this.#standing ? undefined : this.ceilingUsd);
+
 	/** Made while a component is set up: the estimate is followed until it ends. */
-	constructor(choices: JobChoices, files: JobFiles) {
+	constructor(choices: JobChoices, files: JobFiles, kept: NewJobForm | null) {
 		this.#choices = choices;
+		if (kept?.ceiling !== undefined) {
+			this.ceiling = formatCeilingInput(kept.ceiling, exchangeRate());
+		}
 		followEstimate(
 			() => ({
 				task: choices.task,

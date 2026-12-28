@@ -240,7 +240,7 @@ export interface StartBlocker {
 
 /**
  * Explains why Start is unavailable, covering every requirement of `ready` while preserving the
- * exact messages checked by existing end-to-end tests.
+ * exact messages checked by existing end-to-end tests. Files being read are said by Start itself.
  */
 export function resolveStartBlocker(o: {
 	tooLong: string | null;
