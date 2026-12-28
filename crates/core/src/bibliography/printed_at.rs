@@ -5,10 +5,12 @@
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-use unicode_normalization::UnicodeNormalization;
-use unicode_normalization::char::is_combining_mark;
 
 use crate::{PageRange, page_ranges};
+
+mod headings;
+
+use headings::folded;
 
 /// The pages a document's bibliography seems to be on.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -27,109 +29,6 @@ pub struct PrintedAt {
     pub without_text: bool,
 }
 
-/// What a bibliography is headed, as [`folded`] writes it, in the languages a list of references
-/// is most often printed under.
-const HEADINGS: &[&str] = &[
-    // English
-    "references",
-    "references cited",
-    "list of references",
-    "reference list",
-    "notes and references",
-    "references and notes",
-    "references and further reading",
-    "works cited",
-    "literature cited",
-    "literature",
-    "cited literature",
-    "bibliography",
-    "select bibliography",
-    "selected bibliography",
-    "general bibliography",
-    "bibliographic references",
-    "bibliographical references",
-    "sources and bibliography",
-    "primary sources",
-    "secondary sources",
-    "published sources",
-    "further reading",
-    // French
-    "bibliographie",
-    "bibliographie generale",
-    "bibliographie selective",
-    "bibliographie indicative",
-    "references bibliographiques",
-    "references citees",
-    "liste des references",
-    "ouvrages cites",
-    "travaux cites",
-    "oeuvres citees",
-    "sources et bibliographie",
-    "bibliographie et sources",
-    "sources imprimees",
-    // German
-    "literatur",
-    "literaturverzeichnis",
-    "quellen und literaturverzeichnis",
-    "quellen und literatur",
-    "zitierte literatur",
-    // Spanish, Portuguese, Italian
-    "bibliografia",
-    "referencias",
-    "referencias bibliograficas",
-    "obras citadas",
-    "fuentes y bibliografia",
-    "fontes e bibliografia",
-    "riferimenti bibliografici",
-    "opere citate",
-    // Dutch, Swedish, Danish, Norwegian
-    "literatuur",
-    "literatuurlijst",
-    "bibliografie",
-    "geraadpleegde literatuur",
-    "referenties",
-    "referenser",
-    "litteratur",
-    "litteraturforteckning",
-    "kall och litteraturforteckning",
-    "litteraturliste",
-    "referanser",
-    // Turkish, Polish, Indonesian, Swahili, Hausa
-    "kaynakca",
-    "kaynaklar",
-    "pismiennictwo",
-    "literatura",
-    "daftar pustaka",
-    "marejeo",
-    "marejeleo",
-    "manazarta",
-    // Russian
-    "литература",
-    "список литературы",
-    "библиография",
-];
-/// The same in Arabic, as it is spelt.
-const ARABIC: &[&str] = &[
-    "المراجع",
-    "مراجع",
-    "قائمة المراجع",
-    "لائحة المراجع",
-    "المراجع العربية",
-    "المراجع الأجنبية",
-    "المصادر",
-    "المصادر والمراجع",
-    "المراجع والمصادر",
-    "مصادر ومراجع",
-    "قائمة المصادر والمراجع",
-    "لائحة المصادر والمراجع",
-    "ثبت المصادر والمراجع",
-    "فهرس المصادر والمراجع",
-    "ببليوغرافيا",
-    "البيبليوغرافيا",
-];
-/// Words that head one with a few more after them: *Bibliographie des ouvrages consultés*.
-const BEGINNINGS: &[&str] = &["bibliograph", "bibliograf", "literaturverzeichnis"];
-
 /// Years to a thousand letters and figures past which a page is dense in them, as a list of
 /// references is: in the articles this was tried on, half the pages of a list had over ten, and
 /// half the others under one.
@@ -143,6 +42,10 @@ const NUMBERS: f64 = 20.0;
 const BEGINNING: usize = 700;
 /// Fewer letters than this say nothing of a page.
 const TOO_SHORT: usize = 80;
+/// The letters of a few lines. A heading with no more under it has its list on the page after,
+/// whatever they say (how it is arranged, what was left out), and a page with no more between two
+/// of a list is one of it.
+const FEW_LINES: usize = 600;
 
 /// The pages a bibliography is printed on, from each page's number and text, in order.
 pub fn printed_at(pages: &[(u32, String)]) -> PrintedAt {
@@ -158,8 +61,7 @@ pub fn printed_at(pages: &[(u32, String)]) -> PrintedAt {
     let mut headings: Vec<String> = Vec::new();
     let mut at = 0;
     while at < read.len() {
-        let begun = read[at].heading.as_ref().zip(begins(&read, at));
-        let Some((heading, by)) = begun else {
+        let Some((heading, by)) = begun(&read, at) else {
             at += 1;
             continue;
         };
@@ -188,19 +90,21 @@ enum By {
     Numbers,
 }
 
-/// Whether a heading begins a list: what follows it looks like one, on its page, or on the next
-/// when it stands near its foot. The same words in a table of contents, or in the middle of a
-/// chapter, begin nothing.
-fn begins(pages: &[Page], at: usize) -> Option<By> {
-    let look = |look: &Look| {
+/// The first heading of a page that begins a list: what follows it looks like one, on its page,
+/// or on the next when it stands near its foot. The same words in a table of contents, or in the
+/// middle of a chapter, begin nothing.
+fn begun(pages: &[Page], at: usize) -> Option<(&Heading, By)> {
+    let by = |look: &Look| {
         [By::Years, By::Numbers]
             .into_iter()
             .find(|by| look.is_list(*by))
     };
-    match &pages[at].heading.as_ref()?.after {
-        Some(after) => look(after),
-        None => pages.get(at + 1)?.look.as_ref().and_then(look),
-    }
+    let next = pages.get(at + 1).and_then(|page| page.look.as_ref());
+    pages[at].headings.iter().find_map(|heading| {
+        let here = heading.after.as_ref().and_then(by);
+        let after = || next.filter(|_| heading.near_the_foot).and_then(by);
+        Some((heading, here.or_else(after)?))
+    })
 }
 
 /// The last page of the list that begins on `first`. A page that does not look like it between
@@ -211,7 +115,7 @@ fn last_of(pages: &[Page], first: usize, by: By) -> usize {
     loop {
         if list(last + 1) {
             last += 1;
-        } else if pages.get(last + 1).is_some_and(|page| page.look.is_none()) && list(last + 2) {
+        } else if pages.get(last + 1).is_some_and(|page| page.is_short) && list(last + 2) {
             last += 2;
         } else {
             return last;
@@ -241,7 +145,9 @@ fn at_the_end(pages: &[Page]) -> impl Iterator<Item = usize> + use<> {
 }
 
 struct Page {
-    heading: Option<Heading>,
+    headings: Vec<Heading>,
+    /// It holds a few lines at most.
+    is_short: bool,
     /// None for a page of too few words to say.
     look: Option<Look>,
     /// The same of its beginning.
@@ -252,6 +158,8 @@ struct Heading {
     words: String,
     /// What follows it on its page; none when too little does to say.
     after: Option<Look>,
+    /// A few lines at most follow it.
+    near_the_foot: bool,
 }
 
 /// What a text looks like: how many years and numbers it holds to a thousand letters and
@@ -286,19 +194,49 @@ impl Look {
     }
 }
 
+impl Heading {
+    /// Those of a page, each on a line or two.
+    fn of(text: &str) -> Vec<Self> {
+        let mut end = 0;
+        let lines: Vec<(&str, usize)> = text
+            .split_inclusive('\n')
+            .map(|line| {
+                end += line.len();
+                (line, end)
+            })
+            .filter(|(line, _)| !line.trim().is_empty())
+            .collect();
+        let mut found = Vec::new();
+        let mut at = 0;
+        while let Some(&(line, end)) = lines.get(at) {
+            at += 1;
+            if let Some(words) = headings::read(line) {
+                found.push(Self::over(words, &text[end..]));
+            } else if let Some(&(next, end)) = lines.get(at)
+                && let Some(words) = headings::in_two(line, next)
+            {
+                at += 1;
+                found.push(Self::over(words, &text[end..]));
+            }
+        }
+        found
+    }
+
+    fn over(words: String, after: &str) -> Self {
+        Self {
+            words,
+            after: Look::of(after),
+            near_the_foot: letters(after) < FEW_LINES,
+        }
+    }
+}
+
 impl Page {
     fn of(text: &str) -> Self {
         let beginning: String = text.chars().take(BEGINNING).collect();
-        let mut from = 0;
-        let heading = text.split_inclusive('\n').find_map(|line| {
-            from += line.len();
-            heading(line).map(|words| Heading {
-                words,
-                after: Look::of(&text[from..]),
-            })
-        });
         Self {
-            heading,
+            headings: Heading::of(text),
+            is_short: letters(text) < FEW_LINES,
             look: Look::of(text),
             beginning: Look::of(&beginning),
         }
@@ -309,65 +247,6 @@ impl Page {
         let looks = [&self.look, &self.beginning].into_iter().flatten();
         looks.into_iter().any(|look| look.is_list(by))
     }
-}
-
-/// What a bibliography is headed, when a line says nothing else but its number before it
-/// (`7. References`, `VII — Bibliographie`) or the page's beside it, as a running head has it. A
-/// line of prose broken before the same word begins with a small letter, or ends in the middle
-/// of a sentence.
-fn heading(line: &str) -> Option<String> {
-    let line = line.trim();
-    let words = folded(line);
-    let first = line.chars().find(|c| c.is_alphabetic());
-    let broken = line.ends_with([',', ';', ')', ']', '-']) || first.is_some_and(char::is_lowercase);
-    if words.is_empty() || words.len() > 80 || broken {
-        return None;
-    }
-    if words.chars().any(is_arabic) {
-        // A file may hold a line of Arabic as it is seen, its last letter first, and two joined
-        // letters in either order: the same letters are the same words.
-        let same = sorted(&words);
-        let known = ARABIC.iter().find(|known| sorted(&folded(known)) == same);
-        return known.map(|known| known.to_string());
-    }
-    let words = words.as_str();
-    let roman = |word: &str| word.chars().all(|c| "ivxlc".contains(c));
-    let without_number = words
-        .split_once(' ')
-        .filter(|(first, _)| roman(first) || first.len() == 1)
-        .map_or(words, |(_, rest)| rest);
-    let is_one = [words, without_number].into_iter().any(|words| {
-        let few = words.split(' ').count() <= 6 && !line.ends_with('.');
-        HEADINGS.contains(&words) || few && BEGINNINGS.iter().any(|b| words.starts_with(b))
-    });
-    is_one.then(|| line.split_whitespace().collect::<Vec<_>>().join(" "))
-}
-
-fn is_arabic(c: char) -> bool {
-    matches!(c, '\u{0600}'..='\u{06FF}')
-}
-
-/// Its letters in one order, whatever theirs is.
-fn sorted(words: &str) -> Vec<char> {
-    let mut letters: Vec<char> = words.chars().filter(|c| *c != ' ').collect();
-    letters.sort_unstable();
-    letters
-}
-
-/// A line as headings are compared: without accents, figures or marks, in lower case, letters
-/// set apart (`R E F E R E N C E S`) put together.
-fn folded(line: &str) -> String {
-    let plain: String = line
-        .to_lowercase()
-        .replace('œ', "oe")
-        // Letters as a file draws them (`ﻉ`, `ﬁ`) as they are typed.
-        .nfkd()
-        .filter(|c| !is_combining_mark(*c))
-        .map(|c| if c.is_alphabetic() { c } else { ' ' })
-        .collect();
-    let words: Vec<&str> = plain.split_whitespace().collect();
-    let apart = words.len() > 4 && words.iter().all(|w| w.chars().count() == 1);
-    words.join(if apart { "" } else { " " })
 }
 
 fn letters(text: &str) -> usize {
@@ -510,43 +389,32 @@ mod tests {
     }
 
     #[test]
-    fn headings_are_known_in_other_languages_and_scripts() {
-        for heading in [
-            "Literaturverzeichnis",
-            "VII. Quellen- und Literaturverzeichnis",
-            "Œuvres citées",
-            "BIBLIOGRAFÍA",
-            "Referências",
-            "Kaynakça",
-            "Daftar Pustaka",
-            "Список литературы",
-            "قائمة المراجع",
-            "المصادر والمراجع",
-            "214 References",
-            "VII. Bibliographie des ouvrages consultés",
-            "\u{FEE3}\u{FEAE}\u{FE8D}\u{FE9F}\u{FECA}",
-        ] {
-            assert!(super::heading(heading).is_some(), "{heading}");
-        }
-        // As a PDF holds it, its last letter first and joined letters in their own order, and as
-        // it is read.
-        assert_eq!(heading("عجارلما ةمئاق").as_deref(), Some("قائمة المراجع"));
-        for heading in HEADINGS {
-            assert_eq!(&folded(heading), heading, "never met as it is written");
-        }
-        for line in [
-            "References to the petition are few.",
-            "Bibliographical note on the sources of the first chapter",
-            "Preferences",
-            // Lines of prose broken before the word.
-            "6.358 referencias.",
-            "Literatur)",
-            "",
-            "12",
-        ] {
-            assert_eq!(heading(line), None, "{line}");
-        }
-        // Years in Arabic figures are years.
+    fn a_heading_over_a_few_lines_and_the_page_after_begins_a_list() {
+        let note = "Books of the publisher's list\nThe edition used is given when it is not the \
+                    one of the catalogue, and the works left out are in the file beside it.\n92\n";
+        let pages = vec![
+            prose(8),
+            format!("{}\nFuentes y\nbibliografía\n{note}", prose(5)),
+            list(20),
+            // An archive's papers, with no year among them.
+            "Manuscript of the anthology of the poet, revised and with notes. Box 775\n".into(),
+            list(20),
+            prose(8),
+        ];
+        assert_eq!(
+            found(pages),
+            ("2-5".into(), vec!["Fuentes y bibliografía".into()])
+        );
+        // The rest of a page of prose under it begins none, and hides none lower down.
+        let sources = format!("Sources\n{}", prose(8));
+        let mut pages = vec![sources.clone(), list(20), prose(8), prose(8), prose(8)];
+        assert_eq!(found(pages.clone()).0, "");
+        pages[0] = format!("{sources}\nWorks cited\n");
+        assert_eq!(found(pages), ("1-2".into(), vec!["Works cited".into()]));
+    }
+
+    #[test]
+    fn years_are_known_in_other_figures() {
         assert_eq!(figures("القاهرة، ١٩٩٨؛ تونس ۲۰۰۱"), (2, 2));
         assert_eq!(figures("12345 pages, 2019a, 1066, 19578"), (1, 4));
     }

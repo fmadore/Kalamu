@@ -48,8 +48,10 @@ export const glossary = {
 		nameSteps:
 			'On a name in an analysis: the previous or next one (Home and End: the first or last)',
 		nameMenu: 'On a name in an analysis: the menu to rename or remove it',
-		nextDifference: 'Next place where the models differ, its readings open',
-		previousDifference: 'Previous place where the models differ',
+		nextDifference:
+			'Next place where the models differ, its readings open; in a bibliography, next reference to check',
+		previousDifference:
+			'Previous place where the models differ; in a bibliography, previous reference to check',
 		closeReadings: 'Close the readings, from their own field too',
 		moveReadings: 'Move the readings aside, from the grip at their left; with Shift, further',
 		splitter: 'Move the boundary between two panes, once it has the focus; with Shift, further',

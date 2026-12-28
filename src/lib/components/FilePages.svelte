@@ -2,9 +2,11 @@
 	// Under a file of a new job, the pages of it to read (#664): typed as 24-31, 60, or those of
 	// its bibliography, looked for in the text it has. What is typed is read by Rust, which says
 	// what the file does not have.
+	import { tick } from 'svelte';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { giveFocusBack } from '#lib/keys.js';
 	import type { JobPages } from '#lib/newJobPages.svelte.js';
 	import { typedPages } from '#lib/pageRanges.js';
 	import { referencesApi } from '#lib/tauriReferences.js';
@@ -48,11 +50,25 @@
 		}
 	}
 
+	let field = $state<HTMLInputElement | null>(null);
+	/** The pages were chosen by a button that is no longer there, or could not be pressed for a
+	 * moment: the keyboard goes on from the pages, to look at them. */
+	async function look() {
+		await tick();
+		giveFocusBack(field, null);
+	}
+
 	async function find() {
 		error = null;
 		finding = true;
 		await pages.find([source]);
 		finding = false;
+		await look();
+	}
+
+	function readWhole() {
+		pages.readWhole([source]);
+		void look();
 	}
 </script>
 
@@ -61,6 +77,7 @@
 		<span>{t.label}</span>
 		<input
 			type="text"
+			bind:this={field}
 			bind:value={typed}
 			placeholder="24-31, 60"
 			autocomplete="off"
@@ -82,9 +99,7 @@
 			</button>
 		{/if}
 		{#if source.chosen_pages?.length}
-			<button class="btn sm ghost" type="button" onclick={() => pages.readWhole([source])}>
-				{t.every}
-			</button>
+			<button class="btn sm ghost" type="button" onclick={readWhole}>{t.every}</button>
 		{/if}
 	</div>
 	<p class="hint" id="pages-hint-{source.id}">

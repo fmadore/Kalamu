@@ -45,8 +45,10 @@ export const glossary: Messages['glossary'] = {
 		nameSteps:
 			'Sur un nom d’une analyse : le précédent ou le suivant (Début et Fin : le premier ou le dernier)',
 		nameMenu: 'Sur un nom d’une analyse : le menu pour le renommer ou le retirer',
-		nextDifference: 'Passage suivant où les modèles divergent, ses versions ouvertes',
-		previousDifference: 'Passage précédent où les modèles divergent',
+		nextDifference:
+			'Passage suivant où les modèles divergent, ses versions ouvertes ; dans une bibliographie, référence suivante à vérifier',
+		previousDifference:
+			'Passage précédent où les modèles divergent ; dans une bibliographie, référence précédente à vérifier',
 		closeReadings: 'Fermer les versions, depuis leur propre champ aussi',
 		moveReadings: 'Écarter les versions, depuis la poignée à leur gauche ; avec Maj, plus loin',
 		splitter:

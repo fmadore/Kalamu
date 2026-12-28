@@ -314,9 +314,10 @@ pub fn main_entry() -> ExitCode {
 
 async fn run() -> ExitCode {
     // Errors on the standard error, never in the output a script reads; `RUST_LOG=warn` (or
-    // `info`) says more, as the app's log does. What a command must say it says itself.
-    let filter =
-        tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "error".into());
+    // `info`) says more, as the app's log does. What a command must say it says itself. lopdf calls
+    // an error every oddity of a PDF's fonts, which stops nothing and which nobody can act on.
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| "error,lopdf=off".into());
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)

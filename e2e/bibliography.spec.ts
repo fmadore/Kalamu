@@ -50,6 +50,28 @@ test('New job reads only the pages the bibliographies are on, once they are foun
 		]);
 });
 
+test('the keyboard stays on the offer as its buttons give way to one another', async ({ page }) => {
+	const main = await publications(page);
+	const offer = main.getByRole('region', { name: 'Read only the bibliographies' });
+	await offer.getByRole('button', { name: 'Find their pages' }).press('Enter');
+	const every = offer.getByRole('button', { name: 'Read every page' });
+	await expect(every).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(offer.getByRole('button', { name: 'Find their pages' })).toBeFocused();
+
+	// In one file's own form, what was found is under the cursor.
+	const row = main.locator('[data-source]', { hasText: 'diallo-kone-2021.pdf' });
+	await row.getByRole('button', { name: /^Choose pages…/ }).press('Enter');
+	const typed = row.getByRole('textbox', { name: 'Pages to read' });
+	await expect(typed).toBeFocused();
+	await row.getByRole('button', { name: 'Find its bibliography' }).press('Enter');
+	await expect(typed).toHaveValue('22-25');
+	await expect(typed).toBeFocused();
+	await row.getByRole('button', { name: 'Read every page' }).press('Enter');
+	await expect(typed).toHaveValue('');
+	await expect(typed).toBeFocused();
+});
+
 test('the pages of a file are typed, refused when it has none such, and left again', async ({
 	page
 }) => {

@@ -606,7 +606,7 @@ export function bibliographyJobCommand(cmd: string, a: Record<string, unknown>):
 		case 'job_outputs': {
 			const written = bibliographyJob.sources.flatMap((source) => {
 				const stem = source.path.replace(/\.[^.\\/]+$/, '');
-				return ['bib', 'xlsx', 'csv', 'provenance.json'].map((end) => `${stem}.${end}`);
+				return ['bib', 'xlsx', 'provenance.json'].map((end) => `${stem}.analysis.${end}`);
 			});
 			return { files: written, unplaced: null };
 		}
