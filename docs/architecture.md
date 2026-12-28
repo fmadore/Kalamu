@@ -208,7 +208,8 @@ entry true in the pull request that changes its crate.
 
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
-- The word search's index and the vector index, each a file of its own.
+- The word search's index and the vector index, each a file of its own. The vectors of passages
+  (`vectors.rs`) and those of pages and recordings (`vectors/media.rs`) are a table each.
 - A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
   its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
   its own (`readable.rs`), what it may bring in (`foreign.rs`), what its paths, names and
