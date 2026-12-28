@@ -39,6 +39,12 @@ made_with?: string,
  */
 upstream_sha256?: string, 
 /**
+ * A fingerprint of what the text was made from when it was frozen (its pieces' answers,
+ * the corrections, the speakers' names), read without reading any answer: while it is the
+ * same, so is the text. None for a unit's pages, and for a text frozen before it was kept.
+ */
+made_from?: string, 
+/**
  * The snapshot kept page text positions (`Snapshot::page_regions`), so a correction of it
  * can write ALTO, PAGE XML and a searchable PDF (#262).
  */

@@ -363,6 +363,10 @@ entry true in the pull request that changes its crate.
 - The files that jobs with a pipeline's models and prompts have read (`given.rs`), and those that
   Kalamu wrote from a job's files, known by the record beside them (`output/written.rs`), for the
   command line's `--only-new` and `watch`.
+- A result's text as the researcher left it, frozen for later work to read (`snapshot.rs`), with a
+  fingerprint of what it was made from, its pieces' answers, corrections and names, which reads no
+  answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
+  text made again only when it differs (`snapshot/freshness.rs`).
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, and how long a Word file's text is (`facts.rs`).
 - Photographs' preparations kept, given back to a source, and made for its every page at once

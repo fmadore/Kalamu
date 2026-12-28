@@ -664,3 +664,240 @@ async fn pruning_keeps_what_a_job_still_reads() {
     assert_eq!(f.run(third.id).await, JobStatus::Completed);
     assert_eq!(f.fake.calls(), 4, "answers pruned are asked for again");
 }
+
+/// What a search asks of each analysis it lists: whether the interviews it read, each of an
+/// hour, were corrected since, for 200 of them unless `KALAMU_LARGE_SOURCES` says otherwise.
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to frozen texts"]
+async fn interviews_read_by_an_analysis() {
+    let f = on_disk();
+    let interviews = std::env::var("KALAMU_LARGE_SOURCES")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(200);
+    let links: Vec<String> = (0..interviews)
+        .map(|n| format!("https://youtu.be/{n:011}"))
+        .collect();
+    let job = |task: Task, sources: Vec<SourceFile>, preset: Option<&str>| {
+        let folder = f.dir.path().display().to_string();
+        f.engine
+            .create_job(NewJob {
+                name: "Entretiens".into(),
+                task,
+                sources,
+                setups: vec![SetupRequest {
+                    question_set: None,
+                    provider: ProviderId::new("fake"),
+                    model: "fake-model".into(),
+                    preset_id: preset.map(str::to_string),
+                    label: None,
+                    options: Default::default(),
+                    merge: None,
+                }],
+                settings: Default::default(),
+                output: OutputSettings {
+                    formats: vec![ExportFormat::Json],
+                    destination: kalamu_core::OutputDestination::Folder(folder),
+                    ..Default::default()
+                },
+            })
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let sources = f.engine.inspect_links(&links).into_iter().flatten();
+    let transcribed = job(Task::AudioTranscription, sources.collect(), None);
+    assert_eq!(transcribed.sources.len(), interviews);
+    let setup = transcribed.setups[0].id;
+    let mut pieces = Vec::new();
+    for (n, source) in transcribed.sources.iter().enumerate() {
+        let key = format!("interview-{n}");
+        let line = "J'ai commencé au port de Dakar, et l'on y déchargeait tout à la main.";
+        let segments: Vec<kalamu_core::Segment> = (0..720)
+            .map(|i| kalamu_core::Segment {
+                start_ms: i * 5_000,
+                end_ms: (i + 1) * 5_000,
+                speaker: Some(if i % 2 == 0 { "Speaker 1" } else { "Speaker 2" }.into()),
+                text: format!("{line} {n}.{i}"),
+            })
+            .collect();
+        let text = segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>();
+        let result = StoredResult {
+            cache_key: key.clone(),
+            provider: ProviderId::new("fake"),
+            model: "fake-model".into(),
+            output: ProcessOutput {
+                text: text.join("\n"),
+                segments,
+                ..ProcessOutput::default()
+            },
+            request: Vec::new(),
+            cost_usd: None,
+            duration_ms: 1200,
+            created_at: Timestamp::now(),
+            read_on: None,
+        };
+        f.store
+            .put_result(&result)
+            .unwrap_or_else(|e| panic!("{e}"));
+        pieces.push(PieceState {
+            job_id: transcribed.id,
+            setup_id: setup,
+            source_id: source.id,
+            index: 0,
+            piece: PieceRef::Whole,
+            status: PieceStatus::Done,
+            cache_key: Some(key),
+            error: None,
+            reason: None,
+            attempts: 1,
+            updated_at: Timestamp::now(),
+            alone: false,
+        });
+    }
+    f.store
+        .upsert_pieces(&pieces)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let start = Instant::now();
+    let frozen = f
+        .engine
+        .snapshot(transcribed.id, setup)
+        .unwrap_or_else(|e| panic!("{e}"));
+    eprintln!(
+        "{interviews} interviews of an hour frozen: {:.0} ms",
+        ms(start)
+    );
+    let analysis = job(Task::Analysis, frozen, Some("analysis.entities"));
+
+    let states = |label: &str, changed: usize| {
+        let start = Instant::now();
+        let states = f
+            .engine
+            .derived_states(analysis.id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        eprintln!("  {label}: {:.1} ms", ms(start));
+        let found = states
+            .iter()
+            .filter(|s| s.freshness == crate::Freshness::Changed);
+        assert_eq!((states.len(), found.count()), (interviews, changed));
+    };
+    eprintln!("whether each was corrected since it was analysed:");
+    states("asked first", 0);
+    states("asked again", 0);
+    f.engine
+        .save_correction(Correction {
+            job_id: transcribed.id,
+            setup_id: setup,
+            source_id: transcribed.sources[7].id,
+            index: 0,
+            text: Some("Speaker 1: corrigé.".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    states("after one correction", 1);
+}
+
+/// *To check* on a comparison: 3,000 documents of one page read by two models, unless
+/// `KALAMU_LARGE_SOURCES` says otherwise, then one document of as many pages.
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to the review queue"]
+async fn what_there_is_to_check_in_a_comparison() {
+    let f = on_disk();
+    let pages = std::env::var("KALAMU_LARGE_SOURCES")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(3_000);
+    // A page of a letter, a word of it read otherwise by the second model on one page in ten.
+    let page = |setup: usize, n: usize| {
+        let line = format!("Ligne {n} de la lettre, avec les mots que tient une page. ");
+        let read = match (setup, n % 10) {
+            (1, 0) => "Bien à vous.",
+            _ => "Bien à toi.",
+        };
+        line.repeat(30) + read
+    };
+    for (documents, each) in [(pages, 1), (1, pages)] {
+        let sources: Vec<SourceFile> = (0..documents)
+            .map(|n| f.pdf(&format!("lettre-{each}-{n:05}.pdf"), 1))
+            .collect();
+        let job = f.new_job(sources, &["flash", "pro"]);
+        let mut pieces = Vec::new();
+        for (at, setup) in job.setups.iter().enumerate() {
+            for (n, source) in job.sources.iter().enumerate() {
+                for index in 0..each {
+                    let key = format!("{}-{n}-{index}", setup.id);
+                    let result = StoredResult {
+                        cache_key: key.clone(),
+                        provider: ProviderId::new("fake"),
+                        model: setup.model.clone(),
+                        output: ProcessOutput {
+                            text: page(at, n + index),
+                            ..ProcessOutput::default()
+                        },
+                        request: Vec::new(),
+                        cost_usd: None,
+                        duration_ms: 1200,
+                        created_at: Timestamp::now(),
+                        read_on: None,
+                    };
+                    f.store
+                        .put_result(&result)
+                        .unwrap_or_else(|e| panic!("{e}"));
+                    pieces.push(PieceState {
+                        job_id: job.id,
+                        setup_id: setup.id,
+                        source_id: source.id,
+                        index: index as u32,
+                        piece: PieceRef::page(index as u32 + 1),
+                        status: PieceStatus::Done,
+                        cache_key: Some(key),
+                        error: None,
+                        reason: None,
+                        attempts: 1,
+                        updated_at: Timestamp::now(),
+                        alone: false,
+                    });
+                }
+            }
+        }
+        f.store
+            .upsert_pieces(&pieces)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let targets = job.sources.iter().flat_map(|source| {
+            let document_id = DocumentId::new();
+            job.setups
+                .iter()
+                .map(move |setup| kalamu_core::ReviewTarget {
+                    document_id,
+                    document: source.file_name.clone(),
+                    job_id: job.id,
+                    source_id: source.id,
+                    setup_id: setup.id,
+                    preferred: false,
+                })
+        });
+        let scope = kalamu_core::ReviewScope {
+            documents: documents as u32,
+            targets: targets.collect(),
+            ..Default::default()
+        };
+        let start = Instant::now();
+        let queue = f
+            .engine
+            .review_queue(&scope)
+            .unwrap_or_else(|e| panic!("{e}"));
+        eprintln!(
+            "to check, {documents} documents of {each} pages read by two models: {:.0} ms",
+            ms(start)
+        );
+        assert_eq!(queue.items.len(), 2 * pages);
+        let disagree = |item: &&kalamu_core::QueueItem| {
+            let of = |s: &kalamu_core::Signal| matches!(s, kalamu_core::Signal::Disagrees { .. });
+            item.signals.iter().any(of)
+        };
+        assert_eq!(
+            queue.items.iter().filter(disagree).count(),
+            2 * pages.div_ceil(10)
+        );
+    }
+}

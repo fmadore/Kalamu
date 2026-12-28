@@ -2,6 +2,7 @@
 //! answers, cut-off answers, set-ups that disagree, inputs changed since, and reviews that
 //! resolve an item without hiding it. Nothing in it calls the provider.
 
+use kalamu_core::test_support::WatchedStore;
 use kalamu_core::{
     Correction, DocumentId, ReviewQueue, ReviewScope, ReviewTarget, Signal, SourceFile,
 };
@@ -396,4 +397,43 @@ async fn an_item_kept_aside_is_marked_for_the_answer_it_was_kept_with() {
     assert!(page(&q, 1).kept.is_some_and(|k| !k.current));
     // Keeping aside resolves nothing.
     assert!(page(&q, 0).open && !page(&q, 0).reviewed);
+}
+
+#[tokio::test]
+async fn only_the_answers_of_the_documents_chosen_are_read() {
+    let inner = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
+    let read = Arc::new(AtomicUsize::new(0));
+    let count = read.clone();
+    let store = Arc::new(WatchedStore::new(inner.clone(), move |call| {
+        if call == "cached_result" {
+            count.fetch_add(1, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    let fake = Fake::new();
+    let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
+    let engine = test_engine(
+        store,
+        vec![fake.clone()],
+        kalamu_catalog::Catalog::bundled(),
+        test_config(dir.path()),
+    );
+    let f = Fixture {
+        engine,
+        fake,
+        store: inner,
+        dir,
+    };
+    let sources: Vec<SourceFile> = (0..4)
+        .map(|n| f.pdf(&format!("lettre-{n}.pdf"), 2))
+        .collect();
+    let job = f.new_job(sources.clone(), &["flash", "pro"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+
+    let before = read.load(Ordering::SeqCst);
+    let q = queue(&f, 1, vec![target(&job, 0, &sources[2], DocumentId::new())]);
+    // The one document's two pages, under each set-up: the other set-up is what it is held
+    // against, and is not listed.
+    assert_eq!(read.load(Ordering::SeqCst) - before, 4);
+    assert_eq!((q.items.len(), q.counts.reasons.disagrees), (2, 2));
 }

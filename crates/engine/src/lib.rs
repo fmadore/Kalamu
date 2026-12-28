@@ -246,6 +246,8 @@ pub struct Engine {
     pub(crate) review: regions::Review,
     /// What the researcher's files say of themselves, once read ([`facts::Facts`]).
     pub(crate) facts: facts::Facts,
+    /// The frozen texts made again to see whether they changed ([`snapshot::Remade`]).
+    pub(crate) remade: snapshot::Remade,
     /// The single calls waited on for the researcher, by kind and id, to stop waiting for
     /// ([`asked::WaitingCalls`]).
     pub(crate) waiting: asked::WaitingCalls,
@@ -283,6 +285,7 @@ impl Engine {
             me: me.clone(),
             review: regions::Review::default(),
             facts: facts::Facts::default(),
+            remade: snapshot::Remade::default(),
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
             spending: spending::Spending::default(),

@@ -2,17 +2,19 @@
 //! with the researcher's corrections and speaker names applied, and its `provenance.json`.
 
 use kalamu_core::{
-    CacheKey, CorrectionIndex, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup,
-    SetupId, Snapshot, SourceFile, SourceId, Task,
+    CacheKey, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup, SetupId, Snapshot,
+    SourceFile, SourceId, Task,
 };
 
 use crate::{Engine, EngineError};
 
 mod parts;
 mod provenance;
+mod rows;
 mod timed;
 
 use provenance::Told;
+pub(crate) use rows::Rows;
 
 /// What a document's parts and its provenance are made from, read once for all its pieces.
 #[derive(Clone, Copy)]
@@ -20,10 +22,8 @@ struct Read<'a> {
     job: &'a Job,
     setup: &'a Setup,
     source: &'a SourceFile,
-    /// The researcher's corrections of this source, by piece.
-    corrections: &'a CorrectionIndex,
-    /// The researcher's names for this recording's speakers, applied to every part.
-    speaker_names: &'a std::collections::BTreeMap<String, String>,
+    /// Its pieces, corrections and speakers' names.
+    rows: &'a Rows,
     /// The snapshot the source was frozen in, when it derives from an earlier result.
     snapshot: Option<&'a Snapshot>,
     /// A correction of an extraction whose pages kept their regions (#262).
@@ -40,6 +40,17 @@ impl Engine {
         setup_id: SetupId,
         source_id: SourceId,
     ) -> Result<ExportDocument, EngineError> {
+        let rows = Rows::of(self.store.as_ref(), job.id, setup_id, source_id)?;
+        self.document_from(job, &rows)
+    }
+
+    /// [`Engine::export_document`] of the source and set-up `rows` were read for.
+    pub(crate) fn document_from(
+        &self,
+        job: &Job,
+        rows: &Rows,
+    ) -> Result<ExportDocument, EngineError> {
+        let (setup_id, source_id) = (rows.setup, rows.source);
         let setup = job
             .setups
             .iter()
@@ -52,19 +63,9 @@ impl Engine {
             .find(|s| s.id == source_id)
             .cloned()
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
-        // Only this source's rows are read: a job of thousands of sources writes each one's
-        // files without reading the others'.
-        let corrections =
-            CorrectionIndex::new(self.store.source_corrections(job.id, setup_id, source_id)?);
-        // The researcher's names for this recording's speakers, applied to every part.
-        let speakers = kalamu_core::SpeakerIndex::new(
-            self.store
-                .source_speaker_names(job.id, setup_id, source_id)?,
-        );
-        let speaker_names = speakers.of(setup_id, source_id);
-        let states = self.store.source_pieces(job.id, setup_id, source_id)?;
+        let states = &rows.states;
         // The researcher's regions this set-up's files carry, handed to each page's part.
-        let mut drawn = self.export_regions(job, source_id, &states)?;
+        let mut drawn = self.export_regions(job, source_id, states)?;
         // A snapshot from an earlier placed extraction carries frozen page regions and its
         // original scan/PDF so a correction can still write ALTO, PAGE XML and searchable PDF (#262).
         let source_snapshot = self.snapshot_of(&source);
@@ -88,8 +89,7 @@ impl Engine {
             job,
             setup: &setup,
             source: &source,
-            corrections: &corrections,
-            speaker_names,
+            rows,
             snapshot: source_snapshot.as_ref(),
             placed_correction,
             windowed,
@@ -100,7 +100,7 @@ impl Engine {
         // A long text read in parts writes what brought them together, and names the parts
         // that could not be read after it.
         let mut unread = Vec::new();
-        for state in &states {
+        for state in states {
             if state.piece.is_window() && state.status == PieceStatus::Failed {
                 told.failed.push(state.index + 1);
                 unread.push(state);
@@ -145,7 +145,7 @@ impl Engine {
             self.unread_parts(&source, unread, &mut parts);
         }
 
-        let provenance = self.provenance(&read, &states, told)?;
+        let provenance = self.provenance(&read, told)?;
         Ok(ExportDocument {
             task: job.task,
             source,

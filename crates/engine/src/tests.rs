@@ -40,6 +40,7 @@ mod economy_priced;
 mod estimates;
 mod every_page;
 mod folded_regions;
+mod freshness;
 mod full;
 mod given;
 mod given_back;

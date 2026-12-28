@@ -404,6 +404,7 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
         pseudonymised: false,
         made_with: None,
         upstream_sha256: None,
+        made_from: None,
         placed: false,
         has_pages: false,
     });

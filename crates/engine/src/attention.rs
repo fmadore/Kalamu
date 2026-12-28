@@ -18,9 +18,9 @@ use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
 use kalamu_core::table_tags::blanked;
 use kalamu_core::{
-    AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, PieceRef,
-    PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope, ReviewTarget, Setup,
-    Signal, SourceId, StoreError, StoredResult, Task,
+    AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, JobReading,
+    PieceRef, PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope,
+    ReviewTarget, Setup, Signal, SourceId, StoreError, StoredResult, Task,
 };
 
 use crate::compare::{DiffKind, diff};
@@ -35,10 +35,9 @@ const REVISION: usize = 12;
 /// What the queue reads of one job, loaded once however many of its results are in scope.
 pub(crate) struct Loaded {
     pub job: Job,
-    pub pieces: Vec<PieceState>,
-    /// Its corrections, by the piece each was made to.
-    pub corrections: kalamu_core::CorrectionIndex,
-    /// The stored answers of its finished pieces, by fingerprint.
+    /// Its pieces by result, and its corrections by the piece each was made to.
+    pub reading: JobReading,
+    /// The stored answers of its finished pieces, by fingerprint, for the sources in scope.
     pub results: HashMap<String, StoredResult>,
     /// Sources read from a frozen text, and how that text stands.
     /// With whether the input was a document unit's pages.
@@ -58,6 +57,11 @@ impl Engine {
     /// The review queue over the results a project chose: every piece that needs the
     /// researcher, with its reasons, and the coverage the counts are out of.
     pub fn review_queue(&self, scope: &ReviewScope) -> Result<ReviewQueue, EngineError> {
+        let mut sources: HashMap<JobId, HashSet<SourceId>> = HashMap::new();
+        for target in &scope.targets {
+            let of_job = sources.entry(target.job_id).or_default();
+            of_job.insert(target.source_id);
+        }
         let mut jobs: HashMap<JobId, Option<Loaded>> = HashMap::new();
         let mut queue = ReviewQueue {
             counts: QueueCounts {
@@ -72,7 +76,10 @@ impl Engine {
         for target in &scope.targets {
             let loaded = match jobs.entry(target.job_id) {
                 Entry::Occupied(known) => known.into_mut(),
-                Entry::Vacant(new) => new.insert(self.load(target.job_id)?),
+                Entry::Vacant(new) => {
+                    let asked = sources.remove(&target.job_id).unwrap_or_default();
+                    new.insert(self.load(target.job_id, &asked)?)
+                }
             };
             // A job deleted meanwhile has nothing left to review.
             let Some(loaded) = loaded.as_ref() else {
@@ -100,31 +107,29 @@ impl Engine {
         Ok(queue)
     }
 
-    fn load(&self, id: JobId) -> Result<Option<Loaded>, EngineError> {
+    fn load(&self, id: JobId, sources: &HashSet<SourceId>) -> Result<Option<Loaded>, EngineError> {
         let job = match self.store.job(id) {
             Ok(job) => job,
             Err(StoreError::NotFound) => return Ok(None),
             Err(e) => return Err(e.into()),
         };
-        let pieces = self.store.pieces(id)?;
+        let reading = JobReading::read(self.store.as_ref(), id)?;
         let mut results = HashMap::new();
-        for piece in &pieces {
-            if let Some(result) = self.store.finished_result(piece)? {
+        for piece in reading.pieces() {
+            if sources.contains(&piece.source_id)
+                && let Some(result) = self.store.finished_result(piece)?
+            {
                 results.insert(result.cache_key.clone(), result);
             }
         }
-        let freshness = if job.sources.iter().any(|s| s.derived_from.is_some()) {
-            self.derived_states(id)?
-                .into_iter()
-                .map(|d| (d.source_id, (d.freshness, d.from.unit.is_some())))
-                .collect()
-        } else {
-            HashMap::new()
-        };
+        let freshness = self
+            .states_of(&job, Some(sources))?
+            .into_iter()
+            .map(|d| (d.source_id, (d.freshness, d.from.unit.is_some())))
+            .collect();
         Ok(Some(Loaded {
-            corrections: kalamu_core::CorrectionIndex::new(self.store.corrections(id)?),
             job,
-            pieces,
+            reading,
             results,
             freshness,
         }))
@@ -143,21 +148,15 @@ pub(crate) fn assess(
     let Some(setup) = job.setups.iter().find(|s| s.id == target.setup_id) else {
         return false;
     };
-    let mut pieces: Vec<&PieceState> = loaded
-        .pieces
-        .iter()
-        .filter(|p| p.setup_id == setup.id && p.source_id == target.source_id)
-        // A long text's parts stand behind the whole that brought them together.
-        .filter(|p| !p.piece.is_window())
-        .collect();
-    pieces.sort_by_key(|p| p.index);
+    let pieces: Vec<&PieceState> = loaded.reading.of(setup.id, target.source_id).collect();
+    let others = Others::of(loaded, setup, target.source_id);
     let counts = &mut queue.counts;
     counts.results += 1;
     counts.pieces += pieces.len() as u32;
 
     let item = |piece: Option<&PieceState>, signals: Vec<Signal>| {
         let result = piece.and_then(|p| loaded.result(p));
-        let correction = piece.and_then(|p| loaded.corrections.of(p));
+        let correction = piece.and_then(|p| loaded.reading.correction(p));
         QueueItem {
             document_id: target.document_id,
             document: target.document.clone(),
@@ -209,14 +208,14 @@ pub(crate) fn assess(
         && pieces
             .iter()
             .find(|p| p.piece == PieceRef::Whole)
-            .and_then(|p| loaded.corrections.of(p))
+            .and_then(|p| loaded.reading.correction(p))
             .is_some_and(|c| c.reviewed);
 
     let mut any_read = false;
     for piece in &pieces {
         let reviewable = job.task != Task::Contents || piece.piece == PieceRef::Whole;
         let reviewed = if reviewable {
-            loaded.corrections.of(piece).is_some_and(|c| c.reviewed)
+            loaded.reading.correction(piece).is_some_and(|c| c.reviewed)
         } else {
             combined_reviewed
         };
@@ -243,7 +242,7 @@ pub(crate) fn assess(
                             reason: result.output.cut_reason,
                         });
                     }
-                    if let Some(signal) = disagreement(loaded, setup, piece, result) {
+                    if let Some(signal) = others.disagreement(setup, piece, result) {
                         signals.push(signal);
                     }
                 }
@@ -284,51 +283,61 @@ pub(crate) fn assess(
     any_read
 }
 
-/// How the other set-ups of the job read the same part of the document, whatever its number
-/// among theirs, where they read it differently.
-fn disagreement(
-    loaded: &Loaded,
-    setup: &Setup,
-    piece: &PieceState,
-    result: &StoredResult,
-) -> Option<Signal> {
-    let mut with = Vec::new();
-    let mut words = 0;
-    let mut fields: BTreeSet<String> = BTreeSet::new();
-    let part = part_of(&piece.piece);
-    for other in loaded.job.setups.iter().filter(|s| s.id != setup.id) {
-        let Some(theirs) = loaded
-            .pieces
-            .iter()
-            .find(|p| {
-                p.setup_id == other.id
-                    && p.source_id == piece.source_id
-                    && part_of(&p.piece) == part
-            })
-            .and_then(|p| loaded.result(p))
-        else {
-            continue;
-        };
-        let (mine, their) = (&result.output, &theirs.output);
-        let differs = if mine.fields.is_empty() && their.fields.is_empty() {
-            let n = differing_words(&mine.text, &their.text);
-            words = words.max(n);
-            n > 0
-        } else {
-            let found = differing_fields(setup.prompt.schema.as_ref(), &mine.fields, &their.fields);
-            let any = !found.is_empty();
-            fields.extend(found);
-            any
-        };
-        if differs {
-            with.push(other.label.clone());
-        }
+/// What the other set-ups of a job read of one document, each by the part of it a piece is
+/// ([`part_of`]), whatever its number among theirs.
+struct Others<'a>(Vec<(&'a Setup, HashMap<PieceRef, &'a StoredResult>)>);
+
+impl<'a> Others<'a> {
+    fn of(loaded: &'a Loaded, setup: &Setup, source: SourceId) -> Self {
+        let others = loaded.job.setups.iter().filter(|s| s.id != setup.id);
+        Self(
+            others
+                .map(|other| {
+                    let read = loaded.reading.of(other.id, source);
+                    let parts = read.filter_map(|p| Some((part_of(&p.piece), loaded.result(p)?)));
+                    (other, parts.collect())
+                })
+                .collect(),
+        )
     }
-    (!with.is_empty()).then(|| Signal::Disagrees {
-        with,
-        words,
-        fields: fields.into_iter().collect(),
-    })
+
+    /// Those that read `piece`'s part of the document otherwise than `result` does.
+    fn disagreement(
+        &self,
+        setup: &Setup,
+        piece: &PieceState,
+        result: &StoredResult,
+    ) -> Option<Signal> {
+        let mut with = Vec::new();
+        let mut words = 0;
+        let mut fields: BTreeSet<String> = BTreeSet::new();
+        let part = part_of(&piece.piece);
+        for (other, parts) in &self.0 {
+            let Some(theirs) = parts.get(&part) else {
+                continue;
+            };
+            let (mine, their) = (&result.output, &theirs.output);
+            let differs = if mine.fields.is_empty() && their.fields.is_empty() {
+                let n = differing_words(&mine.text, &their.text);
+                words = words.max(n);
+                n > 0
+            } else {
+                let schema = setup.prompt.schema.as_ref();
+                let found = differing_fields(schema, &mine.fields, &their.fields);
+                let any = !found.is_empty();
+                fields.extend(found);
+                any
+            };
+            if differs {
+                with.push(other.label.clone());
+            }
+        }
+        (!with.is_empty()).then(|| Signal::Disagrees {
+            with,
+            words,
+            fields: fields.into_iter().collect(),
+        })
+    }
 }
 
 /// Words that only one of two texts has, as the comparison review highlights them; a table's
