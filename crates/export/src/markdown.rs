@@ -28,6 +28,12 @@ impl Exporter for MarkdownExporter {
             out.push_str(&crate::contents::markdown(doc));
             return Ok(out.into_bytes());
         }
+        if let Some(list) = crate::references::list(doc) {
+            for reference in list {
+                out.push_str(&format!("\n{reference}\n"));
+            }
+            return Ok(out.into_bytes());
+        }
         for i in 0..doc.parts.len() {
             out.push('\n');
             if let Some(marker) = crate::marker(doc, i) {

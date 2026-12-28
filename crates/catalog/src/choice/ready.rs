@@ -154,6 +154,10 @@ pub struct ResolvedSetups {
     /// others only (#607).
     #[serde(default)]
     pub unplaced: Vec<usize>,
+    /// The sources, by their place in those asked about, read page by page, or passage by
+    /// passage, so that pages can be chosen in them (#664).
+    #[serde(default)]
+    pub paged: Vec<usize>,
     /// At least one set-up, and nothing in `blockers`.
     pub ready: bool,
     /// What keeps the set-ups from starting, in their order.
@@ -256,6 +260,8 @@ impl Catalog {
             requests,
             offered_formats,
             unplaced,
+            // The engine's to say, which reads the prompts.
+            paged: Vec::new(),
             blockers,
         }
     }

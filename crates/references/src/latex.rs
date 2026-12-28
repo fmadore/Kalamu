@@ -81,6 +81,8 @@ fn named(name: &str) -> Option<&'static str> {
         "textasciitilde" => "~",
         "textasciicircum" => "^",
         "textbackslash" => "\\",
+        "textbraceleft" => "{",
+        "textbraceright" => "}",
         "textendash" => "\u{2013}",
         "textemdash" => "\u{2014}",
         "textquoteright" => "\u{2019}",

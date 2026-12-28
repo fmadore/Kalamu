@@ -58,6 +58,7 @@ export function emptyResolved(): ResolvedSetups {
 		requests: [],
 		offered_formats: [],
 		unplaced: [],
+		paged: [],
 		ready: false,
 		blockers: []
 	};

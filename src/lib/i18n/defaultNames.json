@@ -15,6 +15,7 @@
 	"analysis.video_summary": "Video summary, with its main parts",
 	"analysis.directory": "Directory or list, one row per entry",
 	"analysis.register": "Register, one row per entry",
+	"analysis.references": "Bibliographic references, one row per work cited",
 	"analysis.interview": "Interview: themes and quotations",
 	"analysis.interview_emic": "Interview: local terms and code-switching",
 	"analysis.interview_interactional": "Interview: interactional and reflexive notes",

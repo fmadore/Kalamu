@@ -37,13 +37,16 @@ pub(crate) fn same_file(a: &SourceFile, b: &SourceFile) -> bool {
     place_and_content(a) == place_and_content(b)
 }
 
-/// A new document of `project` made of a file, not written yet.
+/// A new document of `project` made of a file, not written yet: of all its pages, whichever of
+/// them the job it comes from read.
 pub(crate) fn made_of(source: &SourceFile, project: ProjectId, now: Timestamp) -> Document {
+    let mut source = source.clone();
+    source.chosen_pages = Vec::new();
     Document {
         id: DocumentId::new(),
         project_id: project,
-        title: default_title(source),
-        source: source.clone(),
+        title: default_title(&source),
+        source,
         created_at: now,
         tags: Vec::new(),
         source_description: Default::default(),

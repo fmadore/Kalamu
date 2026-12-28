@@ -8,6 +8,7 @@
 // same of this file, so a rule changed in Rust and not here fails the interface's tests. What a
 // stand-in computer has (`readinessOf`: which keys, which downloads) is the sample data's own.
 
+import type { AnalysisSchema } from '../bindings/AnalysisSchema.js';
 import type { Blocker } from '../bindings/Blocker.js';
 import type { CannotRun } from '../bindings/CannotRun.js';
 import type { Catalog } from '../bindings/Catalog.js';
@@ -52,6 +53,7 @@ import {
 	VIDEOS,
 	vocabularyOf
 } from '../newJobModels.js';
+import { columnsOf, isBibliography, REFERENCE_FORMATS } from '../records.js';
 import { YOUTUBE_LINK } from '../youtube.js';
 
 /** What a stand-in computer can run: why a model cannot, and whether a transcription waits for
@@ -65,8 +67,33 @@ export interface MockChoiceContext extends MockReadiness {
 	catalog: () => Catalog;
 	rules: () => TaskRules[];
 	settings: () => Settings;
-	/** Whether a prompt quotes the text it reads, as the engine reads its fields. */
-	cites?: (presetId: string) => boolean;
+	/** A prompt's fields, which the engine reads and the catalogue does not. */
+	schema?: (presetId: string) => AnalysisSchema | null | undefined;
+}
+
+/** Whether a prompt's fields quote the text they are read from. */
+const quotes = (schema: AnalysisSchema | null | undefined) =>
+	schema?.fields.some((f) => f.kind.type === 'cited') === true;
+
+/** The sources whose pages can be chosen (`Engine::paged`): those read page by page, and for a
+ * bibliography a text's own pages. */
+function pagedOf(
+	task: Task,
+	sources: SourceFile[],
+	schemas: (AnalysisSchema | null | undefined)[]
+): number[] {
+	const byPage = schemas.length > 0 && schemas.every((s) => columnsOf(s).length > 0);
+	const bibliography = schemas.some(isBibliography);
+	return sources.flatMap((s, at) => {
+		const hasPages =
+			s.kind === 'pdf' || s.kind === 'image'
+				? task !== 'analysis' || byPage
+				: s.kind === 'text' &&
+					(bibliography ||
+						task === 'text_correction' ||
+						(task === 'translation' && !s.derived_from?.timed));
+		return hasPages ? [at] : [];
+	});
 }
 
 type Usable = (provider: string, model: string) => boolean;
@@ -635,19 +662,24 @@ export function choicesCommand(
 			}
 			const requests = setups.map((s) => mockToRequest(catalog, ask.task, s));
 			const blockers = blockersOf(catalog, ask.task, setups, requests, needs, ctx);
+			const sources = ask.sources ?? [];
+			const schemas = setups.map((s) => (s.presetId ? ctx.schema?.(s.presetId) : undefined));
 			// As the engine adds to them: nothing to quote yet in a scan, a PDF or a recording.
-			if (ask.task === 'analysis' && (ask.sources ?? []).some((s) => s.kind !== 'text')) {
-				setups.forEach((s, setup) => {
-					if (s.presetId && ctx.cites?.(s.presetId))
-						blockers.push({ setup, merge: false, reason: 'needs_text' });
+			if (ask.task === 'analysis' && sources.some((s) => s.kind !== 'text')) {
+				schemas.forEach((schema, setup) => {
+					if (quotes(schema)) blockers.push({ setup, merge: false, reason: 'needs_text' });
 				});
 				blockers.sort((a, b) => a.setup - b.setup);
 			}
+			// A bibliography is written for reference managers too, and only it.
+			const bibliography = schemas.some(isBibliography);
+			const offered = mockOfferedFormats(catalog, rule, setups, ask.sources ?? undefined);
 			const out: ResolvedSetups = {
 				setups,
 				requests,
-				offered_formats: mockOfferedFormats(catalog, rule, setups, ask.sources ?? undefined),
+				offered_formats: offered.filter((f) => bibliography || !REFERENCE_FORMATS.includes(f)),
 				unplaced: unplacedOf(catalog, rule, setups),
+				paged: ctx.schema ? pagedOf(ask.task, sources, schemas) : [],
 				ready: setups.length > 0 && blockers.length === 0,
 				blockers
 			};

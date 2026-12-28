@@ -87,12 +87,14 @@ fn field(label: &str, instructions: &str, kind: FieldKind, reason: bool) -> Fiel
         kind,
         reason,
         no_dictionary: false,
+        part: None,
     }
 }
 
 fn field_no_dict(label: &str, instructions: &str, kind: FieldKind, reason: bool) -> Field {
     Field {
         no_dictionary: true,
+        part: None,
         ..field(label, instructions, kind, reason)
     }
 }
@@ -335,6 +337,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         instructions: include_str!("../defaults/records-register.md"),
         user_prompt: records::RECORDS_REQUEST,
         schema: Some(records::register),
+        merge: None,
+        dense: false,
+        made_for: None,
+    },
+    Default {
+        id: "analysis.references",
+        task: Task::Analysis,
+        name: "Bibliographic references, one row per work cited",
+        description: "The reference list of an article, a book or a thesis: every work cited, in printed order, as printed and part by part (authors, date, title, where it was published, pages, DOI), to check against the page and bring into Zotero.",
+        instructions: include_str!("../defaults/records-references.md"),
+        user_prompt: records::REFERENCES_REQUEST,
+        schema: Some(records::references),
         merge: None,
         dense: false,
         made_for: None,

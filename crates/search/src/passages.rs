@@ -236,7 +236,7 @@ impl Search {
             stamp,
             piece: piece.piece.clone(),
             reviewed: correction.is_some_and(|c| c.reviewed),
-            corrected: correction.is_some_and(|c| c.text.is_some() || c.fields.is_some()),
+            corrected: correction.is_some_and(|c| c.changes()),
             words: parts.iter().map(|p| crate::words::count(&p.text)).sum(),
             parts,
         }))

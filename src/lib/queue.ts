@@ -114,6 +114,8 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 			]
 				.filter(Boolean)
 				.join('; ');
+		case 'references':
+			return d.references(signal.to_check);
 		case 'disagrees':
 			return signal.fields.length > 0
 				? d.disagreesFields(

@@ -171,7 +171,9 @@ impl Engine {
         let mut out = HashSet::new();
         for request in &new.setups {
             let cites = self.request_cites(new.task, request)?;
-            let long = self.unreadable_texts(&catalog, new.task, request, cites, &new.sources);
+            let in_pages = self.reads_references(new.task, &new.setups);
+            let long =
+                self.unreadable_texts(&catalog, new.task, request, cites, in_pages, &new.sources);
             out.extend(long.into_iter().map(|(_, text)| text.source));
         }
         Ok(out)

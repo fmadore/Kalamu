@@ -21,6 +21,8 @@ export const REQUEST = {
 		'Regardez l’image ci-dessus et remplissez chaque champ, en suivant les instructions données.',
 	RECORDS:
 		'Énumérez chaque entrée de cette page, dans l’ordre de lecture, et remplissez ses champs, en suivant les instructions données.',
+	REFERENCES:
+		'Énumérez chaque ouvrage cité dans la bibliographie de cette page, dans l’ordre imprimé, et remplissez ses champs, en suivant les instructions données. Quand cette page n’a pas de bibliographie, ne donnez aucune entrée.',
 	CONTENTS:
 		'Énumérez les articles ou les pièces de cette page et remplissez leurs champs, en suivant les instructions données.',
 	CORRECTION:

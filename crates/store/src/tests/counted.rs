@@ -4,6 +4,8 @@
 
 use std::collections::HashMap;
 
+use kalamu_core::analysis::PageContext;
+use kalamu_core::records::context::Before;
 use kalamu_core::{JobReading, PageHalf, ResultCounts, Snapshot};
 
 use super::*;
@@ -168,6 +170,18 @@ fn busy(store: &SqliteStore) -> Result<Job, StoreError> {
             reviewed,
             updated_at: Timestamp::now(),
         };
+    let references = |only_checked: bool| {
+        vec![FieldAnswer {
+            context: Some(Box::new(PageContext {
+                before: Before::First,
+                continues: false,
+                left_out: 0,
+                rows: Vec::new(),
+                only_checked,
+            })),
+            ..FieldAnswer::new("references", FieldValue::Entries(Vec::new()))
+        }]
+    };
     store.put_corrections(&[
         fix(0, 0, 0, None, true),
         fix(0, 0, 1, Some("Corrected"), true),
@@ -178,6 +192,15 @@ fn busy(store: &SqliteStore) -> Result<Job, StoreError> {
         },
         // Under a result with no piece.
         fix(1, 1, 0, None, true),
+        // A bibliography's page whose references were only checked, and one whose were changed.
+        Correction {
+            fields: Some(references(true)),
+            ..fix(1, 0, 0, None, false)
+        },
+        Correction {
+            fields: Some(references(false)),
+            ..fix(1, 0, 1, None, false)
+        },
     ])?;
     Ok(job)
 }
@@ -221,6 +244,11 @@ fn results_are_counted_as_reading_every_piece_counts_them() -> Result<(), StoreE
             reviewed: 1,
             ..ResultCounts::default()
         })
+    );
+    assert_eq!(
+        of(1, 0).map(|c| c.corrected),
+        Some(1),
+        "a reference checked is no page corrected"
     );
     assert_eq!(counted.len(), 4);
     assert!(store.result_counts(JobId::new(), None)?.is_empty());

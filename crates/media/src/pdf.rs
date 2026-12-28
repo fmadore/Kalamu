@@ -7,6 +7,8 @@ use lopdf::{Dictionary, Document, Object, ObjectId};
 use crate::MediaError;
 use crate::region::region_box;
 
+mod lines;
+
 /// Page attributes a page inherits from its ancestors in the page tree when it does not set
 /// them itself (PDF 1.7, 7.7.3.4).
 const INHERITED: &[&[u8]] = &[b"Resources", b"MediaBox", b"CropBox", b"Rotate"];
@@ -184,16 +186,18 @@ impl PdfSource {
     /// The text layer of one page, as the PDF stores it; empty for a scan without one.
     pub fn page_text(&self, number: u32) -> Result<String, MediaError> {
         self.page_id(number)?;
-        self.doc
-            .extract_text(&[number])
-            .map(|t| t.trim().to_string())
+        let text = self.doc.extract_text(&[number]);
+        // The words a scan was given may lie in a drawing over it (OCRmyPDF).
+        if text.as_ref().is_ok_and(|t| t.trim().is_empty()) {
+            return Ok(self.page_lines(number).trim().to_string());
+        }
+        text.map(|t| t.trim().to_string())
             .map_err(|e| MediaError::Pdf(e.to_string()))
     }
 
     /// Whether the page already carries extractable text.
     pub fn has_text(&self, number: u32) -> bool {
-        self.doc
-            .extract_text(&[number])
+        self.page_text(number)
             .is_ok_and(|t| t.chars().filter(|c| c.is_alphanumeric()).count() > 40)
     }
 

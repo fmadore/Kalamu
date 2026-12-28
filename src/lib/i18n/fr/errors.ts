@@ -220,6 +220,12 @@ export const error: Messages['error'] = {
 	'media.playing_needs_ffmpeg':
 		'L’écoute de cet enregistrement demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
 	'media.no_playing_format': 'Aucun format audio lu par le lecteur ne peut être écrit.',
+	'source.no_such_page': (p: Record<string, string>) =>
+		`${p.file} n’a pas de page ${p.pages}. Corrigez les pages choisies pour ce fichier.`,
+	'source.pages_unreadable': (p: Record<string, string>) =>
+		`« ${p.pages} » n’est pas une liste de pages. Écrivez des numéros et des étendues de pages, comme 24-31, 60.`,
+	'source.read_whole': (p: Record<string, string>) =>
+		`${p.file} est lu en entier pour cette tâche : ses pages ne peuvent pas être choisies.`,
 	'source.lines_unreadable':
 		'Les lignes horodatées de la transcription dont ce texte est tiré ne peuvent pas être lues. Renvoyez la transcription avec Utiliser ce texte dans un nouveau traitement.',
 	'source.frozen_unreadable':
@@ -263,6 +269,7 @@ export const error: Messages['error'] = {
 	'prompt.empty_group': 'Une ligne par entrée demande au moins une colonne.',
 	'prompt.nested_group': 'Une colonne ne peut pas contenir elle-même des lignes.',
 	'prompt.two_groups': 'Une analyse donne une ligne par entrée une seule fois, pas deux.',
+	'prompt.two_parts': 'Deux colonnes contiennent la même partie d’une référence. Gardez-en une.',
 	'prompt.group_alone':
 		'Avec une ligne par entrée, chaque champ est une colonne de la ligne : placez-y les autres champs.',
 	'records.not_records': 'Cette analyse n’a pas de lignes à corriger.',
@@ -270,6 +277,17 @@ export const error: Messages['error'] = {
 	'records.no_column': 'Cette colonne ne fait pas partie de l’analyse.',
 	'records.not_a_choice': 'Choisissez l’une des valeurs de la colonne, ou laissez la case vide.',
 	'records.no_page_before': 'Cette page n’a pas été lue avec la page précédente.',
+	'reference.not_a_bibliography': 'Ces réponses ne sont pas une liste de références.',
+	'reference.not_read': 'Cette page n’a pas été lue : elle n’a aucune référence à corriger.',
+	'reference.none': 'Cette référence n’est plus sur la page. Les références ont été relues.',
+	'reference.nothing_before':
+		'Aucune référence ne précède celle-ci : il n’y en a pas à laquelle la joindre.',
+	'reference.not_joined': 'Cette référence n’est pas jointe à la précédente.',
+	'reference.words_not_found':
+		'Ces mots ne figurent pas parmi ceux qui sont imprimés. Donnez les premiers mots de la seconde référence tels qu’ils sont imprimés.',
+	'reference.no_words': 'Saisissez la référence telle qu’elle est imprimée.',
+	'reference.not_added':
+		'Seule une référence que vous avez ajoutée peut être supprimée. Écartez plutôt celle-ci.',
 	'prompt.unnamed_pipeline': 'Une configuration demande un nom et au moins un modèle.',
 	'prompt.pipeline_taken': (p: Record<string, string>) =>
 		`Une configuration s’appelle déjà « ${p.name} ». Choisissez un autre nom.`,

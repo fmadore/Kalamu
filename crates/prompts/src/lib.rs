@@ -160,6 +160,7 @@ impl PromptError {
             Self::Schema(SchemaError::EmptyGroup(_)) => "prompt.empty_group",
             Self::Schema(SchemaError::NestedGroup(_)) => "prompt.nested_group",
             Self::Schema(SchemaError::TwoGroups) => "prompt.two_groups",
+            Self::Schema(SchemaError::TwoParts(_)) => "prompt.two_parts",
             Self::Schema(SchemaError::GroupNotAlone(_)) => "prompt.group_alone",
             Self::Schema(SchemaError::ReservedName(_)) => "prompt.reserved_field",
             Self::Schema(SchemaError::NoAnswer(_)) => "prompt.no_answer_field",

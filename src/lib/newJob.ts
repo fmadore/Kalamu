@@ -21,6 +21,7 @@ import type { TaskRules } from './bindings/TaskRules.js';
 import lists from './coreLists.json';
 import type { Draft } from './newJobModels.js';
 import { baseName, pathParts } from './paths.js';
+import { analysisFormats } from './records.js';
 
 /**
  * What New job offers: the tasks, and YouTube videos, added by their link and read only by models
@@ -357,7 +358,8 @@ export function formPipeline(f: PipelineForm, toRun = false): Pipeline {
 }
 
 /** The analysis that follows a reading, as a pipeline: the prompt chosen, the model `setup`
- * gives, and the researcher's usual formats for text that analysis can write. */
+ * gives, and the researcher's usual formats for text that analysis can write, with those its
+ * rows are read in. */
 export function followingAnalysis(
 	preset: Preset,
 	setup: SetupRequest,
@@ -366,7 +368,10 @@ export function followingAnalysis(
 	pace: Pace,
 	destination: OutputDestination
 ): Pipeline {
-	const usual = rule.formats.filter((f) => textFormats.includes(f));
+	const usual = analysisFormats(
+		preset.schema,
+		rule.formats.filter((f) => textFormats.includes(f))
+	);
 	return {
 		id: '',
 		name: preset.name,

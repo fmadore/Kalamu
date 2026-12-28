@@ -137,6 +137,7 @@ impl SourceFile {
             prepared: Vec::new(),
             origin_sha256: None,
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         };
         source.settle_pages();

@@ -5,10 +5,12 @@
 
 import type { AnalysisSchema } from './bindings/AnalysisSchema.js';
 import type { EstimateRow } from './bindings/EstimateRow.js';
+import type { ExportFormat } from './bindings/ExportFormat.js';
 import type { Field } from './bindings/Field.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
 import type { PageContext } from './bindings/PageContext.js';
 import type { TaskRules } from './bindings/TaskRules.js';
+import lists from './coreLists.json';
 
 /** The repeating group of a records analysis: its only field, when that is a group. */
 export function groupOf(schema: AnalysisSchema | null | undefined): Field | null {
@@ -20,6 +22,39 @@ export function groupOf(schema: AnalysisSchema | null | undefined): Field | null
 export function columnsOf(schema: AnalysisSchema | null | undefined): Field[] {
 	const kind = groupOf(schema)?.kind;
 	return kind?.type === 'entries' ? kind.fields : [];
+}
+
+/** Whether an analysis of these fields reads a bibliography (#664): one row per entry, some of
+ * its columns the parts of a reference, as the engine tells it
+ * (`kalamu_core::bibliography::is_bibliography`). */
+export function isBibliography(schema: AnalysisSchema | null | undefined): boolean {
+	return columnsOf(schema).some((c) => c.part !== undefined);
+}
+
+/** Written only from a bibliography, and the formats one starts with (written by `cargo test`). */
+export const REFERENCE_FORMATS = lists.reference_formats as ExportFormat[];
+export const BIBLIOGRAPHY_FORMATS = lists.bibliography_formats as ExportFormat[];
+
+/** A task's formats before a prompt is known: those written only from a bibliography are offered
+ * once one is chosen. */
+export const withoutReferences = (formats: ExportFormat[]): ExportFormat[] =>
+	formats.filter((f) => !REFERENCE_FORMATS.includes(f));
+
+/** The formats these set-ups' rows are read in, beside the researcher's usual ones: a
+ * spreadsheet, and for a bibliography the file reference managers read. */
+export function suitedFormats(schemas: (AnalysisSchema | null | undefined)[]): ExportFormat[] {
+	if (!allRecords(schemas)) return [];
+	return schemas.some(isBibliography) ? BIBLIOGRAPHY_FORMATS : ['xlsx'];
+}
+
+/** The formats an analysis of these fields starts with, given the researcher's `usual` ones, as
+ * the engine has it (`kalamu_core::records::starting_formats`): a bibliography has its own. */
+export function analysisFormats(
+	schema: AnalysisSchema | null | undefined,
+	usual: ExportFormat[]
+): ExportFormat[] {
+	const suited = suitedFormats([schema]);
+	return isBibliography(schema) ? [...suited] : [...new Set([...usual, ...suited])];
 }
 
 /** A page's rows in its answers, in reading order. An empty list of rows reads back as a list

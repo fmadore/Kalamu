@@ -31,6 +31,7 @@ fn fixed(key: &str, label: &str, instructions: &str) -> Field {
         kind: FieldKind::Text,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -85,6 +86,7 @@ pub fn page_schema(entry: &AnalysisSchema) -> AnalysisSchema {
                 kind: FieldKind::Entries { fields },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             fixed(
                 PAGE_NOTE,
@@ -123,6 +125,7 @@ pub fn merge_schema(entry: &AnalysisSchema) -> AnalysisSchema {
             kind: FieldKind::Entries { fields },
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     }
 }
@@ -232,6 +235,7 @@ mod tests {
                     kind: FieldKind::List { max: None },
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
                 Field {
                     key: String::new(),
@@ -240,6 +244,7 @@ mod tests {
                     kind: FieldKind::Text,
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
             ],
         };

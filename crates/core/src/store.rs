@@ -54,10 +54,24 @@ impl Correction {
         })
     }
 
+    /// Whether it changes what the model answered: not a piece only marked as reviewed, nor a
+    /// page of a bibliography whose references were only checked
+    /// ([`crate::analysis::PageContext::only_checked`]). The store's counts say the same.
+    pub fn changes(&self) -> bool {
+        let only_checked = |answers: &[crate::FieldAnswer]| {
+            let kept = answers.first().and_then(|a| a.context.as_ref());
+            kept.is_some_and(|context| context.only_checked)
+        };
+        self.text.is_some() || self.fields.as_deref().is_some_and(|f| !only_checked(f))
+    }
+
     /// The text the correction puts in place of the model's: an analysis's corrected answers
-    /// set out again by its `schema`, else the corrected text; none for a piece only marked as
-    /// reviewed. What the exports and the job page's latest result read.
+    /// set out again by its `schema`, else the corrected text; none for one that changes nothing
+    /// ([`Correction::changes`]). What the exports and the job page's latest result read.
     pub fn text_left(&self, schema: Option<&crate::AnalysisSchema>) -> Option<String> {
+        if !self.changes() {
+            return None;
+        }
         match (&self.fields, schema) {
             (Some(answers), Some(schema)) => Some(schema.render(answers)),
             _ => self.text.clone(),

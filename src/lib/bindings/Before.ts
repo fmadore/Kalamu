@@ -3,4 +3,4 @@
 /**
  * What the page before gave a page's reading.
  */
-export type Before = "first" | "read" | "no_entries" | "not_in_job" | "not_read" | "cut_off";
+export type Before = "first" | "read" | "no_entries" | "not_in_job" | "not_read" | "cut_off" | "alone";

@@ -26,6 +26,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 

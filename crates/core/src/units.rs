@@ -79,6 +79,16 @@ pub enum PagesError {
     NoSuchPage(String),
 }
 
+impl PagesError {
+    /// What was written of the pages refused, for the sentence that names it.
+    pub fn written(&self) -> &str {
+        match self {
+            Self::Empty => "",
+            Self::Unreadable(written) | Self::NoSuchPage(written) => written,
+        }
+    }
+}
+
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum UnitError {
     #[error(transparent)]

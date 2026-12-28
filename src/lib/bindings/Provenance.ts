@@ -12,6 +12,7 @@ import type { ProvenancePrepared } from "./ProvenancePrepared";
 import type { ProvenancePrompt } from "./ProvenancePrompt";
 import type { ProvenanceReadOn } from "./ProvenanceReadOn";
 import type { ProvenanceReference } from "./ProvenanceReference";
+import type { ProvenanceReferences } from "./ProvenanceReferences";
 import type { ProvenanceRefused } from "./ProvenanceRefused";
 import type { ProvenanceRegion } from "./ProvenanceRegion";
 import type { ProvenanceRegionReading } from "./ProvenanceRegionReading";
@@ -140,6 +141,11 @@ listed_by_hand?: Array<ProvenanceListed>,
  * and how many could not be found there and were left out.
  */
 cited?: Array<ProvenanceCited>, 
+/**
+ * For an analysis that reads bibliographies (#664), how many references it holds and the
+ * page each was read on, by the key it has in every file.
+ */
+references?: ProvenanceReferences, 
 /**
  * Passages the researcher asked a model to correct from the review and accepted: each
  * written into their corrections, the model's output left as it was. Not in `usage` or

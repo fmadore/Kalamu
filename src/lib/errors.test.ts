@@ -31,6 +31,7 @@ function rustIds(): string[] {
 		'crates/iiif/src/lib.rs',
 		'crates/core/src/passage_correction.rs',
 		'crates/core/src/records.rs',
+		'crates/core/src/bibliography/edit.rs',
 		'crates/core/src/regions/drawn.rs',
 		'crates/core/src/region_reading.rs',
 		'crates/media/src/region.rs',
@@ -44,7 +45,7 @@ function rustIds(): string[] {
 		for (const match of source.matchAll(/"([a-z]+\.[a-z_]+)"/g)) {
 			const id = match[1];
 			if (
-				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage|references|library|passage|records|region|spending|ollama)\./.test(
+				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage|references|reference|library|passage|records|region|spending|ollama)\./.test(
 					id
 				)
 			) {

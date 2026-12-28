@@ -3020,6 +3020,7 @@ dependencies = [
  "docx-rs",
  "image",
  "kalamu-core",
+ "kalamu-references",
  "lopdf",
  "rust_xlsxwriter",
  "serde_json",

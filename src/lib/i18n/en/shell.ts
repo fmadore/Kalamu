@@ -222,7 +222,10 @@ export const format = {
 	searchable_pdf: 'Searchable PDF',
 	alto: 'ALTO XML (word positions)',
 	page_xml: 'PAGE XML (one file per page)',
-	tei: 'TEI XML'
+	tei: 'TEI XML',
+	bibtex: 'BibTeX (.bib)',
+	ris: 'RIS (.ris)',
+	csl_json: 'CSL JSON (.csl.json)'
 };
 
 export const close = {

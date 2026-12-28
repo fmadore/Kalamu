@@ -192,7 +192,10 @@ export const format: Messages['format'] = {
 	searchable_pdf: 'PDF interrogeable',
 	alto: 'ALTO XML (position des mots)',
 	page_xml: 'PAGE XML (un fichier par page)',
-	tei: 'TEI XML'
+	tei: 'TEI XML',
+	bibtex: 'BibTeX (.bib)',
+	ris: 'RIS (.ris)',
+	csl_json: 'CSL JSON (.csl.json)'
 };
 
 export const close: Messages['close'] = {

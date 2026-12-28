@@ -88,7 +88,10 @@ export const newJob: Messages['newJob'] = {
 			searchable_pdf: 'PDF interrogeable',
 			alto: 'ALTO XML',
 			page_xml: 'PAGE XML',
-			tei: 'TEI XML'
+			tei: 'TEI XML',
+			bibtex: '.bib',
+			ris: '.ris',
+			csl_json: 'CSL JSON'
 		}
 	},
 	filesTitle: 'Fichiers',
@@ -722,7 +725,8 @@ export const pageBefore: Messages['pageBefore'] = {
 		not_in_job:
 			'La page précédente ne fait pas partie de ce traitement : cette page a été lue seule.',
 		not_read: 'La page précédente n’a pas pu être lue : cette page a été lue seule.',
-		cut_off: 'La lecture de la page précédente a été coupée : cette page a été lue seule.'
+		cut_off: 'La lecture de la page précédente a été coupée : cette page a été lue seule.',
+		alone: 'Cette page a été lue seule.'
 	},
 	leftOut: (n: number) =>
 		n === 1

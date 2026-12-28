@@ -98,6 +98,7 @@ fn questions() -> AnalysisSchema {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     let mut schema = AnalysisSchema {
         fields: vec![field(

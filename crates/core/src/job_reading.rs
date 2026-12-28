@@ -59,7 +59,7 @@ impl JobReading {
         for c in &corrections {
             let counts = corrected.entry((c.setup_id, c.source_id)).or_default();
             counts.reviewed += u32::from(c.reviewed);
-            counts.corrected += u32::from(c.text.is_some() || c.fields.is_some());
+            counts.corrected += u32::from(c.changes());
         }
         Self {
             pieces,

@@ -16,6 +16,7 @@ fn text_field(label: &str) -> Field {
         kind: FieldKind::Text,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 

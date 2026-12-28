@@ -17,6 +17,7 @@ fn schema() -> AnalysisSchema {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     AnalysisSchema {
         fields: vec![
@@ -311,6 +312,7 @@ fn a_field_of_choices_takes_only_its_choices_as_the_schema_spells_them() {
                 },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             });
         }
     }

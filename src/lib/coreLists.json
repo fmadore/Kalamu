@@ -1,4 +1,8 @@
 {
+  "bibliography_formats": [
+    "bibtex",
+    "xlsx"
+  ],
   "description_fields": [
     "repository",
     "fonds",
@@ -113,9 +117,15 @@
     "not_read",
     "truncated",
     "passages",
+    "references",
     "disagrees",
     "stale",
     "not_reviewed"
+  ],
+  "reference_formats": [
+    "bibtex",
+    "ris",
+    "csl_json"
   ],
   "refused_in_file_names": "<>:\"/\\|?*",
   "sample_limits": {

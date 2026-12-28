@@ -2,6 +2,7 @@
 import type { DerivedFrom } from "./DerivedFrom";
 import type { InputKind } from "./InputKind";
 import type { PageFile } from "./PageFile";
+import type { PageRange } from "./PageRange";
 import type { PreparedPage } from "./PreparedPage";
 import type { SourceId } from "./SourceId";
 import type { TextReading } from "./TextReading";
@@ -86,4 +87,10 @@ origin_sha256?: string,
  * are written beside it, as beside [`crate::DerivedFrom::original_path`] for the copy of a
  * result. Never sent, nor written in a result's files.
  */
-origin_path?: string, };
+origin_path?: string, 
+/**
+ * The pages of it the job reads, when the researcher chose some ([`crate::page_ranges`]):
+ * its bibliography's, for one. Empty for every page. Only for a job that reads its pages one
+ * by one, and of that job alone: a document kept from it has every page.
+ */
+chosen_pages?: Array<PageRange>, };

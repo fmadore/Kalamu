@@ -269,6 +269,7 @@ impl Engine {
             // A text read from a pseudonymised copy names the original no more than it.
             origin_sha256: source.origin_sha256.clone(),
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         };
         Ok(Some((frozen, snapshot)))
@@ -366,6 +367,7 @@ impl Engine {
             prepared: Vec::new(),
             origin_sha256,
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         })
     }
@@ -411,6 +413,7 @@ impl Engine {
             prepared: Vec::new(),
             origin_sha256,
             origin_path: Some(original.original_path().to_string()),
+            chosen_pages: Vec::new(),
             read_as: Some(kalamu_core::TextReading::Utf8),
         })
     }
@@ -473,6 +476,7 @@ impl Engine {
                 prepared: Vec::new(),
                 origin_sha256: None,
                 origin_path: None,
+                chosen_pages: Vec::new(),
                 read_as: Some(kalamu_core::TextReading::Utf8),
             });
         }

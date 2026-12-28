@@ -84,6 +84,7 @@ impl Engine {
         // them again.
         let corrected_text = correction.and_then(|c| c.text_left(setup.prompt.schema.as_ref()));
         let corrected_fields = correction.and_then(|c| c.fields.clone());
+        let is_corrected = correction.is_some_and(|c| c.changes());
         let fields = corrected_fields
             .clone()
             .unwrap_or_else(|| result.output.fields.clone());
@@ -96,7 +97,7 @@ impl Engine {
             _ => Vec::new(),
         };
         let number = state.index + 1;
-        if corrected_text.is_some() {
+        if is_corrected {
             corrected.push(number);
         }
         if is_reviewed {
@@ -209,7 +210,7 @@ impl Engine {
             piece: state.piece.clone(),
             text,
             segments,
-            corrected: corrected_text.is_some(),
+            corrected: is_corrected,
             reviewed: is_reviewed,
             rows_corrected,
             fields,
@@ -217,9 +218,7 @@ impl Engine {
             failed: None,
             drawn_dpi,
             read_at: Some(result.created_at),
-            corrected_at: correction
-                .filter(|_| corrected_text.is_some())
-                .map(|c| c.updated_at),
+            corrected_at: correction.filter(|_| is_corrected).map(|c| c.updated_at),
             researcher,
         }
     }

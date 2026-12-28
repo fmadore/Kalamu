@@ -36,12 +36,14 @@ pub enum AtOnce {
 }
 
 /// How a set-up reads what economy mode would batch: whether its fields cite the text,
-/// whether it reads each page with the page before, and for text correction whether it keeps
-/// the layout or sends each page's image.
+/// whether it reads each page with the page before, a text's too (`text_in_pages`, for a
+/// bibliography's), and for text correction whether it keeps the layout or sends each page's
+/// image.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Reads {
     pub(crate) cites: bool,
     pub(crate) page_before: bool,
+    pub(crate) text_in_pages: bool,
     pub(crate) keep_layout: bool,
     pub(crate) with_page: bool,
 }
@@ -69,7 +71,7 @@ pub(crate) fn at_once(task: Task, source: &SourceFile, reads: Reads) -> Option<A
         Some(AtOnce::Quotes)
     } else if task == Task::Analysis
         && reads.page_before
-        && source.kind != kalamu_core::InputKind::Text
+        && (reads.text_in_pages || source.kind != kalamu_core::InputKind::Text)
     {
         Some(AtOnce::PageBefore)
     } else {

@@ -19,6 +19,7 @@ pub mod matched;
 mod paths;
 pub mod ris;
 
+pub(crate) use kalamu_core::reference::bare_doi;
 use kalamu_core::reference::{kept, year_in};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -229,24 +230,4 @@ pub fn read(bytes: &[u8]) -> Result<Bibliography, ReferenceError> {
         return Err(ReferenceError::NoReference);
     }
     Ok(read)
-}
-
-/// A DOI without the address or prefix it may be written with.
-pub(crate) fn bare_doi(doi: &str) -> Option<String> {
-    let doi = doi.trim();
-    let lower = doi.to_ascii_lowercase();
-    let mut rest = doi;
-    for prefix in [
-        "https://doi.org/",
-        "http://doi.org/",
-        "https://dx.doi.org/",
-        "http://dx.doi.org/",
-        "doi:",
-    ] {
-        if lower.starts_with(prefix) {
-            rest = &doi[prefix.len()..];
-            break;
-        }
-    }
-    kept(rest)
 }

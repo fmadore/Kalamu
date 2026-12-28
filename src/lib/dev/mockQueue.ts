@@ -258,6 +258,7 @@ function reasonsOf(list: QueueItem[]): ReasonCounts {
 		not_read: 0,
 		truncated: 0,
 		passages: 0,
+		references: 0,
 		disagrees: 0,
 		stale: 0,
 		not_reviewed: 0

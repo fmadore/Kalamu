@@ -90,7 +90,10 @@ export const newJob = {
 			searchable_pdf: 'Searchable PDF',
 			alto: 'ALTO XML',
 			page_xml: 'PAGE XML',
-			tei: 'TEI XML'
+			tei: 'TEI XML',
+			bibtex: '.bib',
+			ris: '.ris',
+			csl_json: 'CSL JSON'
 		}
 	},
 	filesTitle: 'Files',
@@ -746,7 +749,8 @@ export const pageBefore = {
 		no_entries: 'The page before has no entry: this page was read alone.',
 		not_in_job: 'The page before is not in this job: this page was read alone.',
 		not_read: 'The page before could not be read: this page was read alone.',
-		cut_off: 'The page before was cut off: this page was read alone.'
+		cut_off: 'The page before was cut off: this page was read alone.',
+		alone: 'This page was read alone.'
 	},
 	leftOut: (n: number) =>
 		n === 1

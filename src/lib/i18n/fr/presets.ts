@@ -29,6 +29,7 @@ import translationResearch from '../prompts/fr/translation-research.md?raw';
 import dictionaryMerges from '../prompts/fr/dictionary-merges.md?raw';
 import { interviewPresets } from './presetsInterviews.js';
 import { literaturePresets } from './presetsLiterature.js';
+import { referencePresets } from './presetsReferences.js';
 import { videoPresets } from './presetsVideo.js';
 import { REQUEST } from './requests.js';
 
@@ -39,6 +40,7 @@ import { REQUEST } from './requests.js';
 export const presets: Messages['presets'] = {
 	...interviewPresets,
 	...literaturePresets,
+	...referencePresets,
 	...videoPresets,
 	'text_extraction.printed': {
 		name: 'Document imprimé ou dactylographié',

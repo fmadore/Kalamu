@@ -1,6 +1,6 @@
 //! The engine's errors, each with the stable id the interface translates.
 
-use kalamu_core::{ProviderError, ProviderId, StoreError};
+use kalamu_core::{PagesError, ProviderError, ProviderId, StoreError};
 use kalamu_media::MediaError;
 use kalamu_prompts::PromptError;
 use thiserror::Error;
@@ -76,6 +76,16 @@ pub enum EngineError {
     /// A change to a page's rows that cannot be made.
     #[error(transparent)]
     Rows(#[from] kalamu_core::RowError),
+    /// A change to a document's references that cannot be made, or an analysis asked for those
+    /// it does not read.
+    #[error(transparent)]
+    Reference(kalamu_core::ReferenceEditError),
+    /// Pages chosen in a file that are not pages it has.
+    #[error("{file}: {}", chosen(pages))]
+    ChosenPages { file: String, pages: PagesError },
+    /// Pages chosen in a file this task reads whole.
+    #[error("{0} is read whole for this task: its pages cannot be chosen")]
+    ReadWhole(String),
     /// A passage to correct from the review that cannot be sent, or whose answer or acceptance
     /// is refused.
     #[error(transparent)]
@@ -214,6 +224,13 @@ impl EngineError {
             Self::Unit(e) => e.code(),
             Self::MixedReading => "job.mixed_reading",
             Self::Rows(e) => e.code(),
+            Self::Reference(e) => e.code(),
+            Self::ChosenPages {
+                pages: PagesError::NoSuchPage(_),
+                ..
+            } => "source.no_such_page",
+            Self::ChosenPages { .. } => "source.pages_unreadable",
+            Self::ReadWhole(_) => "source.read_whole",
             Self::Passage(e) => e.code(),
             Self::Region(e) => e.code(),
             Self::Preparation(e) => e.code(),
@@ -228,6 +245,17 @@ impl EngineError {
             Self::Questions(_) => "questions.invalid",
             Self::Sort(_) => "decisions.sort",
         }
+    }
+}
+
+/// What is wrong with the pages chosen in a file.
+fn chosen(pages: &PagesError) -> String {
+    match pages {
+        PagesError::NoSuchPage(pages) => format!("it has no page {pages}"),
+        PagesError::Unreadable(typed) => {
+            format!("“{typed}” is not a list of pages, such as 24-31, 60")
+        }
+        PagesError::Empty => "no page chosen".to_string(),
     }
 }
 

@@ -213,7 +213,7 @@ impl Job {
     fn pieces_before_opening(&self, source: &SourceFile) -> u32 {
         let paged =
             matches!(source.kind, InputKind::Pdf | InputKind::Image) && self.task != Task::Analysis;
-        let pages = match source.page_count {
+        let pages = match source.pages_to_read() {
             Some(pages) if paged && pages > 0 => pages,
             _ => return 1,
         };

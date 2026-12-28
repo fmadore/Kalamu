@@ -14,6 +14,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -307,6 +308,7 @@ fn each_answer_carries_its_passages_with_their_pages() {
         },
         reason: false,
         no_dictionary: false,
+        part: None,
     });
     let job = f.screening_with(vec![a.clone()], &["Relevant"], schema, "Market women");
     f.projects.link_job(p.id, job.id, None).unwrap();

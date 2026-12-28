@@ -33,6 +33,7 @@ fn column(key: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -45,6 +46,7 @@ fn rows(columns: Vec<Field>) -> AnalysisSchema {
             kind: FieldKind::Entries { fields: columns },
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     }
 }

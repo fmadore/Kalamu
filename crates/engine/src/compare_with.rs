@@ -334,6 +334,9 @@ impl Engine {
             earlier.task,
             &earlier.sources,
             &requests,
+            setups
+                .iter()
+                .any(|s| crate::references::of_bibliography(&s.prompt)),
             &mut output.formats,
         );
         let planned = self.reference_plan(&earlier, &sources)?;

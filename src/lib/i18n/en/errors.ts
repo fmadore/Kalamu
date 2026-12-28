@@ -205,6 +205,12 @@ export const error = {
 	'media.playing_needs_ffmpeg':
 		'Playing this recording needs FFmpeg, which was not found next to the app.',
 	'media.no_playing_format': 'No audio format the player reads can be written.',
+	'source.no_such_page': (p: Record<string, string>) =>
+		`${p.file} has no page ${p.pages}. Correct the pages chosen for it.`,
+	'source.pages_unreadable': (p: Record<string, string>) =>
+		`“${p.pages}” is not a list of pages. Write page numbers and ranges, such as 24-31, 60.`,
+	'source.read_whole': (p: Record<string, string>) =>
+		`${p.file} is read whole for this task, so its pages cannot be chosen.`,
 	'source.lines_unreadable':
 		'The timed lines of the transcript this text was taken from cannot be read. Send the transcript on again with Use this text in a new job.',
 	'source.frozen_unreadable':
@@ -246,6 +252,7 @@ export const error = {
 	'prompt.empty_group': 'One row per entry needs at least one column.',
 	'prompt.nested_group': 'A column cannot itself hold rows.',
 	'prompt.two_groups': 'An analysis gives one row per entry once, not twice.',
+	'prompt.two_parts': 'Two columns hold the same part of a reference. Keep one of them.',
 	'prompt.group_alone':
 		'With one row per entry, every field is a column of the row: move the other fields into it.',
 	'records.not_records': 'This analysis has no rows to correct.',
@@ -253,6 +260,15 @@ export const error = {
 	'records.no_column': 'This column is not in the analysis.',
 	'records.not_a_choice': 'Choose one of the column’s values, or leave the cell empty.',
 	'records.no_page_before': 'This page was not read with the page before.',
+	'reference.not_a_bibliography': 'These answers are not a list of references.',
+	'reference.not_read': 'This page was not read, so it has no reference to correct.',
+	'reference.none': 'This reference is no longer on the page. The references were read again.',
+	'reference.nothing_before': 'No reference comes before this one, so it has none to be joined to.',
+	'reference.not_joined': 'This reference is not joined to the one before.',
+	'reference.words_not_found':
+		'These words are not among the printed ones. Give the first words of the second reference as they are printed.',
+	'reference.no_words': 'Type the reference as it is printed.',
+	'reference.not_added': 'Only a reference you added can be removed. Leave this one out instead.',
 	'prompt.unnamed_pipeline': 'A pipeline needs a name and at least one model.',
 	'prompt.pipeline_taken': (p: Record<string, string>) =>
 		`A pipeline is already called “${p.name}”. Choose another name.`,

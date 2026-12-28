@@ -81,6 +81,7 @@ impl Fixture {
             prepared: Vec::new(),
             origin_sha256: None,
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         }
     }
@@ -657,6 +658,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     };
     let (project, collection) = {
@@ -717,6 +719,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     let schema = kalamu_core::AnalysisSchema {
         fields: vec![

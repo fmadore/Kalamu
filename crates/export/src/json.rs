@@ -116,6 +116,10 @@ impl Exporter for JsonExporter {
                 }
             }
         }
+        // A bibliography: beside its rows as each page has them, its references.
+        if let Some(read) = &doc.references {
+            value["references"] = json!(crate::references::json(read));
+        }
         serde_json::to_vec_pretty(&value).map_err(|e| ExportError::Write {
             format: "JSON",
             message: e.to_string(),

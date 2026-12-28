@@ -3,9 +3,13 @@
 //! totals at each pace, economy mode's discount counted only on the sources the run batches;
 //! and, for an analysis, a text too long for its model.
 
-use kalamu_catalog::CostEstimate;
+use kalamu_catalog::{CostEstimate, REFERENCES_OUTPUT_TOKENS_PER_PAGE};
+use kalamu_core::bibliography::is_bibliography;
 use kalamu_core::records::context;
-use kalamu_core::{InputKind, MergeModel, Pace, ProviderId, Reach, SourceFile, Task};
+use kalamu_core::{
+    InputKind, MergeModel, Pace, PageSample, PagesRead, PreparedPage, ProviderId, Reach,
+    SourceFile, Task, page_ranges,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -16,6 +20,9 @@ use crate::{Engine, SetupRequest, TextTooLong};
 const TEXT_PAGE_CHARS: u64 = 2_500;
 /// Instructions assumed for a preset that cannot be found.
 const PROMPT_CHARS: usize = 2_000;
+/// Of a document whose pages were not chosen, one page in so many is taken for its
+/// bibliography's, and one at least.
+const PAGES_TO_A_BIBLIOGRAPHY: u32 = 10;
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export)]
@@ -99,8 +106,9 @@ pub struct Estimate {
     /// The whole job in economy mode: a model without a batch service, and the work the run
     /// sends at once whatever the pace ([`crate::batched`]), at the usual price.
     pub total_economy_usd: Option<f64>,
-    /// The pages a sample reads of the first document, numbered from 1, for New job's diagram
-    /// (#215): left out when every page is read, or the document's pages are not known.
+    /// The pages read of the first document, numbered from 1, when they are not all of them (a
+    /// sample, or those chosen), for New job's diagram (#215): left out when every page is read,
+    /// or the document's pages are not known.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<u32>>")]
     pub sample_page_numbers: Vec<u32>,
@@ -145,30 +153,49 @@ struct Read {
     dense_pages: u32,
     /// Of the pages read as pictures, those of image files, sent as pictures of their own.
     image_pages: u32,
+    /// Of the pages, those of a bibliography, should the set-up read one: those chosen, else a
+    /// share of the document's.
+    bibliography_pages: u32,
     text_chars: u64,
     documents: u32,
     audio_minutes: f64,
     video_minutes: f64,
 }
 
-/// The pages a sample reads of the request's first document, as the job will choose them.
+/// The pages the job reads of the request's first document when it does not read them all: a
+/// sample, or those chosen.
 fn sampled(request: &EstimateRequest) -> Vec<u32> {
-    let (Some(n), Some(count)) = (
-        request.sample_pages,
-        request.sources.first().and_then(|s| s.page_count),
-    ) else {
+    let first = request.sources.first();
+    let Some((source, count)) = first.and_then(|s| Some((s, s.page_count?))) else {
         return Vec::new();
     };
-    let sample = if request.sample_spread {
-        kalamu_core::PageSample::Spread(n)
-    } else {
-        kalamu_core::PageSample::First(n)
+    let sample = match request.sample_pages {
+        Some(n) if request.sample_spread => PageSample::Spread(n),
+        Some(n) => PageSample::First(n),
+        None => PageSample::All,
     };
-    if sample.cuts(count) {
-        sample.pages(count)
+    let read = PagesRead {
+        chosen: source.chosen_pages.clone(),
+        sample,
+    };
+    let pages = read.of(count);
+    if pages.len() < count as usize {
+        pages
     } else {
         Vec::new()
     }
+}
+
+/// The preparations of the pages a job reads of a source: of those chosen, when some were.
+fn prepared(source: &SourceFile) -> Vec<&PreparedPage> {
+    if source.chosen_pages.is_empty() {
+        return source.prepared.iter().collect();
+    }
+    let chosen = |page: &u32| page_ranges::holds(&source.chosen_pages, *page);
+    (1..=source.page_count.unwrap_or(1))
+        .filter(chosen)
+        .filter_map(|page| source.prepared_page(page))
+        .collect()
 }
 
 /// What `sources` give `task` to read, each capped at `sample_pages` when the job tries a few
@@ -182,17 +209,24 @@ fn read_of(
     let mut read = Read::default();
     for s in sources {
         let n = match s.kind {
-            InputKind::Text => s
-                .page_count
-                .unwrap_or_else(|| (text_bytes(s) / TEXT_PAGE_CHARS).max(1) as u32),
+            InputKind::Text => s.pages_to_read().unwrap_or_else(|| {
+                let pages = (text_bytes(s) / TEXT_PAGE_CHARS).max(1);
+                // Of a text without pages, passages are chosen, each of several.
+                let of_a_passage = kalamu_media::PASSAGE_CHARS as u64 / TEXT_PAGE_CHARS + 1;
+                let passages = s
+                    .chosen_pages
+                    .iter()
+                    .map(|r| u64::from(r.last - r.first) + 1);
+                let chosen = passages.sum::<u64>().saturating_mul(of_a_passage);
+                (if chosen > 0 { pages.min(chosen) } else { pages }) as u32
+            }),
             // Spreads split: every page counted twice unless the researcher's preparation of it
             // keeps it whole (no fold). Otherwise each page whose preparation has a fold of its
             // own (#53) is two.
             _ if s.split_spreads => {
-                let pages = s.page_count.unwrap_or(1);
-                let unsplit = s
-                    .prepared
-                    .iter()
+                let pages = s.pages_to_read().unwrap_or(1);
+                let unsplit = prepared(s)
+                    .into_iter()
                     .filter(|p| {
                         !p.by_file
                             && !p.preparation.is_as_photographed()
@@ -202,16 +236,20 @@ fn read_of(
                 (pages * 2).saturating_sub(unsplit.min(pages))
             }
             _ => {
-                let folded = s
-                    .prepared
-                    .iter()
+                let folded = prepared(s)
+                    .into_iter()
                     .filter(|p| p.preparation.fold.is_some())
                     .count() as u32;
-                s.page_count.unwrap_or(1) + folded
+                s.pages_to_read().unwrap_or(1) + folded
             }
         };
         let n = sample_pages.map_or(n, |cap| n.min(cap));
         read.pages += n;
+        read.bibliography_pages += if s.chosen_pages.is_empty() {
+            n.div_ceil(PAGES_TO_A_BIBLIOGRAPHY)
+        } else {
+            n
+        };
         // A quick decision asks each text, video or YouTube link whole, each recording in
         // pieces (counted as audio minutes), and each PDF/image page in a call of its own.
         if task == Task::QuickDecision {
@@ -360,6 +398,8 @@ impl Engine {
             })
         };
         let mut rows = Vec::new();
+        // A set-up that reads bibliographies has every text read page by page.
+        let in_pages = self.reads_references(request.task, &request.setups);
         for setup in &request.setups {
             // An analysis's texts its model cannot read (a cited one's even in parts) are left
             // out of the price, as a job that leaves them out would cost.
@@ -375,19 +415,32 @@ impl Engine {
                     .as_ref()
                     .and_then(|p| p.schema.as_ref())
                     .is_some_and(kalamu_core::records::is_records);
-            // Each page with the page before, which the engine keeps for records alone.
-            let page_before = records && setup.options.page_before;
+            let bibliography = preset
+                .as_ref()
+                .and_then(|p| p.schema.as_ref())
+                .filter(|_| request.task == Task::Analysis)
+                .is_some_and(is_bibliography);
+            // Each page with the page before, which the engine keeps for records alone, and
+            // reads a bibliography's with whatever is asked.
+            let page_before = records && (setup.options.page_before || bibliography);
             let keep_layout = request.task == Task::TextCorrection
                 && setup.preset_id.as_deref() == Some(kalamu_core::KEEP_LAYOUT_PRESET);
             let with_page = request.task == Task::TextCorrection && setup.options.with_page;
             let reads = Reads {
                 cites,
                 page_before,
+                text_in_pages: bibliography,
                 keep_layout,
                 with_page,
             };
-            let unreadable =
-                self.unreadable_texts(&catalog, request.task, setup, cites, &request.sources);
+            let unreadable = self.unreadable_texts(
+                &catalog,
+                request.task,
+                setup,
+                cites,
+                in_pages,
+                &request.sources,
+            );
             let sources: Vec<SourceFile> = request
                 .sources
                 .iter()
@@ -475,13 +528,23 @@ impl Engine {
                 .find_map(|s| at_once(request.task, s, reads))
                 .filter(|_| batches && in_batches.is_empty());
             // What the page before adds to each page, sent and written.
-            let more = if page_before {
+            let before = if page_before {
                 (
                     context::PAGE_BEFORE_INPUT_TOKENS,
                     context::PAGE_BEFORE_OUTPUT_TOKENS,
                 )
             } else {
                 (0, 0)
+            };
+            // What a bibliography's pages write, shared among all those read.
+            let listed = |read: &Read| {
+                let pages = if bibliography {
+                    read.bibliography_pages
+                } else {
+                    0
+                };
+                let tokens = u64::from(pages) * u64::from(REFERENCES_OUTPUT_TOKENS_PER_PAGE);
+                (tokens / u64::from(read.pages.max(1))) as u32
             };
             let mut before_cost = None;
             let estimate = match catalog.model(&setup.provider, &setup.model) {
@@ -495,7 +558,7 @@ impl Engine {
                                 read.image_pages.min(pages),
                                 prompt_chars,
                                 reasoning,
-                                more,
+                                (before.0, before.1 + listed(&read)),
                             )
                         } else {
                             catalog.estimate(model, request.task, &work(read, cached))
@@ -503,15 +566,16 @@ impl Engine {
                     };
                     if page_before {
                         let pages = read.pages.saturating_sub(cached);
-                        let alone = catalog.estimate_records(
+                        let alone = catalog.estimate_records_with(
                             model,
                             pages,
                             read.image_pages.min(pages),
                             prompt_chars,
                             reasoning,
+                            (0, listed(&read)),
                         );
                         before_cost = Some(PageBeforeCost {
-                            tokens_per_page: more.0 + more.1,
+                            tokens_per_page: before.0 + before.1,
                             usd: price(read, cached)
                                 .usd
                                 .zip(alone.usd)

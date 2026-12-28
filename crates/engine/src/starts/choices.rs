@@ -5,7 +5,7 @@ use kalamu_catalog::{
     Blocker, CannotRun, Readiness, ResolvedSetups, ResolvedSetupsAsk, SetupBlocker, TaskChoices,
     TaskChoicesAsk,
 };
-use kalamu_core::{LanguageChoice, ProviderError, ProviderId, SetupRequest};
+use kalamu_core::{ExportFormat, LanguageChoice, ProviderError, ProviderId, SetupRequest};
 
 impl crate::Engine {
     /// Whether a model can run now, as New job's `canRun` asks before choosing one: its provider
@@ -75,7 +75,8 @@ impl crate::Engine {
 
     /// Brings chosen set-ups within the allowed catalogue and input requirements, turns them into
     /// [`SetupRequest`]s ready to send, lists the export formats they can write, and says what
-    /// keeps them from starting (#498).
+    /// keeps them from starting (#498). BibTeX, RIS and CSL JSON are among those formats when a
+    /// set-up's prompt reads bibliographies.
     pub fn resolve_setups(&self, ask: &ResolvedSetupsAsk) -> ResolvedSetups {
         let mut resolved = self.catalog().resolved(
             ask,
@@ -84,9 +85,16 @@ impl crate::Engine {
                 speakers_missing: &|request| self.speakers_missing(request),
             },
         );
+        if self.reads_references(ask.task, &resolved.requests) {
+            let offered = &resolved.offered_formats;
+            let with_theirs = |f: &ExportFormat| offered.contains(f) || f.needs_references();
+            let formats = ask.task.formats().iter().copied().filter(with_theirs);
+            resolved.offered_formats = formats.collect();
+        }
         // What the catalogue cannot tell, and a new job would refuse: files with no text yet
-        // for a prompt that quotes it.
+        // for a prompt that quotes it; and where pages can be chosen.
         let sources = ask.sources.as_deref().unwrap_or(&[]);
+        resolved.paged = self.paged(ask.task, sources, &resolved.requests);
         for (setup, request) in resolved.requests.iter().enumerate() {
             if let Ok(Some(_)) = self.without_text(ask.task, request, sources) {
                 resolved.ready = false;

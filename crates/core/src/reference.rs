@@ -68,7 +68,7 @@ impl Name {
 
     /// The names a list ends without giving, BibTeX's `and others`. It is kept as a name of that
     /// word, as a CSL JSON item made from BibTeX has it, and written *et al.*.
-    fn is_the_others(&self) -> bool {
+    pub fn is_others(&self) -> bool {
         self.given.is_none() && self.family == "others"
     }
 
@@ -82,7 +82,7 @@ impl Name {
 
     /// The family name alone, as a text cites it, or the name written whole.
     pub fn short(&self) -> String {
-        if self.is_the_others() {
+        if self.is_others() {
             "et al.".to_string()
         } else {
             self.family.clone()
@@ -187,6 +187,26 @@ pub fn year_in(date: &str) -> Option<String> {
     date.split(|c: char| !c.is_ascii_digit())
         .find_map(|digits| digits.get(..4))
         .map(str::to_string)
+}
+
+/// A DOI without the address or prefix it may be written with.
+pub fn bare_doi(doi: &str) -> Option<String> {
+    let doi = doi.trim();
+    let lower = doi.to_ascii_lowercase();
+    let mut rest = doi;
+    for prefix in [
+        "https://doi.org/",
+        "http://doi.org/",
+        "https://dx.doi.org/",
+        "http://dx.doi.org/",
+        "doi:",
+    ] {
+        if lower.starts_with(prefix) {
+            rest = &doi[prefix.len()..];
+            break;
+        }
+    }
+    kept(rest)
 }
 
 /// A value with its spaces made one, `None` when nothing is left.

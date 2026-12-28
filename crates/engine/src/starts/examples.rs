@@ -4,7 +4,7 @@
 use kalamu_catalog::{Catalog, IMAGES, ModelInfo};
 use kalamu_core::{
     ExportFormat, JobSettings, LanguageChoice, LanguageCode, LineBreaks, OutputDestination, Pace,
-    StepInput, Task, Timestamp,
+    StepInput, Task, Timestamp, records,
 };
 use kalamu_prompts::{Pipeline, Workflow, WorkflowStep};
 use serde::{Deserialize, Serialize};
@@ -339,7 +339,12 @@ impl crate::Engine {
     pub fn preset_pipeline(&self, ask: &PresetPipelineAsk, usual: &Usual) -> Pipeline {
         let catalog = self.catalog();
         let usable = |m: &ModelInfo| self.can_choose(&m.provider, &m.id);
-        preset_pipeline(&catalog, ask, &usable, usual)
+        let mut pipeline = preset_pipeline(&catalog, ask, &usable, usual);
+        let prompt = self.with_prompts(|p| p.get(&ask.preset_id)).ok();
+        if let Some(schema) = prompt.and_then(|p| p.schema) {
+            pipeline.formats = records::starting_formats(&schema, &pipeline.formats);
+        }
+        pipeline
     }
 
     /// One of the ready-made example workflows built on the models New job would offer (#498).

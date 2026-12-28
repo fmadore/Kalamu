@@ -8,7 +8,7 @@ use crate::{table_csv, table_xlsx};
 
 /// One row per page (text extraction), per segment (transcription), per document (analysis, a
 /// quick decision) or per entry (records, a table of contents), as CSV for R, Python and other
-/// tools.
+/// tools. An analysis that reads bibliographies has a row per reference.
 pub struct CsvExporter;
 
 /// The same table as [`CsvExporter`]'s, as an Excel workbook, which opens by double-click in a
@@ -74,6 +74,7 @@ fn files(
         });
     }
     if doc.setup.options.page_before
+        && doc.references.is_none()
         && let Some(columns) = crate::records::columns(doc)
     {
         let joined = write(&crate::records::joined::table(doc, columns))?;
@@ -87,6 +88,10 @@ fn files(
 /// spreadsheet, and the JSON export keeps the text exactly for a program. The workbook holds
 /// every cell as text and needs no guarding.
 fn table(doc: &ExportDocument) -> Table {
+    // A bibliography: one row per reference, those a page break cut whole.
+    if let (Some(read), Some(schema)) = (&doc.references, &doc.setup.prompt.schema) {
+        return crate::references::table(std::slice::from_ref(read), schema);
+    }
     // Records: one row per entry, however many pages.
     if let Some(columns) = crate::records::columns(doc) {
         return crate::records::table(doc, columns);

@@ -31,7 +31,8 @@ impl Engine {
     /// A job has been given a file for this pipeline when it was made with it, whatever was
     /// changed in the pipeline since, or when it asks the same models the same thing (a job
     /// started in the app, or made before a job kept its pipeline). A sample read only some
-    /// pages, and does not count. A job deleted leaves its files new.
+    /// pages, and does not count; a file read in the pages chosen in it does, those being the
+    /// ones wanted of it. A job deleted leaves its files new.
     pub fn already_given(
         &self,
         pipeline: &Pipeline,

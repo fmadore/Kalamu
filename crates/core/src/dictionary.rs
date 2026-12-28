@@ -170,6 +170,7 @@ pub mod proposal {
             kind,
             reason: false,
             no_dictionary: false,
+            part: None,
         }
     }
 

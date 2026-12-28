@@ -398,6 +398,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: "description".into(),
@@ -406,6 +407,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ];
         let fields = vec![
@@ -420,6 +422,7 @@ mod tests {
                 },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: "summary".into(),
@@ -428,6 +431,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ];
         let answers = vec![

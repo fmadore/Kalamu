@@ -25,6 +25,7 @@ fn the_defaults_keep_their_ids_in_their_order() {
             "analysis.video_summary",
             "analysis.directory",
             "analysis.register",
+            "analysis.references",
             "analysis.interview",
             "analysis.interview_emic",
             "analysis.interview_interactional",

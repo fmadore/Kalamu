@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use kalamu_core::snapshot::SnapshotPageRegions;
 use kalamu_core::{
-    AnalysisSchema, FieldAnswer, FieldValue, InputKind, Job, PageSample, PieceRef, PreparedInput,
+    AnalysisSchema, FieldAnswer, FieldValue, InputKind, Job, PagesRead, PieceRef, PreparedInput,
     ProcessOutput, RequestSetting, Setup, SourceFile, Task, TextRegion,
 };
 
@@ -55,22 +55,10 @@ pub(crate) struct PlacedPages {
 }
 
 impl PlacedPages {
-    /// The pieces to plan for this source, respecting `sample` (first or spread).
-    pub(crate) fn pieces(&self, sample: PageSample) -> Vec<PieceRef> {
-        let total = self.pages.len() as u32;
-        if total == 0 {
-            return Vec::new();
-        }
-        if sample.cuts(total) {
-            sample
-                .pages(total)
-                .into_iter()
-                .filter_map(|n| self.pages.get((n - 1) as usize))
-                .map(|p| p.piece.clone())
-                .collect()
-        } else {
-            self.pages.iter().map(|p| p.piece.clone()).collect()
-        }
+    /// The pieces to plan for this source: only those of `pages` when some were chosen or a
+    /// sample is tried.
+    pub(crate) fn pieces(&self, pages: &PagesRead) -> Vec<PieceRef> {
+        pages.among(self.pages.iter().map(|p| p.piece.clone()).collect())
     }
 
     /// Added to every piece's cache key so answers from page-by-page snapshot reading never

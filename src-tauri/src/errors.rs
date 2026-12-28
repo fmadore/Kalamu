@@ -82,6 +82,15 @@ impl From<EngineError> for AppError {
             }
             // Refused for want of consent: the provider's id, which the interface asks about.
             EngineError::Consent { provider, .. } => Self::new(id::CONSENT, provider),
+            // Pages chosen that cannot be read: the sentence names the file and the pages.
+            EngineError::ChosenPages {
+                ref file,
+                ref pages,
+            } => Self::with(
+                e.code(),
+                [("file", file.clone()), ("pages", pages.written().into())],
+            ),
+            EngineError::ReadWhole(ref file) => Self::with(e.code(), [("file", file.clone())]),
             // A project kept on this computer: the interface words it, naming both.
             EngineError::KeptHere { project, provider } => Self::with(
                 id::KEPT_HERE,

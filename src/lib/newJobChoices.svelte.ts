@@ -55,7 +55,7 @@ import {
 } from './newJobModels.js';
 import { asking, askingAsFirst, startingFormats } from './newJobQuestions.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
-import { allRecords, readingRule } from './records.js';
+import { allRecords, readingRule, suitedFormats, withoutReferences } from './records.js';
 import { missingLanguageData } from './readiness.js';
 import { app, refreshKeys, refreshOffline } from './state.svelte.js';
 import { toast } from './toast.svelte.js';
@@ -146,7 +146,7 @@ export class JobChoices {
 	readonly offeredFormats = $derived(
 		this.resolved.offered_formats.length > 0 || this.drafts.length > 0
 			? this.resolved.offered_formats
-			: this.rule.formats
+			: withoutReferences(this.rule.formats)
 	);
 	/** The models chosen that do not report where their text sits on the page, by name, while
 	 * formats that need it are offered for the others, from Rust. */
@@ -158,6 +158,8 @@ export class JobChoices {
 	);
 	/** Records chosen in every set-up: one row per entry, read page by page. */
 	readonly records = $derived(this.task === 'analysis' && allRecords(this.schemas));
+	/** The formats those prompts are read in, beside the usual ones: none but for rows. */
+	readonly suited = $derived(this.task === 'analysis' ? suitedFormats(this.schemas) : []);
 	/** Records read with the page before (#54), in every set-up: off until the researcher ticks
 	 * it, and off again for a set-up added since, which the box then shows. */
 	get pageBefore(): boolean {
@@ -257,12 +259,12 @@ export class JobChoices {
 	/** The prompt Kalamu last chose for the files; a set-up still holding it was not chosen by the
 	 * researcher, and follows the files. Not state: it only remembers what was chosen. */
 	#autoPreset: string | null = null;
-	/** Whether records were chosen when last looked at; null until the task's prompts are read,
-	 * or once a kept form or a pipeline has filled the form, which keeps the formats it has. Not
-	 * state: it only remembers. */
-	#recordsBefore: boolean | null = null;
-	/** The spreadsheet was ticked for the records, not by the researcher. */
-	#sheetForRecords = false;
+	/** The formats the prompts chosen are read in, when last looked at; null until the task's
+	 * prompts are read, or once a kept form or a pipeline has filled the form, which keeps the
+	 * formats it has. Not state: it only remembers. */
+	#suitedBefore: ExportFormat[] | null = null;
+	/** Those of them ticked for the prompt, not by the researcher. */
+	#tickedForPrompt: ExportFormat[] = [];
 	/** Raised by each task picked, so the prompts of a task picked earlier and read later are
 	 * not put under the one picked since. */
 	#taskTicket = 0;
@@ -348,7 +350,10 @@ export class JobChoices {
 			const asked = untrack(() => this.#startKey);
 			const ticket = ++this.#resolveTicket;
 			if (setups.length === 0) {
-				this.resolved = { ...emptyResolved(), offered_formats: this.rule.formats };
+				this.resolved = {
+					...emptyResolved(),
+					offered_formats: withoutReferences(this.rule.formats)
+				};
 				this.#resolvedFor = asked;
 				return;
 			}
@@ -385,24 +390,25 @@ export class JobChoices {
 			for (const d of this.drafts) if (d.presetId === this.#autoPreset) d.presetId = next;
 			this.#autoPreset = next;
 		});
-		// Records are read for their table: choosing them ticks the spreadsheet, and leaving them
-		// takes back that tick. A spreadsheet ticked or unticked by hand stays as it is.
+		// Rows are read in a spreadsheet, and a bibliography in the file reference managers read
+		// too: choosing such a prompt ticks its formats, and leaving it takes back those ticks. A
+		// format ticked or unticked by hand stays as it is.
 		$effect(() => {
 			if (this.presets.length === 0) return;
-			const now = this.records;
-			const before = this.#recordsBefore;
-			this.#recordsBefore = now;
-			if (before === null || now === before) return;
+			const now = this.suited;
+			const before = this.#suitedBefore;
+			this.#suitedBefore = now;
+			if (before === null || now.join() === before.join()) return;
 			untrack(() => {
-				if (now && !this.formats.includes('xlsx') && this.rule.formats.includes('xlsx')) {
-					this.formats = [...this.formats, 'xlsx'];
-					this.#sheetForRecords = true;
-				} else if (!now && this.#sheetForRecords) {
-					this.formats = this.formats.filter((f) => f !== 'xlsx');
-					this.#sheetForRecords = false;
-				} else {
-					this.#sheetForRecords = false;
+				const kept = this.#tickedForPrompt.filter((f) => now.includes(f));
+				const left = this.#tickedForPrompt.filter((f) => !now.includes(f));
+				const added = now.filter(
+					(f) => !before.includes(f) && !this.formats.includes(f) && this.rule.formats.includes(f)
+				);
+				if (left.length + added.length > 0) {
+					this.formats = [...this.formats.filter((f) => !left.includes(f)), ...added];
 				}
+				this.#tickedForPrompt = [...kept, ...added];
 			});
 		});
 	}
@@ -450,10 +456,9 @@ export class JobChoices {
 			}
 		}
 		this.formats = startingFormats(this.task, this.rule, app.settings!);
-		// The usual formats, before any records: the prompt chosen with them may tick the
-		// spreadsheet.
-		this.#recordsBefore = false;
-		this.#sheetForRecords = false;
+		// The usual formats, before any prompt: the one chosen with them may tick its own.
+		this.#suitedBefore = [];
+		this.#tickedForPrompt = [];
 		// An analysis or a table of contents is written in one language.
 		if (this.rule.answers_in_language) this.languages = this.languages.slice(0, 1);
 		// A video has no folder of its own: offer the folder last chosen.
@@ -502,9 +507,9 @@ export class JobChoices {
 		this.samplePages = p.settings.sample_pages ?? this.samplePages;
 		this.sampleSpread = this.sample && (p.settings.sample_spread ?? false);
 		this.formats = p.formats.filter((f) => rulesFor(app.rules, p.task).formats.includes(f));
-		// The pipeline's formats stand, records or not.
-		this.#recordsBefore = null;
-		this.#sheetForRecords = false;
+		// The pipeline's formats stand, whatever its prompt.
+		this.#suitedBefore = null;
+		this.#tickedForPrompt = [];
 		this.destination = p.destination;
 		toast(said);
 	}

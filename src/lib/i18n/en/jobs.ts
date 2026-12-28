@@ -36,6 +36,7 @@ export const queue = {
 		not_read: 'Not read',
 		truncated: 'Cut off',
 		passages: 'Passages to check',
+		references: 'References to check',
 		disagrees: 'Models disagree',
 		stale: 'Input changed',
 		not_reviewed: 'Not reviewed'
@@ -66,6 +67,8 @@ export const queue = {
 			n === 1 ? 'No passage shows 1 answer' : `No passage shows ${n} answers`,
 		unsure: (n: number) =>
 			n === 1 ? '1 passage stands in several places' : `${n} passages stand in several places`,
+		/** A page of a bibliography whose references hold something to look at. */
+		references: (n: number) => (n === 1 ? '1 reference to check' : `${n} references to check`),
 		disagreesWords: (labels: string, words: number) =>
 			`Reads differently from ${labels}: ${words === 1 ? '1 word' : `${words} words`}`,
 		disagreesFields: (labels: string, fields: string) =>

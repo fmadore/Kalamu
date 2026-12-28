@@ -50,6 +50,7 @@ static FIELDS: std::sync::LazyLock<AnalysisSchema> = std::sync::LazyLock::new(||
             kind: FieldKind::Text,
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     };
     schema.assign_keys();

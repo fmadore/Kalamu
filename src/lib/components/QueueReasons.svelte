@@ -44,7 +44,7 @@
 						on: active && n > 0,
 						zero: n === 0,
 						danger: r === 'failed',
-						warn: r === 'truncated' || r === 'passages' || r === 'stale',
+						warn: ['truncated', 'passages', 'references', 'stale'].includes(r),
 						disagrees: r === 'disagrees'
 					}
 				]}

@@ -156,6 +156,13 @@ impl Engine {
             source.settle_pages();
             self.attach_preparations(source)?;
             settle_reading(source);
+            // Of the pages chosen, those it has, in order.
+            source
+                .settle_chosen_pages()
+                .map_err(|pages| EngineError::ChosenPages {
+                    file: source.file_name.clone(),
+                    pages,
+                })?;
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
@@ -165,6 +172,7 @@ impl Engine {
             new.task,
             &new.sources,
             &new.setups,
+            self.reads_references(new.task, &new.setups),
             &mut new.output.formats,
         );
         let setups = self.freeze_setups(&catalog, new.task, &new.settings, &new.setups)?;
@@ -199,6 +207,7 @@ impl Engine {
         }
         let by_page = self.reads_by_page(new)?;
         Self::check_job(catalog, new, by_page)?;
+        self.check_chosen_pages(new, by_page)?;
         self.check_cited(new)?;
         self.check_reading(catalog, new, by_page)
     }
@@ -207,14 +216,23 @@ impl Engine {
     /// ([`crate::plan::reads_by_page`] for a job made); refused when some set-ups would and
     /// others would not, as their results would not line up.
     pub fn reads_by_page(&self, new: &NewJob) -> Result<bool, EngineError> {
-        if new.task != Task::Analysis {
+        self.rows_by_page(new.task, &new.setups)
+    }
+
+    /// [`Engine::reads_by_page`] of a job of these set-ups.
+    pub(crate) fn rows_by_page(
+        &self,
+        task: Task,
+        setups: &[SetupRequest],
+    ) -> Result<bool, EngineError> {
+        if task != Task::Analysis {
             return Ok(false);
         }
         let mut records = Vec::new();
-        for request in &new.setups {
+        for request in setups {
             let preset = match request.preset_id.as_deref() {
                 Some(id) => self.with_prompts(|p| p.get(id))?,
-                None => self.with_prompts(|p| p.default_for(new.task)),
+                None => self.with_prompts(|p| p.default_for(task)),
             };
             records.push(
                 preset
@@ -280,8 +298,10 @@ impl Engine {
                 options.themes = None;
             }
             // The page before is for records alone, whose pages it reads one after another:
-            // dropped for any other set-up, so its requests and keys stay as they were.
-            options.page_before &= crate::page_before::reads_with_page_before(task, &prompt);
+            // dropped for any other set-up, so its requests and keys stay as they were. A
+            // bibliography is always read so: an entry cut by a page break is then one entry.
+            options.page_before = crate::page_before::reads_with_page_before(task, &prompt)
+                && (options.page_before || crate::references::of_bibliography(&prompt));
             // A quick decision's questions, keys given and checked, within what one request to
             // its model takes; dropped for any other task, so its keys stay as they were.
             options.questions = if task == Task::QuickDecision {

@@ -223,10 +223,8 @@ export function installMock(): void {
 						answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus
 					),
 					settings: () => presetCommand('get_settings', {}) as Settings,
-					cites: (id) =>
-						(presetCommand('list_presets', {}) as Preset[]).some(
-							(p) => p.id === id && p.schema?.fields.some((f) => f.kind.type === 'cited')
-						)
+					schema: (id) =>
+						(presetCommand('list_presets', {}) as Preset[]).find((p) => p.id === id)?.schema
 				})
 			: undefined;
 		if (chosen !== undefined) return chosen;

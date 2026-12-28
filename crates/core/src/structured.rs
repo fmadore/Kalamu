@@ -136,7 +136,8 @@ pub fn tagged_document(input: &PreparedInput) -> String {
 /// output's text. Tolerates a code fence around the JSON, which some models add even under a
 /// schema. An answer that breaks the fields is retried by the engine, never stored empty; one
 /// the model stopped writing at its output limit fails once, since asking again would stop at
-/// the same place and be billed again.
+/// the same place and be billed again. A bibliography's is kept with the references it holds
+/// whole, marked as cut off.
 pub fn finish(
     mut output: ProcessOutput,
     fields: &AnalysisSchema,
@@ -162,8 +163,13 @@ pub fn finish(
             }
         }
     };
-    let answer: Value = serde_json::from_str(raw)
-        .map_err(|e| rejected(format!("the answer was not valid JSON: {e}")))?;
+    let answer: Value = match serde_json::from_str(raw) {
+        Ok(answer) => answer,
+        Err(e) => truncated
+            .then(|| crate::bibliography::before_the_cut(fields, raw))
+            .flatten()
+            .ok_or_else(|| rejected(format!("the answer was not valid JSON: {e}")))?,
+    };
     output.fields = fields.read_answer(&answer).map_err(rejected)?;
     output.text = fields.render(&output.fields);
     Ok(output)
@@ -181,7 +187,8 @@ pub const LONG_TEXT_WORDS: u64 = 500;
 /// of names.
 ///
 /// Kept as it is: an answer to a text of [`LONG_TEXT_WORDS`] or fewer, and an analysis of one
-/// field (a dictionary's merges, a register's rows), for which nothing is a real answer.
+/// field (a dictionary's merges, a register's rows) or of references, for which nothing is a
+/// real answer: a page of prose cites nothing.
 pub fn refuse_empty(
     output: ProcessOutput,
     fields: &AnalysisSchema,
@@ -190,7 +197,10 @@ pub fn refuse_empty(
     let Some(words) = words.filter(|w| *w > LONG_TEXT_WORDS) else {
         return Ok(output);
     };
-    if fields.fields.len() < 2 || !output.fields.iter().all(|a| a.value.is_empty()) {
+    if fields.fields.len() < 2
+        || crate::bibliography::asks_references(fields)
+        || !output.fields.iter().all(|a| a.value.is_empty())
+    {
         return Ok(output);
     }
     Err(ProviderError::InvalidAnswer {
@@ -241,6 +251,7 @@ mod tests {
                     kind: FieldKind::Text,
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
                 Field {
                     key: String::new(),
@@ -251,6 +262,7 @@ mod tests {
                     },
                     reason: true,
                     no_dictionary: false,
+                    part: None,
                 },
             ],
         };
@@ -417,6 +429,7 @@ mod tests {
                     kind: FieldKind::List { max: Some(30) },
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 })
                 .collect(),
         };

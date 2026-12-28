@@ -147,6 +147,12 @@ pub struct SourceFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub origin_path: Option<String>,
+    /// The pages of it the job reads, when the researcher chose some ([`crate::page_ranges`]):
+    /// its bibliography's, for one. Empty for every page. Only for a job that reads its pages one
+    /// by one, and of that job alone: a document kept from it has every page.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::PageRange>>")]
+    pub chosen_pages: Vec<crate::PageRange>,
 }
 
 impl SourceFile {

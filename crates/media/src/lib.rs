@@ -64,7 +64,7 @@ pub use readable::{Reading, readable};
 pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
-pub use text_source::TextSource;
+pub use text_source::{PASSAGE_CHARS, TextSource};
 pub use video::{VideoSource, video_mime};
 pub use walk::Bounds;
 #[cfg(any(test, feature = "test-support"))]
@@ -170,6 +170,7 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: text_reading(kind, path),
     })
 }

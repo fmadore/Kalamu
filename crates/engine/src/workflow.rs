@@ -105,6 +105,7 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
         prepared: Vec::new(),
         origin_sha256: source.origin_sha256.clone(),
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     }
 }
@@ -185,6 +186,7 @@ impl Engine {
                 new.task,
                 &new.sources,
                 &new.setups,
+                self.reads_references(new.task, &new.setups),
                 &mut new.output.formats,
             );
             let produces_placed = match p.task {

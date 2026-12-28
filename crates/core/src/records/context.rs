@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue, PieceRef};
+use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue, PieceRef, Timestamp};
 
 use super::{columns, group, rows};
 
@@ -43,6 +43,10 @@ pub enum Before {
     NotRead,
     /// The page before's answer was cut off: its last row is not its last entry.
     CutOff,
+    /// Nothing: the page was read on its own. Never of an answer as the model gave it, which
+    /// then has no context; of a bibliography's page once the researcher said something of its
+    /// rows ([`PageContext::rows`]).
+    Alone,
 }
 
 impl Before {
@@ -54,6 +58,7 @@ impl Before {
             Self::NotInJob => "not_in_job",
             Self::NotRead => "not_read",
             Self::CutOff => "cut_off",
+            Self::Alone => "alone",
         }
     }
 }
@@ -72,6 +77,49 @@ pub struct PageContext {
     #[serde(default, skip_serializing_if = "is_zero")]
     #[ts(optional, as = "Option<u32>")]
     pub left_out: u32,
+    /// In a page of a bibliography the researcher changed, what is kept of each row, in the
+    /// rows' order. Empty in a page as the model read it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<RowNote>>")]
+    pub rows: Vec<RowNote>,
+    /// The researcher checked references of the page and changed nothing of it: it is not a page
+    /// they corrected ([`crate::Correction::changes`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub only_checked: bool,
+}
+
+/// What is kept of one row of a bibliography ([`crate::bibliography`]) beside its cells, once
+/// the researcher changed its page: which row it is, for good, and what they said of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RowNote {
+    /// Its number on its page, from 1, which it keeps: the model's rows are numbered in their
+    /// order, and one the researcher adds takes the next number.
+    pub number: u32,
+    /// What its citation key is made from ([`crate::bibliography::keys`]).
+    pub key: String,
+    /// When the researcher added it; none for a row the model read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub added: Option<Timestamp>,
+    /// The rest of the row before it, read as an entry of its own. A page's first row says so
+    /// with [`PageContext::continues`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub continues: bool,
+    /// Kept out of the files.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub left_out: bool,
+    /// Read against the page.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub checked: bool,
+    /// The columns the researcher typed, by their keys.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub typed: Vec<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -138,7 +186,17 @@ impl PageBefore {
             return None;
         }
         let mut lines = vec!["<page_before>".to_string()];
+        // A reference is sent as it is printed: the parts read from it say nothing more.
+        let printed =
+            crate::bibliography::column(schema, crate::ReferencePart::Printed).filter(|c| {
+                !crate::analysis::answer_text(&self.entry, &c.key)
+                    .trim()
+                    .is_empty()
+            });
         for column in columns(schema) {
+            if printed.is_some_and(|p| p.key != column.key) {
+                continue;
+            }
             let cell = self.entry.iter().find(|a| a.key == column.key);
             let written = cell.map(|a| a.value.joined()).unwrap_or_default();
             let mut line = format!("{}: {}", column.label.trim(), written.trim());
@@ -190,6 +248,7 @@ impl PageBefore {
                     Before::First => "This is the first page: there is no page before.",
                     Before::NoEntries => "The page before holds no entry.",
                     Before::CutOff => "The page before's reading was cut off: it is not given.",
+                    Before::NotInJob => "The page before is not among those read: it is not given.",
                     _ => "The page before could not be read: it is not given.",
                 };
                 out.push_str(&format!("\n\n{why} Answer \"{CONTINUES_LABEL}\" no."));
@@ -224,11 +283,13 @@ const YES: &str = "yes";
 const FROM_PAGE_BEFORE: &str = "page before";
 const FROM_THIS_PAGE: &str = "this page";
 
-/// The text columns, which alone are completed.
+/// The text columns, which alone are completed; never a part of a bibliographic reference,
+/// which says what is printed: a dash that stands for its authors is read by rule
+/// ([`crate::bibliography`]).
 fn text_columns(schema: &AnalysisSchema) -> Vec<&Field> {
     columns(schema)
         .iter()
-        .filter(|c| matches!(c.kind, FieldKind::Text))
+        .filter(|c| matches!(c.kind, FieldKind::Text) && c.part.is_none())
         .collect()
 }
 
@@ -240,15 +301,18 @@ fn field(key: &str, label: &str, instructions: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
 /// The fields a page read with the page before is answered in: the analysis's own group, then
 /// whether its first entry continues the page before's last, then the values completed, each
-/// with its words (none when no column is text).
+/// with its words (none when no column is text). A bibliography's page says first whether it
+/// continues: an answer cut off at the model's limit then says so still, with the references
+/// written before the cut ([`crate::bibliography::before_the_cut`]).
 pub fn asked(schema: &AnalysisSchema) -> AnalysisSchema {
     let mut fields = schema.fields.clone();
-    fields.push(field(
+    let continues = field(
         CONTINUES,
         CONTINUES_LABEL,
         "yes when the first entry on this page is the rest of the page before's last entry, cut \
@@ -256,7 +320,12 @@ pub fn asked(schema: &AnalysisSchema) -> AnalysisSchema {
         FieldKind::Choice {
             values: vec![YES.into(), "no".into()],
         },
-    ));
+    );
+    if crate::bibliography::is_bibliography(schema) {
+        fields.insert(0, continues);
+    } else {
+        fields.push(continues);
+    }
     let texts = text_columns(schema);
     if !texts.is_empty() {
         fields.push(field(
@@ -391,11 +460,13 @@ pub fn settle(
         value: FieldValue::Entries(entries),
         reason,
         inferred: None,
-        context: Some(PageContext {
+        context: Some(Box::new(PageContext {
             before: before.before,
             continues,
             left_out,
-        }),
+            rows: Vec::new(),
+            only_checked: false,
+        })),
     }]
 }
 
@@ -430,8 +501,19 @@ fn fold(text: &str) -> String {
     composed.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Whether `piece` comes right after `before` in a document: the next page, or the second half
-/// of the same spread. A page further on is not, whatever its place in the plan.
+/// Whether nothing comes before `piece` in its document: its first page or the left half of it,
+/// the first passage of a text, or the document whole.
+pub fn begins(piece: &PieceRef) -> bool {
+    match piece {
+        PieceRef::Page { number, half } => *number <= 1 && *half != Some(crate::PageHalf::Right),
+        PieceRef::Passage { number } => *number <= 1,
+        _ => true,
+    }
+}
+
+/// Whether `piece` comes right after `before` in a document: the next page, the second half of
+/// the same spread, or a text's next passage. A page further on is not, whatever its place in
+/// the plan.
 pub fn follows(before: &PieceRef, piece: &PieceRef) -> bool {
     match (before, piece) {
         (
@@ -447,6 +529,7 @@ pub fn follows(before: &PieceRef, piece: &PieceRef) -> bool {
             (a + 1 == *b && (ha.is_none() || hb.is_none() || ha != hb))
                 || (a == b && ha.is_some() && hb.is_some() && ha != hb)
         }
+        (PieceRef::Passage { number: a }, PieceRef::Passage { number: b }) => a + 1 == *b,
         _ => false,
     }
 }

@@ -49,6 +49,7 @@ pub(crate) fn schema() -> AnalysisSchema {
                         kind: FieldKind::Text,
                         reason: false,
                         no_dictionary: false,
+                        part: None,
                     },
                     Field {
                         key: TEXT.to_string(),
@@ -58,11 +59,13 @@ pub(crate) fn schema() -> AnalysisSchema {
                         kind: FieldKind::Text,
                         reason: false,
                         no_dictionary: false,
+                        part: None,
                     },
                 ],
             },
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     }
 }

@@ -86,8 +86,9 @@ pub(crate) fn shared_setups(job: &Job) -> Vec<Arc<Setup>> {
 }
 
 impl Engine {
-    /// The pieces a source is cut into for the job's task. An error is the source's own (a
-    /// correction or a translation of a file with no text), reported and skipped by the caller.
+    /// The pieces a source is cut into for the job's task, of the pages chosen in it alone when
+    /// some were. An error is the source's own (a correction or a translation of a file with no
+    /// text, a file that has none of the pages chosen), reported and skipped by the caller.
     /// A translation of a transcript's timed `lines` reads them in passages of whole lines.
     pub(crate) async fn plan(
         &self,
@@ -98,6 +99,7 @@ impl Engine {
         lines: Option<&Lines>,
         placed: Option<&PlacedPages>,
     ) -> Result<Result<SourcePlan, Failure>, EngineError> {
+        let pages = job.settings.pages_read(source);
         let plan = if let Some(lines) = lines {
             // Timed lines are tried on their first passages: New job spreads a sample only
             // through a document's pages.
@@ -105,19 +107,19 @@ impl Engine {
         } else if let Some(placed) = placed {
             // A correction of a frozen extraction reads its pages one by one (#262), so each
             // corrected page maps back to its frozen regions and original scan page.
-            SourcePlan::Shared(placed.pieces(job.settings.page_sample()))
-        } else if job.task == Task::Analysis
-            && (!reads_by_page(job) || source.kind == kalamu_core::InputKind::Text)
-        {
+            SourcePlan::Shared(placed.pieces(&pages))
+        } else if job.task == Task::Analysis && !reads_in_pages(job, source) {
             // An analysis reads the whole document at once; records read a text file whole too,
-            // having no pages to cut it into.
+            // but for a bibliography's.
             SourcePlan::Shared(vec![PieceRef::Whole])
-        } else if job.task.rewrites_text() {
+        } else if job.task.rewrites_text()
+            || (job.task == Task::Analysis && source.kind == kalamu_core::InputKind::Text)
+        {
             // A correction or a translation reads the text there is: a PDF's pages, a text
-            // file's passages.
-            let (opened, sample) = (opened.clone(), job.settings.page_sample());
+            // file's passages; so does what reads a text's bibliography.
+            let (opened, pages) = (opened.clone(), pages.clone());
             let planned = tokio::task::spawn_blocking(move || {
-                Ok::<_, kalamu_media::MediaError>((opened.text_pieces(sample)?, opened.cut_anew()?))
+                Ok::<_, kalamu_media::MediaError>((opened.text_pieces(pages)?, opened.cut_anew()?))
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?;
@@ -143,14 +145,10 @@ impl Engine {
             }
             if by_setup.is_empty() {
                 // Fresh job: plan once at the length shared by every set-up.
-                let (opened, split, sample, length) = (
-                    opened.clone(),
-                    source.split_spreads,
-                    job.settings.page_sample(),
-                    self.piece_length(job),
-                );
+                let (opened, split, length) =
+                    (opened.clone(), source.split_spreads, self.piece_length(job));
                 let planned =
-                    tokio::task::spawn_blocking(move || opened.try_pieces(split, sample, length))
+                    tokio::task::spawn_blocking(move || opened.try_pieces(split, pages, length))
                         .await
                         .map_err(|e| EngineError::Output(e.to_string()))?;
                 match planned {
@@ -166,13 +164,10 @@ impl Engine {
                     let pieces = if let Some(reused) = by_length.get(&length) {
                         reused.clone()
                     } else {
-                        let (opened, split, sample) = (
-                            opened.clone(),
-                            source.split_spreads,
-                            job.settings.page_sample(),
-                        );
+                        let (opened, split, pages) =
+                            (opened.clone(), source.split_spreads, pages.clone());
                         let planned = tokio::task::spawn_blocking(move || {
-                            opened.try_pieces(split, sample, length)
+                            opened.try_pieces(split, pages, length)
                         })
                         .await
                         .map_err(|e| EngineError::Output(e.to_string()))?;
@@ -188,15 +183,11 @@ impl Engine {
                 SourcePlan::PerSetup(by_setup)
             }
         } else {
-            let (opened, split, sample, length) = (
-                opened.clone(),
-                source.split_spreads,
-                job.settings.page_sample(),
-                self.piece_length(job),
-            );
+            let (opened, split, length) =
+                (opened.clone(), source.split_spreads, self.piece_length(job));
             // Fails only when stopped, which the caller reads from the job's control.
             let planned =
-                tokio::task::spawn_blocking(move || opened.try_pieces(split, sample, length))
+                tokio::task::spawn_blocking(move || opened.try_pieces(split, pages, length))
                     .await
                     .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
@@ -204,6 +195,13 @@ impl Engine {
                 Err(e) => return Ok(Err(Failure::media(&e, source))),
             }
         };
+        // Pages chosen that the file does not have, whose number was not known then: said, and
+        // never taken for a document with nothing to read.
+        if !source.chosen_pages.is_empty() && plan.piece_count() == 0 {
+            let pages = kalamu_core::page_ranges::written(&source.chosen_pages);
+            let none = kalamu_media::MediaError::NoSuchPage(pages);
+            return Ok(Err(Failure::media(&none, source)));
+        }
         Ok(Ok(plan.with_contents(job.task)))
     }
 
@@ -475,6 +473,14 @@ pub(crate) fn reads_by_page(job: &Job) -> bool {
                 .as_ref()
                 .is_some_and(kalamu_core::records::is_records)
         })
+}
+
+/// Whether an analysis reads `source` page by page: records do, but for a text, read whole
+/// unless its bibliography is looked for ([`crate::references`]).
+fn reads_in_pages(job: &Job, source: &SourceFile) -> bool {
+    reads_by_page(job)
+        && (source.kind != kalamu_core::InputKind::Text
+            || crate::references::reads_bibliography(job))
 }
 
 /// A piece recorded for the first time, not yet sent.

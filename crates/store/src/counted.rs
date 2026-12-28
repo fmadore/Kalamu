@@ -31,12 +31,14 @@ macro_rules! pieces {
 }
 
 /// A job's corrections counted by result: those that mark a piece reviewed, and those that
-/// change it. Whether a text is there is read from its row's head, never the text.
+/// change it ([`kalamu_core::Correction::changes`], which a test holds this to). Whether a text
+/// is there is read from its row's head, never the text.
 macro_rules! corrections {
     ($of:literal) => {
         concat!(
             "SELECT setup_id, source_id, COALESCE(SUM(reviewed != 0), 0),
-        COALESCE(SUM(text IS NOT NULL OR fields IS NOT NULL), 0)
+        COALESCE(SUM(text IS NOT NULL OR (fields IS NOT NULL
+            AND json_extract(fields, '$[0].context.only_checked') IS NOT 1)), 0)
     FROM corrections
     WHERE job_id = ?1",
             $of,

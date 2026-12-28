@@ -277,6 +277,7 @@ impl Engine {
                     crate::batched::Reads {
                         cites: crate::cited::cites(setup),
                         page_before: setup.options.page_before,
+                        text_in_pages: crate::references::of_bibliography(&setup.prompt),
                         keep_layout: crate::placed::is_keep_layout(setup),
                         with_page: setup.options.with_page,
                     },

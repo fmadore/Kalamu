@@ -1,6 +1,7 @@
 //! The document exporters read: a source's stored results under one set-up, in reading order,
 //! with the researcher's corrections and speaker names applied, and its `provenance.json`.
 
+use kalamu_core::bibliography::ProvenanceReferences;
 use kalamu_core::{
     CacheKey, ExportCited, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup, SetupId,
     Snapshot, SourceFile, SourceId, Task,
@@ -155,7 +156,9 @@ impl Engine {
             cited.changed = self.changed_passages(&source, answers)?;
         }
 
-        let provenance = self.provenance(&read, told)?;
+        let references = self.references_from(job, &setup, &source, rows)?;
+        let mut provenance = self.provenance(&read, told)?;
+        provenance.references = references.as_ref().map(ProvenanceReferences::of);
         Ok(ExportDocument {
             task: job.task,
             source,
@@ -165,6 +168,7 @@ impl Engine {
             options: job.output.options.clone(),
             layout_source,
             cited,
+            references,
         })
     }
 }

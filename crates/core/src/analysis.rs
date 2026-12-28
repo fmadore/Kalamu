@@ -14,6 +14,7 @@ use crate::accents::joined;
 use crate::list_items::same_item;
 
 pub mod cited;
+pub use crate::bibliography::ReferencePart;
 pub use crate::records::context::{Inferred, PageContext};
 pub use cited::{CitedEntry, CitedValue, Claim, Evidence};
 
@@ -52,6 +53,12 @@ pub struct Field {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub no_dictionary: bool,
+    /// Of a repeating group's column, the part of a bibliographic reference it holds: a group
+    /// with such columns is a publication's bibliography ([`crate::bibliography`]), whatever
+    /// the researcher calls them. Kept when the column is renamed; none for any other field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub part: Option<ReferencePart>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -186,7 +193,7 @@ pub struct FieldAnswer {
     /// and whether the first row continues its last entry. Left out otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub context: Option<PageContext>,
+    pub context: Option<Box<PageContext>>,
 }
 
 impl FieldAnswer {
@@ -230,6 +237,9 @@ pub enum SchemaError {
     /// Answers with supporting passages, and no field for what an answer says.
     #[error("\"{0}\" needs a field for what each answer says")]
     NoAnswer(String),
+    /// Two columns that hold the same part of a bibliographic reference ([`Field::part`]).
+    #[error("\"{0}\" holds the same part of a reference as another column")]
+    TwoParts(String),
 }
 
 /// The property that holds a field's reason in the model's answer.
@@ -318,10 +328,17 @@ fn validate_fields(fields: &[Field], inside: bool) -> Result<(), SchemaError> {
         return Err(SchemaError::Empty);
     }
     let mut seen: Vec<String> = Vec::new();
+    let mut parts: Vec<ReferencePart> = Vec::new();
     for field in fields {
         let label = field.label.trim();
         if label.is_empty() || field.key.is_empty() {
             return Err(SchemaError::Unnamed);
+        }
+        if let Some(part) = field.part {
+            if parts.contains(&part) {
+                return Err(SchemaError::TwoParts(label.to_string()));
+            }
+            parts.push(part);
         }
         let folded = label.to_lowercase();
         if seen.contains(&folded) || seen.contains(&field.key) {
@@ -392,7 +409,10 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
                 raw.as_array()
                     .ok_or_else(|| format!("\"{}\" is not a list", field.label))?
                     .iter()
-                    .map(|entry| read_fields(fields, entry))
+                    .map(|entry| match fields.iter().any(|f| f.part.is_some()) {
+                        true => Ok(read_reference(fields, entry)),
+                        false => read_fields(fields, entry),
+                    })
                     .collect::<Result<_, _>>()?,
             ),
             FieldKind::Cited { fields, max, .. } => {
@@ -416,6 +436,54 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
         });
     }
     Ok(out)
+}
+
+/// One entry of a bibliography, each cell read apart: one the model left out, or answered
+/// otherwise than its column asks, is empty rather than losing the page's other references. The
+/// review then says what the entry lacks ([`crate::bibliography::doubts`]). An entry given as
+/// text alone is its printed words.
+fn read_reference(fields: &[Field], entry: &Value) -> Vec<FieldAnswer> {
+    fields
+        .iter()
+        .map(|field| {
+            let raw = match entry {
+                Value::Object(cells) => cells.get(&field.key),
+                words if field.part == Some(ReferencePart::Printed) => Some(words),
+                _ => None,
+            };
+            let said = raw.map(said).unwrap_or_default();
+            let value = match &field.kind {
+                FieldKind::List { .. } => FieldValue::List(distinct(
+                    said.iter()
+                        .flat_map(|s| s.split(';'))
+                        .map(|item| joined(item.trim()))
+                        .collect(),
+                )),
+                FieldKind::Choice { values } => FieldValue::Text(
+                    said.first()
+                        .and_then(|value| choose(value, values, field).ok())
+                        .unwrap_or_default(),
+                ),
+                FieldKind::Choices { values } => FieldValue::List(distinct(
+                    said.iter()
+                        .filter_map(|value| choose(value, values, field).ok())
+                        .collect(),
+                )),
+                _ => FieldValue::Text(joined(said.join("; ").trim())),
+            };
+            FieldAnswer::new(&field.key, value)
+        })
+        .collect()
+}
+
+/// The words a cell holds, whatever its form: a year given as a number is said as one.
+fn said(value: &Value) -> Vec<String> {
+    match value {
+        Value::String(text) => vec![text.clone()],
+        Value::Number(number) => vec![number.to_string()],
+        Value::Array(items) => items.iter().flat_map(said).collect(),
+        Value::Null | Value::Bool(_) | Value::Object(_) => Vec::new(),
+    }
 }
 
 fn render_fields(fields: &[Field], answers: &[FieldAnswer]) -> String {

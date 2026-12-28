@@ -12,6 +12,7 @@ pub mod alphabets;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
+pub mod bibliography;
 pub mod brought;
 pub mod consent;
 pub mod contents;
@@ -49,6 +50,7 @@ pub mod new_files;
 pub mod ordered;
 pub mod originals;
 pub mod page_blocks;
+pub mod page_ranges;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;
@@ -107,6 +109,10 @@ pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
     BatchRecord, UploadList, UploadLog,
 };
+pub use bibliography::{
+    CitedReference, PageRows, ReferenceAt, ReferenceCounts, ReferenceEdit, ReferenceEditError,
+    ReferencePart,
+};
 pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
@@ -153,6 +159,7 @@ pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTim
 pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
+pub use page_ranges::{PageRange, PagesRead};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
@@ -229,7 +236,8 @@ mod interface_lists {
     /// a text, the queue's reasons, the extensions of each kind of file, those a draft may have
     /// and the kinds each task reads (the file pickers), the formats written only from a model
     /// that reports layout, those written only from text whose lines have times (subtitles), those
-    /// written only for a PDF source (a searchable PDF), the limits of a passage corrected from
+    /// written only for a PDF source (a searchable PDF) and those written only of a bibliography
+    /// (BibTeX, RIS, CSL JSON), the limits of a passage corrected from
     /// the review, and the characters a system refuses in a file's name.
     /// `cargo test` keeps `src/lib/coreLists.json` current, as it does `searchRules.json`; the
     /// interface imports it, so the two sides cannot drift.
@@ -244,24 +252,15 @@ mod interface_lists {
             .iter()
             .map(|t| (t.as_str().to_string(), serde_json::json!(t.source_kinds())))
             .collect();
-        let mut layout_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_layout() && !layout_formats.contains(format) {
-                layout_formats.push(*format);
+        let formats = |needs: fn(ExportFormat) -> bool| {
+            let mut found: Vec<ExportFormat> = Vec::new();
+            for format in Task::ALL.iter().flat_map(|t| t.formats()) {
+                if needs(*format) && !found.contains(format) {
+                    found.push(*format);
+                }
             }
-        }
-        let mut timed_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_times() && !timed_formats.contains(format) {
-                timed_formats.push(*format);
-            }
-        }
-        let mut pdf_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_pdf_source() && !pdf_formats.contains(format) {
-                pdf_formats.push(*format);
-            }
-        }
+            found
+        };
         let lists = serde_json::json!({
             "description_fields": crate::DescriptionField::ALL,
             "description_fields_archival": crate::DescriptionField::ARCHIVAL,
@@ -281,9 +280,11 @@ mod interface_lists {
             "extensions": extensions,
             "draft_extensions": crate::draft::EXTENSIONS,
             "task_sources": task_sources,
-            "layout_formats": layout_formats,
-            "timed_formats": timed_formats,
-            "pdf_formats": pdf_formats,
+            "layout_formats": formats(ExportFormat::needs_layout),
+            "timed_formats": formats(ExportFormat::needs_times),
+            "pdf_formats": formats(ExportFormat::needs_pdf_source),
+            "reference_formats": formats(ExportFormat::needs_references),
+            "bibliography_formats": crate::bibliography::STARTING_FORMATS,
             "refused_in_file_names": crate::file_names::REFUSED,
         });
         crate::test_support::write_interface_json("src/lib/coreLists.json", &lists)

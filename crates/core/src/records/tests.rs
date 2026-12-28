@@ -16,6 +16,7 @@ fn column(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -60,6 +61,29 @@ fn an_analysis_is_records_by_its_fields_and_its_columns_get_keys() {
     };
     assert!(!is_records(&summary));
     assert!(columns(&summary).is_empty());
+}
+
+/// Rows are read in a spreadsheet, added to the formats the researcher usually has; the works a
+/// publication cites have formats of their own.
+#[test]
+fn rows_start_with_a_spreadsheet_and_a_bibliography_with_its_own_formats() {
+    use ExportFormat::{Bibtex, Docx, Txt, Xlsx};
+    let summary = AnalysisSchema {
+        fields: vec![column("Summary", FieldKind::Text)],
+    };
+    assert_eq!(starting_formats(&summary, &[Txt, Docx]), [Txt, Docx]);
+    assert_eq!(
+        starting_formats(&register(), &[Txt, Docx]),
+        [Txt, Docx, Xlsx]
+    );
+    assert_eq!(starting_formats(&register(), &[Xlsx, Txt]), [Xlsx, Txt]);
+    let mut titles = column("Titles", FieldKind::Text);
+    titles.part = Some(crate::ReferencePart::Title);
+    let mut works = AnalysisSchema {
+        fields: vec![group("Works", vec![titles])],
+    };
+    works.assign_keys();
+    assert_eq!(starting_formats(&works, &[Txt, Docx]), [Bibtex, Xlsx]);
 }
 
 #[test]

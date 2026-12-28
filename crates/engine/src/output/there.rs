@@ -37,7 +37,11 @@ pub(super) fn ends(format: ExportFormat, setup: &Setup) -> Vec<String> {
     for (beside, written) in [
         (QUOTATIONS, cites),
         (EXCEPTIONS, cites),
-        (JOINED, setup.options.page_before),
+        (
+            JOINED,
+            // A bibliography's table has its entries joined already.
+            setup.options.page_before && !crate::references::of_bibliography(&setup.prompt),
+        ),
     ] {
         if format.is_table() && written {
             ends.push(format!("{beside}.{own}"));
