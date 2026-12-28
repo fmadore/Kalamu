@@ -15,10 +15,12 @@
 	import ComparePane from './ComparePane.svelte';
 	import CopyText from './CopyText.svelte';
 	import CorrectionEditor from './CorrectionEditor.svelte';
+	import DifferencesBar from './DifferencesBar.svelte';
 	import Icon from './Icon.svelte';
 	import MarkedText from './MarkedText.svelte';
 	import PageStrip, { type StripItem } from './PageStrip.svelte';
 	import PassageCorrection from './PassageCorrection.svelte';
+	import PieceNotes from './PieceNotes.svelte';
 	import PiecePager from './PiecePager.svelte';
 	import ReadingsPopover from './ReadingsPopover.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
@@ -36,18 +38,10 @@
 	import { failureText } from '#lib/errors.js';
 	import { followHeard } from '#lib/heard.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { shifted } from '#lib/platform.js';
 	import type { Chosen } from '#lib/passage.js';
-	import {
-		cutOffNotes,
-		otherLettersNotes,
-		pieceAt,
-		pieceName,
-		pieceNumber,
-		resultWarningNotes,
-		shownText
-	} from '#lib/pieces.js';
-	import { Readings, wordsIn } from '#lib/readings.svelte.js';
+	import { pieceAt, pieceName, pieceNumber, shownText } from '#lib/pieces.js';
+	import { Readings } from '#lib/readings.svelte.js';
+	import { ReadingsTaken } from '#lib/readingsTaken.svelte.js';
 	import { followRegions, Regions } from '#lib/regions.svelte.js';
 	import { layout, Review } from '#lib/review.svelte.js';
 	import { cutOtherwise, partsOf } from '#lib/reviewParts.js';
@@ -108,17 +102,6 @@
 	const indices = $derived(parts.map((p) => p.index));
 	const part = $derived(parts.find((p) => p.index === index));
 	const current = $derived(part?.views ?? []);
-	/** What the set-ups' text for this page is warned of, by reason: an answer that stopped before
-	 * its end, a quality warning (#466), words in letters of another alphabet (#607). */
-	const cutOff = $derived(
-		[cutOffNotes, resultWarningNotes, otherLettersNotes].flatMap((notes) =>
-			notes(
-				setups.map((s) => s.id),
-				current,
-				m
-			)
-		)
-	);
 	/** A single model's error rate on this document, once pages are reviewed. */
 	const ownScore = $derived(
 		job && report && setups.length === 1 && report.scores[0]
@@ -206,27 +189,10 @@
 		heard: () => heard
 	});
 
-	// Once the readings used are in the text and its differences are worked out again, the focus
-	// goes back to the place of the last, or to the next one if it no longer differs.
-	$effect(() => {
-		const want = refocus;
-		if (
-			!want ||
-			taking > 0 ||
-			differences.rounds <= want.round ||
-			differences.received < witnesses.length
-		)
-			return;
-		const target = entries.find((x) => x.start >= want.at) ?? entries.at(-1);
-		untrack(() => {
-			refocus = null;
-			if (target) readings.stepped = target.id;
-		});
-		void tick().then(() => {
-			const words = target ? wordsIn(textPane, target.id) : null;
-			if (words) words.focus({ preventScroll: true });
-			else if (textPane?.hasAttribute('tabindex')) textPane.focus({ preventScroll: true });
-		});
+	const taken = new ReadingsTaken(readings, differences, {
+		textPane: () => textPane,
+		witnesses: () => witnesses.length,
+		take: async (e, text) => (lead ? review.take(lead, e, text) : null)
 	});
 	/** An entry whose readings include the model's own text marks a correction. */
 	const isCorrection = (e: Entry) => corrected && e.readings.some((r) => r.siglum === siglum(0));
@@ -267,26 +233,6 @@
 		const areaTop =
 			area.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
 		pane.scrollTop = areaTop + caretTop(area, place.start) - place.below;
-	}
-
-	/** Where the focus goes once a reading used from the readings is in the text and the
-	 * differences are worked out again: the place it was, or the next one. */
-	let refocus = $state.raw<{ at: number; round: number } | null>(null);
-	/** How many readings used are still being saved. */
-	let taking = $state(0);
-
-	/** Takes a reading into the text as a correction of the first set-up; the model's text stays. */
-	async function useReading(e: Entry, text: string) {
-		if (!lead) return;
-		const back = readings.leave(e.id) ? { at: e.start, round: differences.rounds } : null;
-		if (back) refocus = back;
-		taking++;
-		const at = await review.take(lead, e, text);
-		taking--;
-		// Not taken, the focus still goes back when another reading changed the text meanwhile.
-		if (!back || refocus !== back) return;
-		if (at !== null) refocus = { ...back, at };
-		else if (differences.rounds === back.round) refocus = null;
 	}
 
 	const labelOf = (v: PieceView | undefined) => (v ? pieceName(v, m, online) : '');
@@ -363,7 +309,7 @@
 			index = i;
 			editing = null;
 			readings.reset();
-			refocus = null;
+			taken.forget();
 		}, 'turn');
 	}
 
@@ -505,38 +451,12 @@
 
 {#snippet tools()}
 	{#if witnesses.length > 0 && !editing}
-		{#if entries.length > 0}
-			<!-- The highlight is switched where it is explained: a line of words of its own beside the
-			     count took a second row in a window 1280 px wide. -->
-			<label class="count" title={m.review.showDiff}>
-				<input
-					type="checkbox"
-					bind:checked={showDiff}
-					aria-label={m.review.showDifferences(entries.length)}
-				/>
-				<span class="swatch" aria-hidden="true"></span>{m.review.differences(entries.length)}
-			</label>
-			<button
-				class="btn sm icon"
-				aria-label={m.review.previousDifference}
-				title="{m.review.previousDifference} ({shifted('F')})"
-				data-step
-				onclick={() => readings.step(-1)}
-			>
-				<Icon name="up" size={14} />
-			</button>
-			<button
-				class="btn sm icon"
-				aria-label={m.review.nextDifference}
-				title="{m.review.nextDifference} (F)"
-				data-step
-				onclick={() => readings.step(1)}
-			>
-				<Icon name="down" size={14} />
-			</button>
-		{:else if differences.received === witnesses.length}
-			<span class="count">{m.review.noDifferences}</span>
-		{/if}
+		<DifferencesBar
+			count={entries.length}
+			compared={differences.received === witnesses.length}
+			bind:marked={showDiff}
+			onstep={(delta) => readings.step(delta)}
+		/>
 	{/if}
 {/snippet}
 
@@ -654,14 +574,7 @@
 	{:else if lead.status === 'failed'}
 		<p class="error">{failureText(lead.error, lead.reason, m)}</p>
 	{:else}
-		{#each cutOff as note (note.text)}
-			<p class="cut-off" role="note">
-				{#if setups.length > 1}{#each note.setups as i (i)}<i class="siglum">
-							{siglum(i)}
-						</i>{/each}{/if}
-				{note.text}
-			</p>
-		{/each}
+		<PieceNotes {setups} views={current} />
 		<MarkedText
 			lines={reading}
 			{speakers}
@@ -707,7 +620,7 @@
 					inUse={corrected ? m.review.yourCorrections : (setups[0]?.label ?? '')}
 					witnessName={nameOf}
 					{pane}
-					onuse={(text) => useReading(e, text)}
+					onuse={(text) => void taken.use(e, text)}
 					onclose={() => void readings.close()}
 					onenter={readings.hold}
 					onleave={readings.pointAway}
@@ -749,7 +662,7 @@
 		compared={comparison.compared}
 		{entries}
 		canUse={!editing && !!lead}
-		onuse={(e, text) => void useReading(e, text)}
+		onuse={(e, text) => void taken.use(e, text)}
 		onshow={(id) => void readings.choose(id, comparePane)}
 	/>
 {/if}
@@ -771,34 +684,6 @@
 		background: var(--wash);
 		border-color: var(--control-line-hover);
 	}
-	.count {
-		white-space: nowrap;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 1.5rem;
-		margin-right: var(--space-1);
-		color: var(--text-secondary);
-	}
-	.swatch {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 2px;
-		background: var(--marker);
-	}
-	/* The model stopped at its length limit: the end of the page may be missing. */
-	.cut-off {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-4);
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--warn-border);
-		border-radius: var(--radius-control);
-		background: var(--warn-wash);
-		color: var(--warn-text);
-		font-size: var(--type-sm);
-	}
 	/* As tall as its text, so the pane scrolls it as it scrolls the text read; where the webview
 	   cannot size it so, `growWithText` does. */
 	.editor {
@@ -809,12 +694,5 @@
 		font-family: var(--font-text);
 		font-size: var(--type-reading);
 		line-height: 1.65;
-	}
-	@media (forced-colors: active) {
-		.swatch {
-			forced-color-adjust: none;
-			background: Highlight;
-			outline: 1px solid CanvasText;
-		}
 	}
 </style>
