@@ -413,11 +413,6 @@
 		list-style: none;
 		font-size: var(--type-sm);
 	}
-	summary {
-		width: fit-content;
-		cursor: pointer;
-		font-size: var(--type-sm);
-	}
 	.link {
 		font-weight: inherit;
 	}

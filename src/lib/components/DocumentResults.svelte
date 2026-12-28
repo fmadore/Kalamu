@@ -88,7 +88,7 @@
 								</td>
 								<td>
 									<button
-										class={['btn ghost sm', { on: r.preferred }]}
+										class="btn ghost sm"
 										aria-pressed={r.preferred}
 										title={m.projects.document.preferHint}
 										onclick={() => onprefer(r)}
@@ -162,10 +162,7 @@
 		overflow-wrap: anywhere;
 	}
 	tr.preferred td {
-		background: var(--hand-wash);
-	}
-	.on {
-		color: var(--hand);
+		background: var(--wash);
 	}
 	/* The result's actions: on one line when the pane allows, else wrapping between buttons
 	   rather than widening the table past the pane. */

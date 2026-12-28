@@ -42,8 +42,9 @@
 		max-width: 44rem;
 		font-size: var(--type-sm);
 	}
-	summary {
-		cursor: pointer;
+	summary,
+	summary:hover {
+		color: inherit;
 	}
 	.text-link {
 		font-weight: inherit;

@@ -5,6 +5,7 @@
 	// to their job to recover, and any item can be kept aside with a note or put back, which
 	// changes no answer and resolves nothing.
 	import Icon from './Icon.svelte';
+	import PreferredMark from './PreferredMark.svelte';
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { isKept, itemKey, placeOf, reasonText } from '#lib/queue.js';
@@ -76,9 +77,7 @@
 					<span dir="auto">{item.job_name}</span>
 				</span>
 				{#if item.preferred}
-					<span class="chip preferred" id="{id}-preferred">
-						<Icon name="star" size={11} />{q.preferredBadge}
-					</span>
+					<PreferredMark id="{id}-preferred" />
 				{/if}
 			</span>
 			<span class="line" id="{id}-why">
@@ -268,11 +267,6 @@
 	}
 	.chip.stale {
 		box-shadow: inset 0 0 0 1px var(--warn-border);
-	}
-	.chip.preferred {
-		background: var(--surface-1);
-		color: var(--text-secondary);
-		box-shadow: inset 0 0 0 1px var(--line);
 	}
 	.chip.sample {
 		border: 1px dashed var(--line-strong);

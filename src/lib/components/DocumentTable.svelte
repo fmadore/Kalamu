@@ -468,7 +468,7 @@
 												<Icon name="check" size={12} />
 											</span>{/if}
 										{#if t.preferred}<span
-												class="mark"
+												class="mark preferred"
 												aria-hidden="true"
 												title={m.projects.preferredMark}
 											>
@@ -670,6 +670,9 @@
 	}
 	.result .mark {
 		display: inline-grid;
+	}
+	.result .preferred {
+		color: var(--text-bright);
 	}
 	.date {
 		white-space: nowrap;

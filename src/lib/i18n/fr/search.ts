@@ -74,7 +74,6 @@ export const search: Messages['search'] = {
 			: `${n} documents ont plusieurs résultats sans résultat retenu : tous ont été cherchés.`,
 	absence:
 		'Ne rien trouver ne signifie pas que les documents n’en parlent jamais : seul le texte lu et conservé est cherché, et un modèle peut avoir mal lu un nom.',
-	preferred: 'Retenu',
 	generatedResult: 'Écrit par un modèle',
 	writtenByYou: 'Écrit par vous',
 	writtenByYouHint:

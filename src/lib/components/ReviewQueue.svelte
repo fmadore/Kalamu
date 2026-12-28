@@ -650,12 +650,8 @@
 	.results {
 		font-size: var(--type-xs);
 	}
-	.results summary {
-		cursor: pointer;
-		color: var(--text-secondary);
-	}
 	.results summary .chip {
-		margin-left: var(--space-2);
+		margin-left: var(--space-1);
 	}
 	.results ul {
 		display: grid;

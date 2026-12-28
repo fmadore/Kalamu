@@ -261,7 +261,7 @@
 		{/if}
 	{/if}
 
-	<details class="more">
+	<details data-more>
 		<summary>{t.more}</summary>
 		<div class="choices">
 			{#if !a.chosen}
@@ -415,12 +415,6 @@
 		gap: var(--space-2);
 		font-size: var(--type-sm);
 		color: var(--warn-text);
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.choices {
 		display: grid;

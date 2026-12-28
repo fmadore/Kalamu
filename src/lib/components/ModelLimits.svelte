@@ -48,7 +48,7 @@
 
 {#if embedsOnly(model)}
 	{const badContext = $derived(embedContextProblem(choice))}
-	<details class="more" bind:open>
+	<details bind:open>
 		<summary>{s.more}</summary>
 		<div class="limits">
 			<label class="field">
@@ -75,7 +75,7 @@
 	{const problem = $derived(limitsProblem(choice))}
 	{const sideOut = $derived(sideProblem(choice))}
 	{const limitsId = $derived(`${prefix}-limits`)}
-	<details class="more" bind:open>
+	<details bind:open>
 		<summary>{s.more}</summary>
 		<div class="limits">
 			<label class="field">
@@ -153,12 +153,6 @@
 	}
 	.err {
 		color: var(--danger);
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.limits {
 		display: grid;

@@ -130,8 +130,9 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	summary {
-		cursor: pointer;
+	summary,
+	summary:hover {
+		color: inherit;
 		padding-block: var(--space-1);
 	}
 	details p {

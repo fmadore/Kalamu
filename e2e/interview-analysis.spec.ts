@@ -63,7 +63,7 @@ test('the dialog asks one question with one button, and starts the job with it',
 	await expect(dialog.getByRole('textbox')).toHaveCount(1);
 	await expect(dialog.getByText(/^Model: /)).toBeVisible();
 	// More choices is closed: no other model, no language, until it is opened.
-	const more = dialog.locator('details.more');
+	const more = dialog.locator('details[data-more]');
 	await expect(more).not.toHaveAttribute('open', '');
 	await expect(dialog.getByRole('combobox', { name: /^Model/ })).toBeHidden();
 	await expect(dialog.getByRole('button', { name: 'Analyse', exact: true })).toBeEnabled();
@@ -101,7 +101,7 @@ test('Escape closes an open list first, and what was typed waits for the next op
 	const dialog = page.getByRole('dialog', { name: 'Analyse this interview' });
 	const question = dialog.getByRole('textbox', { name: 'What is your research about?' });
 	await question.fill('How women in crafts learn their trade.');
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	const themes = dialog.getByRole('textbox', { name: 'Your own themes or interview guide' });
 	await themes.fill('Savings groups');
 	// The model's list, in the top layer, closes alone as well.
@@ -126,7 +126,7 @@ test('Escape closes an open list first, and what was typed waits for the next op
 	await expect(dialog).toBeHidden();
 	await (await useText(page)).getByRole('button', { name: /Analyse this interview/ }).click();
 	await expect(question).toHaveValue('How women in crafts learn their trade.');
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await expect(themes).toHaveValue('Savings groups');
 	await dialog.getByRole('button', { name: 'Analyse', exact: true }).click();
 	await expect(dialog).toBeHidden();
@@ -144,7 +144,7 @@ test('the researcher’s own themes wait under More choices and go with the job'
 	const themes = dialog.getByRole('textbox', { name: 'Your own themes or interview guide' });
 	// Not on the default path: the dialog stays one box and one button.
 	await expect(themes).toBeHidden();
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await expect(themes).toHaveAccessibleDescription(/One theme per line/);
 	await themes.fill('Savings groups\nHelp from the family');
 	await dialog.getByRole('button', { name: 'Analyse', exact: true }).click();
@@ -190,7 +190,7 @@ test('a transcript too long to be read at once is read in parts, said beside the
 	const dialog = await longInterview(page, 'Use this text in a new job', false);
 	const start = dialog.getByRole('button', { name: 'Analyse', exact: true });
 	await expect(dialog.getByText(/^This interview is long/)).toHaveCount(0);
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await chooseModel(dialog, 'Model', /^Gemma 4 E4B/);
 	await expect(
 		dialog.getByText('This interview is long: it will be read in 13 parts, then brought together.')
@@ -248,7 +248,7 @@ test('a transcript too long for the model chosen even in parts is said in place 
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
 	await expect(start).toBeEnabled();
 
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await chooseModel(dialog, 'Model', /^Gemma 4 E4B/);
 	await expect(dialog.getByRole('alert')).toHaveText(
 		'This transcript is too long for Gemma 4 E4B: about 100,000 words, where it reads about 11,000 at once. Choose another model under More choices.'
@@ -268,7 +268,7 @@ test.describe('a transcript too long in French', () => {
 
 	test('the sentence speaks French, its numbers written the French way', async ({ page }) => {
 		const dialog = await longInterview(page, 'Utiliser ce texte dans un nouveau traitement');
-		await dialog.locator('details.more summary').click();
+		await dialog.locator('details[data-more] summary').click();
 		await chooseModel(dialog, 'Modèle', /^Gemma 4 E4B/);
 		await expect(dialog.getByRole('alert')).toHaveText(
 			/^Cette transcription est trop longue pour Gemma 4 E4B : environ 100\s000 mots, alors qu’il en lit environ 11\s000 à la fois\. Choisissez un autre modèle sous Plus de choix\.$/
@@ -653,7 +653,7 @@ test('a local model in Analyse this interview says nothing to pay instead of $0.
 }) => {
 	await openView(page, 'jobs-audio');
 	const dialog = await interviewDialog(page);
-	await dialog.locator('details.more summary').click();
+	await dialog.locator('details[data-more] summary').click();
 	await dialog.getByRole('combobox', { name: /^Model/ }).click();
 	const offlineOpt = page
 		.getByRole('listbox')

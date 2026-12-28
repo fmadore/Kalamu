@@ -248,10 +248,7 @@
 	{/if}
 
 	<details class="concepts">
-		<summary>
-			<Icon name="chevron" size={14} />
-			<span>{w.concepts.toggle}</span>
-		</summary>
+		<summary>{w.concepts.toggle}</summary>
 		<div class="concepts-body">
 			<p class="concepts-lead">{w.concepts.lead}</p>
 			<dl class="concepts-list">
@@ -394,29 +391,15 @@
 		font-size: var(--type-sm);
 	}
 	.concepts summary {
-		display: flex;
-		align-items: center;
 		gap: var(--space-2);
+		width: auto;
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-control);
-		color: var(--text-secondary);
+		font-size: inherit;
 		font-weight: 500;
-		cursor: pointer;
-		list-style: none;
-	}
-	.concepts summary::-webkit-details-marker {
-		display: none;
 	}
 	.concepts summary:hover {
-		color: var(--text-bright);
 		background: var(--wash);
-	}
-	.concepts summary :global(.icon) {
-		flex: none;
-		transition: transform 120ms ease-out;
-	}
-	.concepts[open] summary :global(.icon) {
-		transform: rotate(90deg);
 	}
 	.concepts-body {
 		display: grid;
@@ -541,10 +524,5 @@
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 		overflow-wrap: anywhere;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.concepts summary :global(.icon) {
-			transition: none;
-		}
 	}
 </style>

@@ -492,7 +492,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: var(--space-6);
-		padding: var(--space-5) var(--space-6) var(--space-7);
+		padding: var(--space-5) var(--space-5) var(--space-7);
 	}
 	@media (max-width: 1100px) {
 		.layout {

@@ -150,7 +150,7 @@
 		</p>
 	{/if}
 
-	<details class="more">
+	<details data-more>
 		<summary>{t.more}</summary>
 		<div class="choices">
 			<ModelPicker
@@ -239,12 +239,6 @@
 		font-size: var(--type-sm);
 		font-weight: 500;
 		color: var(--text-secondary);
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.choices {
 		display: grid;

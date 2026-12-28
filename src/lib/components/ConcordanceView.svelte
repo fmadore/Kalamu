@@ -462,10 +462,6 @@
 	.options {
 		font-size: var(--type-sm);
 	}
-	.options summary {
-		width: fit-content;
-		cursor: pointer;
-	}
 	.picks {
 		display: flex;
 		flex-wrap: wrap;

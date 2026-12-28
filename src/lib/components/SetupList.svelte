@@ -106,7 +106,8 @@
 
 <style>
 	.compare-options summary {
-		cursor: pointer;
+		color: var(--text-body);
+		font-size: inherit;
 		font-weight: 600;
 		padding-block: var(--space-2);
 	}

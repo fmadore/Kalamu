@@ -77,7 +77,6 @@ export const queue: Messages['queue'] = {
 		notReviewed: 'Pas encore relu'
 	},
 	wholeResult: 'Le résultat entier',
-	preferredBadge: 'Retenu',
 	correctedBadge: 'Corrigé',
 	reviewedBadge: 'Relu',
 	answered: (when: string) => `Réponse du ${when}`,

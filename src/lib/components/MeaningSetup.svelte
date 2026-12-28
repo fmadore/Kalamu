@@ -390,11 +390,6 @@
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
-	.record summary {
-		cursor: pointer;
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
 	.record {
 		display: grid;
 		gap: var(--space-2);

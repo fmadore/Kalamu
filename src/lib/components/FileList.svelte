@@ -350,7 +350,7 @@
 		/>
 	{/if}
 	<details class="tips">
-		<summary><Icon name="chevron" size={14} />{m.tips.title}</summary>
+		<summary>{m.tips.title}</summary>
 		<ul>
 			{#if task === 'analysis'}
 				<li>{m.tips.analysisUnit}</li>
@@ -504,27 +504,8 @@
 		font-weight: 500;
 	}
 	.tips summary {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
 		min-height: var(--control-sm);
-		list-style: none;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
 		font-weight: 500;
-		cursor: pointer;
-	}
-	.tips summary::-webkit-details-marker {
-		display: none;
-	}
-	.tips summary:hover {
-		color: var(--text-bright);
-	}
-	.tips summary :global(.icon) {
-		transition: transform 120ms ease-out;
-	}
-	.tips[open] summary :global(.icon) {
-		transform: rotate(90deg);
 	}
 	.tips ul {
 		margin: var(--space-1) 0 0;

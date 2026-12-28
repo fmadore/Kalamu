@@ -94,7 +94,7 @@
 		{/if}
 	{/if}
 	{#if levels.length > 1}
-		<details class="more">
+		<details>
 			<summary>{t.moreOptions}</summary>
 			<label class="field detail">
 				<span>{t.detailTitle}</span>
@@ -145,10 +145,6 @@
 		margin-left: var(--space-2);
 		font-size: var(--type-xs);
 		color: var(--text-muted);
-	}
-	.more summary {
-		cursor: pointer;
-		font-size: var(--type-sm);
 	}
 	.detail {
 		display: grid;

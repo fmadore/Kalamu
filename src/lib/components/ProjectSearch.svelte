@@ -428,10 +428,6 @@
 		font-size: var(--type-xs);
 		max-width: 44rem;
 	}
-	.rebuild summary {
-		cursor: pointer;
-		width: fit-content;
-	}
 	.rebuild p {
 		margin-block: var(--space-2);
 	}

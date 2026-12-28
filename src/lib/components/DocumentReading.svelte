@@ -2,6 +2,7 @@
 	// The strip under a document's heading: the reading its review opens on, with how far it was
 	// reviewed, or a choice when several compete. Never changes which result is preferred.
 	import Icon from './Icon.svelte';
+	import PreferredMark from './PreferredMark.svelte';
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import type { DocumentResult } from '#lib/bindings/DocumentResult.js';
 	import {
@@ -39,9 +40,7 @@
 			{const progress = $derived(directProgress(target, reading.basis, m))}
 			<div class="reading-identity">
 				{#if reading.basis === 'preferred'}
-					<span class="chip preferred">
-						<Icon name="star" size={12} filled />{m.projects.document.preferred}
-					</span>
+					<PreferredMark />
 				{:else if reading.basis === 'reviewed'}
 					<span class="chip reviewed">
 						<Icon name="check" size={12} />{m.projects.document.reviewed}
@@ -62,9 +61,7 @@
 		{:else if reading.kind === 'ambiguous'}
 			<div class="reading-identity">
 				{#if reading.basis === 'preferred'}
-					<span class="chip preferred">
-						<Icon name="star" size={12} filled />{m.projects.document.preferred}
-					</span>
+					<PreferredMark />
 					<span class="reading-note">
 						{m.projects.document.severalPreferred(reading.choices.length)}
 					</span>
@@ -193,10 +190,6 @@
 		gap: var(--space-2);
 		flex: none;
 		max-width: 100%;
-	}
-	.chip.preferred {
-		background: var(--hand-wash);
-		color: var(--hand);
 	}
 	.chip.reviewed {
 		background: var(--ok-wash);

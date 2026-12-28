@@ -33,6 +33,6 @@
 		display: grid;
 		justify-items: start;
 		gap: var(--space-3);
-		padding: var(--space-6);
+		padding: var(--space-6) var(--space-5);
 	}
 </style>

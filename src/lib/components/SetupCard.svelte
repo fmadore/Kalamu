@@ -380,11 +380,6 @@
 		grid-column: 1 / -1;
 		flex-basis: 100%;
 	}
-	.langs summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		cursor: pointer;
-	}
 	.langs p {
 		margin: var(--space-1) 0 0;
 		max-width: 75ch;

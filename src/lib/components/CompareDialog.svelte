@@ -244,7 +244,7 @@
 			/>
 		</div>
 		{#if takesPrompt || info?.reasoning}
-			<details class="more" bind:open={others}>
+			<details bind:open={others}>
 				<summary>{t.other}</summary>
 				<div class="choices">
 					<p class="hint">{t.otherHint}</p>
@@ -365,12 +365,6 @@
 		display: grid;
 		gap: var(--space-3);
 		max-width: 28rem;
-	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
 	}
 	.choices {
 		display: grid;

@@ -335,11 +335,6 @@
 	small {
 		font-size: var(--type-sm);
 	}
-	summary {
-		cursor: pointer;
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
 	details[open] summary {
 		margin-bottom: var(--space-2);
 	}

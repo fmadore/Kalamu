@@ -317,12 +317,6 @@
 	.key .more {
 		grid-column: 2;
 	}
-	.more summary {
-		width: fit-content;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		cursor: pointer;
-	}
 	.more > .field {
 		margin-top: var(--space-2);
 	}

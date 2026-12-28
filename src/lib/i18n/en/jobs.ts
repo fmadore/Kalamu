@@ -71,7 +71,6 @@ export const queue = {
 		notReviewed: 'Not reviewed yet'
 	},
 	wholeResult: 'The whole result',
-	preferredBadge: 'Preferred',
 	correctedBadge: 'Corrected',
 	reviewedBadge: 'Reviewed',
 	answered: (when: string) => `Answered ${when}`,
