@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A passage selected in the transcript beside an interview's answers, added as the
+	// A passage selected in the text beside the answers that quote it, added as the
 	// researcher's own quotation: the selection's menu (a right click on it, the menu key or
 	// Shift+F10) holds one action, Add as a quotation, whose items are the entries it can go to,
 	// each field's under its name. Opened only where the selection is in the transcript shown;
@@ -43,12 +43,10 @@
 	const groups = $derived(
 		fields.map((f) => ({
 			field: f,
-			cards: cardsOf(citedOf(answers, f.key), f.kind.type === 'cited' ? f.kind.fields : []).map(
-				(card, entry) => ({
-					entry,
-					title: card.title ?? card.notes[0]?.value ?? quoteStart(card.quotes[0]?.quote ?? '')
-				})
-			)
+			cards: cardsOf(citedOf(answers, f.key), f).map((card, entry) => ({
+				entry,
+				title: card.title ?? card.notes[0]?.value ?? quoteStart(card.quotes[0]?.quote ?? '')
+			}))
 		}))
 	);
 

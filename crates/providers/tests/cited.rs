@@ -46,6 +46,7 @@ fn interview() -> AnalysisSchema {
                         field("description", FieldKind::Text),
                     ],
                     max: Some(8),
+                    answer: false,
                 },
             ),
             field("keywords", FieldKind::List { max: Some(12) }),
@@ -54,6 +55,7 @@ fn interview() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![field("why_it_matters", FieldKind::Text)],
                     max: None,
+                    answer: false,
                 },
             ),
         ],

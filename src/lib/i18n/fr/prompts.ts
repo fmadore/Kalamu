@@ -80,16 +80,30 @@ export const fields: Messages['fields'] = {
 		list: 'Liste de noms ou de termes',
 		choice: 'Un choix',
 		choices: 'Plusieurs choix',
+		supported: 'Réponse avec passages à l’appui',
 		cited: 'Passages cités du texte'
 	},
+	supportedNote:
+		'Kalamu cherche chaque passage dans le texte, mot pour mot, et met à part une réponse pour laquelle il n’en trouve aucun. Qu’un passage appuie bien sa réponse, c’est à vous de le dire, à la relecture.',
 	citedNote:
-		'Kalamu vérifie chaque citation mot pour mot dans le texte. Le contenu de chaque entrée vient avec le prompt prêt à l’emploi et ne se modifie pas ici.',
+		'Kalamu vérifie chaque citation mot pour mot dans le texte. Le contenu de chaque entrée vient avec le prompt et ne se modifie pas ici.',
+	entryHolds: (fields: string) => `Chaque entrée comprend : ${fields}.`,
+	readsText:
+		'Seuls un texte ou une transcription peuvent être cités : lisez d’abord en texte un scan, un PDF ou un enregistrement, puis choisissez Utiliser ce texte dans un nouveau traitement.',
+	howMany: 'Combien',
+	oneAnswer: 'Une seule réponse',
+	severalAnswers: 'Plusieurs réponses',
+	answerLabel: 'Réponse',
+	answerInstructions: 'Ce que montrent les passages, en une ou deux phrases.',
 	max: 'Au plus',
 	values: 'Choix, séparés par des virgules',
 	valuesPlaceholder: 'Positive, Neutre, Négative',
 	instructions: 'Ce qui relève de ce champ',
 	instructionsPlaceholder:
 		'Par exemple : villes, villages et régions ; les mosquées comptent comme des lieux.',
+	whatCounts: 'Ce qui compte comme une réponse',
+	whatCountsPlaceholder:
+		'Par exemple : les archives dont les auteurs se sont servis, et non celles qu’ils ne font que mentionner.',
 	reason: 'Demander une justification',
 	remove: (label: string) => `Retirer ${label || 'ce champ'}`,
 	up: 'Monter',
@@ -98,6 +112,8 @@ export const fields: Messages['fields'] = {
 	rowsToggle: 'Une ligne par entrée',
 	rowsHint:
 		'Pour un registre, un annuaire ou une liste de noms : chaque page est lue séparément, et chaque entrée de la page devient une ligne dont les colonnes sont les champs ci-dessous. Désactivé, l’analyse répond une fois par document.',
+	rowsNotQuoting:
+		'Pas avec des passages cités du texte : cette analyse répond une fois par document.',
 	rowsLabel: 'Entrées',
 	rowsInstructions: 'Chaque entrée de cette page, une ligne par entrée, dans l’ordre de lecture.',
 	rowsWhich: 'Les entrées à relever',
@@ -126,6 +142,7 @@ export const fields: Messages['fields'] = {
 			label: 'Tonalité',
 			instructions: 'La manière dont le document présente son sujet principal.'
 		},
+		supported: { label: 'Réponse avec passages à l’appui', instructions: '' },
 		custom: { label: 'Autre', instructions: '' }
 	},
 	toneValues: ['Positive', 'Neutre', 'Négative', 'Mitigée']

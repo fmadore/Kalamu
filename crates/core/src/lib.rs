@@ -119,8 +119,8 @@ pub use embedding::{
 };
 pub use event::ProgressEvent;
 pub use export::{
-    CsvCells, ExportDocument, ExportError, ExportFile, ExportFormat, ExportOptions, ExportPart,
-    Exporter, Table,
+    CsvCells, ExportCited, ExportDocument, ExportError, ExportFile, ExportFormat, ExportOptions,
+    ExportPart, Exporter, Table,
 };
 pub use fingerprint::CacheKey;
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};

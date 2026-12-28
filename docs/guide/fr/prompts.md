@@ -74,7 +74,8 @@ page avec des **Modifications non enregistrées**, Kalamu vous le demande aussi.
 
 Une analyse est un ensemble de champs à remplir pour chaque document, et chaque champ devient une
 colonne du tableur. **Ajouter un champ** part d’un champ courant (Résumé, Personnes, Lieux,
-Organisations, Mots-clés, Tonalité) ou d’un champ vide, **Autre**. Donnez-lui un **Nom**,
+Organisations, Mots-clés, Tonalité, Réponse avec passages à l’appui) ou d’un champ vide, **Autre**.
+Donnez-lui un **Nom**,
 choisissez le type de **Réponse**, et dites en une phrase, sous **Ce qui relève de ce champ**, ce
 qui compte : *villes, villages et régions ; les mosquées comptent comme des lieux*.
 
@@ -84,11 +85,13 @@ qui compte : *villes, villages et régions ; les mosquées comptent comme des 
 | **Liste de noms ou de termes** | Des personnes, des lieux, des mots-clés. **Au plus** en limite le nombre. |
 | **Un choix** | Une seule réponse de votre propre liste, comme Positive, Neutre ou Négative, écrite sous **Choix, séparés par des virgules**. |
 | **Plusieurs choix** | Autant de réponses de votre liste qu’il en faut : les thèmes d’une grille de codage. |
-| **Passages cités du texte** | Des citations que Kalamu vérifie mot pour mot dans le document. Ce type vient avec les analyses prêtes à l’emploi qui s’en servent et ne se crée pas ici. |
+| **Réponse avec passages à l’appui** | Une réponse rédigée, au-dessus des passages du texte sur lesquels elle repose. **Combien** en demande **Une seule réponse**, comme l’argument central, ou **Plusieurs réponses**, comme les sources employées, que limite **Au plus**. [Comment cela marche](analyse.md#reponses-avec-passages). |
+| **Passages cités du texte** | Des citations seules, comme dans les analyses d’un entretien. Ce type vient avec les analyses prêtes à l’emploi qui s’en servent et ne se crée pas ici. |
 
 **Demander une justification** fait dire au modèle, en quelques mots, pourquoi il a choisi une
 réponse. Cochez-la pour tout ce qui demande un jugement, comme la tonalité : la justification
-montre si le modèle a lu le passage comme vous l’auriez fait.
+montre si le modèle a lu le passage comme vous l’auriez fait. Elle n’est pas proposée à côté des
+passages, qui en disent davantage.
 
 Les noms relevés par un champ de type liste peuvent alimenter le [dictionnaire](dictionary.md) du
 projet.

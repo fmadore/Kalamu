@@ -18,19 +18,25 @@ use super::written::Record;
 pub(super) const PROVENANCE: &str = "provenance.json";
 
 /// How the names of the tables written beside a table end, before its own extension: an
-/// analysis's quotations, and its entries joined over the page breaks.
-pub(super) const QUOTATIONS: &str = "quotations";
-pub(super) const JOINED: &str = "joined";
+/// analysis's quotations and the answers none shows, and records' entries joined over the page
+/// breaks.
+const QUOTATIONS: &str = "quotations";
+const EXCEPTIONS: &str = "exceptions";
+const JOINED: &str = "joined";
+pub(super) const BESIDE: [&str; 3] = [QUOTATIONS, EXCEPTIONS, JOINED];
 
 /// The ends of the names of the files a format writes under a set-up, after the base and a dot:
-/// its own, and those a table writes beside it (its quotations, when the analysis cites the
-/// text; its entries joined over the page breaks, when records are read with the page before).
+/// its own, and those a table writes beside it (its quotations and the answers none shows, when
+/// the analysis cites the text; its entries joined over the page breaks, when records are read
+/// with the page before).
 /// A format written page by page has a file for each ([`ExportFormat::page_suffix`]).
 pub(super) fn ends(format: ExportFormat, setup: &Setup) -> Vec<String> {
     let own = format.extension();
     let mut ends = vec![own.to_string()];
+    let cites = crate::cited::cites(setup);
     for (beside, written) in [
-        (QUOTATIONS, crate::cited::cites(setup)),
+        (QUOTATIONS, cites),
+        (EXCEPTIONS, cites),
         (JOINED, setup.options.page_before),
     ] {
         if format.is_table() && written {

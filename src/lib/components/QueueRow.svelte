@@ -88,7 +88,7 @@
 							'chip',
 							{
 								danger: s.kind === 'failed',
-								warn: s.kind === 'truncated' || s.kind === 'stale',
+								warn: s.kind === 'truncated' || s.kind === 'passages' || s.kind === 'stale',
 								stale: s.kind === 'stale',
 								marker: s.kind === 'disagrees',
 								'not-read': s.kind === 'not_read',

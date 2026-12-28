@@ -15,6 +15,7 @@ import Points from '../Points.astro';
 import Steps from '../Steps.astro';
 import Questions from './Questions.astro';
 import Quotations from './Quotations.astro';
+import Supported from './Supported.astro';
 
 interface Props {
 	language: Language;
@@ -22,7 +23,7 @@ interface Props {
 
 const { language } = Astro.props;
 const words = language === 'fr' ? fr : en;
-const { first, zotero, quotations, models, wrong } = words;
+const { passages, first, zotero, quotations, models, wrong } = words;
 const asked = questions('analysis.summary_publication', language);
 if (asked.length !== 14) {
 	throw new Error(`The literature page says 14 questions; the analysis asks ${asked.length}`);
@@ -40,10 +41,13 @@ if (asked.length !== 14) {
 	>
 		<Questions questions={asked} caption={words.questions.caption} />
 	</Part>
-	<Part id="first" heading={first.heading} ground="quiet">
+	<Part id="passages" heading={passages.heading} lede={passages.lede} ground="quiet">
+		<Supported language={language} words={passages} />
+	</Part>
+	<Part id="first" heading={first.heading}>
 		<Steps steps={first.steps} />
 	</Part>
-	<Part id="zotero" heading={zotero.heading}>
+	<Part id="zotero" heading={zotero.heading} ground="quiet">
 		<Points points={zotero.points} />
 	</Part>
 	<Part

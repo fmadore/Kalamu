@@ -1,0 +1,481 @@
+{
+  "exceptions": [
+    {
+      "answer_by": "model",
+      "answer_id": "c2eb7b954031",
+      "citation_key": "ba2019",
+      "details": "Whose: The authors' own",
+      "entry": "Le comité de quartier choisit l’imam.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "some_not_in_text",
+      "quoted": "\"les femmes n’y siègent pas\"",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb"
+    },
+    {
+      "answer_by": "researcher",
+      "answer_id": "1c3931e75a18",
+      "citation_key": "ba2019",
+      "entry": "L’essor vient du quartier.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "none_left",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb"
+    },
+    {
+      "answer_by": "model",
+      "answer_id": "a0f9ea63c55c",
+      "citation_key": "ba2019",
+      "details": "Whose: The authors' own",
+      "entry": "Les fidèles financent les travaux.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "not_in_text",
+      "quoted": "\"les fidèles paient tout\"",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb"
+    },
+    {
+      "answer_by": "model",
+      "answer_id": "f336b0b61872",
+      "citation_key": "ba2019",
+      "details": "Whose: The authors' own",
+      "entry": "=Les imams sont formés à l’étranger.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "no_passage",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb"
+    },
+    {
+      "citation_key": "ba2019",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "not_read",
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+      "where": "piece 2 of 4"
+    }
+  ],
+  "parts": [
+    {
+      "corrected": true,
+      "fields": {
+        "findings": {
+          "dropped": 2,
+          "entries": [
+            {
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "Les mosquées ont doublé en dix ans."
+                },
+                {
+                  "key": "whose",
+                  "value": "The authors' own"
+                },
+                {
+                  "key": "reported_from",
+                  "value": ""
+                }
+              ],
+              "confirmed": true,
+              "evidence": [
+                {
+                  "anchor": {
+                    "end": 77,
+                    "part": 0,
+                    "start": 16
+                  },
+                  "end_ms": null,
+                  "page": {
+                    "kind": "page",
+                    "number": 1
+                  },
+                  "quote": "Les mosquées ont doublé en dix ans dans la banlieue de Dakar.",
+                  "speaker": null,
+                  "start_ms": null,
+                  "turn": 1
+                }
+              ],
+              "id": 1
+            },
+            {
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "Le comité de quartier choisit l’imam."
+                },
+                {
+                  "key": "whose",
+                  "value": "The authors' own"
+                },
+                {
+                  "key": "reported_from",
+                  "value": ""
+                }
+              ],
+              "evidence": [
+                {
+                  "anchor": {
+                    "end": 155,
+                    "part": 1,
+                    "start": 95
+                  },
+                  "end_ms": null,
+                  "page": {
+                    "kind": "page",
+                    "number": 3
+                  },
+                  "quote": "Le comité de quartier décide de l’imam, et non la confrérie.",
+                  "speaker": null,
+                  "start_ms": null,
+                  "turn": 2
+                }
+              ],
+              "id": 2,
+              "rejected": [
+                "les femmes n’y siègent pas"
+              ]
+            },
+            {
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "Le même essor s’observe à Thiès."
+                },
+                {
+                  "key": "whose",
+                  "value": "Reported from others"
+                },
+                {
+                  "key": "reported_from",
+                  "value": "Sylla 2015"
+                }
+              ],
+              "evidence": [
+                {
+                  "anchor": {
+                    "end": 221,
+                    "part": 2,
+                    "start": 173
+                  },
+                  "end_ms": null,
+                  "page": {
+                    "kind": "page",
+                    "number": 4
+                  },
+                  "quote": "Sylla (2015) l’avait observé à Thiès avant nous.",
+                  "speaker": null,
+                  "start_ms": null,
+                  "turn": 3
+                }
+              ],
+              "id": 3
+            },
+            {
+              "added": true,
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "L’essor vient du quartier."
+                },
+                {
+                  "key": "whose",
+                  "value": ""
+                },
+                {
+                  "key": "reported_from",
+                  "value": ""
+                }
+              ],
+              "evidence": [],
+              "id": 6
+            }
+          ],
+          "left_out": 2,
+          "numbered": 6,
+          "unsupported": [
+            {
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "Les fidèles financent les travaux."
+                },
+                {
+                  "key": "whose",
+                  "value": "The authors' own"
+                },
+                {
+                  "key": "reported_from",
+                  "value": ""
+                }
+              ],
+              "id": 4,
+              "rejected": [
+                "les fidèles paient tout"
+              ]
+            },
+            {
+              "answers": [
+                {
+                  "key": "finding",
+                  "value": "=Les imams sont formés à l’étranger."
+                },
+                {
+                  "key": "whose",
+                  "value": "The authors' own"
+                },
+                {
+                  "key": "reported_from",
+                  "value": ""
+                }
+              ],
+              "id": 5
+            }
+          ]
+        },
+        "type": "Article"
+      },
+      "label": "",
+      "piece": {
+        "kind": "whole"
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": "Type\nArticle\n\nFindings\n\nFinding\nLes mosquées ont doublé en dix ans.\n\nWhose: The authors' own\n\"Les mosquées ont doublé en dix ans dans la banlieue de Dakar.\" (page 1)\nConfirmed by the researcher.\n\nFinding\nLe comité de quartier choisit l’imam.\n\nWhose: The authors' own\n\"Le comité de quartier décide de l’imam, et non la confrérie.\" (page 3)\n\nFinding\nLe même essor s’observe à Thiès.\n\nWhose: Reported from others\n\nReported from\nSylla 2015\n\"Sylla (2015) l’avait observé à Thiès avant nous.\" (page 4)\n\nFinding\nL’essor vient du quartier.\nNo quotation of the text supports this entry.\n\n2 quotations could not be found in the text and were left out. 1 entry was left out because none of its quotations was found: \"Les fidèles financent les travaux.\" 1 entry was left out because the model quoted nothing for it: \"=Les imams sont formés à l’étranger.\""
+    }
+  ],
+  "provenance": {
+    "corrected": [
+      1
+    ],
+    "cost_usd": 0.002,
+    "created_at": 0,
+    "documents": [
+      {
+        "citation_key": "ba2019",
+        "document_id": "00000000-0000-0000-0000-000000000000",
+        "project_id": "00000000-0000-0000-0000-000000000000",
+        "project_name": "Banlieues",
+        "title": "Les comités de mosquée"
+      }
+    ],
+    "engine": "cloud",
+    "generator": {
+      "name": "Kalamu",
+      "version": "0.1.0"
+    },
+    "languages": {
+      "mode": "auto"
+    },
+    "model": "gemini-3.8-flash",
+    "options": {
+      "diarize": false,
+      "speakers": null,
+      "temperature": null,
+      "timestamps": false
+    },
+    "pieces": 1,
+    "prompt": {
+      "preset_id": "text_extraction.printed_diplomatic",
+      "preset_name": "Printed document, diplomatic",
+      "schema": {
+        "fields": [
+          {
+            "instructions": "",
+            "key": "type",
+            "kind": {
+              "type": "text"
+            },
+            "label": "Type",
+            "reason": false
+          },
+          {
+            "instructions": "",
+            "key": "findings",
+            "kind": {
+              "answer": true,
+              "fields": [
+                {
+                  "instructions": "",
+                  "key": "finding",
+                  "kind": {
+                    "type": "text"
+                  },
+                  "label": "Finding",
+                  "reason": false
+                },
+                {
+                  "instructions": "",
+                  "key": "whose",
+                  "kind": {
+                    "type": "choice",
+                    "values": [
+                      "The authors' own",
+                      "Reported from others"
+                    ]
+                  },
+                  "label": "Whose",
+                  "reason": false
+                },
+                {
+                  "instructions": "",
+                  "key": "reported_from",
+                  "kind": {
+                    "type": "text"
+                  },
+                  "label": "Reported from",
+                  "reason": false
+                }
+              ],
+              "max": 8,
+              "type": "cited"
+            },
+            "label": "Findings",
+            "reason": false
+          }
+        ]
+      },
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "text": "Transcribe.",
+      "user_prompt": "Transcribe this page."
+    },
+    "provider": "gemini",
+    "request": [
+      {
+        "name": "generationConfig.thinkingConfig.thinkingLevel",
+        "value": "low"
+      },
+      {
+        "name": "generationConfig.maxOutputTokens",
+        "value": "65535"
+      }
+    ],
+    "reviewed": [
+      1,
+      2
+    ],
+    "schema_version": 1,
+    "source": {
+      "derived_from": {
+        "corrected": 0,
+        "frozen_at": 0,
+        "job_id": "00000000-0000-0000-0000-000000000000",
+        "missing": [
+          2
+        ],
+        "original_path": "C:\\biblio\\ba-2019.pdf",
+        "pieces": 3,
+        "reviewed": 3,
+        "setup_id": "00000000-0000-0000-0000-000000000000",
+        "snapshot_id": "5f0c7a2e-0000-4000-8000-000000000003",
+        "source_id": "00000000-0000-0000-0000-000000000000",
+        "task": "text_extraction"
+      },
+      "file_name": "ba-2019.txt",
+      "sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+      "size_bytes": 1024
+    },
+    "task": "analysis",
+    "usage": {
+      "audio_seconds": 0.0,
+      "batch": false,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "pages": 0
+    }
+  },
+  "quotations": [
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "1a950550ea06",
+      "citation_key": "ba2019",
+      "details": "Whose: The authors' own",
+      "entry": "Les mosquées ont doublé en dix ans.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "page": "1",
+      "passage_id": "4927d66fe0db",
+      "place_unsure": false,
+      "quotation": "Les mosquées ont doublé en dix ans dans la banlieue de Dakar.",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "confirmed",
+      "text_changed": false,
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+      "turn": "1"
+    },
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "c2eb7b954031",
+      "citation_key": "ba2019",
+      "details": "Whose: The authors' own",
+      "entry": "Le comité de quartier choisit l’imam.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "page": "3",
+      "passage_id": "2112ed0bbd6e",
+      "place_unsure": false,
+      "quotation": "Le comité de quartier décide de l’imam, et non la confrérie.",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_changed": true,
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+      "turn": "2"
+    },
+    {
+      "added_by": "model",
+      "answer_by": "corrected",
+      "answer_id": "5558d7632c97",
+      "citation_key": "ba2019",
+      "details": "Whose: Reported from others · Reported from: Sylla 2015",
+      "entry": "Le même essor s’observe à Thiès.",
+      "field": "Findings",
+      "file": "ba-2019.txt",
+      "model": "gemini-3.8-flash",
+      "model_answer": "Whose: The authors' own · Reported from: —",
+      "page": "4",
+      "passage_id": "1d8093129fa9",
+      "place_unsure": false,
+      "quotation": "Sylla (2015) l’avait observé à Thiès avant nous.",
+      "read_at": "2026-12-03T12:13:20Z",
+      "review_status": "not_reviewed",
+      "text_changed": false,
+      "text_sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+      "turn": "3"
+    }
+  ],
+  "schema": "kalamu-result",
+  "schema_version": 1,
+  "setup": {
+    "label": "gemini-flash",
+    "model": "gemini-3.8-flash",
+    "prompt": "Evidence for a literature review",
+    "provider": "gemini"
+  },
+  "snapshot": {
+    "id": null,
+    "sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb"
+  },
+  "source": {
+    "file_name": "ba-2019.txt",
+    "sha256": "d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb",
+    "size_bytes": 1024
+  },
+  "task": "analysis"
+}

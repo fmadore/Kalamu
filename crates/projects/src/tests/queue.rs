@@ -486,10 +486,18 @@ fn the_review_manifest_matches_its_golden_files() {
             decided_at: Some(Timestamp(1_778_300_000_000)),
             ..base.clone()
         },
-        // Kept aside with an earlier answer: listed with the others again.
+        // Kept aside with an earlier answer: listed with the others again. An analysis there
+        // left answers no passage shows, and a passage found in several places.
         kalamu_core::QueueItem {
             piece: Some(PieceRef::page(4)),
             index: Some(3),
+            signals: vec![
+                Signal::Passages {
+                    left_out: 2,
+                    unsure: 1,
+                },
+                Signal::NotReviewed,
+            ],
             kept: Some(KeptNote {
                 note: "Faded ink".into(),
                 kept_at: Timestamp(1_777_000_000_000),
@@ -507,8 +515,8 @@ fn the_review_manifest_matches_its_golden_files() {
             processed: 3,
             failed: 1,
             reviewed: 2,
-            flagged: 2,
-            unresolved: 1,
+            flagged: 3,
+            unresolved: 2,
             ..Default::default()
         },
         items,

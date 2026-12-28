@@ -167,7 +167,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Articles et livres',
-				'L’argument, la méthode, les sources et les résultats de chaque publication, pour un état de l’art.',
+				'L’argument, les sources et les résultats de chaque publication, pour un état de l’art. Demandez les passages, et chaque réponse est placée à côté des mots sur lesquels elle repose, avec leur page.',
 				page('literature', 'fr')
 			],
 			[

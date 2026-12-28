@@ -246,11 +246,63 @@ impl Interviews {
                 updated_at: Timestamp::now(),
             })
             .unwrap_or_else(|e| panic!("{e}"));
-        let mut frozen = self
+        self.freeze(&job)
+    }
+
+    /// A scan of one page per text read by the fake model, each page corrected into its text by
+    /// the researcher, and the job that read it.
+    pub(super) async fn scan_read(&self, name: &str, pages: &[&str]) -> Job {
+        let path = self.dir.path().join(name);
+        std::fs::write(
+            &path,
+            kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages.len()], false),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let scan = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+        let job = self
             .engine
-            .snapshot(job.id, job.setups[0].id)
+            .create_job(NewJob {
+                name: "Pages".into(),
+                task: Task::TextExtraction,
+                sources: vec![scan],
+                setups: vec![setup("fake", "fake-model", None, None)],
+                settings: Default::default(),
+                output: OutputSettings {
+                    formats: vec![ExportFormat::Txt],
+                    destination: self.folder(),
+                    ..Default::default()
+                },
+            })
             .unwrap_or_else(|e| panic!("{e}"));
-        frozen.remove(0)
+        assert_eq!(self.run(job.id).await, JobStatus::Completed);
+        for (index, text) in pages.iter().enumerate() {
+            self.correct_page(&job, index as u32, text);
+        }
+        job
+    }
+
+    /// One page of a scan read corrected into `text`.
+    pub(super) fn correct_page(&self, job: &Job, index: u32, text: &str) {
+        self.engine
+            .save_correction(Correction {
+                job_id: job.id,
+                setup_id: job.setups[0].id,
+                source_id: job.sources[0].id,
+                index,
+                text: Some(text.into()),
+                fields: None,
+                reviewed: true,
+                updated_at: Timestamp::now(),
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// The text of a job's document, frozen as *Use this text* freezes it.
+    pub(super) fn freeze(&self, job: &Job) -> SourceFile {
+        self.engine
+            .snapshot(job.id, job.setups[0].id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .remove(0)
     }
 
     /// A plain text file.

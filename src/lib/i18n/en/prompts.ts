@@ -85,16 +85,33 @@ export const fields = {
 		list: 'List of names or terms',
 		choice: 'One choice',
 		choices: 'Several choices',
+		supported: 'Answer with supporting passages',
 		cited: 'Passages quoted from the text'
 	},
-	/** Under a field of quoted passages, which comes with a ready-made prompt. */
+	/** Under an answer with supporting passages: what Kalamu checks, and what it does not. */
+	supportedNote:
+		'Kalamu looks for each passage in the text, word for word, and sets apart an answer it finds none for. Whether a passage supports its answer is for you to say, in the review.',
+	/** Under a field of quoted passages, whose entries' own fields come with a ready-made prompt. */
 	citedNote:
-		'Kalamu checks each quotation word for word against the text. What each entry holds comes with the ready-made prompt and cannot be changed here.',
+		'Kalamu checks each quotation word for word against the text. What each entry holds comes with the prompt and cannot be changed here.',
+	entryHolds: (fields: string) => `Each entry holds: ${fields}.`,
+	/** Under either: a scan or a recording has no words to quote yet. */
+	readsText:
+		'Only a text or a transcript can be quoted: read a scan, a PDF or a recording into text first, then choose Use this text in a new job.',
+	howMany: 'How many',
+	oneAnswer: 'One answer',
+	severalAnswers: 'Several answers',
+	/** What an answer with supporting passages calls what it says, and what goes in it. */
+	answerLabel: 'Answer',
+	answerInstructions: 'What the passages show, in one or two sentences.',
 	max: 'At most',
 	values: 'Choices, separated by commas',
 	valuesPlaceholder: 'Positive, Neutral, Negative',
 	instructions: 'What belongs here',
 	instructionsPlaceholder: 'For example: towns, villages and regions; mosques count as places.',
+	whatCounts: 'What counts as an answer',
+	whatCountsPlaceholder:
+		'For example: the archives the authors worked from, not those they only mention.',
 	reason: 'Ask for a reason',
 	remove: (label: string) => `Remove ${label || 'this field'}`,
 	up: 'Move up',
@@ -103,6 +120,8 @@ export const fields = {
 	rowsToggle: 'One row per entry',
 	rowsHint:
 		'For a register, a directory or a list of names: each page is read on its own, and every entry on it becomes a row whose columns are the fields below. Turned off, the analysis answers once for each document.',
+	rowsNotQuoting:
+		'Not with passages quoted from the text: this analysis answers once for each document.',
 	rowsLabel: 'Entries',
 	rowsInstructions: 'Every entry on this page, one row each, in reading order.',
 	rowsWhich: 'Which entries to read',
@@ -128,6 +147,7 @@ export const fields = {
 			instructions: 'Terms someone would search for, specific rather than general.'
 		},
 		tone: { label: 'Tone', instructions: 'How the document presents its main subject.' },
+		supported: { label: 'Answer with supporting passages', instructions: '' },
 		custom: { label: 'Other', instructions: '' }
 	},
 	toneValues: ['Positive', 'Neutral', 'Negative', 'Mixed']

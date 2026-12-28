@@ -4,16 +4,22 @@
 //! The model is sent the text with its turns numbered ([`numbered`]) and answers, for each
 //! quotation, the number of the turn and the words ([`read`] keeps them as [`Claim`]s, never
 //! stored). [`cite`] then looks for the words in that turn, then in the turns nearest it, then in
-//! any turn, forgiving only what a model changes when it copies ([`crate::snapshot::forgiving`]),
-//! and keeps each one found as [`Evidence`]: where it stands in the text (an [`Anchor`]), the
-//! text's own characters there, and the turn's speaker and times, copied from the turn and never
-//! from the model. A quotation found nowhere is left out and counted, and an entry left with no
-//! quotation is left out too: what is shown as someone's words is always theirs.
+//! any turn ([`place`]), forgiving only what a model changes when it copies
+//! ([`crate::snapshot::forgiving`]), and keeps each one found as [`Evidence`]: where it stands in
+//! the text (an [`Anchor`]), the text's own characters there, and the turn's speaker and times,
+//! copied from the turn and never from the model. A quotation found nowhere is left out and
+//! counted, and an entry left with no quotation is left out too: what is shown as someone's words
+//! is always theirs. What was left out is kept apart as the model gave it, an answer
+//! ([`Unsupported`]) or the words of one kept (`rejected`), so that the researcher can see it.
+//!
+//! That words are in the text says nothing of what they show. Whether an entry's quotations
+//! support it is the researcher's to say (`confirmed`), never a model's nor Kalamu's.
 //!
 //! The researcher's corrections are a layer over the model's answer, as for any field: an entry
-//! edited or removed, a quotation removed, or one added from a passage they selected in the text
-//! ([`edit_in`], [`evidence_at`]), marked as theirs and found in the text as any; never one
-//! changed, nor one added that the text does not hold there ([`keeps_evidence_in`]).
+//! edited, confirmed, removed or put back, a quotation removed, or one added from a passage they
+//! selected in the text ([`edit_in`], [`evidence_at`]), marked as theirs and found in the text as
+//! any; never one changed, nor one added that the text does not hold there
+//! ([`keeps_evidence_in`]). An entry keeps its number through all of them ([`CitedEntry::id`]).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,14 +27,20 @@ use ts_rs::TS;
 
 use super::{Field, FieldAnswer, FieldKind, FieldValue, SchemaError, read_fields, render_fields};
 use crate::PieceRef;
-use crate::snapshot::{Anchor, SnapshotPart, Turn, forgiving, slice, turn_text};
+use crate::snapshot::{Anchor, Turn};
 
 pub mod consolidate;
 mod edit;
+pub mod links;
+mod place;
 mod request;
+mod since;
 pub mod windows;
 pub use edit::{CitedEdit, CitedError, edit, edit_in, keeps_evidence, keeps_evidence_in};
+pub(crate) use place::join;
+pub use place::{CitedText, MAX_MODEL_QUOTE_TURNS, MAX_USER_QUOTE_TURNS, evidence_at, place};
 pub use request::{REQUEST, REQUEST_PASSAGES, is_transcript, page_of, part_request, request_for};
+pub use since::Since;
 pub use windows::TurnWindows;
 
 /// The property that holds an entry's quotations in the model's answer.
@@ -50,20 +62,75 @@ pub struct CitedValue {
     /// quotations are counted in `left_out`).
     #[serde(default)]
     pub dropped: u32,
+    /// Those entries, as the model gave them. None in an answer kept before Kalamu kept them,
+    /// whatever `dropped` counts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Unsupported>>")]
+    pub unsupported: Vec<Unsupported>,
+    /// The last number given to an entry of the field ([`CitedEntry::id`]), so that one the
+    /// researcher adds never takes the number of one removed. 0 in an answer kept before entries
+    /// were numbered.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[ts(optional, as = "Option<u32>")]
+    pub numbered: u32,
 }
 
-/// Maximum number of adjacent turns a model quotation may span.
-pub const MAX_MODEL_QUOTE_TURNS: usize = 4;
-/// Maximum number of adjacent turns a researcher-selected quotation may span.
-pub const MAX_USER_QUOTE_TURNS: usize = 6;
+impl CitedValue {
+    /// Numbers the entries of an answer kept before they were, in their order; nothing for any
+    /// other.
+    pub fn number(&mut self) {
+        if self.numbered > 0 {
+            return;
+        }
+        for (entry, id) in self.entries.iter_mut().zip(1..) {
+            entry.id = id;
+        }
+        self.numbered = self.entries.len() as u32;
+    }
+
+    /// Keeps an entry whose quotations were looked for: among the entries when one was found,
+    /// apart and counted when none was.
+    fn keep(&mut self, entry: CitedEntry) {
+        if entry.evidence.is_empty() {
+            self.dropped += 1;
+            self.unsupported.push(Unsupported {
+                id: entry.id,
+                answers: entry.answers,
+                rejected: entry.rejected,
+            });
+        } else {
+            self.entries.push(entry);
+        }
+    }
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
 
 /// One entry: its own fields' answers and its quotations.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CitedEntry {
+    /// The entry's number in its field, from 1 in the order the model gave them, those left out
+    /// counted, and kept whatever is corrected: what a file names the entry by. 0 in an answer
+    /// kept before entries were numbered ([`CitedValue::number`]).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[ts(optional, as = "Option<u32>")]
+    pub id: u32,
     pub answers: Vec<FieldAnswer>,
     #[serde(default)]
     pub evidence: Vec<Evidence>,
+    /// Words the model gave for this entry beside its quotations, and that the text does not
+    /// hold: the model's, never shown as the text's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub rejected: Vec<String>,
+    /// The researcher read the quotations and says they support what the entry says, both as
+    /// they stand: a change to either takes it back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub confirmed: bool,
     /// True when the researcher created this entry themselves in the review.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
@@ -76,6 +143,12 @@ pub struct CitedEntry {
 }
 
 impl CitedEntry {
+    /// Whether the researcher vouches for the entry with its quotations: they said so, or wrote
+    /// it. One left with no quotation has nothing to vouch for.
+    pub fn is_confirmed(&self) -> bool {
+        (self.confirmed || self.added) && !self.evidence.is_empty()
+    }
+
     /// The entry on one line: its first field (a theme's name), or for an entry that is
     /// quotations alone (a document's passages) its quotations, each between quotation marks;
     /// `None` when it has neither.
@@ -94,6 +167,21 @@ impl CitedEntry {
     }
 }
 
+/// An entry of the model's left out: none of the words it gave for it is in the text, or it gave
+/// none. Kept as it gave it, for the researcher to see and to put back
+/// ([`CitedEdit::PutBack`]).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Unsupported {
+    /// Its number among the field's entries ([`CitedEntry::id`]).
+    pub id: u32,
+    pub answers: Vec<FieldAnswer>,
+    /// The words the model gave as the text's, which are not: empty when it gave none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub rejected: Vec<String>,
+}
+
 /// A quotation as the model gave it: the turn (or turn range) it named and its words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Claim {
@@ -106,7 +194,7 @@ pub struct Claim {
 
 /// A quotation found in the text. `CitedEvidence` in the interface, where the dictionary's
 /// `Evidence` (the results that listed a form) has the name.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export, rename = "CitedEvidence")]
 pub struct Evidence {
     /// Where it stands in the text read (the snapshot's, or the text file's), in characters.
@@ -139,6 +227,11 @@ pub struct Evidence {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub page: Option<PieceRef>,
+    /// The words stand in several places, on other pages or in other turns, and the model did
+    /// not say which: this is the place nearest the one it named, for the researcher to check.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub unsure: bool,
     /// Added by the researcher from a passage they selected in the text, in their corrections;
     /// never by a model. Found in the text as any quotation, its speaker and times the turn's.
     /// Left out when false, so quotations stored before it read the same.
@@ -195,9 +288,8 @@ pub(super) fn read(
             .collect();
         out.push(CitedEntry {
             answers,
-            evidence: Vec::new(),
-            added: false,
             claims,
+            ..CitedEntry::default()
         });
     }
     if let Some(max) = max {
@@ -205,17 +297,8 @@ pub(super) fn read(
     }
     Ok(CitedValue {
         entries: out,
-        left_out: 0,
-        dropped: 0,
+        ..CitedValue::default()
     })
-}
-
-/// The text read, with its parts and turns, in which quotations are looked for.
-#[derive(Clone, Copy)]
-pub struct CitedText<'a> {
-    pub text: &'a str,
-    pub parts: &'a [SnapshotPart],
-    pub turns: &'a [Turn],
 }
 
 /// How many quotations the model gave, and how many were found.
@@ -227,7 +310,7 @@ pub struct Cited {
 
 /// Looks for every claimed quotation of the cited fields in the text, keeps those found as
 /// evidence and counts the others as left out; an entry left with no quotation is left out
-/// too. The claims are used up.
+/// too. What is left out is kept apart, as the model gave it. The claims are used up.
 pub fn cite(fields: &[Field], answers: &mut [FieldAnswer], doc: CitedText<'_>) -> Cited {
     let mut counted = Cited::default();
     for field in fields {
@@ -241,29 +324,32 @@ pub fn cite(fields: &[Field], answers: &mut [FieldAnswer], doc: CitedText<'_>) -
         else {
             continue;
         };
-        let mut kept = Vec::new();
+        value.number();
         for mut entry in std::mem::take(&mut value.entries) {
             for claim in std::mem::take(&mut entry.claims) {
                 counted.given += 1;
                 match place(doc, &claim) {
                     Some(evidence) => {
                         counted.found += 1;
-                        if !entry.evidence.contains(&evidence) {
-                            entry.evidence.push(evidence);
-                        }
+                        join(&mut entry.evidence, evidence);
                     }
-                    None => value.left_out += 1,
+                    None => {
+                        value.left_out += 1;
+                        reject(&mut entry.rejected, claim.words);
+                    }
                 }
             }
-            if entry.evidence.is_empty() {
-                value.dropped += 1;
-            } else {
-                kept.push(entry);
-            }
+            value.keep(entry);
         }
-        value.entries = kept;
     }
     counted
+}
+
+/// Keeps words a model gave that the text does not hold, once.
+fn reject(rejected: &mut Vec<String>, words: String) {
+    if !rejected.contains(&words) {
+        rejected.push(words);
+    }
 }
 
 /// Parses a turn number or range (`14`, `"[14]"`, `"14-16"`, `"14–16"`) and optional `end_turn`.
@@ -297,215 +383,6 @@ fn parse_turn_range(
         }
     }
     (parse_one(turn_val), parse_one(end_val))
-}
-
-fn distinct_speakers(turns: &[Turn]) -> (Option<String>, Vec<String>) {
-    let mut list: Vec<String> = Vec::new();
-    for t in turns {
-        if let Some(s) = &t.speaker
-            && !s.trim().is_empty()
-            && !list.iter().any(|existing| existing == s)
-        {
-            list.push(s.clone());
-        }
-    }
-    let first = list.first().cloned();
-    let multi = if list.len() > 1 { list } else { Vec::new() };
-    (first, multi)
-}
-
-fn build_evidence(
-    doc: CitedText<'_>,
-    first_idx: usize,
-    last_idx: usize,
-    start: u32,
-    end: u32,
-    added: bool,
-) -> Option<Evidence> {
-    let part = doc
-        .parts
-        .iter()
-        .position(|p| p.start <= start && end <= p.end)?;
-    let page = match &doc.parts[part].piece {
-        piece @ PieceRef::Page { .. } => Some(piece.clone()),
-        _ => None,
-    };
-    let quote = slice(doc.text, start, end)?.to_string();
-    let first = &doc.turns[first_idx];
-    let last = &doc.turns[last_idx];
-    let (speaker, speakers) = distinct_speakers(&doc.turns[first_idx..=last_idx]);
-    Some(Evidence {
-        anchor: Anchor {
-            part: part as u32,
-            start,
-            end,
-        },
-        quote,
-        turn: first_idx as u32 + 1,
-        end_turn: (last_idx > first_idx).then_some(last_idx as u32 + 1),
-        speaker,
-        speakers,
-        start_ms: first.start_ms,
-        end_ms: last.end_ms.or(first.end_ms),
-        page,
-        added,
-    })
-}
-
-fn match_turn_span(
-    doc: CitedText<'_>,
-    first_idx: usize,
-    last_idx: usize,
-    words: &str,
-) -> Option<Evidence> {
-    let first = &doc.turns[first_idx];
-    let last = &doc.turns[last_idx];
-    if !doc
-        .parts
-        .iter()
-        .any(|p| p.start <= first.start && last.end <= p.end)
-    {
-        return None;
-    }
-    // 1) Try matching directly across raw text of the span (handles unlabelled paragraphs or
-    // quotes that included speaker labels).
-    if let Some(raw) = slice(doc.text, first.start, last.end)
-        && let Some(&(from, to)) = forgiving::find(raw, words).first()
-    {
-        let start = first.start + from;
-        let end = first.start + to;
-        if start < first.end && end > last.start {
-            return build_evidence(doc, first_idx, last_idx, start, end, false);
-        }
-    }
-    // 2) Join each turn's words with a single space and map the match back to exact doc offsets.
-    let mut joined = String::new();
-    let mut map: Vec<(u32, u32, u32)> = Vec::with_capacity(last_idx - first_idx + 1);
-    let mut cursor = 0u32;
-    for (offset, turn) in doc.turns[first_idx..=last_idx].iter().enumerate() {
-        let t_words = turn_text(doc.text, turn)?;
-        if offset > 0 {
-            joined.push(' ');
-            cursor += 1;
-        }
-        let len = t_words.chars().count() as u32;
-        joined.push_str(t_words);
-        map.push((cursor, cursor + len, turn.start));
-        cursor += len;
-    }
-    let &(from, to) = forgiving::find(&joined, words).first()?;
-    let doc_start = map
-        .iter()
-        .find_map(|&(js, je, ts)| (from >= js && from < je).then(|| ts + (from - js)))
-        .or_else(|| {
-            // If match began on the separator space before a turn, start at that turn.
-            map.iter()
-                .find(|&&(js, _, _)| js > from)
-                .map(|&(_, _, ts)| ts)
-        })?;
-    let doc_end = map.iter().rev().find_map(|&(js, je, ts)| {
-        if to > js && to <= je {
-            Some(ts + (to - js))
-        } else {
-            None
-        }
-    })?;
-    if doc_start < first.end && doc_end > last.start && doc_end > doc_start {
-        return build_evidence(doc, first_idx, last_idx, doc_start, doc_end, false);
-    }
-    None
-}
-
-/// Where one claimed quotation stands: in the turn named, else in the turn nearest it that
-/// holds it (the earlier of two as near), else in the first that does when no turn was named.
-/// Checks single turns first, then bounded adjacent turn windows up to [`MAX_MODEL_QUOTE_TURNS`].
-pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
-    let named = claim
-        .turn
-        .and_then(|n| n.checked_sub(1))
-        .map(|n| n as usize)
-        .filter(|&n| n < doc.turns.len());
-    let mut order: Vec<usize> = (0..doc.turns.len()).collect();
-    if let Some(n) = named {
-        order.sort_by_key(|&i| (i.abs_diff(n), i));
-    }
-    // If an explicit multi-turn range was requested, try it first.
-    if let (Some(start_idx), Some(end_t)) = (named, claim.end_turn)
-        && let Some(end_idx) = end_t.checked_sub(1).map(|n| n as usize)
-        && end_idx > start_idx
-        && end_idx < doc.turns.len()
-        && end_idx - start_idx < MAX_MODEL_QUOTE_TURNS
-        && let Some(ev) = match_turn_span(doc, start_idx, end_idx, &claim.words)
-    {
-        return Some(ev);
-    }
-    for &i in &order {
-        let turn = &doc.turns[i];
-        let Some(words) = turn_text(doc.text, turn) else {
-            continue;
-        };
-        let Some(&(from, to)) = forgiving::find(words, &claim.words).first() else {
-            continue;
-        };
-        let (start, end) = (turn.start + from, turn.start + to);
-        if let Some(ev) = build_evidence(doc, i, i, start, end, false) {
-            return Some(ev);
-        }
-    }
-    for span_len in 2..=MAX_MODEL_QUOTE_TURNS {
-        for &i in &order {
-            let j = i + span_len - 1;
-            if j >= doc.turns.len() {
-                continue;
-            }
-            if let Some(ev) = match_turn_span(doc, i, j, &claim.words) {
-                return Some(ev);
-            }
-        }
-    }
-    None
-}
-
-/// The passage between characters `start` and `end` of the text as a quotation the researcher
-/// added: its spaces at either end left out, within one part and spanning 1 to
-/// [`MAX_USER_QUOTE_TURNS`] adjacent turns, its words the text's own and its speaker(s) and
-/// times the turns'. `None` for a passage empty, outside the text, crossing parts, or spanning
-/// too many turns.
-pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence> {
-    let chosen = slice(doc.text, start, end)?;
-    let lead = chosen.chars().take_while(|c| c.is_whitespace()).count() as u32;
-    let trail = chosen
-        .chars()
-        .rev()
-        .take_while(|c| c.is_whitespace())
-        .count() as u32;
-    let (start, end) = (start + lead, end.checked_sub(trail)?);
-    if end <= start {
-        return None;
-    }
-    let _part = doc
-        .parts
-        .iter()
-        .position(|p| p.start <= start && end <= p.end)?;
-    if let Some(i) = doc
-        .turns
-        .iter()
-        .position(|t| t.start <= start && end <= t.end)
-    {
-        return build_evidence(doc, i, i, start, end, true);
-    }
-    let first = doc
-        .turns
-        .iter()
-        .position(|t| t.start <= start && start < t.end)?;
-    let last = doc
-        .turns
-        .iter()
-        .rposition(|t| t.start < end && end <= t.end)?;
-    if last < first || last - first >= MAX_USER_QUOTE_TURNS {
-        return None;
-    }
-    build_evidence(doc, first, last, start, end, true)
 }
 
 /// The text as the model reads it: each turn on one line after its number in brackets
@@ -554,7 +431,15 @@ pub fn said_by(evidence: &Evidence) -> String {
     out
 }
 
-/// What was left out of a field's answer, as the files say it; `None` when nothing was.
+/// What the files write in the place of an entry's quotations when it has none: one put back by
+/// the researcher, or whose last quotation they took out.
+pub const NO_QUOTATION: &str = "No quotation of the text supports this entry.";
+
+/// What the files say of an entry the researcher vouches for ([`CitedEntry::confirmed`]).
+pub const CONFIRMED: &str = "Confirmed by the researcher.";
+
+/// What was left out of a field's answer, as the files say it, the entries by their names; `None`
+/// when nothing was.
 pub fn left_out_note(value: &CitedValue) -> Option<String> {
     let mut notes = Vec::new();
     match value.left_out {
@@ -564,25 +449,74 @@ pub fn left_out_note(value: &CitedValue) -> Option<String> {
             "{n} quotations could not be found in the text and were left out."
         )),
     }
-    match value.dropped {
-        0 => {}
-        1 => notes.push("1 entry was left out because none of its quotations was found.".into()),
-        n => notes.push(format!(
-            "{n} entries were left out because none of their quotations was found."
-        )),
+    let (unquoted, unfound): (Vec<&Unsupported>, Vec<&Unsupported>) = value
+        .unsupported
+        .iter()
+        .partition(|u| u.rejected.is_empty());
+    // One kept before Kalamu kept what it left out counts, and has no name.
+    let unquoted_count = unquoted.len() as u32;
+    let why = [
+        (
+            value.dropped.saturating_sub(unquoted_count),
+            unfound,
+            "none of its quotations was found",
+            "none of their quotations was found",
+        ),
+        (
+            unquoted_count,
+            unquoted,
+            "the model quoted nothing for it",
+            "the model quoted nothing for them",
+        ),
+    ];
+    for (count, entries, one, several) in why {
+        let left_out = match count {
+            0 => continue,
+            1 => format!("1 entry was left out because {one}"),
+            n => format!("{n} entries were left out because {several}"),
+        };
+        notes.push(match named(&entries) {
+            // An answer's name is a sentence, with its own full stop.
+            Some(names) if ends_a_sentence(&names) => format!("{left_out}: {names}"),
+            Some(names) => format!("{left_out}: {names}."),
+            None => format!("{left_out}."),
+        });
     }
     (!notes.is_empty()).then(|| notes.join(" "))
 }
 
-/// A cited field as plain text: its label, then each entry's fields and its quotations, one per
-/// line, and what was left out.
+fn ends_a_sentence(quoted: &str) -> bool {
+    quoted.trim_end_matches('"').ends_with(['.', '!', '?', '…'])
+}
+
+/// The entries left out by what each says first, between quotation marks; `None` when none says
+/// anything.
+fn named(entries: &[&Unsupported]) -> Option<String> {
+    let names: Vec<String> = entries
+        .iter()
+        .filter_map(|entry| entry.answers.first())
+        .map(|first| first.value.joined())
+        .filter(|name| !name.trim().is_empty())
+        .map(|name| format!("\"{}\"", name.trim()))
+        .collect();
+    (!names.is_empty()).then(|| names.join("; "))
+}
+
+/// A cited field as plain text: its label, then each entry's fields that say something and its
+/// quotations, one per line, and what was left out.
 pub(super) fn render(field: &Field, fields: &[Field], value: &FieldValue) -> String {
     let empty = CitedValue::default();
     let value = value.cited().unwrap_or(&empty);
     let mut blocks = vec![field.label.clone()];
     for entry in &value.entries {
         let mut lines = Vec::new();
-        let own = render_fields(fields, &entry.answers);
+        let said: Vec<FieldAnswer> = entry
+            .answers
+            .iter()
+            .filter(|a| a.reason.is_some() || !a.value.joined().trim().is_empty())
+            .cloned()
+            .collect();
+        let own = render_fields(fields, &said);
         if !own.is_empty() {
             lines.push(own);
         }
@@ -600,6 +534,11 @@ pub(super) fn render(field: &Field, fields: &[Field], value: &FieldValue) -> Str
             } else {
                 format!("\"{}\" ({by})", evidence.quote)
             });
+        }
+        if entry.evidence.is_empty() {
+            lines.push(NO_QUOTATION.to_string());
+        } else if entry.confirmed {
+            lines.push(CONFIRMED.to_string());
         }
         blocks.push(lines.join("\n"));
     }
@@ -626,6 +565,21 @@ pub fn counts(fields: &[Field], answers: &[FieldAnswer]) -> Vec<(String, u32, u3
             ))
         })
         .collect()
+}
+
+/// What an analysis that cites its text leaves for the researcher to settle, as they left it:
+/// how many answers are set apart since no passage shows them, and how many entries have a
+/// passage that stands in several places, not confirmed. One put back, or confirmed, is settled.
+pub fn unsettled(answers: &[FieldAnswer]) -> (u32, u32) {
+    let values = answers.iter().filter_map(|answer| answer.value.cited());
+    values.fold((0, 0), |(left_out, unsure), value| {
+        let entries = value.entries.iter();
+        let doubtful = entries.filter(|e| !e.is_confirmed() && e.evidence.iter().any(|q| q.unsure));
+        (
+            left_out + value.unsupported.len() as u32,
+            unsure + doubtful.count() as u32,
+        )
+    })
 }
 
 #[cfg(test)]

@@ -234,48 +234,93 @@ replace the model's where there are any.
 
 ### An analysis that quotes its text
 
-An analysis whose fields include entries that quote the text (the default *Interview: themes
-and quotations*) keeps, for each quotation, where Kalamu found it in the text it read. Only
-quotations found word for word are written; the researcher's removals are applied.
+An analysis whose fields include entries that quote the text (the interviews', *Does it speak of my
+question?*, *Evidence for a literature review*, or any field answered with supporting passages) keeps,
+for each quotation, where Kalamu found it in the text it read. Only quotations found word for word are
+written as the text's; the researcher's corrections are applied. That a passage was found says that its
+words are in the text, never that they support the answer: `review_status` says whether the researcher
+said so.
 
 - **Markdown** is a memo: each field under a `##` heading; an entry with several fields has
-  its first as a `###` heading and the others below, then its quotations as block quotes that
+  its first as a `###` heading and the others below, or, for an answer with supporting passages, the
+  answer as a paragraph and the others as `**Label:** value`; then its quotations as block quotes that
   end with `> — Speaker, [hh:mm:ss]` (the turn's speaker and the time the turn starts, when the
-  text has them), or `> — page 3` for a passage of a text read from pages. A field from which
-  quotations were left out ends with a line in italics saying how many. Text and Word write each quotation on a line, `"…" (Speaker, hh:mm:ss)`. A
+  text has them), or `> — page 3` for a passage of a text read from pages. An entry the researcher
+  confirmed ends with *Confirmed by the researcher.*, and one with no quotation left with *No quotation
+  of the text supports this entry.* A field from which quotations or answers were left out ends with a
+  line in italics saying how many, and which answers. Text and Word write each quotation on a line,
+  `"…" (Speaker, hh:mm:ss)`. A
   quotation the researcher added from the text ends with ` · added by the researcher` in the
   memo, and `, added by the researcher` in the brackets of text and Word.
-- **JSON** gives such a field as `{ "entries": [{ "answers": [{ "key", "value" }], "evidence":
+- **JSON** gives such a field as `{ "entries": [{ "id", "answers": [{ "key", "value" }], "evidence":
   [{ "anchor": { "part", "start", "end" }, "quote", "turn", "speaker", "start_ms", "end_ms",
-  "page" }] }], "left_out", "dropped" }`, `page` (the piece, as `{ "kind": "page", "number" }`)
-  only for a passage of a text read from pages. `start` and `end` count characters (Unicode scalar values, not
-  bytes or UTF-16 units) in the text read, whose identifier and SHA-256 are in a top-level
-  `"snapshot": { "id", "sha256" }`, written only for these analyses; `part` is the piece of
-  that text, from 0; `turn` counts from 1; `quote` is the text's own characters, never the
-  model's copy. `left_out` counts the quotations a model gave that were found nowhere,
-  `dropped` the entries left with none. A quotation the researcher added from the text has
-  `"added": true`; the model's have no `added`.
+  "page" }] }], "left_out", "dropped", "unsupported", "numbered" }`, `page` (the piece, as `{ "kind":
+  "page", "number" }`) only for a passage of a text read from pages. `start` and `end` count characters
+  (Unicode scalar values, not bytes or UTF-16 units) in the text read, whose identifier and SHA-256 are
+  in a top-level `"snapshot": { "id", "sha256" }`, written only for these analyses; `part` is the piece
+  of that text, from 0; `turn` counts from 1, and `end_turn` is there for a passage that runs over
+  several; `quote` is the text's own characters, never the model's copy. `"unsure": true` marks a passage
+  whose words stand in several places, the model not having said which.
+  `id` numbers a field's entries from 1, and an entry keeps its number whatever is corrected; `numbered`
+  is the last one given. An entry has `"confirmed": true` once the researcher confirmed it, `"added":
+  true` when they wrote it, and `rejected`, the words the model also gave as the text's and that are not
+  in it. `left_out` counts the quotations a model gave that were found nowhere, `dropped` the entries
+  left with none, which are listed in `unsupported` (`id`, `answers`, `rejected`). A quotation the
+  researcher added from the text has `"added": true`; the model's have no `added`. Beside `parts`,
+  `quotations` and `exceptions` hold the rows of the two tables below, each an object by their headings,
+  the empty cells left out.
 - **CSV**: the analysis's own file keeps one row per document, the field's column holding its
-  entries' names joined with semicolons. Beside it, `<name>.analysis.quotations.csv` has one
-  row per quotation: `file`, `field`, `entry` (the entry's first field), `speaker`, `start`,
-  `end` (`hh:mm:ss`, or empty), `quotation`, `turn`, `page` (empty but for a text read from
-  pages), `added_by` (`model`, or `researcher` for a quotation they added from the text). An
-  entry that is quotations alone (a screened document's passages) is named in the analysis's
-  own file by its quotations, each between quotation marks. Cells that a spreadsheet would read
-  as a formula are guarded, as in every CSV Kalamu writes. The workbook does the same, as
-  `<name>.analysis.xlsx` with `<name>.analysis.quotations.xlsx` beside it.
-- **`provenance.json`** adds `cited`: for each such field, the quotations checked, those left
-  out and the entries left out; `source.derived_from` names the text read.
-- **A long text read in parts** writes the answer that brought the parts together, and only
-  it; a part that could not be read stands after it as `[Not read: part 3 (turns 48–71,
-  01:02:10 to 01:20:00): reason]` in text, Markdown and Word (for a document read from pages,
-  `part 3 (pages 4–7)`; for a text file with neither pages nor speakers, `part 3 (passages
-  48–71)`), and in JSON as a part whose piece is `{ "kind": "turns", "number", "first",
-  "last" }` with its `failed` reason.
-  `provenance.json` then has `merge`, the step that brought the parts together, whose `request`
-  lists `turns_read` and, when a part could not be read, `turns_not_read` (`"1-24, 23-49"`,
-  turns counted from 1); `pieces` counts the parts and that step. A text read whole has no
-  `merge`.
+  entries' names joined with semicolons. An entry that is quotations alone (a screened document's
+  passages) is named there by its quotations, each between quotation marks. Two tables stand beside it.
+  Cells that a spreadsheet would read as a formula are guarded, as in every CSV Kalamu writes. The
+  workbook does the same, as `<name>.analysis.xlsx` with `<name>.analysis.quotations.xlsx` and
+  `<name>.analysis.exceptions.xlsx` beside it.
+
+`<name>.analysis.quotations.csv` has one row per answer and passage:
+
+| Column | What it holds |
+| --- | --- |
+| `file`, `field`, `entry` | The document, the question, and the answer: the entry's first field |
+| `speaker`, `start`, `end` | Who said it, and when (`hh:mm:ss`), for a transcript that says so |
+| `quotation`, `turn`, `page` | The passage as the text has it, its turn or paragraph (`4-5` when it runs over two), and its page for a text read from pages |
+| `added_by` | `model`, or `researcher` for a quotation they added from the text |
+| `details` | What else the entry says, `Label: value` joined with ` · ` |
+| `answer_by`, `model_answer` | Whose answer it is: `model`, `corrected` or `researcher`; for a corrected one, what the model had written in the fields changed, a dash where it had written nothing |
+| `review_status` | `confirmed` when the researcher confirmed or wrote the answer, `reviewed` when they marked the document as reviewed, `not_reviewed` otherwise |
+| `place_unsure` | `true` when the words stand in several places and the model did not say which |
+| `text_changed` | `true` when the text has been corrected there since the analysis read it |
+| `citation_key` | The document's citation key in its projects, when it has one |
+| `model`, `read_at` | The model, and when it answered (UTC) |
+| `answer_id`, `passage_id` | Identifiers that stay the same from one export to the next, whatever is corrected in the answer: twelve characters, the same for the same reading of the same text |
+| `text_sha256` | The text read |
+
+`<name>.analysis.exceptions.csv` lists what the first table cannot show, so that nothing asked is
+missing from both: `file`, `field`, `entry`, `problem`, `quoted` (the words the model gave as the
+text's, each between quotation marks), `where` (what was not read), then `details`, `answer_by`,
+`model_answer`, `review_status`, `citation_key`, `model`, `read_at`, `answer_id` and `text_sha256` as
+above. `problem` is one of:
+
+- `not_in_text`: an answer left out, none of its quotations being in the text;
+- `no_passage`: an answer left out, the model having quoted nothing for it;
+- `some_not_in_text`: an answer kept, with other words the model gave that are not in the text;
+- `none_left`: an answer kept with no passage: the researcher removed them all, put it back, or wrote
+  it without one;
+- `not_read`: a part of the text that could not be read, or a page the text itself lacks.
+
+It is written only when it has a row; once nothing is left to list, one already there is written again
+with its headings alone.
+
+`provenance.json` adds `cited`: for each such field, the quotations checked, those left out and the
+entries left out; `source.derived_from` names the text read.
+
+**A long text read in parts** writes the answer that brought the parts together, and only it; a part
+that could not be read stands after it as `[Not read: part 3 (turns 48–71, 01:02:10 to 01:20:00):
+reason]` in text, Markdown and Word (for a document read from pages, `part 3 (pages 4–7)`; for a text
+file with neither pages nor speakers, `part 3 (passages 48–71)`), and in JSON as a part whose piece is
+`{ "kind": "turns", "number", "first", "last" }` with its `failed` reason. `provenance.json` then has
+`merge`, the step that brought the parts together, whose `request` lists `turns_read` and, when a part
+could not be read, `turns_not_read` (`"1-24, 23-49"`, turns counted from 1); `pieces` counts the parts
+and that step. A text read whole has no `merge`.
 
 ### A REFI-QDA project (`.qdpx`)
 

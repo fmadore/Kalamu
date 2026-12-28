@@ -209,12 +209,14 @@ apostrophe or quotation mark, how an accented letter is written, an ellipsis, a 
 (`[^1]`) and what a model wraps a quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
-counted, an entry left with none is dropped and counted, and the result says how many; an
-answer none of whose quotations can be found is refused, paid for and asked again like any
-broken answer. A scan or a recording cannot be analysed this way before it is read. In the
-review each entry is a card; a quotation opens the transcript at its turn and plays the
-recording there. The researcher edits an entry's fields and removes an entry or a quotation,
-as a layer over the model's answer; a quotation's words cannot be changed. **A long
+counted, an entry left with none is set apart with what the model gave for it, and the result
+says how many; an answer none of whose quotations can be found is refused, paid for and asked
+again once, and a second one like it is kept, every entry of it set apart. A scan, a PDF or a
+recording cannot be analysed this way before it is read: New job says to read it into text
+first, and the engine refuses such a job when it is created. In the
+review each entry is a card; a quotation opens the text at its turn, the scan at its page, and
+plays the recording there. The researcher edits an entry's fields and removes an entry or a
+quotation, as a layer over the model's answer; a quotation's words cannot be changed. **A long
 interview is read in parts.** Each analysis model's catalogue entry gives the most it reads at
 once; a transcript whose characters over four exceed it is cut at whole turns into parts as even
 as it allows, each well under that limit (seven tenths of it, room left for the instructions
@@ -334,6 +336,29 @@ answers join the others in the filter, the rows and the table exported
 [decision](decisions/2026-11-20-screening-long-documents-rows-question.md),
 [decision](decisions/2026-11-23-answers-grouped-by-frozen-prompt.md),
 [#51](https://github.com/fmadore/Kalamu/issues/51)).
+
+**Answers with the passages that show them.** A question of the researcher's own can ask for the
+words its answer rests on: *Answer with supporting passages*, a kind of answer in the field editor,
+for one answer (the central argument) or several, at most so many (the sources used). It is the
+same entry that quotes the text, its answer first and its passages under it. **A match verifies
+wording only**: Kalamu says that the words are in the text and where, never that they support the
+answer.
+- **In the review**, the researcher reads the passages, corrects an answer that says more than they
+  do, and presses *Confirm*, which a later change of either takes back. An answer none of whose
+  passages is in the text is listed after the others with the words the model gave, and *Put back*
+  keeps it, for a passage to be added. A passage whose words stand in several places, the model not
+  having said which, and one whose text was corrected since the analysis, say so. *To check* gathers
+  such answers across a project as *Passages to check*.
+- **The ready-made *Evidence for a literature review*** asks a publication's central argument, the
+  sources it used or only discusses, its findings and whether they are its own or reported, and its
+  limitations: an article that debates surveys and rests on interviews, or a review crediting its
+  author with another's finding, shows the mistake beside the passage.
+- **In the files**, the table of quotations has one row for each answer and passage, with
+  identifiers that stay the same, the citation key, the page or time, whose answer it is and what
+  was reviewed; a second table lists the answers no passage shows and the parts not read
+  ([formats](formats.md#an-analysis-that-quotes-its-text)).
+- ([decision](decisions/2026-12-28-answers-with-their-passages.md),
+  [#670](https://github.com/fmadore/Kalamu/issues/670)).
 
 **Existing text is corrected, not read again.** Many researchers already have machine-read
 text, often noisy: the text layer of a PDF from a digital library, a text file downloaded
@@ -1476,7 +1501,9 @@ analysed, compared. A **project** keeps it together
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).
   Pieces that failed or are not read yet come first, apart from the answers; an answer is
-  listed when it was cut off at the model's limit, when another set-up of its job read it
+  listed when it was cut off at the model's limit, when it cites its text and left answers no
+  passage shows, or passages that stand in several places, which the researcher has not put back
+  or confirmed, when another set-up of its job read it
   differently (words in a text; names, choices or entries in an analysis or a table of
   contents, never prose), when it read a text corrected since (or an item of a table of contents since given other
   pages), and while it is not reviewed.

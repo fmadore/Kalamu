@@ -346,6 +346,9 @@ pub(crate) fn write_format(
     let mut written = Vec::with_capacity(files.len());
     for file in files {
         let path = result_path(dir, base, &file.suffix, &document.source.path);
+        if file.only_over && !path.is_file() {
+            continue;
+        }
         write_atomic(&path, &file.bytes)?;
         let listed = listed(&path, &file.bytes);
         written.push(Written { path, listed });

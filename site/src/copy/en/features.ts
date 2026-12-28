@@ -177,7 +177,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Articles and books',
-				'The argument, method, sources and findings of each publication, for a literature review.',
+				'The argument, sources and findings of each publication, for a literature review. Ask for the passages, and each answer stands beside the words it rests on, with their page.',
 				page('literature', 'en')
 			],
 			[

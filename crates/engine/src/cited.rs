@@ -15,6 +15,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use kalamu_catalog::Catalog;
 use kalamu_core::analysis::cited::{self, CitedEdit, CitedError, CitedText};
@@ -31,6 +32,9 @@ use crate::check::AnswerCheck;
 use crate::failure::Failure;
 use crate::setup::NewJob;
 use crate::{Engine, EngineError};
+
+mod source;
+pub use source::CitedSource;
 
 /// A source's text with its parts and turns, and the form the model reads it in.
 pub(crate) struct Quotable {
@@ -124,6 +128,7 @@ impl Quotable {
             text: self.clone(),
             schema,
             request,
+            refused: AtomicBool::new(false),
             input: PreparedInput {
                 piece: piece.clone(),
                 mime: "text/plain".into(),
@@ -148,12 +153,18 @@ pub(crate) struct Cite {
     text: Arc<Quotable>,
     schema: AnalysisSchema,
     request: String,
+    /// An answer to this call was refused, and asked again.
+    refused: AtomicBool,
     pub(crate) input: PreparedInput,
 }
 
 /// Every quotation looked for in the text: those found kept with their place, speaker and
 /// times, the others left out and counted. Refused, and so asked again and billed as any broken
-/// answer, only when the model gave quotations and not one of them could be found.
+/// answer, only when the model gave quotations and not one of them could be found, and only
+/// once: asked the same question of the same text, a model that does so again does so every
+/// time (it corrects a badly read page as it copies it), and what it answered is worth more to
+/// the researcher, each answer kept apart as not shown by the text, than a failure paid several
+/// times.
 impl AnswerCheck for Cite {
     fn request(&self) -> Option<&str> {
         Some(&self.request)
@@ -166,7 +177,7 @@ impl AnswerCheck for Cite {
             turns: &self.text.turns,
         };
         let counted = cited::cite(&self.schema.fields, &mut output.fields, doc);
-        if counted.given > 0 && counted.found == 0 {
+        if counted.given > 0 && counted.found == 0 && !self.refused.swap(true, Ordering::Relaxed) {
             return Err(format!(
                 "none of the {} quotations the answer gave could be found in the text",
                 counted.given
@@ -241,15 +252,28 @@ impl Engine {
     }
 
     /// Refuses a new analysis with a cited field whose sources are not all texts: a scan or a
-    /// recording has no words to find a quotation in.
-    pub(crate) fn check_cited(&self, new: &NewJob) -> Result<(), EngineError> {
-        let mut cited = false;
+    /// recording has no words to find a quotation in. The command line asks it before consent and
+    /// for a trial run; [`Engine::create_job_for`] asks it again.
+    pub fn check_cited(&self, new: &NewJob) -> Result<(), EngineError> {
         for request in &new.setups {
-            cited |= self.request_cites(new.task, request)?;
+            if let Some(source) = self.without_text(new.task, request, &new.sources)? {
+                return Err(EngineError::CitedNeedsText(source.file_name.clone()));
+            }
         }
-        match new.sources.iter().find(|s| s.kind != InputKind::Text) {
-            Some(source) if cited => Err(EngineError::CitedNeedsText(source.file_name.clone())),
-            _ => Ok(()),
+        Ok(())
+    }
+
+    /// The first of these sources with no text to quote from yet, when a set-up asked for has a
+    /// cited field.
+    pub(crate) fn without_text<'a>(
+        &self,
+        task: Task,
+        request: &SetupRequest,
+        sources: &'a [SourceFile],
+    ) -> Result<Option<&'a SourceFile>, EngineError> {
+        match sources.iter().find(|s| s.kind != InputKind::Text) {
+            Some(source) => Ok(self.request_cites(task, request)?.then_some(source)),
+            None => Ok(None),
         }
     }
 
@@ -322,63 +346,10 @@ pub struct TextTooLong {
     pub most_words: u32,
 }
 
-/// The text a cited analysis read, for the review to show its quotations in place: the
-/// snapshot it was frozen in (none for a text file given directly), the text's hash, the text,
-/// and its turns as the quotations number them (`turns[evidence.turn - 1]`), with the page each
-/// lies on when the text was read from pages.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct CitedSource {
-    pub snapshot_id: Option<String>,
-    pub sha256: String,
-    pub text: String,
-    pub turns: Vec<Turn>,
-    /// Each turn's page number, in the order of `turns`; empty for a text with no pages (a
-    /// transcript, a text file).
-    #[serde(default)]
-    pub pages: Vec<Option<u32>>,
-}
-
 impl Engine {
-    /// The text one source of a cited analysis read, with its turns.
-    pub fn cited_source(
-        &self,
-        job_id: JobId,
-        source_id: SourceId,
-    ) -> Result<CitedSource, EngineError> {
-        let job = self.store.job(job_id)?;
-        let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
-            .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
-        let quotable = self
-            .quotable_text(source)
-            .map_err(|_| EngineError::CitedNeedsText(source.file_name.clone()))?;
-        let pages: Vec<Option<u32>> = (1..=quotable.turns.len() as u32)
-            .map(
-                |turn| match cited::page_of(&quotable.parts, &quotable.turns, turn) {
-                    Some(PieceRef::Page { number, .. }) => Some(number),
-                    _ => None,
-                },
-            )
-            .collect();
-        Ok(CitedSource {
-            snapshot_id: source.derived_from.as_ref().map(|d| d.snapshot_id.clone()),
-            sha256: source.sha256.clone(),
-            text: quotable.text,
-            turns: quotable.turns,
-            pages: if pages.iter().any(Option::is_some) {
-                pages
-            } else {
-                Vec::new()
-            },
-        })
-    }
-
     /// Makes one change to a cited field's entries in one piece (an entry's field typed, an
-    /// entry or one of its quotations removed, a passage of the text added as the researcher's
-    /// quotation), on the answers as the researcher left them:
+    /// entry confirmed, removed or put back, one of its quotations removed, a passage of the
+    /// text added as the researcher's quotation), on the answers as the researcher left them:
     /// the model's stay as they are, the piece's corrected answers hold the change, and the
     /// piece stays reviewed or not as it was.
     #[allow(clippy::too_many_arguments)]
@@ -438,8 +409,8 @@ impl Engine {
     }
 
     /// Checks a correction's cited fields before it is kept: every quotation one the model's
-    /// answer holds, or one the researcher added that the text holds there, and how many were
-    /// left out the model's count ([`cited::keeps_evidence_in`]).
+    /// answer holds, or one the researcher added that the text holds there, and what was left
+    /// out the model's ([`cited::keeps_evidence_in`]).
     /// A correction of anything else is kept as it is.
     pub(crate) fn settle_cited(&self, correction: &mut Correction) -> Result<(), EngineError> {
         let Some(fields) = correction.fields.as_mut() else {

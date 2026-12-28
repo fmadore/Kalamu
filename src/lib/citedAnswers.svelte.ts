@@ -1,12 +1,14 @@
 // The answers of an analysis that quotes its text, as its review changes them and plays them:
 // the text the analysis read, for showing a quotation where it stands; where a quotation's
-// recording is (the transcript the text was frozen from, played at the quotation's turn); and
-// the researcher's changes (an entry's fields typed anew, an entry or one quotation removed, a
-// passage of the text added as their quotation), each one command kept in the corrected
-// answers, and each taken back from its toast by putting the set-up's correction back as it
-// stood, which the engine accepts since the quotations it holds are the model's, or the
-// researcher's found in the text. The focus, lost with what was removed, goes where the researcher can
-// carry on, as it does for the names of a list (`listedNames.svelte.ts`).
+// recording is (the transcript the text was frozen from, played at the quotation's turn), or
+// its page (the extraction it was frozen from, opened there); and the researcher's changes (an
+// entry's fields typed anew, an entry or one quotation removed, a passage of the text added as
+// their quotation, an entry confirmed, one the model had no words for put back), each one
+// command kept in the corrected answers, and each taken back from its toast by putting the
+// set-up's correction back as it stood, which the engine accepts since the quotations it holds
+// are the model's, or the researcher's found in the text. The focus, lost with what was removed,
+// goes where the researcher can carry on, as it does for the names of a list
+// (`listedNames.svelte.ts`).
 
 import { tick } from 'svelte';
 import type { CitedEdit } from './bindings/CitedEdit.js';
@@ -17,6 +19,7 @@ import type { DerivedState } from './bindings/DerivedState.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
 import { draftChanges, utf16Span } from './cited.js';
+import { find } from './search.js';
 import { wholeView } from './parts.js';
 import type { Review } from './review.svelte.js';
 import { go, leaveThen } from './nav.svelte.js';
@@ -60,9 +63,41 @@ export function recordingOf(
 	return { name: 'review', jobId: from.job_id, sourceId: from.source_id, at: e.start_ms };
 }
 
-/** Where the focus goes once the answers are read again: an entry's quotation, an entry, or the
- * field itself. */
-type FocusAt = { entry: number; quote?: number } | null;
+/** Where a quotation's page opens: the extraction the analysed text was frozen from, on that
+ * page, with the quotation's words found in its text. None for a quotation with no page, a text
+ * not frozen from a result, or once that result is gone. */
+export function pageOf(
+	e: CitedEvidence,
+	review: Pick<Review, 'source'>,
+	source: CitedSource | null
+): View | null {
+	const from = review.source?.derived_from;
+	const index = source?.opens[e.turn - 1] ?? null;
+	if (!from || !source || !e.page || index === null) return null;
+	const to = { name: 'review' as const, jobId: from.job_id, sourceId: from.source_id };
+	// A pseudonymised copy's words are not the page's.
+	if (from.pseudonymised) return { ...to, setupId: from.setup_id, index };
+	// Which of the page's matches it is: those the page has up to the quotation's end.
+	const page = source.turns[source.opens.indexOf(index)];
+	const { start } = utf16Span(source.text, { part: 0, start: page.start, end: page.start });
+	const { end } = utf16Span(source.text, e.anchor);
+	const upTo = find(source.text.slice(start, end), e.quote).length;
+	return {
+		...to,
+		find: {
+			query: e.quote,
+			setupId: from.setup_id,
+			index,
+			nth: Math.max(upTo - 1, 0),
+			field: null,
+			entry: null
+		}
+	};
+}
+
+/** Where the focus goes once the answers are read again: an entry's quotation, an entry (on the
+ * button that did it, when it is still there), or the field itself. */
+type FocusAt = { entry: number; quote?: number; act?: 'confirm' } | null;
 
 /** An entry's fields being typed anew. */
 export interface EntryEdit {
@@ -147,6 +182,20 @@ export class CitedAnswers {
 		);
 	}
 
+	/** Where the quotation's page opens beside its text, if it has one. */
+	page(e: CitedEvidence): View | null {
+		return pageOf(e, this.#review, this.source);
+	}
+
+	/** Whether the result the text was frozen from no longer says the quotation where it was
+	 * read: the page was corrected, or read again, since. */
+	changedAt(e: CitedEvidence): boolean {
+		const { part, start, end } = e.anchor;
+		return (this.source?.changed ?? []).some(
+			(a) => a.part === part && a.start === start && a.end === end
+		);
+	}
+
 	/** Plays the quotation in its transcript's review, or, without a recording, shows it where
 	 * it stands in the text beside the answers. */
 	open(e: CitedEvidence): void {
@@ -157,14 +206,15 @@ export class CitedAnswers {
 
 	/**
 	 * Makes one change, or several to one entry, to field `key` of a set-up's answers, and says
-	 * so with a way to take it back; the focus then goes to `after`, and to `back` once taken
-	 * back. False when the engine refused, the reason shown.
+	 * so with a way to take it back (nothing for a change its own button takes back: `said` is
+	 * null); the focus then goes to `after`, and to `back` once taken back. False when the engine
+	 * refused, the reason shown.
 	 */
 	async change(
 		setup: Setup,
 		key: string,
 		changes: CitedEdit[],
-		said: string,
+		said: string | null,
 		after: FocusAt,
 		back: FocusAt
 	): Promise<boolean> {
@@ -196,7 +246,8 @@ export class CitedAnswers {
 		this.busy = false;
 		if (!made) return false;
 		this.span = null;
-		review.undoable(said, () => this.alone(() => void this.#putBack(before, key, back)));
+		if (said !== null)
+			review.undoable(said, () => this.alone(() => void this.#putBack(before, key, back)));
 		await this.focus(setup.id, key, after, within);
 		return true;
 	}
@@ -219,6 +270,7 @@ export class CitedAnswers {
 			(entry &&
 				at?.quote !== undefined &&
 				entry.querySelector<HTMLElement>(`[data-quote="${at.quote}"] [data-act="open"]`)) ||
+			(at?.act && entry?.querySelector<HTMLElement>(`[data-act="${at.act}"]`)) ||
 			entry?.querySelector<HTMLElement>('[data-act="edit"]') ||
 			field;
 		target?.focus();

@@ -369,6 +369,8 @@ parameters open a given state:
 | `view=review-youtube`, `review-contents`, `review-correction`, `review-records` | Opens the review of a YouTube video, a table of contents, a correction or records (a directory's rows, page by page) |
 | `view=review-analysis-scan` | Opens the review of an analysis of a scan, where regions can be drawn on its pages |
 | `view=review-interview` | Opens the review of an interview analysed for its themes and quotations (an invented conversation in French); a quotation plays in its transcript's review |
+| `view=review-evidence` | Opens the review of an article read for a literature review (invented, in French): answers over the passages that show them, one taken for the authors' own that is not, and those left out |
+| `evidence-changed`, `evidence-gone` | With `review-evidence`: a page was corrected since the analysis read it; or the extraction the text came from is gone, so a passage's page cannot be opened |
 | `interview-gone`, `interview-two` | With `review-interview`: the transcript it came from is gone, so quotations are shown in the text; or a second set-up answers beside the first |
 | `view=jobs-audio` | Opens the page of a transcription, whose Use this text offers Analyse this interview |
 | `research` | With `jobs-audio`: two descriptions of research are already kept as prompts, so Analyse this interview offers them above its box |

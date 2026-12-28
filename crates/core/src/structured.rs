@@ -50,9 +50,9 @@ fn object(fields: &[crate::Field]) -> Value {
                 "items": object(fields),
                 "description": description,
             }),
-            FieldKind::Cited { fields, .. } => json!({
+            FieldKind::Cited { fields, answer, .. } => json!({
                 "type": "array",
-                "items": cited_entry(fields),
+                "items": cited_entry(fields, *answer),
                 "description": description,
             }),
         };
@@ -79,13 +79,19 @@ fn object(fields: &[crate::Field]) -> Value {
 }
 
 /// An entry that cites the document: its own fields, built as any fields are, and its
-/// quotations, each the number of a turn and the words said there.
-fn cited_entry(fields: &[crate::Field]) -> Value {
+/// quotations, each the number of a turn and the words said there. `answer` when the entry is an
+/// answer and its quotations what shows it: one that nothing shows is not to be given.
+fn cited_entry(fields: &[crate::Field], answer: bool) -> Value {
     let mut entry = object(fields);
+    let description = if answer {
+        "One or more quotations of the text that show this answer, each copied word for word \
+         from one numbered turn. An answer that no words of the text show is not given at all."
+    } else {
+        "One or more quotations of the text, each copied word for word from one numbered turn."
+    };
     let quotes = json!({
         "type": "array",
-        "description": "One or more quotations of the text, each copied word for word from \
-                        one numbered turn.",
+        "description": description,
         "items": {
             "type": "object",
             "properties": {

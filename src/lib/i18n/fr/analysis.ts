@@ -136,8 +136,35 @@ export const cited: Messages['cited'] = {
 	listenTo: (said: string) => `Écouter : ${said}`,
 	showInText: 'Voir dans le texte',
 	showInTextOf: (said: string) => `Voir dans le texte : ${said}`,
+	openPage: 'Ouvrir la page',
+	openPageOf: (said: string) => `Ouvrir la page : ${said}`,
 	quotes: 'Citations',
-	noQuote: 'Plus aucune citation.',
+	checked:
+		'Kalamu a retrouvé chacun de ces passages dans le texte, mot pour mot. C’est à vous de dire s’ils appuient la réponse : lisez-les, puis cliquez sur Confirmer.',
+	noQuote: 'Aucun passage n’appuie cette réponse.',
+	noQuoteYet:
+		'Aucun passage n’appuie encore cette réponse. Sélectionnez-en un dans le texte, puis faites un clic droit dessus pour l’ajouter ici.',
+	unsure:
+		'Ces mots figurent à plusieurs endroits, et le modèle n’a pas dit lequel. Vérifiez que c’est le bon.',
+	changedSince: 'Le texte a été corrigé à cet endroit depuis que l’analyse l’a lu.',
+	notInText: 'Le modèle a cité des mots qui ne sont pas dans le texte :',
+	alsoNotInText: 'Le modèle a aussi cité des mots qui ne sont pas dans le texte :',
+	modelWrote: (label: string, value: string) => `${label}, selon le modèle : ${value}`,
+	confirm: 'Confirmer',
+	confirmEntry: (title: string) => `Confirmer « ${title} »`,
+	confirmThis: 'Confirmer cette entrée',
+	confirmHint: 'Vous avez lu les passages, et ils appuient ce qui est dit ici',
+	unconfirmHint: 'Revenir sur votre confirmation',
+	confirmedByYou: 'Confirmée par vous',
+	leftOutTitle: (n: number) => (n === 1 ? '1 réponse sans passage' : `${n} réponses sans passage`),
+	leftOutHint: (n: number) =>
+		n === 1
+			? 'Le modèle l’a donnée, mais aucun mot du texte ne l’appuie. Remettez-la pour la garder, puis ajoutez-lui un passage.'
+			: 'Le modèle les a données, mais aucun mot du texte ne les appuie. Remettez celle que vous voulez garder, puis ajoutez-lui un passage.',
+	nothingQuoted: 'Le modèle n’a rien cité pour elle.',
+	putBack: 'Remettre',
+	putBackOne: (title: string) => `Remettre « ${title} »`,
+	putBackDone: (title: string) => `« ${title} » remise parmi les réponses`,
 	edit: 'Modifier',
 	editEntry: (title: string) => `Modifier « ${title} »`,
 	editThis: 'Modifier cette entrée',
@@ -156,15 +183,16 @@ export const cited: Messages['cited'] = {
 		n === 1
 			? '1 entrée a été laissée de côté : aucune de ses citations n’a été retrouvée dans le texte.'
 			: `${n} entrées ont été laissées de côté : aucune de leurs citations n’a été retrouvée dans le texte.`,
-	inCards: 'Les thèmes et les citations se modifient dans leurs cartes, en dehors de cet éditeur.',
+	inCards:
+		'Ces réponses et leurs citations se modifient dans leurs cartes, en dehors de cet éditeur.',
 	readInParts: (n: number) =>
-		`Cet entretien était long : il a été lu en ${n} morceaux, puis le tout a été rassemblé.`,
+		`Cette transcription était longue : elle a été lue en ${n} morceaux, puis le tout a été rassemblé.`,
 	partNotRead: (from: string | null, to: string | null, first: number, last: number) =>
 		from && to
-			? `Le passage de ${from} à ${to} n’a pas pu être lu : ses thèmes et ses citations manquent.`
+			? `Le passage de ${from} à ${to} n’a pas pu être lu : les réponses le laissent de côté.`
 			: from
-				? `Le passage de ${from} jusqu’à la fin n’a pas pu être lu : ses thèmes et ses citations manquent.`
-				: `Les prises de parole ${first} à ${last} n’ont pas pu être lues : leurs thèmes et leurs citations manquent.`,
+				? `Le passage de ${from} jusqu’à la fin n’a pas pu être lu : les réponses le laissent de côté.`
+				: `Les prises de parole ${first} à ${last} n’ont pas pu être lues : les réponses les laissent de côté.`,
 	readAgain: 'Le relire',
 	readingAgain: 'Le passage est relu.',
 	addQuotation: 'Ajouter comme citation',
@@ -174,8 +202,6 @@ export const cited: Messages['cited'] = {
 	addEntry: 'Ajouter une entrée',
 	addEntryTo: (field: string) => `Ajouter une entrée dans « ${field} »`,
 	newEntryWithSelection: 'Nouvelle entrée avec ce passage…',
-	addEntryPlaceholder: 'Thème ou intitulé',
-	addEntryDescription: 'Description ou intérêt du passage (facultatif)',
 	entryAdded: (title: string) => `« ${title} » ajoutée aux réponses`
 };
 

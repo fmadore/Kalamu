@@ -396,6 +396,8 @@ pub async fn run_with(
     pages.say(out);
     // A project kept on this computer first: its refusal says more than the consent's.
     shell.engine.check_kept_new(&new, project)?;
+    // Nor is consent asked for a scan given to a prompt that quotes: it has no words yet.
+    shell.engine.check_cited(&new)?;
     let pipeline_id = (!pipeline.id.is_empty()).then_some(pipeline.id.as_str());
     if asked.dry_run {
         return estimate_only(shell, &new, (&what, pipeline_id), out);

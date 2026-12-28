@@ -8,6 +8,7 @@ mod question;
 mod question_edits;
 mod question_sets;
 mod records;
+mod supported;
 mod workflow_edits;
 
 #[test]

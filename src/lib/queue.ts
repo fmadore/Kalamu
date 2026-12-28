@@ -107,6 +107,13 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 				case 'limit':
 					return d.truncated;
 			}
+		case 'passages':
+			return [
+				signal.left_out > 0 && d.leftOut(signal.left_out),
+				signal.unsure > 0 && d.unsure(signal.unsure)
+			]
+				.filter(Boolean)
+				.join('; ');
 		case 'disagrees':
 			return signal.fields.length > 0
 				? d.disagreesFields(

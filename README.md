@@ -59,7 +59,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Analyse texts and interviews** with structured fields you define: summaries, named people,
   places and organisations, tone with justifications, or themes from your own controlled list.
   Built-in presets cover common research tasks, including extracting a scholarly publication's
-  research question, argument, methods and findings for a literature review, describing
+  research question, argument, methods and findings for a literature review, with the passages
+  that show each answer if you ask for them, describing
   photographs, posters and maps with keywords, screening a folder of documents against a research
   question (*Which of these speak of my question?*), or analysing an interview transcript into
   themes and verified quotations linked back to the speaker and timestamp (*Analyse this

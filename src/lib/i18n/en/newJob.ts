@@ -73,6 +73,9 @@ export const newJob = {
 		needLinks: 'Add at least one YouTube link to start.',
 		needFormat: 'Choose at least one output format to start.',
 		needModel: 'Choose a model that can read these files to start.',
+		/** A prompt that quotes the text, with a scan or a recording that has none yet. */
+		needText:
+			'The prompt chosen quotes the text, and a scan, a PDF or a recording has none yet. Read these files into text first, then choose Use this text in a new job.',
 		openKeys: 'Open Settings › API keys',
 		openServers: 'Open Settings › Ollama and other servers',
 		shortFormat: {

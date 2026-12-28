@@ -2,7 +2,7 @@
 //! image description.
 
 use kalamu_core::analysis::{THEME_FROM_GUIDE, THEME_FROM_INTERVIEW};
-use kalamu_core::{AnalysisSchema, FieldKind};
+use kalamu_core::{AnalysisSchema, Field, FieldKind};
 
 use super::{choice, field, field_no_dict, list};
 
@@ -16,6 +16,10 @@ written, each with the number of its turn.";
 pub(super) const SCREENING_REQUEST: &str = "Read the document above and say whether it speaks of \
 the researcher's question, following the instructions given. Quote only words that stand in the \
 document, exactly as written, each with the number of its passage.";
+
+pub(super) const EVIDENCE_REQUEST: &str = "Read the publication above and fill in each field, \
+following the instructions given. Give an answer only when words of the text show it, quoted \
+exactly as written, each with the number of its passage.";
 
 pub(super) const IMAGE_REQUEST: &str =
     "Look at the image above and fill in each field, following the instructions given.";
@@ -38,6 +42,17 @@ pub(super) fn summary_research() -> AnalysisSchema {
     }
 }
 
+/// What kinds of publication a literature review meets, by the names both its analyses give them.
+const PUBLICATIONS: [&str; 7] = [
+    "Journal article",
+    "Book chapter",
+    "Book",
+    "Thesis",
+    "Working paper or report",
+    "Review",
+    "Other",
+];
+
 /// The parts of a social-science publication a literature review compares: question, argument,
 /// theory, method, case and findings, kept apart so each becomes a CSV column.
 pub(super) fn summary_publication() -> AnalysisSchema {
@@ -53,15 +68,7 @@ pub(super) fn summary_publication() -> AnalysisSchema {
             field(
                 "Type",
                 "What kind of publication this is.",
-                choice(&[
-                    "Journal article",
-                    "Book chapter",
-                    "Book",
-                    "Thesis",
-                    "Working paper or report",
-                    "Review",
-                    "Other",
-                ]),
+                choice(&PUBLICATIONS),
                 false,
             ),
             field(
@@ -325,6 +332,7 @@ pub(super) fn interview() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -367,6 +375,7 @@ pub(super) fn interview() -> AnalysisSchema {
                         false,
                     )],
                     max: Some(15),
+                    answer: false,
                 },
                 false,
             ),
@@ -410,6 +419,7 @@ pub(super) fn interview_emic() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -432,6 +442,7 @@ pub(super) fn interview_emic() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(12),
+                    answer: false,
                 },
                 false,
             ),
@@ -454,6 +465,7 @@ pub(super) fn interview_emic() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(10),
+                    answer: false,
                 },
                 false,
             ),
@@ -503,6 +515,7 @@ pub(super) fn interview_interactional() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(15),
+                    answer: false,
                 },
                 false,
             ),
@@ -526,6 +539,7 @@ pub(super) fn interview_interactional() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(10),
+                    answer: false,
                 },
                 false,
             ),
@@ -548,6 +562,7 @@ pub(super) fn interview_interactional() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(10),
+                    answer: false,
                 },
                 false,
             ),
@@ -596,6 +611,7 @@ pub(super) fn interview_life_history() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -624,6 +640,7 @@ pub(super) fn interview_life_history() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -678,6 +695,7 @@ pub(super) fn interview_focus_group() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -700,6 +718,7 @@ pub(super) fn interview_focus_group() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -727,6 +746,7 @@ pub(super) fn interview_focus_group() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(12),
+                    answer: false,
                 },
                 false,
             ),
@@ -757,6 +777,7 @@ pub(super) fn interview_focus_group() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
                 false,
             ),
@@ -813,7 +834,132 @@ pub(super) fn quasi_identifiers() -> AnalysisSchema {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
+                false,
+            ),
+        ],
+    }
+}
+
+/// Answers with the passages that show them, at most `max`.
+fn answers(max: u32, fields: Vec<Field>) -> FieldKind {
+    FieldKind::Cited {
+        fields,
+        max: Some(max),
+        answer: true,
+    }
+}
+
+/// What a publication argues, rests on, finds and admits (#670): few questions, each answer with
+/// the passages that show it, and for a source or a finding whose it is, so that a method only
+/// discussed or a finding reported from someone else is seen to be so beside its passage.
+pub(super) fn literature_evidence() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Type",
+                "What kind of publication this is.",
+                choice(&PUBLICATIONS),
+                false,
+            ),
+            field(
+                "Central argument",
+                "The argument the authors themselves defend, not one they report or answer; none \
+                 when the text states none.",
+                answers(
+                    1,
+                    vec![field(
+                        "Argument",
+                        "What the authors argue, in one or two sentences, in {languages}.",
+                        FieldKind::Text,
+                        false,
+                    )],
+                ),
+                false,
+            ),
+            field(
+                "Sources and data",
+                "What the publication rests on, one answer per kind of material; one it only \
+                 discusses when it matters to the argument, marked so.",
+                answers(
+                    8,
+                    vec![
+                        field(
+                            "Source",
+                            "The material, with whom or what, where, when and how much, as far as \
+                             the text says, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Kind",
+                            "What kind of material it is.",
+                            choice(&[
+                                "Interviews",
+                                "Fieldwork or observation",
+                                "Archives",
+                                "Press or media",
+                                "Survey or statistics",
+                                "Published works",
+                                "Other",
+                            ]),
+                            false,
+                        ),
+                        field(
+                            "Role",
+                            "Whether the authors worked from it for this publication, or only \
+                             speak of it.",
+                            choice(&["Used by the authors", "Only discussed"]),
+                            false,
+                        ),
+                    ],
+                ),
+                false,
+            ),
+            field(
+                "Findings",
+                "What the publication shows, or reports others to have shown, the most important \
+                 first; not its questions, aims or hypotheses.",
+                answers(
+                    8,
+                    vec![
+                        field(
+                            "Finding",
+                            "The finding, in one or two sentences, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Whose",
+                            "Whether the authors found it themselves, or report it from someone \
+                             else's work.",
+                            choice(&["The authors' own", "Reported from others"]),
+                            false,
+                        ),
+                        field(
+                            "Reported from",
+                            "For a finding reported from others, the author and the year as the \
+                             text gives them; empty otherwise.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                ),
+                false,
+            ),
+            field(
+                "Limitations",
+                "The limits the authors acknowledge in their own work; none when they state none.",
+                answers(
+                    5,
+                    vec![field(
+                        "Limitation",
+                        "The limit, in one or two sentences, in {languages}.",
+                        FieldKind::Text,
+                        false,
+                    )],
+                ),
                 false,
             ),
         ],
@@ -846,6 +992,7 @@ pub(super) fn screening() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![],
                     max: Some(3),
+                    answer: false,
                 },
                 false,
             ),

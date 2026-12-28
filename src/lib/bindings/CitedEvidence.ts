@@ -45,6 +45,11 @@ start_ms: number | null, end_ms: number | null,
  */
 page?: PieceRef, 
 /**
+ * The words stand in several places, on other pages or in other turns, and the model did
+ * not say which: this is the place nearest the one it named, for the researcher to check.
+ */
+unsure?: boolean, 
+/**
  * Added by the researcher from a passage they selected in the text, in their corrections;
  * never by a model. Found in the text as any quotation, its speaker and times the turn's.
  * Left out when false, so quotations stored before it read the same.

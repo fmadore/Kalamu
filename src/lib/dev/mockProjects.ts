@@ -327,7 +327,15 @@ const emptyQueue: QueueView = {
 			reviewed: 0,
 			flagged: 0,
 			unresolved: 0,
-			reasons: { failed: 0, not_read: 0, truncated: 0, disagrees: 0, stale: 0, not_reviewed: 0 }
+			reasons: {
+				failed: 0,
+				not_read: 0,
+				truncated: 0,
+				passages: 0,
+				disagrees: 0,
+				stale: 0,
+				not_reviewed: 0
+			}
 		},
 		items: [],
 		sample: null

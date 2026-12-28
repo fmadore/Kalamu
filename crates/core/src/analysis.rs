@@ -84,6 +84,13 @@ pub enum FieldKind {
         /// At most this many entries, the most important first.
         #[serde(default)]
         max: Option<u32>,
+        /// Each entry is an answer, and its quotations what supports it: the model gives none
+        /// it has no words for, and the answer is shown before them. Otherwise the quotations
+        /// are what was asked for, and an entry's one field (why a passage matters) follows
+        /// them.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(optional, as = "Option<bool>")]
+        answer: bool,
     },
 }
 
@@ -220,6 +227,9 @@ pub enum SchemaError {
     /// A field of entries that cite the document named as their quotations are.
     #[error("\"{0}\" is the name Kalamu gives the quotations: choose another")]
     ReservedName(String),
+    /// Answers with supporting passages, and no field for what an answer says.
+    #[error("\"{0}\" needs a field for what each answer says")]
+    NoAnswer(String),
 }
 
 /// The property that holds a field's reason in the model's answer.
@@ -338,9 +348,12 @@ fn validate_fields(fields: &[Field], inside: bool) -> Result<(), SchemaError> {
             }
             validate_fields(fields, true)?;
         }
-        if let FieldKind::Cited { fields, .. } = &field.kind {
+        if let FieldKind::Cited { fields, answer, .. } = &field.kind {
             if inside {
                 return Err(SchemaError::NestedGroup(label.to_string()));
+            }
+            if *answer && fields.is_empty() {
+                return Err(SchemaError::NoAnswer(label.to_string()));
             }
             cited::validate(fields)?;
         }
@@ -382,7 +395,7 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
                     .map(|entry| read_fields(fields, entry))
                     .collect::<Result<_, _>>()?,
             ),
-            FieldKind::Cited { fields, max } => {
+            FieldKind::Cited { fields, max, .. } => {
                 FieldValue::Cited(cited::read(raw, field, fields, *max)?)
             }
         };

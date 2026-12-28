@@ -98,9 +98,13 @@ impl Exporter for JsonExporter {
             "parts": parts,
             "provenance": doc.provenance,
         });
-        // An analysis that cites the text: the text its quotations' anchors count in.
-        if crate::cited::fields(doc).is_some() {
+        // An analysis that cites the text: the text its quotations' anchors count in, and the
+        // rows of the tables written beside its own.
+        if let Some(fields) = crate::cited::fields(doc) {
+            let (quotations, exceptions) = crate::cited::evidence::json(doc, fields);
             value["snapshot"] = crate::cited::snapshot(doc);
+            value["quotations"] = json!(quotations);
+            value["exceptions"] = json!(exceptions);
         }
         // Records: one object per entry, with its file, page and place on the page.
         if records {

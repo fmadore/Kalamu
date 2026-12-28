@@ -14,6 +14,15 @@ export const literature = {
 		caption: `When a text does not answer a question, the model is told to leave it empty and not to guess. <a href="${guide('ready-made-prompts', 'analysis-summary-publication')}">Read the whole prompt</a>.`
 	},
 
+	passages: {
+		heading: 'Answers with the words they rest on',
+		lede: 'A summary can credit an article with surveys it only discusses, or an author with someone else’s finding. A second analysis, <b>Evidence for a literature review</b>, sets each answer beside the passages it rests on. Kalamu checks that the words are in the text. Whether they support the answer is for you to judge.',
+		answer: 'What the model answers',
+		passage: 'What the text says',
+		page: (n: number) => `Page ${n}`,
+		caption: `An article invented for this page, with the two mistakes a summary hides best, corrected here in blue. An answer that no words of the text show is set apart. You can ask <a href="${guide('analyse', 'answers-with-the-passages-that-show-them')}">your own questions</a> this way.`
+	},
+
 	first: {
 		heading: 'What to read first',
 		steps: [
@@ -65,7 +74,7 @@ export const literature = {
 
 	models: {
 		heading: 'Which model to start with',
-		lede: 'An article is long to read and short to answer, so even a hundred of them cost little. A longer text, such as a thesis, needs a model that can take it whole.',
+		lede: 'An article is long to read and short to answer, so even a hundred of them cost little. For the fourteen questions, a longer text such as a thesis needs a model that can take it whole. An analysis with passages reads it in parts.',
 		cases: [
 			{
 				for: 'To begin with',
@@ -110,7 +119,7 @@ export const literature = {
 			],
 			[
 				'Books and theses',
-				'A text too long for the model you chose is named before anything is sent. Choose another model, or split the text by chapter.'
+				'Asked about a whole book, a model keeps the main lines, and what is said once may be missing. Split it by chapter, or ask for passages.'
 			],
 			[
 				'Your library’s licences',

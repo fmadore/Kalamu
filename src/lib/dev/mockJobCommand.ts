@@ -40,6 +40,7 @@ import { contentsJob, contentsPieces, correctionJob, correctionPieces } from './
 import { cutAudio, cutJob, cutPieces, cutScores } from './mockCut.js';
 import { otherLettersOf } from './mockLetters.js';
 import { editRows, recordsJob, recordsPieces } from './mockRecords.js';
+import { evidenceListed, evidencePieces } from './mockEvidence.js';
 import { interviewPieces, interviewSummaries } from './mockInterview.js';
 import { openedJobs } from './mockProjectFile.js';
 import { labelledJobSummaries } from './mockLabelled.js';
@@ -154,6 +155,7 @@ export function keptPiece(setupId: string, sourceId: string, index: number) {
 		...correctionPieces,
 		...recordsPieces,
 		...interviewPieces,
+		...evidencePieces,
 		...cutPieces
 	].find((p) => p.setup_id === setupId && p.source_id === sourceId && p.index === index);
 }
@@ -281,6 +283,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 				...interviewSummaries(summaries[0]),
 				...archiveJobs.map(({ files: _, ...summary }) => summary),
 				...scanAnalysisListed(summaries[0]),
+				...evidenceListed(summaries[0]),
 				...decisionListed(summaries[0]),
 				...openedJobs
 			].filter((j) => !deletedJobs.has(j.id));

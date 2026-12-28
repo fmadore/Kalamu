@@ -265,6 +265,22 @@ pub struct ExportDocument {
     /// those pages while `source` remains the frozen text the correction read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout_source: Option<SourceFile>,
+    /// For an analysis whose fields cite the text, what its quotations are written with.
+    #[serde(default)]
+    pub cited: ExportCited,
+}
+
+/// What an analysis that cites its text is written with beside its answers as the researcher
+/// left them (`ExportPart::fields`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ExportCited {
+    /// The model's own answers, where the researcher corrected them; empty when they did not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub model: Vec<crate::FieldAnswer>,
+    /// Where the passages stand that the text's source no longer holds as they were read: it was
+    /// corrected, or read again, since the text was frozen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<crate::Anchor>,
 }
 
 impl ExportDocument {
@@ -322,6 +338,19 @@ pub enum ExportError {
 pub struct ExportFile {
     pub suffix: String,
     pub bytes: Vec<u8>,
+    /// It has nothing to say this time: written only in the place of one an earlier export of
+    /// the same results left, which said something that no longer holds.
+    pub only_over: bool,
+}
+
+impl ExportFile {
+    pub fn new(suffix: impl Into<String>, bytes: Vec<u8>) -> Self {
+        Self {
+            suffix: suffix.into(),
+            bytes,
+            only_over: false,
+        }
+    }
 }
 
 /// Turns stored results into one output format. Adding a format means adding an exporter and
@@ -338,10 +367,8 @@ pub trait Exporter: Send + Sync {
     /// unless the format writes one per page ([`ExportFormat::per_page`]), each named with
     /// [`ExportFormat::page_suffix`].
     fn export_files(&self, document: &ExportDocument) -> Result<Vec<ExportFile>, ExportError> {
-        Ok(vec![ExportFile {
-            suffix: self.format().extension().to_owned(),
-            bytes: self.export(document)?,
-        }])
+        let suffix = self.format().extension();
+        Ok(vec![ExportFile::new(suffix, self.export(document)?)])
     }
 }
 

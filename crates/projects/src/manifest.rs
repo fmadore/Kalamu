@@ -229,6 +229,7 @@ fn kind(signal: &Signal) -> String {
         Signal::Failed { .. } => "failed",
         Signal::NotRead => "not_read",
         Signal::Truncated { .. } => "truncated",
+        Signal::Passages { .. } => "passages",
         Signal::Disagrees { .. } => "disagrees",
         Signal::Stale { .. } => "stale",
         Signal::NotReviewed => "not_reviewed",
@@ -248,6 +249,9 @@ fn detail(signal: &Signal) -> Option<String> {
                 kalamu_core::CutReason::Other => "other",
                 kalamu_core::CutReason::Repetition => "repetition",
             }
+        )),
+        Signal::Passages { left_out, unsure } => Some(format!(
+            "passages: {left_out} answers no passage shows, {unsure} in several places"
         )),
         Signal::Disagrees {
             with,

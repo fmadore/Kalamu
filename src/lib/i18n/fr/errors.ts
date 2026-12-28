@@ -239,6 +239,8 @@ export const error: Messages['error'] = {
 		'Le prompt n’a pas pu être enregistré : il lui faut un nom et des instructions.',
 	'prompt.no_fields': 'Une analyse demande au moins un champ.',
 	'prompt.unnamed_field': 'Chaque champ doit avoir un nom.',
+	'prompt.no_answer_field':
+		'Une réponse avec passages à l’appui demande un champ pour ce qui est répondu.',
 	'prompt.duplicate_field': 'Deux champs portent le même nom.',
 	'prompt.reserved_field':
 		'Kalamu donne déjà ce nom aux citations : choisissez-en un autre pour le champ.',
@@ -251,7 +253,10 @@ export const error: Messages['error'] = {
 	'cited.no_quotation': 'Cette citation ne figure plus dans les réponses. Regardez-les à nouveau.',
 	'cited.no_field': 'Ce champ ne fait pas partie de l’entrée.',
 	'cited.not_a_choice': 'Choisissez l’une des valeurs du champ, ou laissez-le vide.',
-	'cited.not_in_turn': 'Sélectionnez un passage pris dans une seule prise de parole.',
+	'cited.nothing_to_confirm':
+		'Il ne reste aucun passage pour confirmer cette entrée. Ajoutez-en d’abord un du texte.',
+	'cited.not_in_turn':
+		'Ce passage est trop long pour une citation, ou court sur deux pages. Sélectionnez-en un plus court.',
 	'cited.invented':
 		'Seules les citations que Kalamu a retrouvées mot pour mot dans le texte peuvent être gardées : celle-ci n’en fait pas partie.',
 	'prompt.few_values': 'Un choix demande au moins deux valeurs entre lesquelles choisir.',

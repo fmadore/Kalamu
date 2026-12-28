@@ -9,7 +9,8 @@
 //! faithful, searchable), the entities its NER rules and the tone its sentiment scales (labels,
 //! never numbers, with a reason), without their collection-specific parts. The scholarly
 //! publication summary has no ancestor there: its fields follow what a social-science literature
-//! review compares. The image description has none either: it keeps the summary's rules (only
+//! review compares; the evidence for one (#670) asks fewer questions and each answer with the
+//! passages that show it. The image description has none either: it keeps the summary's rules (only
 //! what the source shows, no inference, the first sentence on its own) for what an image shows,
 //! and lists only the names its own text gives (#168).
 //!
@@ -238,6 +239,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         instructions: include_str!("../defaults/summary-publication.md"),
         user_prompt: analysis::ANALYSIS_REQUEST,
         schema: Some(analysis::summary_publication),
+        merge: None,
+        dense: false,
+        made_for: None,
+    },
+    Default {
+        id: "analysis.literature_evidence",
+        task: Task::Analysis,
+        name: "Evidence for a literature review",
+        description: "The central argument, the sources used, the findings and the limitations an article, chapter or book states, each with the passages that show it, found word for word in the text with their page.",
+        instructions: include_str!("../defaults/analysis-literature-evidence.md"),
+        user_prompt: analysis::EVIDENCE_REQUEST,
+        schema: Some(analysis::literature_evidence),
         merge: None,
         dense: false,
         made_for: None,

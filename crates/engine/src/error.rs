@@ -91,7 +91,10 @@ pub enum EngineError {
     RegionReading(kalamu_core::RegionReadingError),
     /// An analysis with a field that cites the text given a source that is not a text: a
     /// scan or a recording has no words to find a quotation in.
-    #[error("{0} is not a text: quotations can only be found in a transcript or a text")]
+    #[error(
+        "{0} is not a text: quotations can only be found in a transcript or a text. Transcribe \
+         or read it first, then analyse that text"
+    )]
     CitedNeedsText(String),
     /// A cited analysis's text surely too long for the model to read in one request, by the
     /// catalogue's measure: the file, the model's name, and the words of each, rounded.

@@ -65,6 +65,8 @@ export interface MockChoiceContext extends MockReadiness {
 	catalog: () => Catalog;
 	rules: () => TaskRules[];
 	settings: () => Settings;
+	/** Whether a prompt quotes the text it reads, as the engine reads its fields. */
+	cites?: (presetId: string) => boolean;
 }
 
 type Usable = (provider: string, model: string) => boolean;
@@ -633,6 +635,14 @@ export function choicesCommand(
 			}
 			const requests = setups.map((s) => mockToRequest(catalog, ask.task, s));
 			const blockers = blockersOf(catalog, ask.task, setups, requests, needs, ctx);
+			// As the engine adds to them: nothing to quote yet in a scan, a PDF or a recording.
+			if (ask.task === 'analysis' && (ask.sources ?? []).some((s) => s.kind !== 'text')) {
+				setups.forEach((s, setup) => {
+					if (s.presetId && ctx.cites?.(s.presetId))
+						blockers.push({ setup, merge: false, reason: 'needs_text' });
+				});
+				blockers.sort((a, b) => a.setup - b.setup);
+			}
 			const out: ResolvedSetups = {
 				setups,
 				requests,

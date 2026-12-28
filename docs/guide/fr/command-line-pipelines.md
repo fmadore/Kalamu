@@ -206,6 +206,44 @@ kalamu-cli prompts edit "Personnes et lieux" --fields champs.json --question "Le
   ou votre guide d’entretien, un par ligne, envoyés avec chaque document ; `""` ou un fichier vide
   pour aucun.
 
+### Des questions avec leurs passages {#questions-avec-passages}
+
+Une [réponse avec passages à l’appui](analyse.md#reponses-avec-passages) est un champ de la sorte
+`cited`, avec `"answer": true` :
+
+```json
+[
+  {
+    "label": "Archives",
+    "instructions": "Les archives dont les auteurs se sont servis, ou qu’ils ne font que discuter.",
+    "kind": {
+      "type": "cited",
+      "answer": true,
+      "max": 5,
+      "fields": [
+        { "label": "Fonds", "kind": { "type": "text" } },
+        { "label": "Rôle", "kind": { "type": "choice", "values": ["Employé", "Seulement discuté"] } }
+      ]
+    }
+  }
+]
+```
+
+- Un libellé et une sorte suffisent pour chaque champ : Kalamu remplit le reste.
+- `max` est le nombre de réponses à ne pas dépasser, `1` pour une seule.
+- `fields` est ce que dit chaque réponse, la réponse elle-même en premier. L’éditeur de **Prompts** ne
+  fait que celle-ci ; ici, vous pouvez en ajouter d’autres à côté, un choix par exemple.
+
+```bash
+kalamu-cli prompts new --name Archives --task analysis --from archives.md --fields archives.json
+kalamu-cli run --task analysis --model gemini-helium --prompt Archives --text-of 3f2a91c0 --format csv
+```
+
+La seconde ligne lit le texte d’un traitement terminé. Un scan, un PDF ou un enregistrement donné à un
+tel prompt est refusé (code `2`) : il n’a pas encore de mots à citer. Les passages sont dans le fichier
+qui se termine par `.quotations.csv`, et les réponses qu’aucun passage n’appuie dans `.exceptions.csv`
+([leurs colonnes](../../formats.md#an-analysis-that-quotes-its-text), en anglais).
+
 ### Copier, supprimer et partager des prompts {#copier-supprimer-partager-prompts}
 
 ```bash

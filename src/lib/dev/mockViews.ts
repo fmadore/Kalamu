@@ -18,6 +18,7 @@ import { DOCUMENT_ID, PROJECT_ID } from './mockProjects.js';
 import { scanAnalysisJob } from './mockDrawn.js';
 import { recordsJob, recordsSource } from './mockRecords.js';
 import { decisionJob } from './mockDecisions.js';
+import { EVIDENCE_JOB, evidenceJob } from './mockEvidence.js';
 import { INTERVIEW_JOB, interviewJob } from './mockInterview.js';
 import { RUN_ID, WORKFLOW_ID } from './mockWorkflows.js';
 
@@ -58,6 +59,8 @@ export function mockView(): View | null {
 			return { name: 'review', jobId: videoJob.id, sourceId: video.id };
 		case 'review-contents':
 			return { name: 'review', jobId: contentsJob.id, sourceId: contentsSource.id };
+		case 'review-evidence':
+			return { name: 'review', jobId: EVIDENCE_JOB, sourceId: evidenceJob.sources[0].id };
 		case 'review-interview':
 			return { name: 'review', jobId: INTERVIEW_JOB, sourceId: interviewJob.sources[0].id };
 		case 'jobs-interview':

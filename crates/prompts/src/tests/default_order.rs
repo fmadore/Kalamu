@@ -17,6 +17,7 @@ fn the_defaults_keep_their_ids_in_their_order() {
             "audio_transcription.video_visual_notes",
             "analysis.summary_research",
             "analysis.summary_publication",
+            "analysis.literature_evidence",
             "analysis.entities",
             "analysis.tone",
             "analysis.image_description",

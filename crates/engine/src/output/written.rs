@@ -14,7 +14,7 @@ use kalamu_core::file_names::folded;
 use kalamu_core::provenance::ProvenanceFile;
 use kalamu_core::{ExportFormat, PieceState, Timestamp};
 
-use super::there::{JOINED, PROVENANCE, QUOTATIONS};
+use super::there::{BESIDE, PROVENANCE};
 
 /// What a file Kalamu wrote was written from, as the `provenance.json` beside it says.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,7 +77,7 @@ fn is_end(end: &str) -> bool {
         let beside = || {
             end.strip_suffix(own)
                 .and_then(|rest| rest.strip_suffix('.'))
-                .is_some_and(|rest| rest == QUOTATIONS || rest == JOINED)
+                .is_some_and(|rest| BESIDE.contains(&rest))
         };
         end == own || (format.is_table() && beside())
     })
@@ -195,6 +195,7 @@ mod tests {
             "scan.searchable.pdf",
             "scan.p0003.page.xml",
             "scan.quotations.csv",
+            "scan.exceptions.csv",
             "scan.joined.xlsx",
         ] {
             let from = written_from(&dir.path().join(name)).unwrap();

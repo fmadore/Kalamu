@@ -2,8 +2,8 @@
 //! with the researcher's corrections and speaker names applied, and its `provenance.json`.
 
 use kalamu_core::{
-    CacheKey, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup, SetupId, Snapshot,
-    SourceFile, SourceId, Task,
+    CacheKey, ExportCited, ExportDocument, ExportPart, Job, PieceRef, PieceStatus, Setup, SetupId,
+    Snapshot, SourceFile, SourceId, Task,
 };
 
 use crate::{Engine, EngineError};
@@ -95,8 +95,10 @@ impl Engine {
             windowed,
         };
 
+        let cites = crate::cited::cites(&setup);
         let mut parts: Vec<ExportPart> = Vec::new();
         let mut told = Told::default();
+        let mut cited = ExportCited::default();
         // A long text read in parts writes what brought them together, and names the parts
         // that could not be read after it.
         let mut unread = Vec::new();
@@ -139,10 +141,18 @@ impl Engine {
                 &mut drawn,
                 &mut told,
             );
+            if cites && part.corrected {
+                cited.model.extend(result.output.fields.iter().cloned());
+            }
             parts.push(part);
         }
         if !unread.is_empty() {
             self.unread_parts(&source, unread, &mut parts);
+        }
+
+        if cites {
+            let answers = parts.iter().map(|part| part.fields.as_slice());
+            cited.changed = self.changed_passages(&source, answers)?;
         }
 
         let provenance = self.provenance(&read, told)?;
@@ -154,6 +164,7 @@ impl Engine {
             provenance,
             options: job.output.options.clone(),
             layout_source,
+            cited,
         })
     }
 }

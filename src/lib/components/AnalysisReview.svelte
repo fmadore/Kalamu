@@ -13,10 +13,12 @@
 	// names, `ListedNames` changes them). An analysis whose fields are
 	// one repeating group gives rows, page by page, reviewed in a table of its own
 	// (`RecordsReview`), which adds no names this way. An answer that quotes the text (an
-	// interview's themes) is a card per entry (`CitedAnswer`, changed by `CitedAnswers`); a
-	// passage selected in its transcript is added to an entry as the researcher's quotation from
-	// the selection's menu (`QuoteMenu`). A long interview read in parts says so above the
-	// answers, which are those of the step that brought the parts together (`parts.ts`).
+	// interview's themes, a question asked with its supporting passages) is a card per entry
+	// (`CitedAnswer`, changed by `CitedAnswers`); a passage selected in the text is added to an
+	// entry as the researcher's quotation from the selection's menu (`QuoteMenu`). Above them, one
+	// line says what Kalamu checked, that the words are the text's, and what it did not. A long
+	// text read in parts says so above the answers, which are those of the step that brought the
+	// parts together (`parts.ts`).
 	import { onMount, tick } from 'svelte';
 	import CitedAnswer from './CitedAnswer.svelte';
 	import CorrectionEditor from './CorrectionEditor.svelte';
@@ -201,6 +203,13 @@
 
 	/** The fields of entries that quote the text, to which a passage selected in it is added. */
 	const quoting = $derived(fields.filter((f) => f.kind.type === 'cited'));
+	/** Whether any answer has a quotation, which Kalamu found in the text and only the
+	 * researcher can say supports it. */
+	const quoted = $derived(
+		quoting.some((f) =>
+			witnesses.some((w) => citedOf(w.answers, f.key)?.entries.some((e) => e.evidence.length > 0))
+		)
+	);
 
 	/** Adds the passage selected in the transcript to an entry as the researcher's quotation,
 	 * with the toast's Undo. */
@@ -252,7 +261,7 @@
 		}
 	}
 
-	/** A long interview read in parts: how many, and those that could not be read. */
+	/** A long text read in parts: how many, and those that could not be read. */
 	const parts = $derived(
 		partsOf(review.views, setups[0]?.id, cited.source?.turns, cited.source?.pages)
 	);
@@ -424,6 +433,7 @@
 			{#if parts}
 				<PartsNotice {jobId} {parts} onerror={(message) => (review.error = message)} />
 			{/if}
+			{#if quoted}<p class="checked">{m.cited.checked}</p>{/if}
 			{#if shown.length === 0}<p class="muted">{m.review.noAnswerFound}</p>{/if}
 			{#each shown as f (f.key)}
 				{const readings = $derived(collate(f.key, witnesses))}
@@ -437,6 +447,7 @@
 								const v = viewOf(s);
 								return v && v.status !== 'failed' ? answersOf(v) : null;
 							}}
+							modelOf={(s) => viewOf(s)?.ai_fields ?? []}
 							{comparing}
 							{cited}
 						/>
@@ -509,6 +520,12 @@
 	}
 	.answer:first-child {
 		border-top: 0;
+	}
+	.checked {
+		padding-bottom: var(--space-3);
+		font-family: var(--font-ui);
+		font-size: var(--type-sm);
+		color: var(--text-secondary);
 	}
 	/* The answer a project's search opened on. */
 	.answer.opened {

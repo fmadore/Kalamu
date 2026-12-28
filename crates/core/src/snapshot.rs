@@ -255,7 +255,7 @@ fn assemble(task: Option<Task>, parts: &[TimedPart<'_>]) -> Built {
 }
 
 /// A span of a snapshot's text: characters `start..end`, inside part `part`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Anchor {
     pub part: u32,

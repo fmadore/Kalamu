@@ -162,6 +162,7 @@ impl PromptError {
             Self::Schema(SchemaError::TwoGroups) => "prompt.two_groups",
             Self::Schema(SchemaError::GroupNotAlone(_)) => "prompt.group_alone",
             Self::Schema(SchemaError::ReservedName(_)) => "prompt.reserved_field",
+            Self::Schema(SchemaError::NoAnswer(_)) => "prompt.no_answer_field",
             Self::IncompletePipeline => "prompt.unnamed_pipeline",
             Self::PipelineTaken(_) => "prompt.pipeline_taken",
             Self::IncompleteWorkflow => "workflow.incomplete",

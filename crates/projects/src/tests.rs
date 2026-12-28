@@ -736,6 +736,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
             ),
             field(
@@ -793,12 +794,9 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
             speaker: speakers.first().map(|s| (*s).to_string()),
             speakers: speakers.into_iter().map(String::from).collect(),
             start_ms: Some(12_000),
-            end_ms: None,
-            page: None,
-            added: false,
+            ..Evidence::default()
         }],
-        claims: Vec::new(),
-        added: false,
+        ..CitedEntry::default()
     };
 
     let put = |source_id: SourceId, themes: Vec<CitedEntry>, absent: Vec<&str>| {
@@ -814,8 +812,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
                             key: "themes".into(),
                             value: FieldValue::Cited(CitedValue {
                                 entries: themes,
-                                left_out: 0,
-                                dropped: 0,
+                                ..CitedValue::default()
                             }),
                             reason: None,
                             inferred: None,

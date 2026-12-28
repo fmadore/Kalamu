@@ -1,9 +1,11 @@
 //! An interview analysis whose fields cite the transcript: the Markdown memo with each
 //! quotation's speaker and time, the JSON result with anchors, turns and the snapshot read,
-//! one row per quotation in `.quotations.csv` beside the analysis's own CSV, and the text and
-//! Word files from the answers set out as text. The fixture is an interview in French with two
+//! one row per quotation in `.quotations.csv` beside the analysis's own CSV and what has none in
+//! `.exceptions.csv`, and the text and Word files from the answers set out as text. The fixture is an interview in French with two
 //! speakers, a phrase said twice, a quotation the model gave that is not in the transcript, and
 //! a theme the researcher removed.
+
+use std::collections::HashMap;
 
 use kalamu_core::analysis::cited::{self, CitedEdit, CitedText};
 use kalamu_core::snapshot::{PartText, TimedPart, build_with_turns};
@@ -50,6 +52,7 @@ fn schema() -> AnalysisSchema {
                         ),
                     ],
                     max: Some(8),
+                    answer: false,
                 },
             ),
             field("Guide themes not found", "", FieldKind::List { max: None }),
@@ -60,6 +63,7 @@ fn schema() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![field("Why it matters", "", FieldKind::Text)],
                     max: None,
+                    answer: false,
                 },
             ),
         ],
@@ -192,6 +196,7 @@ pub(super) fn cited_interview() -> ExportDocument {
     doc.setup.prompt.schema = Some(schema.clone());
     doc.provenance.prompt.schema = Some(schema.clone());
     doc.provenance.corrected = vec![1];
+    doc.cited.model = model.clone();
     doc.provenance.cited = cited::counts(&schema.fields, &model)
         .into_iter()
         .map(
@@ -207,11 +212,20 @@ pub(super) fn cited_interview() -> ExportDocument {
     doc
 }
 
-fn files(format: ExportFormat, doc: &ExportDocument) -> Vec<kalamu_core::ExportFile> {
+pub(super) fn files(format: ExportFormat, doc: &ExportDocument) -> Vec<kalamu_core::ExportFile> {
     exporter(format)
         .map(|e| e.export_files(doc))
         .and_then(Result::ok)
         .unwrap_or_default()
+}
+
+/// A CSV table's rows, each cell under its heading.
+pub(super) fn rows(csv: &[u8]) -> Vec<HashMap<String, String>> {
+    let csv = csv.strip_prefix(b"\xef\xbb\xbf").unwrap_or(csv);
+    csv::Reader::from_reader(csv)
+        .deserialize()
+        .collect::<Result<_, _>>()
+        .unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]
@@ -222,13 +236,14 @@ fn an_interview_analysis_matches_golden_files() {
     check("interview-analysis.json", &run(ExportFormat::Json, &doc));
     let csv = files(ExportFormat::Csv, &doc);
     let suffixes: Vec<&str> = csv.iter().map(|f| f.suffix.as_str()).collect();
-    assert_eq!(suffixes, ["csv", "quotations.csv"]);
+    assert_eq!(suffixes, ["csv", "quotations.csv", "exceptions.csv"]);
     check("interview-analysis.csv", &csv[0].bytes);
     check("interview-analysis.quotations.csv", &csv[1].bytes);
-    // The workbook writes the same two tables.
+    check("interview-analysis.exceptions.csv", &csv[2].bytes);
+    // The workbook writes the same tables.
     let xlsx = files(ExportFormat::Xlsx, &doc);
     let suffixes: Vec<&str> = xlsx.iter().map(|f| f.suffix.as_str()).collect();
-    assert_eq!(suffixes, ["xlsx", "quotations.xlsx"]);
+    assert_eq!(suffixes, ["xlsx", "quotations.xlsx", "exceptions.xlsx"]);
     super::check_workbook("interview-analysis.xlsx.json", &xlsx[0].bytes);
     super::check_workbook("interview-analysis.quotations.xlsx.json", &xlsx[1].bytes);
     assert!(run(ExportFormat::Docx, &doc).starts_with(b"PK"));
@@ -255,13 +270,8 @@ fn the_files_hold_only_what_the_transcript_says_and_the_researcher_kept() {
         "{memo}"
     );
 
-    let rows =
-        String::from_utf8(files(ExportFormat::Csv, &doc)[1].bytes.clone()).unwrap_or_default();
-    assert_eq!(
-        rows.lines().count(),
-        1 + 5,
-        "a heading and one row per quotation kept"
-    );
+    let rows = rows(&files(ExportFormat::Csv, &doc)[1].bytes);
+    assert_eq!(rows.len(), 5, "one row per quotation kept");
     // The quotation the researcher added, marked as theirs in every file.
     assert!(
         memo.contains(
@@ -269,11 +279,16 @@ fn the_files_hold_only_what_the_transcript_says_and_the_researcher_kept() {
         ),
         "{memo}"
     );
+    let theirs: Vec<_> = rows
+        .iter()
+        .filter(|row| row["added_by"] == "researcher")
+        .map(|row| (row["quotation"].as_str(), row["turn"].as_str()))
+        .collect();
+    assert_eq!(theirs, [("Au début, on ne savait pas.", "2")]);
     assert!(
-        rows.contains(",\"Au début, on ne savait pas.\",2,,researcher"),
-        "{rows}"
+        rows.iter()
+            .all(|row| row["added_by"] == "researcher" || row["added_by"] == "model")
     );
-    assert_eq!(rows.matches(",model").count(), 4, "{rows}");
     let json: serde_json::Value =
         serde_json::from_slice(&run(ExportFormat::Json, &doc)).unwrap_or_default();
     assert_eq!(

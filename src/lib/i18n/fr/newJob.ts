@@ -72,6 +72,8 @@ export const newJob: Messages['newJob'] = {
 		needLinks: 'Ajoutez au moins un lien YouTube pour lancer le traitement.',
 		needFormat: 'Choisissez au moins un format de résultat pour lancer le traitement.',
 		needModel: 'Choisissez un modèle capable de lire ces fichiers pour lancer le traitement.',
+		needText:
+			'Le prompt choisi cite le texte, et un scan, un PDF ou un enregistrement n’en a pas encore. Lisez d’abord ces fichiers en texte, puis choisissez Utiliser ce texte dans un nouveau traitement.',
 		openKeys: 'Ouvrir Paramètres › Clés d’API',
 		openServers: 'Ouvrir Paramètres › Ollama et autres serveurs',
 		shortFormat: {

@@ -15,6 +15,8 @@ export const REQUEST = {
 		'Lisez l’entretien ci-dessus et remplissez chaque champ, en suivant les instructions données. Ne citez que des mots qui figurent dans la transcription, exactement tels qu’ils sont écrits, chacun avec le numéro de son tour de parole.',
 	SCREENING:
 		'Lisez le document ci-dessus et dites s’il parle de la question du chercheur, en suivant les instructions données. Ne citez que des mots qui figurent dans le document, exactement tels qu’ils sont écrits, chacun avec le numéro de son passage.',
+	EVIDENCE:
+		'Lisez la publication ci-dessus et remplissez chaque champ, en suivant les instructions données. Ne donnez une réponse que lorsque des mots du texte la montrent, cités exactement tels qu’ils sont écrits, chacun avec le numéro de son passage.',
 	IMAGE:
 		'Regardez l’image ci-dessus et remplissez chaque champ, en suivant les instructions données.',
 	RECORDS:

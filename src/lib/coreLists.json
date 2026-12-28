@@ -112,6 +112,7 @@
     "failed",
     "not_read",
     "truncated",
+    "passages",
     "disagrees",
     "stale",
     "not_reviewed"

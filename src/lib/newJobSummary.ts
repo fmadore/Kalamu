@@ -304,6 +304,8 @@ export function resolveStartBlocker(o: {
 		// The estimate already prompts for files. A link needs a different explanation.
 		return o.mode === 'youtube' ? { text: m.newJob.summary.needLinks, unblock: null } : null;
 	}
+	if (o.blockers.some((b) => b.reason === 'needs_text'))
+		return { text: m.newJob.summary.needText, unblock: null };
 	if (o.needsFolder && o.destination.kind !== 'folder') {
 		return { text: m.newJob.needFolder, unblock: null };
 	}

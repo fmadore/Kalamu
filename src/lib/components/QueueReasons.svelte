@@ -45,7 +45,7 @@
 						'has-items': n > 0,
 						zero: n === 0,
 						failed: r === 'failed',
-						truncated: r === 'truncated',
+						truncated: r === 'truncated' || r === 'passages',
 						stale: r === 'stale',
 						disagrees: r === 'disagrees',
 						'not-read': r === 'not_read',

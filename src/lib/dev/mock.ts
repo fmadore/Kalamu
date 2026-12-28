@@ -31,6 +31,7 @@ import { queueCommand } from './mockQueue.js';
 import { analysisJob, audioJob, job, recording, source, summaries, video } from './mockJobs.js';
 import { jobCommand, keptPiece } from './mockJobCommand.js';
 import { labelledJobCommand } from './mockLabelled.js';
+import { evidenceCommand } from './mockEvidence.js';
 import { interviewCommand } from './mockInterview.js';
 import { inspectedText, TEXTS } from './mockTexts.js';
 import { themesCommand } from './mockThemes.js';
@@ -216,7 +217,11 @@ export function installMock(): void {
 						answer('key_status', {}) as import('../bindings/KeyStatus.js').KeyStatus[],
 						answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus
 					),
-					settings: () => presetCommand('get_settings', {}) as Settings
+					settings: () => presetCommand('get_settings', {}) as Settings,
+					cites: (id) =>
+						(presetCommand('list_presets', {}) as Preset[]).some(
+							(p) => p.id === id && p.schema?.fields.some((f) => f.kind.type === 'cited')
+						)
 				})
 			: undefined;
 		if (chosen !== undefined) return chosen;
@@ -296,6 +301,8 @@ export function installMock(): void {
 		if (region !== undefined) return region;
 		const interview = interviewCommand(cmd, a);
 		if (interview !== undefined) return interview;
+		const evidence = evidenceCommand(cmd, a);
+		if (evidence !== undefined) return evidence;
 		const themed = themesCommand(cmd, a);
 		if (themed !== undefined) return themed;
 		const jobAnswer = jobCommand(cmd, a);

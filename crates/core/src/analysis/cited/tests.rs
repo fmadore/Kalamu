@@ -30,6 +30,7 @@ pub(crate) fn interview() -> AnalysisSchema {
                         field("Description", FieldKind::Text),
                     ],
                     max: Some(2),
+                    answer: false,
                 },
             ),
             field("Keywords", FieldKind::List { max: None }),
@@ -38,6 +39,7 @@ pub(crate) fn interview() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![field("Why it matters", FieldKind::Text)],
                     max: None,
+                    answer: false,
                 },
             ),
         ],
@@ -124,6 +126,7 @@ fn a_cited_field_sits_beside_others_and_is_not_records() {
                 FieldKind::Cited {
                     fields: vec![],
                     max: None,
+                    answer: false,
                 },
             )
         }],
@@ -144,6 +147,7 @@ fn a_cited_field_refuses_a_group_inside_or_the_quotations_name() {
                     },
                 )],
                 max: None,
+                answer: false,
             },
         )],
     };
@@ -158,6 +162,7 @@ fn a_cited_field_refuses_a_group_inside_or_the_quotations_name() {
             FieldKind::Cited {
                 fields: vec![field("Quotes", FieldKind::Text)],
                 max: None,
+                answer: false,
             },
         )],
     };
@@ -166,6 +171,23 @@ fn a_cited_field_refuses_a_group_inside_or_the_quotations_name() {
         reserved.validate(),
         Err(SchemaError::ReservedName("Quotes".into()))
     );
+    // Answers with nothing to be written in; quotations alone need nothing more.
+    let alone = |answer| {
+        let mut schema = AnalysisSchema {
+            fields: vec![field(
+                "Findings",
+                FieldKind::Cited {
+                    fields: vec![],
+                    max: None,
+                    answer,
+                },
+            )],
+        };
+        schema.assign_keys();
+        schema.validate()
+    };
+    assert_eq!(alone(true), Err(SchemaError::NoAnswer("Findings".into())));
+    assert_eq!(alone(false), Ok(()));
     // A cited field inside a repeating group, and a group beside a cited field.
     let mut inside = AnalysisSchema {
         fields: vec![field(
@@ -176,6 +198,7 @@ fn a_cited_field_refuses_a_group_inside_or_the_quotations_name() {
                     FieldKind::Cited {
                         fields: vec![],
                         max: None,
+                        answer: false,
                     },
                 )],
             },
@@ -385,6 +408,35 @@ fn the_text_is_sent_with_its_turns_numbered() {
     );
 }
 
+/// A field of an entry with nothing in it says nothing, and an entry named by a sentence keeps
+/// the one full stop it has.
+#[test]
+fn rendered_as_text_an_entry_says_only_what_it_answers() {
+    let schema = interview();
+    let devise = json!({"name": "La devise revient souvent.", "description": "", "quotes": []});
+    let mut answers = schema
+        .read_answer(&json!({
+            "summary": "", "themes": [devise], "keywords": [], "quotations": [],
+        }))
+        .unwrap_or_else(|e| panic!("{e}"));
+    cite(&schema.fields, &mut answers, doc(&transcript()));
+    let left_out = "1 entry was left out because the model quoted nothing for it: \
+                    \"La devise revient souvent.\"";
+    let themes = |answers: &[FieldAnswer]| schema.render(&answers[1..2]);
+    assert_eq!(themes(&answers), format!("Themes\n\n{left_out}"));
+    let put_back = edit(
+        &schema.fields,
+        &answers,
+        "themes",
+        &CitedEdit::PutBack { left_out: 0 },
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        themes(&put_back),
+        format!("Themes\n\nName\nLa devise revient souvent.\n{NO_QUOTATION}")
+    );
+}
+
 #[test]
 fn rendered_as_text_each_entry_has_its_quotations_and_what_was_left_out() {
     let built = transcript();
@@ -560,9 +612,90 @@ fn a_value_written_by_this_version_reads_back_as_cited() {
     let kind = serde_json::to_value(FieldKind::Cited {
         fields: vec![],
         max: Some(3),
+        answer: false,
     })
     .unwrap_or_default();
     assert_eq!(kind, json!({"type": "cited", "fields": [], "max": 3}));
+    let answers: FieldKind =
+        serde_json::from_value(json!({"type": "cited", "fields": [], "answer": true}))
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        answers,
+        FieldKind::Cited {
+            max: None,
+            answer: true,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn an_answer_kept_before_entries_had_numbers_reads_and_is_written_as_it_was() {
+    let kept = json!({
+        "entries": [{
+            "answers": [{ "key": "name", "value": "Devise" }],
+            "evidence": [{
+                "anchor": { "part": 0, "start": 3, "end": 19 },
+                "quote": "on ne savait pas",
+                "turn": 4,
+                "speaker": "Awa",
+                "start_ms": 52_000,
+                "end_ms": 60_000,
+            }],
+        }],
+        "left_out": 2,
+        "dropped": 1,
+    });
+    let read: FieldValue = serde_json::from_value(kept.clone()).unwrap_or_else(|e| panic!("{e}"));
+    let value = read.cited().unwrap_or_else(|| panic!("cited"));
+    let entry = &value.entries[0];
+    assert_eq!((value.numbered, entry.id), (0, 0));
+    assert!(!entry.is_confirmed() && !entry.evidence[0].unsure);
+    assert!(value.unsupported.is_empty() && entry.rejected.is_empty());
+    // Nothing is written that was not there: a result's bytes, and what is made from them,
+    // stay the same.
+    assert_eq!(serde_json::to_value(&read).unwrap_or_default(), kept);
+}
+
+#[test]
+fn what_was_left_out_says_whether_the_model_quoted_anything() {
+    let built = transcript();
+    let schema = interview();
+    let mut answers = schema
+        .read_answer(&json!({
+            "summary": "s",
+            "themes": [
+                {"name": "Exil", "description": "d", "quotes": [{"turn": 2, "words": "absent"}]},
+                {"name": "Famille", "description": "d", "quotes": []},
+            ],
+            "keywords": [],
+            "quotations": [],
+        }))
+        .unwrap_or_else(|e| panic!("{e}"));
+    cite(&schema.fields, &mut answers, doc(&built));
+    let note = |answers: &[FieldAnswer]| answers[1].value.cited().and_then(left_out_note);
+    assert_eq!(
+        note(&answers).as_deref(),
+        Some(
+            "1 quotation could not be found in the text and was left out. 1 entry was left out \
+             because none of its quotations was found: \"Exil\". 1 entry was left out because the \
+             model quoted nothing for it: \"Famille\"."
+        )
+    );
+    // Put back, an answer is written with what it lacks.
+    let back = edit(
+        &schema.fields,
+        &answers,
+        "themes",
+        &CitedEdit::PutBack { left_out: 0 },
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let text = schema.render(&back);
+    assert!(
+        text.contains("Exil\n\nDescription\nd\nNo quotation of the text supports this entry."),
+        "{text}"
+    );
+    assert!(!text.contains("none of its quotations was found"), "{text}");
 }
 
 /// Two pages read from a scan, in paragraphs, the second page's words also on the first.
@@ -603,6 +736,7 @@ fn a_passage_of_a_text_read_from_pages_keeps_its_page_and_no_speaker() {
                 FieldKind::Cited {
                     fields: vec![],
                     max: None,
+                    answer: false,
                 },
             )
         }],

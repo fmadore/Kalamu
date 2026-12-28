@@ -15,6 +15,15 @@ export const literature: typeof en = french({
 		caption: `Quand un texte ne répond pas à une question, le modèle a pour consigne de la laisser vide et de ne pas deviner. <a href="${guide('ready-made-prompts', 'analysis-summary-publication')}">Lisez le prompt entier</a>.`
 	},
 
+	passages: {
+		heading: 'Des réponses avec les mots sur lesquels elles reposent',
+		lede: 'Un résumé peut prêter à un article des sondages qu’il ne fait que discuter, ou à un auteur le résultat d’un autre. Une seconde analyse, <b>État de l’art : réponses avec leurs passages</b>, place chaque réponse à côté des passages sur lesquels elle repose. Kalamu vérifie que ces mots sont dans le texte. À vous de juger s’ils appuient la réponse.',
+		answer: 'Ce que répond le modèle',
+		passage: 'Ce que dit le texte',
+		page: (n: number) => `Page ${n}`,
+		caption: `Un article inventé pour cette page, avec les deux erreurs qu’un résumé cache le mieux, corrigées ici en bleu. Une réponse qu’aucun mot du texte ne montre est mise à part. Vous pouvez poser ainsi <a href="${guide('analyse', 'reponses-avec-passages')}">vos propres questions</a>.`
+	},
+
 	first: {
 		heading: 'Par quoi commencer à lire',
 		steps: [
@@ -66,7 +75,7 @@ export const literature: typeof en = french({
 
 	models: {
 		heading: 'Par quel modèle commencer',
-		lede: 'Un article est long à lire et bref à résumer : même cent d’entre eux coûtent peu. Un texte plus long, comme une thèse, demande un modèle qui puisse le lire en entier.',
+		lede: 'Un article est long à lire et bref à résumer : même cent d’entre eux coûtent peu. Pour les quatorze questions, un texte plus long, comme une thèse, demande un modèle qui puisse le lire en entier. Une analyse avec passages le lit en plusieurs parties.',
 		cases: [
 			{
 				for: 'Pour commencer',
@@ -114,7 +123,7 @@ export const literature: typeof en = french({
 			],
 			[
 				'Livres et thèses',
-				'Un texte trop long pour le modèle choisi est signalé avant tout envoi. Choisissez un autre modèle, ou découpez le texte par chapitres.'
+				'Interrogé sur un livre entier, un modèle garde les grandes lignes, et ce qui n’est dit qu’une fois peut manquer. Découpez-le par chapitres, ou demandez des passages.'
 			],
 			[
 				'Les licences de votre bibliothèque',

@@ -76,6 +76,13 @@ pub(super) fn fields_table(out: &mut String, fields: &[kalamu_core::Field], pare
             FieldKind::Choice { values } => format!("one of: {}", values.join(", ")),
             FieldKind::Choices { values } => format!("any of: {}", values.join(", ")),
             FieldKind::Entries { .. } => "entries, each with the fields below".to_string(),
+            FieldKind::Cited {
+                max, answer: true, ..
+            } => format!(
+                "answers{}, each with the fields below and the quotations of the text that show it",
+                max.map(|max| format!(", at most {max}"))
+                    .unwrap_or_default()
+            ),
             FieldKind::Cited { max: Some(max), .. } => format!(
                 "entries citing the text, at most {max}, each with the fields below and its quotations"
             ),

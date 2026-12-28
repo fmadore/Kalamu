@@ -2,8 +2,9 @@
 //!
 //! The project chooses the results ([`ReviewScope`]); here each of their pieces is looked at
 //! once. A piece that failed or is not read yet is a processing problem, kept apart from the
-//! answers. An answer is listed when it stopped at the model's limit, when another set-up of
-//! its job read the piece differently (the words the comparison review highlights, or the
+//! answers. An answer is listed when it stopped at the model's limit, when it cites its text and
+//! left answers no passage shows or passages that stand in several places, when another set-up
+//! of its job read the piece differently (the words the comparison review highlights, or the
 //! fields its sigla tell apart), when it read a frozen text that has changed since, and while
 //! the researcher has not marked it reviewed. Marking it reviewed resolves it; nothing else
 //! does, and agreement between models is never taken for a review.
@@ -14,6 +15,7 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use kalamu_core::analysis::cited;
 use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
 use kalamu_core::table_tags::blanked;
@@ -241,6 +243,13 @@ pub(crate) fn assess(
                         signals.push(Signal::Truncated {
                             reason: result.output.cut_reason,
                         });
+                    }
+                    let corrected = loaded.reading.correction(piece);
+                    let left = corrected.and_then(|c| c.fields.as_deref());
+                    let (left_out, unsure) =
+                        cited::unsettled(left.unwrap_or(&result.output.fields));
+                    if left_out + unsure > 0 {
+                        signals.push(Signal::Passages { left_out, unsure });
                     }
                     if let Some(signal) = others.disagreement(setup, piece, result) {
                         signals.push(signal);

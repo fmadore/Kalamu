@@ -24,6 +24,7 @@ mod researcher;
 mod right_to_left;
 mod screening;
 mod searchable_pdf;
+mod supported;
 mod tables;
 mod tei;
 mod visual_notes;
@@ -158,6 +159,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         provenance,
         options: ExportOptions::default(),
         layout_source: None,
+        cited: Default::default(),
     }
 }
 

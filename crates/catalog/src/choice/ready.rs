@@ -43,6 +43,9 @@ pub enum Blocker {
     /// Speakers are to be labelled on this computer, and the models that tell them apart are
     /// not downloaded.
     SpeakersNotDownloaded,
+    /// The prompt quotes the text it reads, and one of the files is not a text yet: a scan, a
+    /// PDF, a recording. Said by the engine, which has the prompts.
+    NeedsText,
 }
 
 impl From<CannotRun> for Blocker {

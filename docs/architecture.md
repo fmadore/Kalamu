@@ -23,6 +23,11 @@ entry true in the pull request that changes its crate.
   address goes no further than this computer's network (`on_this_network`) and how a server is
   spoken to (`Dialect`), and what a server's listing says of it and its models
   (`found`, read by `providers`, mapped by `catalog`).
+- An analysis that quotes its text (`analysis/cited.rs`): its quotations looked for and placed
+  (`cited/place.rs`), its parts brought together (`cited/consolidate.rs`), the researcher's changes
+  to it (`cited/edit.rs`), and each answer with its passages, what it lacks and who vouches for it, as
+  every file, table and count reads them (`cited/links.rs`). What became of a passage in a text
+  corrected since (`cited/since.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - Which way a line of text reads, and where each of its characters is seen (`direction`).
@@ -285,6 +290,8 @@ entry true in the pull request that changes its crate.
   (`docx/table.rs`) and TEI (`tei/table.rs`), and as lines elsewhere.
 - And the one CSV writer for the tables other crates make (`table_csv`).
 - A quick decision's table (`decisions.rs`), written as CSV and as a workbook.
+- The passages of an analysis that quotes its text, and the answers no passage shows, a table each
+  (`cited/evidence.rs`).
 - A report as a Word document (`report.rs`), and what every Word file is written with, what reads
   right to left marked so (`word.rs`).
 - Where a line may be cut in a script that writes no space (`breaks.rs`).
@@ -385,6 +392,9 @@ entry true in the pull request that changes its crate.
   fingerprint of what it was made from, its pieces' answers, corrections and names, which reads no
   answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
   text made again only when it differs (`snapshot/freshness.rs`).
+- A text whose passages are quoted: sent with its passages numbered, its answer's quotations checked,
+  and refused when a file has no words yet (`cited.rs`, `Engine::check_cited`); the text an answer
+  quotes, as the review opens it (`cited/source.rs`).
 - What the researcher's files say of themselves, read once while Kalamu is open: how a TIFF's pages
   lie, which way each page's lines run, and how long the text of a word processor's file is (`facts.rs`).
 - The pages that lie on their side, as they will be read, and how many are looked at (`sides.rs`).

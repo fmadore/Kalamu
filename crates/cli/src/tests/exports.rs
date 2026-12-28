@@ -152,6 +152,7 @@ fn quoting(shell: &Shell, source: &SourceFile, document: Option<DocumentId>) -> 
             kind: FieldKind::Cited {
                 fields: vec![theme],
                 max: None,
+                answer: false,
             },
             reason: false,
             no_dictionary: false,

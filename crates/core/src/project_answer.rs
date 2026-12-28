@@ -86,6 +86,7 @@ pub fn schema() -> AnalysisSchema {
                         FieldKind::Text,
                     )],
                     max: Some(MOST_SENTENCES),
+                    answer: false,
                 },
             ),
         ],
@@ -256,11 +257,7 @@ pub fn place_all(fields: &mut [FieldAnswer], passages: &Passages) {
     for entry in &mut value.entries {
         for claim in std::mem::take(&mut entry.claims) {
             match cited::place(passages.doc(), &claim) {
-                Some(evidence) => {
-                    if !entry.evidence.contains(&evidence) {
-                        entry.evidence.push(evidence);
-                    }
-                }
+                Some(evidence) => cited::join(&mut entry.evidence, evidence),
                 None => value.left_out += 1,
             }
         }

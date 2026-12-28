@@ -1,9 +1,10 @@
 //! An interview analysis whose fields cite the transcript: the frozen text sent with its turns
 //! numbered, each quotation the model gives looked for in the text and kept with the turn's
 //! speaker and times (never the model's), one not found left out and counted, an answer whose
-//! every quotation is missing refused, charged and asked again; resumed without sending a piece
-//! twice, cached for the same question and not for another; a plain text read in paragraphs, a
-//! scan refused; and the researcher's corrections kept to quotations the model found.
+//! every quotation is missing refused, charged and asked again once, then kept with each of its
+//! answers set apart; resumed without sending a piece twice, cached for the same question and
+//! not for another; a plain text read in paragraphs, a scan refused; and the researcher's
+//! corrections kept to quotations the model found.
 
 use kalamu_core::Snapshot;
 
@@ -153,23 +154,24 @@ async fn an_answer_whose_every_quotation_is_missing_is_refused_charged_and_asked
     assert_eq!(f.provenance(&job)["refused"]["answers"], 1);
     assert_eq!(cited(&f.fields(&job, 0), "themes").entries.len(), 2);
 
-    // An answer that never finds a quotation fails the piece with the reason.
+    // Asked once more, and only once, an answer that finds none is kept: no entry of it passes
+    // for one the text shows, and what it said is set apart with the words it had quoted.
     let f = interviews();
     let source = f.frozen().await;
     f.model.script(&[invented()]);
     let job = f
         .analysis(vec![source], None)
         .unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
-    assert_eq!(f.model.calls(), 3);
-    let pieces = f.engine.store.pieces(job.id).unwrap_or_default();
-    assert!(
-        pieces[0]
-            .error
-            .as_deref()
-            .is_some_and(|e| e.contains("could be found in the text")),
-        "{:?}",
-        pieces[0].error
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.model.calls(), 2);
+    assert_eq!(f.provenance(&job)["refused"]["answers"], 1);
+    let themes = cited(&f.fields(&job, 0), "themes");
+    assert!(themes.entries.is_empty(), "{themes:?}");
+    assert_eq!((themes.left_out, themes.dropped), (1, 1));
+    assert_eq!(themes.unsupported.len(), 1);
+    assert_eq!(
+        themes.unsupported[0].rejected,
+        ["Nous étions des pionnières."]
     );
 }
 
@@ -362,3 +364,4 @@ mod research;
 mod review;
 mod screened_parts;
 mod screening;
+mod supported;

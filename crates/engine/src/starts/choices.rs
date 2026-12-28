@@ -2,7 +2,8 @@
 //! are offered, and chosen set-ups turned into the requests a job is made of.
 
 use kalamu_catalog::{
-    CannotRun, Readiness, ResolvedSetups, ResolvedSetupsAsk, TaskChoices, TaskChoicesAsk,
+    Blocker, CannotRun, Readiness, ResolvedSetups, ResolvedSetupsAsk, SetupBlocker, TaskChoices,
+    TaskChoicesAsk,
 };
 use kalamu_core::{LanguageChoice, ProviderError, ProviderId, SetupRequest};
 
@@ -76,12 +77,27 @@ impl crate::Engine {
     /// [`SetupRequest`]s ready to send, lists the export formats they can write, and says what
     /// keeps them from starting (#498).
     pub fn resolve_setups(&self, ask: &ResolvedSetupsAsk) -> ResolvedSetups {
-        self.catalog().resolved(
+        let mut resolved = self.catalog().resolved(
             ask,
             Readiness {
                 model: &|provider, model| self.why_not(provider, model),
                 speakers_missing: &|request| self.speakers_missing(request),
             },
-        )
+        );
+        // What the catalogue cannot tell, and a new job would refuse: files with no text yet
+        // for a prompt that quotes it.
+        let sources = ask.sources.as_deref().unwrap_or(&[]);
+        for (setup, request) in resolved.requests.iter().enumerate() {
+            if let Ok(Some(_)) = self.without_text(ask.task, request, sources) {
+                resolved.ready = false;
+                resolved.blockers.push(SetupBlocker {
+                    setup,
+                    merge: false,
+                    reason: Blocker::NeedsText,
+                });
+            }
+        }
+        resolved.blockers.sort_by_key(|b| b.setup);
+        resolved
     }
 }

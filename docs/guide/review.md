@@ -94,10 +94,25 @@ From a terminal, `kalamu-cli compare` does the same: see [Comparing models](comm
 The answers stand field by field beside the document. Each one comes with the model's reason. That helps you judge it, but it is not evidence: go back to the text.
 
 - **Correct an answer** where it stands. In a list of names, open a name's menu to rename or remove it, and use **Add** for one the model missed. What you add or rename is underlined as yours, in the exports too.
-- **Quotations are the document's own words.** In an interview, Kalamu looks for each one in the transcript and leaves out those it does not find. To add one, select the passage, right-click and choose **Add as a quotation**, or **New entry with this
+- **Quotations are the document's own words.** Kalamu looks for each one in the text and leaves out those it does not find. **Show in the text** leads to it, **Open the page** to the scan it was read from, and **Listen** plays it in a recording. To add one, select the passage, right-click (Control-click on a Mac) and choose **Add as a quotation**, or **New entry with this
   passage…**. **Add entry** makes an empty one.
 - **Say who is speaking.** Under **Speakers**, a role (**Interviewer**, **Interlocutor**, **Interpreter**, **Other participant**) tells the next analysis whose words count.
-- **A very long interview is read in parts.** If one failed, the review says which minutes are missing, and offers **Read it again**.
+- **A very long text is read in parts**, in an analysis that quotes it. If one failed, the review says which pages or minutes are missing, and offers **Read it again**.
+
+### Do the passages support the answer?
+
+An analysis with [supporting passages](analyse.md#answers-with-the-passages-that-show-them) lays each answer over the words it rests on. Kalamu has checked that those words are in the text. The rest is reading, and it is yours.
+
+1. Read the passages, then the answer. If it says more than they do, or the wrong thing, press **Edit** and correct it: a source the authors only discuss, a finding that is someone else's. What the model wrote stays below, for the record.
+2. Press **Confirm** when the passages support what the answer says. It is marked as confirmed in the exports too.
+3. Look under **2 answers without a passage**, at the end of a question. The model gave these answers, but no words of the text show them; the words it gave as the text's are there to judge. **Put back** keeps one, for you to add its passage.
+
+Two notes ask for a closer look:
+
+- *These words stand in several places, and the model did not say which.* A sentence of the abstract often returns in the conclusion. Check that the page is the right one.
+- *The text has been corrected here since the analysis read it.* The answer and its passage stay as they were; run the analysis again if the correction changes what they say.
+
+A project lists these analyses under **To check**, as [**Passages to check**](projects.md#what-to-check).
 
 ## Your own regions over a scan
 

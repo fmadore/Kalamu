@@ -54,6 +54,7 @@ fn screening() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![],
                     max: Some(3),
+                    answer: false,
                 },
             ),
         ],

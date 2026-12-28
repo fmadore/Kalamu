@@ -92,7 +92,7 @@ pub enum CliError {
     #[error("{message}")]
     Reading { code: Code, message: String },
     #[error(transparent)]
-    Engine(#[from] EngineError),
+    Engine(EngineError),
     #[error("{0}")]
     Other(String),
 }
@@ -128,6 +128,19 @@ fn engine_code(error: &EngineError) -> Code {
         ) => Code::NotFound,
         EngineError::Sort(_) => Code::Usage,
         _ => Code::Error,
+    }
+}
+
+impl From<EngineError> for CliError {
+    fn from(error: EngineError) -> Self {
+        match error {
+            // The app names its *Use this text*: here it is an option.
+            EngineError::CitedNeedsText(file) => Self::Usage(format!(
+                "{file} is not a text, and this prompt quotes what it reads: read it into text \
+                 first, then run this prompt on that job's text with --text-of"
+            )),
+            error => Self::Engine(error),
+        }
     }
 }
 

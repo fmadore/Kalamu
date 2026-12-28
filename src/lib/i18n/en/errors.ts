@@ -222,6 +222,8 @@ export const error = {
 	'prompt.invalid': 'The prompt could not be saved: it needs a name and instructions.',
 	'prompt.no_fields': 'An analysis needs at least one field.',
 	'prompt.unnamed_field': 'Every field needs a name.',
+	'prompt.no_answer_field':
+		'An answer with supporting passages needs a field for what is answered.',
 	'prompt.duplicate_field': 'Two fields have the same name.',
 	'prompt.reserved_field':
 		'This is the name Kalamu gives the quotations: give the field another name.',
@@ -234,7 +236,10 @@ export const error = {
 	'cited.no_quotation': 'This quotation is no longer in the answers. Look at them again.',
 	'cited.no_field': 'This field is not one of the entry’s.',
 	'cited.not_a_choice': 'Choose one of the field’s values, or leave it empty.',
-	'cited.not_in_turn': 'Select a passage within one turn of the transcript.',
+	'cited.nothing_to_confirm':
+		'There is no passage left to confirm this with. Add one from the text first.',
+	'cited.not_in_turn':
+		'This passage is too long for a quotation, or runs over two pages. Select a shorter one.',
 	'cited.invented':
 		'Only quotations Kalamu found word for word in the text can be kept: this one is not among them.',
 	'prompt.few_values': 'A choice needs at least two values to choose from.',

@@ -37,6 +37,7 @@ fn schema() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![],
                     max: Some(3),
+                    answer: false,
                 },
             ),
         ],
@@ -143,9 +144,10 @@ fn a_screened_document_matches_golden_files() {
         .and_then(Result::ok)
         .unwrap_or_default();
     let suffixes: Vec<&str> = csv.iter().map(|f| f.suffix.as_str()).collect();
-    assert_eq!(suffixes, ["csv", "quotations.csv"]);
+    assert_eq!(suffixes, ["csv", "quotations.csv", "exceptions.csv"]);
     check("screening-analysis.csv", &csv[0].bytes);
     check("screening-analysis.quotations.csv", &csv[1].bytes);
+    check("screening-analysis.exceptions.csv", &csv[2].bytes);
 }
 
 #[test]

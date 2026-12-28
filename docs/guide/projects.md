@@ -159,6 +159,7 @@ The dates come from the [descriptions](describe-sources.md), which a Zotero file
 | --- | --- |
 | **Failed** | The page could not be read. **Open job** leads to the button that tries again |
 | **Cut off** | The answer stopped early, so the end may be missing |
+| **Passages to check** | An analysis that quotes its text gave answers no passage shows, or a passage that stands in several places ([Check an analysis](review.md#check-an-analysis)) |
 | **Models disagree** | Two models read the page differently |
 | **Input changed** | An analysis read a text you have corrected since |
 | **Not reviewed** | Nobody has marked it as reviewed yet |
