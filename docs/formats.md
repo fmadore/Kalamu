@@ -55,8 +55,8 @@ flag numbers held as text. A cell longer than the 32,767 characters a workbook's
 cut and ends with a note saying so; the CSV and JSON keep the whole text. The workbook's dates
 are fixed, so the same table gives the same file
 ([decision](decisions/2026-11-20-xlsx-tables-corrected-per-row.md)). The workbooks written beside
-a JSON export (descriptions, export profiles, the review manifest, the dictionary, a table of
-contents' items) are named as their CSV, with `.xlsx`.
+a JSON export (descriptions, export profiles, the review manifest, the selection manifest, the
+dictionary, a table of contents' items) are named as their CSV, with `.xlsx`.
 
 ## Text, Markdown and Word
 
@@ -628,6 +628,44 @@ A page is drawn by ranking every page nothing flags by the SHA-256 of `<seed>:<i
 identity being `<document id>/<task>/<piece>`, and taking the lowest: the manifest's seed and
 identities are enough to check a draw.
 
+## The selection manifest (`kalamu-selection-manifest`, version 1)
+
+Written by **Export…** beside a selection under a project's *What went on before*, and by `kalamu-cli
+projects export selection`: a JSON file with an Excel workbook and a CSV beside it, the documents of a
+project (or of a collection) as they stood when the ones kept were given to a saved pipeline
+([decision](decisions/2026-12-28-a-pipeline-on-a-reviewed-selection.md)). It is for a colleague to set
+beside the job: the job's files are named by the ids their `provenance.json` gives. No path of the
+computer is in it.
+
+The JSON holds `format`, `version`, `project_name`, `exported_at`, `counts` and `selection`, the record
+as Kalamu keeps it: its `id`, `project_id`, `approved_at`, the job made of it (`job_id`, `job_name`), the
+`collection` (`null` for the whole project), what was read of each document (`reads`: `texts` or
+`files`), the `question` whose answers stood beside the decisions (its words, model, the job that asked it
+and the fingerprint of what it asked, `version`), the thresholds applied (`sorts`, each with the memo that
+records it), the `pipeline` (its models and prompts, whether each is off this computer, `leaves`, and
+the fingerprint of all it asks, `version`), the selection before it of the same pipeline (`earlier`) and its
+`documents`.
+
+The CSV has one row per document, those that did not go on included, in these columns: `document_id`,
+`document`, `file`, `file_sha256`, `outcome`, `why`, `decision`, `decided_by`, `decision_record`, `answer`,
+`answer_probability`, `answered_by_job`, `changed_since_answer`, `read_from`, `reading_job_id`,
+`reading_job_name`, `reading_task`, `reading_model`, `reading_setup_id`, `reading_source_id`,
+`input_file`, `input_sha256`, `pages_missing`, `pages_prepared`, `job_id`, `source_id`,
+`readings_to_choose_from`, `approved_at`.
+
+- `outcome` reads `read_by_the_job`, `read_by_an_earlier_job` (an earlier selection gave it to the same
+  pipeline, unchanged since), `no_reading_chosen` (`readings_to_choose_from` names them),
+  `cannot_be_read` (`why` says it: `no_text`, `other_kind`, `file_missing`, `file_changed` or
+  `too_long`), `set_aside` or `undecided`.
+- `decision` is `keep`, `set_aside`, `both` (a document tagged twice, which goes nowhere) or empty;
+  `decided_by` is `hand` or `thresholds`, `decision_record` then naming the memo of the sort. `answer`
+  is what a model answered, never a decision.
+- `read_from` is `reading` (the text of a result, the columns after it saying which) or `file`.
+  `input_sha256` is the fingerprint of what was given: the text as corrected that day, or the file.
+- `job_id` and `source_id` are the job and the file of that job the document became, or was before.
+
+Yes-or-no columns read `yes` or `no`. Times are in UTC.
+
 ## The screening table
 
 Written by **Export the whole table** in a project's table of documents, while the table is
@@ -727,6 +765,7 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   the regions the researcher drew.
 - `review_samples`, `review_kept` and `review_set_aside`: the samples drawn, the items kept
   aside with their notes, the results set aside.
+- `handoffs`: the selections of its documents given to a saved pipeline, each with its job.
 - `dictionary_entries`, `dictionary_apart`, `dictionary_requests` and `dictionary_dismissed`:
   the dictionary's entries, pairs kept apart, proposal requests and proposals turned down.
 - `page_preparations`: how each page of the photographs its documents and jobs name was

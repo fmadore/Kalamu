@@ -76,7 +76,7 @@ The figure is the model's own estimate, not a certainty. A page that failed, or 
 
 What you decided by hand is never replaced, unless you ask for it. Applying again with other thresholds updates the tags. Each time, Kalamu adds a memo to the project with the question, the thresholds, the counts, the date and the model, for your methods section.
 
-You can then [start a job on the kept documents](projects.md#work-on-several-or-on-one) only. Sorting sends nothing and costs nothing.
+You can then [give the kept documents to a saved pipeline](projects.md#continue-with-what-you-kept), with a record of what went on: the link under the thresholds takes you there. Sorting sends nothing and costs nothing.
 
 ### Checking the thresholds on a sample
 

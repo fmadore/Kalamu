@@ -5,7 +5,7 @@
 
 use kalamu_catalog::CostEstimate;
 use kalamu_core::records::context;
-use kalamu_core::{InputKind, MergeModel, ProviderId, Reach, SourceFile, Task};
+use kalamu_core::{InputKind, MergeModel, Pace, ProviderId, Reach, SourceFile, Task};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -111,6 +111,16 @@ pub struct Estimate {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<crate::RecordingPieces>>")]
     pub recording_pieces: Vec<crate::RecordingPieces>,
+}
+
+impl Estimate {
+    /// The whole job's price at its pace: economy mode's batches cost less than the usual price.
+    pub fn at(&self, pace: Pace) -> Option<f64> {
+        match pace {
+            Pace::Fast => self.total_usd,
+            Pace::Economy => self.total_economy_usd.or(self.total_usd),
+        }
+    }
 }
 
 /// The texts of a cited analysis some of which are too long for its model: how many parts those
@@ -308,6 +318,17 @@ impl Engine {
 
     pub fn estimate(&self, request: &EstimateRequest) -> Estimate {
         self.estimate_beyond(request, 0)
+    }
+
+    /// [`Engine::estimate`] of a job as it would be made.
+    pub fn estimate_of(&self, new: &crate::NewJob) -> Estimate {
+        self.estimate(&EstimateRequest {
+            task: new.task,
+            sources: new.sources.clone(),
+            setups: new.setups.clone(),
+            sample_pages: new.settings.sample_pages,
+            sample_spread: new.settings.sample_spread,
+        })
     }
 
     /// [`Engine::estimate`], with `cached` of the pages already read under the same key and

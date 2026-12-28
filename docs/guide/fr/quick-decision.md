@@ -76,7 +76,7 @@ Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en éch
 
 Ce que vous avez décidé à la main n’est jamais remplacé, sauf si vous le demandez. Appliquer de nouveau avec d’autres seuils met les étiquettes à jour. Chaque fois, Kalamu ajoute au projet un mémo avec la question, les seuils, les nombres, la date et le modèle, pour votre section de méthode.
 
-Vous pouvez ensuite [lancer un traitement sur les seuls documents gardés](projects.md#travailler-sur-plusieurs-ou-sur-un-seul). Trier n’envoie rien et ne coûte rien.
+Vous pouvez ensuite [confier les documents gardés à une configuration enregistrée](projects.md#continuer-avec-ce-que-vous-avez-garde), en gardant la trace de ce qui a continué : le lien sous les seuils y mène. Trier n’envoie rien et ne coûte rien.
 
 ### Vérifier les seuils sur un échantillon {#verifier-les-seuils-sur-un-echantillon}
 

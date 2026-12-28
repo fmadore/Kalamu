@@ -6,11 +6,13 @@ use std::sync::Arc;
 
 use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile, Task};
 use kalamu_engine::{Engine, Unplaced};
+use kalamu_projects::Projects;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
 use crate::pipelines::format_words;
+use crate::projects::refused;
 use crate::shell::Shell;
 
 /// The jobs, newest first, as the app's list shows them.
@@ -44,6 +46,10 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     let ceiling = shell.engine.job_ceiling(id)?;
     let warnings = crate::warnings::of_job(&shell.engine, &job)?;
     let unplaced = shell.engine.unplaced(&job);
+    // Made by `projects continue`, or by the app's *Continue with the reviewed selection*.
+    let made_of = Projects::new(shell.store.clone(), shell.store.clone())
+        .handoff_of_job(id)
+        .map_err(refused)?;
     if out.json {
         let mut payload = json!({
             "event": "job",
@@ -59,6 +65,9 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
         }
         if let Some(left) = &unplaced {
             payload["not_written"] = unplaced_json(&job, left);
+        }
+        if let Some(selection) = &made_of {
+            payload["selection"] = json!(selection);
         }
         out.say("", payload);
         return Ok(Code::Done);
@@ -84,6 +93,18 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
             setup.label,
             setup.provider.as_str(),
             setup.model
+        ));
+    }
+    if let Some(s) = &made_of {
+        out.note(format!(
+            "  from      the reviewed selection {} of {}: {} document(s) kept, {} left behind, {} \
+             set aside, {} undecided",
+            short(s.id),
+            s.approved_at.utc_date(),
+            s.counts.kept,
+            s.counts.left_behind(),
+            s.counts.set_aside,
+            s.counts.undecided
         ));
     }
     for source in &job.sources {

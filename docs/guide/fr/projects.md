@@ -108,6 +108,49 @@ Par la suite :
 Pour des fichiers hors d’un projet, la même question se trouve dans Nouveau traitement : choisissez **Analyser des textes**, puis **Parle-t-il de ma
 question ?** Pour trier des enregistrements ou des images selon plusieurs questions fermées à la fois, voyez [Décision rapide](quick-decision.md).
 
+## Continuer avec ce que vous avez gardé {#continuer-avec-ce-que-vous-avez-garde}
+
+Sur quatre cents rapports, vous en avez gardé soixante. Confiez-les maintenant à une [configuration
+enregistrée](workflows.md#les-configurations-des-réglages-à-reprendre), une analyse par exemple. Kalamu montre ce qu’elle lira avant que rien ne soit
+créé ni envoyé, et garde la trace de ce qui a continué. Vous pourrez recommencer le mois prochain, ou montrer à un collègue exactement ce qui a été lu, et
+sur la décision de qui.
+
+![La sélection vérifiée : la configuration enregistrée, le nombre de documents gardés, écartés et sans décision, et la liste de ceux à lire](../images/fr/reviewed-selection.png)
+*L’origine de la décision pour chaque document, la réponse du modèle, et ce qui sera lu.*
+
+1. Ouvrez **Sélection vérifiée**, dans le panneau latéral du projet. Elle y figure dès qu’un document est gardé ou écarté.
+2. Choisissez une **Configuration enregistrée**, puis, sous **Documents de**, tout le projet ou une collection.
+3. Ouvrez les listes en dessous. Chaque document se trouve dans l’une d’elles :
+
+| Liste | Ce qu’elle contient |
+| --- | --- |
+| **À lire** | Les documents qui continuent, chacun avec ce qui en est lu : le texte d’une de ses lectures, tel que vous l’avez corrigé, ou son propre fichier. Les pages en échec sont nommées |
+| **Gardés, lus plusieurs fois : choisissez une lecture** | Kalamu ne choisit pas à votre place. **Utiliser cette lecture** en fait la lecture retenue pour ce document |
+| **Gardés, mais impossibles à lire** | Chacun avec la raison : pas encore de texte, un fichier déplacé, un texte trop long pour le modèle |
+| **Gardés, déjà lus par cette configuration** | Une sélection antérieure lui a confié le même texte. Il n’est ni relu ni payé de nouveau, sauf si vous cochez **Les relire** |
+| **Sans décision** | Vous ne l’avez ni gardé ni écarté. Ce que le modèle a répondu est une suggestion, et ne fait rien avancer |
+| **Écartés** | Ceux-là restent de côté |
+
+Chaque ligne dit si vous avez décidé *à la main* ou *par les seuils* d’une [décision rapide](quick-decision.md#trier-et-decider), et à côté ce que le
+modèle a répondu. **Modifié depuis cette réponse** signale un document dont vous avez corrigé le texte, ou dont le fichier a été remplacé, après que le
+modèle l’a vu. Vous pouvez encore, ici, **Garder** un document ou en **Écarter** un autre.
+
+4. Lisez **Avant de lancer** : le coût estimé, où vont les textes, et combien de ces documents quittent votre ordinateur pour la première fois. Si des
+   documents gardés ne peuvent pas suivre, réglez leur cas, ou cochez la case qui permet de continuer sans eux.
+5. Cliquez sur **Continuer avec 58 documents**. Le traitement est lancé, rattaché au projet.
+
+Si quelque chose a changé pendant votre lecture (une étiquette, une correction, la configuration), rien n’est lancé. Kalamu montre la sélection telle qu’elle
+est à présent, et vous attend de nouveau. Rien ne part non plus de lui-même quand vous gardez ou écartez un document.
+
+**Le mois prochain.** Ajoutez les nouveaux documents, décidez de leur sort, et ouvrez la même page. Elle dit combien ont été ajoutés, ont changé ou ne
+continuent plus depuis la dernière sélection, et ne fait lire que ce qui est nouveau. Le traitement antérieur et vos corrections restent tels quels.
+
+**La trace.** **Ce qui a continué auparavant** liste chaque sélection telle qu’elle était ce jour-là : une étiquette changée plus tard n’y change rien.
+**Exporter…** l’écrit dans un fichier JSON, accompagné d’un classeur Excel et d’un CSV : une ligne par document, avec votre décision, la réponse du modèle,
+le texte qui a été lu et le traitement qui l’a lu. La page du traitement y ramène par **Voir la sélection**.
+
+Regarder une sélection n’envoie rien et ne coûte rien. Le traitement envoie et coûte ce que prévoit sa configuration.
+
 ## Garder un projet sur cet ordinateur
 
 Certains documents ne doivent pas quitter votre ordinateur : des entretiens dont la confidentialité a été promise, des archives qu’un comité d’éthique

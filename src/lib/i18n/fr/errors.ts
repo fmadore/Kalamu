@@ -297,6 +297,10 @@ export const error: Messages['error'] = {
 		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
 	'decisions.no_project':
 		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
+	'handoff.blocked':
+		'Cette sélection ne peut pas continuer telle quelle : ce qui l’en empêche est affiché ci-dessous. Rien n’a été créé ni envoyé.',
+	'handoff.left_behind':
+		'Certains des documents gardés ne peuvent pas continuer : choisissez une lecture pour eux, ou cochez qu’ils restent de côté. Rien n’a été créé ni envoyé.',
 	'questions.unnamed': 'Une liste de questions demande un nom.',
 	'questions.invalid_file':
 		'Ce n’est pas un fichier de listes de questions Kalamu, ou il provient d’une version plus récente de Kalamu.',

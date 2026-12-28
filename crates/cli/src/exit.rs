@@ -13,9 +13,11 @@
 //! | 6 | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`--only-new`, a folder added to a project, its new files). |
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). A watch ends so too, once what it may spend is spent. |
 //! | 8 | Not found: the pipeline, the job or the format named. |
-//! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |
+//! | 9 | Something waits for you: a workflow run at a step to review, then `kalamu-cli runs approve`; or a reviewed selection that changed since you were shown it (`projects continue`). |
 //! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; nothing is saved of a server being found or tried; a watch has ended. |
 
+use kalamu_catalog::CannotRun;
+use kalamu_core::{ProviderError, ProviderId};
 use kalamu_engine::EngineError;
 
 /// The exit codes in the table above.
@@ -30,7 +32,8 @@ pub enum Code {
     Unfinished = 6,
     Paused = 7,
     NotFound = 8,
-    /// A workflow run stopped at a step that waits for the researcher's review.
+    /// A workflow run stopped at a step that waits for the researcher's review, or a selection
+    /// approved that is no longer the one shown.
     Waiting = 9,
     Interrupted = 130,
 }
@@ -98,6 +101,17 @@ pub enum CliError {
 }
 
 impl CliError {
+    /// A model that cannot run now, by its name: a key to add, a download to make.
+    pub fn cannot_run(provider: &ProviderId, model: String, why: CannotRun) -> Self {
+        match why {
+            CannotRun::KeyMissing => EngineError::MissingKey(provider.to_string()).into(),
+            CannotRun::NotDownloaded => {
+                EngineError::NotReady(ProviderError::NotInstalled(model)).into()
+            }
+            CannotRun::Unavailable => Self::Other(format!("{model} cannot run here now")),
+        }
+    }
+
     pub fn code(&self) -> Code {
         match self {
             Self::InUse(_) => Code::InUse,

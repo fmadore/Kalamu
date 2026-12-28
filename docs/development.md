@@ -456,7 +456,7 @@ phone 320 pixels wide, and each part a visitor can use.
 
 Some pictures of the app are taken from the preview with sample data, in both languages:
 `npm run screenshots:site`, from the root, takes them all again. They are the ones on the site's
-own pages, in both themes (`site/src/assets/app/`), eight of the guide's (`docs/guide/images/`)
+own pages, in both themes (`site/src/assets/app/`), nine of the guide's (`docs/guide/images/`)
 and the Windows store's *New job*, which the guide shows too. `-- --scene guide` takes one kind,
 `-- --scene guide/map` one picture. Taken again, a picture is the same but for a few faint pixels
 unless the interface changed; a change that shows in them is followed by this command, in the same

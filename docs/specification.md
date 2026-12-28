@@ -1497,6 +1497,24 @@ analysed, compared. A **project** keeps it together
   and says why: read by several jobs, read more than once with none preferred, or not read into
   text yet. The project decides this (`selection_comparison`); it never chooses a reading for
   the researcher.
+- **A saved pipeline on the reviewed selection**
+  ([decision](decisions/2026-12-28-a-pipeline-on-a-reviewed-selection.md),
+  [#671](https://github.com/fmadore/Kalamu/issues/671)). *Reviewed selection*, in a project once a document is
+  kept or set aside, gives the documents kept, of the project or of a collection, to a saved pipeline. Every
+  document is in one list, and the lists add up: to be read; kept but read several times with none preferred;
+  kept but not readable, with the reason; kept and already read by the same pipeline, unchanged; undecided;
+  set aside. A decision by hand is told from one a quick decision's thresholds gave, and both from the model's
+  answer, which sends nothing on. A document whose text or file changed since that answer is marked. What is
+  read of each document is named first: the corrected text of its preferred or only reading, or its own file.
+  The cost, the providers and how many documents leave the computer for the first time come before the start.
+  The selection is worked out again when the researcher goes on: if a decision, a reading, a correction, a file
+  or the pipeline differs from what was shown, nothing is made and it is shown again. Documents kept that
+  cannot go hold it back until they are settled or left behind on purpose. The project keeps a record of what
+  went on: each document with its decision and whose it was, the model's answer, the input with its
+  fingerprint, the versions of the question and the pipeline, the job made, and those that did not go on.
+  Nothing done later changes that record, and it outlives the job. The next selection for the same pipeline
+  says what was added, changed or no longer goes on. *Export…* writes the record for a colleague
+  ([format](formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)). No tag ever starts a job.
 - **What to check**: one list, for the project, a collection or a selection, of the pages and
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).
@@ -2420,7 +2438,7 @@ same engine, never a second way of doing the work:
   its themes with a synthesis and the next interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
-  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
+  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects continue` (a pipeline given the documents kept, shown first and approved by a code) and `projects continued`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
@@ -2472,7 +2490,7 @@ same engine, never a second way of doing the work:
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, or with new files that could not be read, 7 paused (a ceiling, the estimate, a
   provider), 8 a job, pipeline or file not found, 9 a workflow run waiting for the researcher to
-  approve a step, 130 interrupted.
+  approve a step, or a selection that changed before it was approved, 130 interrupted.
 - **Not in this version:** the review itself (correcting beside the source, regions drawn on a
   page, the player); a photograph prepared; a workflow step made from a prompt alone (pending
   `#498`'s shared model-choice rules); running a workflow straight from an exported file without

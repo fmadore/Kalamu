@@ -43,6 +43,23 @@ describe('counts in English', () => {
 		expect(en.jobs.sample.spread(1)).toBe('A sample: 1 page from each document.');
 		expect(en.jobs.sample.spread(2)).toBe('A sample: 2 pages spread through each document.');
 	});
+
+	it('say a reviewed selection of one document', () => {
+		const t = en.handoff;
+		expect([1, 2].map((n) => t.go(n))).toEqual([
+			'Continue with 1 document',
+			'Continue with 2 documents'
+		]);
+		expect(t.countsByHand(1, 1, 0, 0, 0, 0)).toBe('1 document: 1 kept, 0 set aside, 0 undecided');
+		expect(t.countsByHand(4, 2, 1, 1, 1, 1)).toBe(
+			'4 documents: 2 kept (1 by hand), 1 set aside (1 by hand), 1 undecided'
+		);
+		expect([1, 2].map((n) => t.leaveBehind(n))).toEqual([
+			'Go on without the document kept that cannot go',
+			'Go on without the 2 documents kept that cannot go'
+		]);
+		expect([1, 2].map((n) => t.removed(n))).toEqual(['1 no longer goes on', '2 no longer go on']);
+	});
 });
 
 describe('counts in French', () => {
@@ -105,5 +122,35 @@ describe('counts in French', () => {
 		expect(plain(fr.jobs.sample.spread(2))).toBe(
 			'Un essai : 2 pages prises ici et là dans chaque document.'
 		);
+	});
+
+	it('agree a reviewed selection with its number', () => {
+		const t = fr.handoff;
+		expect([1, 2].map((n) => t.go(n))).toEqual([
+			'Continuer avec 1 document',
+			'Continuer avec 2 documents'
+		]);
+		expect([0, 1, 2].map((n) => plain(t.countsByHand(n, n, 0, n, n, 0)))).toEqual([
+			'0 document : 0 gardé, 0 écarté, 0 sans décision',
+			'1 document : 1 gardé, 1 écarté (1 à la main), 0 sans décision',
+			'2 documents : 2 gardés, 2 écartés (2 à la main), 0 sans décision'
+		]);
+		expect([1, 2].map((n) => t.leaveBehind(n))).toEqual([
+			'Continuer sans le document gardé qui ne peut pas suivre',
+			'Continuer sans les 2 documents gardés qui ne peuvent pas suivre'
+		]);
+		expect([0, 1, 2].map((n) => t.changedInputs(n))).toEqual([
+			'0 modifié',
+			'1 modifié',
+			'2 modifiés'
+		]);
+		expect([1, 2].map((n) => t.left(n, n, n))).toEqual([
+			'1 laissé de côté, 1 écarté, 1 sans décision',
+			'2 laissés de côté, 2 écartés, 2 sans décision'
+		]);
+		expect([1, 2].map((n) => t.readBefore(n))).toEqual([
+			'1 lu par un traitement antérieur',
+			'2 lus par un traitement antérieur'
+		]);
 	});
 });

@@ -267,6 +267,9 @@ fn everything_reads(store: &SqliteStore) -> Result<(), StoreError> {
         store.links(id)?;
         store.preferred(id)?;
         store.memos(id)?;
+        for listed in store.handoffs(id)? {
+            store.handoff(listed.id)?;
+        }
         store.kept_aside(id)?;
         store.review_sample(id, "project")?;
         store.results_set_aside(id, "project")?;

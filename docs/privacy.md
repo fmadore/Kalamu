@@ -453,7 +453,9 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   memos attached to documents, themes or quotations, paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
   preferred, the folders it looks in for new files, with the paths, sizes, dates and, for some, fingerprints
   of the files met there that it does not hold (never carried in a project file, and deleted with the
-  project), what the user decided in its list of what to check (the items kept aside with
+  project), the documents the user kept and gave to a saved pipeline, as they were then (titles, file names,
+  fingerprints, decisions, the model's answers, what was read of each and the job made of them), what the
+  user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, the translations the user gives them, review status), the pairs kept apart, each request for
@@ -650,9 +652,9 @@ each page, its canvas and the image address it was fetched from.
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions (archival and fieldwork) of the project's documents, the text the models read from
 them, the models' answers, the user's corrections, review marks, speaker names and roles, analytic
-memos, tags, what they kept or set aside, the project
-dictionary (without the replacements of its pseudonymised copies or the names left as written in
-them), what each request cost, and how its photographed pages were turned, cropped or split
+memos, tags, what they kept or set aside, the record of the documents given to a saved pipeline, the
+project dictionary (without the replacements of its pseudonymised copies or the names left as written
+in them), what each request cost, and how its photographed pages were turned, cropped or split
 (each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
 When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
@@ -972,7 +974,8 @@ given release is the one dated for it in the repository.
 
 - **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
   from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
-  it met; nothing of this is sent.
+  it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;
+  nothing of this is sent.
 - **26 December 2026 (AfriqueQwen 8B)**: adds AfriqueQwen 8B, an offline language model for African
   languages, downloaded when the user asks from a pinned repository on Hugging Face
   (`mradermacher/AfriqueQwen-8B-GGUF`) and verified by size and SHA-256. It reads texts on the

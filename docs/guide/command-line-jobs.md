@@ -318,8 +318,9 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   nothing; with `--json`, a `file` line for each file with its value, its group and the decision
   its document carries, then a `counts` line.
 - `--list kept`, `check` or `set-aside` prints one group's files, one path a line, and tags
-  nothing: pipe the kept files into another `run`, or use `run --project … --tag Kept` once they
-  are tagged.
+  nothing: pipe the kept files into another `run`. Once they are tagged,
+  [`projects continue`](command-line-projects.md#continue) gives them to a pipeline and records what
+  went on.
 - Without them, the kept files' documents are tagged *Kept* and the set-aside ones *Set aside*, in
   the interface language of `settings` (the tags a screening gives), and the sort is recorded as a
   memo on the job in each project (question, option, thresholds, counts, date, the exact model).
@@ -426,7 +427,8 @@ kalamu-cli retry 3f2a91c0
   take. It also names the pages to check: a transcript without its speakers or with odd times, a
   translation that came back as it was, and words in
   [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
-  `watch`, `resume` and `retry` name them when the job ends.
+  `watch`, `resume` and `retry` name them when the job ends. For a job made from the
+  [documents kept](command-line-projects.md#continue) in a project, it names the selection.
 - `resume <JOB>` is **Resume**: a paused, interrupted or unfinished job goes on where it stopped.
   What was read comes from what Kalamu kept, and is never sent or paid for twice. `--ceiling <USD>`
   gives the job a new ceiling, and `--allow-send` agrees to its providers for this run.

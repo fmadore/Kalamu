@@ -278,6 +278,10 @@ export const error = {
 		'The files cannot be sorted this way: check the question, the option and the two thresholds.',
 	'decisions.no_project':
 		'Keeping and setting aside need the files in a project: add this job to one from the project’s page (Add an existing job).',
+	'handoff.blocked':
+		'This selection cannot go on as it stands: what keeps it is shown below. Nothing was made and nothing was sent.',
+	'handoff.left_behind':
+		'Some of the documents you kept cannot go on: choose a reading for them, or tick that they stay behind. Nothing was made and nothing was sent.',
 	'questions.unnamed': 'A question set needs a name.',
 	'questions.invalid_file':
 		'This is not a file of Kalamu question sets, or it comes from a newer version of Kalamu.',

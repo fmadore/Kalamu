@@ -28,6 +28,7 @@ use crate::shell::{Shell, Wiring};
 
 mod catalog;
 mod compare;
+mod continued;
 mod copies;
 mod decide;
 mod decisions;

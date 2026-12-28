@@ -27,7 +27,7 @@ pub fn refused(e: ProjectError) -> CliError {
 }
 
 /// The one of `all` that `asked` names: a name (any case) first, then the start of an id.
-fn one<'a, T>(
+pub(super) fn one<'a, T>(
     all: &'a [T],
     asked: &str,
     what: &str,

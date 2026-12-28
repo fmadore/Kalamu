@@ -231,10 +231,7 @@ impl Engine {
         pace: Pace,
         estimate: &crate::Estimate,
     ) -> Result<(), StoreError> {
-        let estimate_usd = match pace {
-            Pace::Economy => estimate.total_economy_usd.or(estimate.total_usd),
-            _ => estimate.total_usd,
-        };
+        let estimate_usd = estimate.at(pace);
         let mut limits = self.store.job_limits(job)?.unwrap_or(JobLimits {
             job,
             ceiling_usd: self.spending_rules().default_ceiling_usd,
@@ -258,11 +255,7 @@ impl Engine {
             sample_pages: job.settings.sample_pages,
             sample_spread: job.settings.sample_spread,
         };
-        let estimate = self.estimate(&request);
-        match job.settings.pace {
-            Pace::Economy => estimate.total_economy_usd.or(estimate.total_usd),
-            _ => estimate.total_usd,
-        }
+        self.estimate(&request).at(job.settings.pace)
     }
 
     /// Pauses the running job `id` when what it has spent reaches its ceiling or passes its

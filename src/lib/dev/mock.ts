@@ -7,6 +7,7 @@ import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
+import type { Pipeline } from '../bindings/Pipeline.js';
 import type { Preset } from '../bindings/Preset.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
@@ -17,6 +18,7 @@ import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
 import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
 import { newFilesCommand } from './mockNewFiles.js';
+import { handoffCommand } from './mockHandoff.js';
 import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { referencesCommand } from './mockReferences.js';
@@ -260,6 +262,13 @@ export function installMock(): void {
 		if (refound !== undefined) return refound;
 		const cameIn = newFilesCommand(cmd, a, job);
 		if (cameIn !== undefined) return cameIn;
+		const handed = handoffCommand(
+			cmd,
+			a,
+			() => presetCommand('list_pipelines', {}) as Pipeline[],
+			analysisJob
+		);
+		if (handed !== undefined) return handed;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;

@@ -10,6 +10,7 @@
 	import DocumentTable from './DocumentTable.svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import FindOriginalsDialog from './FindOriginalsDialog.svelte';
+	import HandoffView from './HandoffView.svelte';
 	import Icon from './Icon.svelte';
 	import TermLink from './TermLink.svelte';
 	import ProjectActionMenu from './ProjectActionMenu.svelte';
@@ -48,7 +49,8 @@
 		projectId,
 		collectionId,
 		opening,
-		selection = []
+		selection = [],
+		handoffId
 	}: {
 		projectId: string;
 		collectionId?: string;
@@ -56,6 +58,8 @@
 		opening?: ProjectPane;
 		/** Documents chosen in the table, for the list of what to check. */
 		selection?: string[];
+		/** A reviewed selection that went on, to open among those that did. */
+		handoffId?: string;
 	} = $props();
 	const m = messages();
 
@@ -68,6 +72,7 @@
 		'timeline',
 		'map',
 		'queue',
+		'handoff',
 		'dictionary',
 		'themes',
 		'activity'
@@ -429,6 +434,8 @@
 							{selection}
 						/>
 					{/key}
+				{:else if pane === 'handoff'}
+					<HandoffView {view} {collectionId} {handoffId} onchange={load} />
 				{:else if pane === 'dictionary'}
 					<DictionaryView
 						{projectId}

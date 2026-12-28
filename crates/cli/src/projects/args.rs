@@ -379,6 +379,18 @@ pub(super) enum Action {
     /// Which of the project's documents speak of your question: one analysis of their texts,
     /// each answered relevant, not relevant or unsure, with the passages that show it.
     Screen(Box<screen::ScreenArgs>),
+    /// Run a saved pipeline on the documents you kept: shown first, with the code that approves
+    /// exactly what is shown; then, with --approve, made into a job, recorded and run.
+    Continue(Box<continued::ContinueArgs>),
+    /// List the reviewed selections that went on to a job, the last one first; with one named,
+    /// each of its documents and what became of it.
+    Continued {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The selection, by the first characters of its id or of its job's, or by its job's
+        /// name.
+        selection: Option<String>,
+    },
 }
 
 /// A decision `projects decide` gives.
@@ -547,6 +559,18 @@ pub(super) enum ExportAction {
         /// id; repeated for several.
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
+    },
+    /// A reviewed selection that went on to a job (`projects continued` lists them), for a
+    /// colleague to set beside that job: every document with what was decided, what was read of
+    /// it and by which job, as JSON with a workbook and a CSV beside it.
+    Selection {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The selection, by the first characters of its id or of its job's, or by its job's
+        /// name.
+        selection: String,
+        /// The JSON file to write (.json is added); the workbook and the CSV go beside it.
+        file: PathBuf,
     },
     /// The whole project for QDA software (NVivo, MAXQDA, ATLAS.ti), as a REFI-QDA .qdpx file.
     Qda {

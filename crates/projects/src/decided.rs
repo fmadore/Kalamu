@@ -7,23 +7,11 @@
 //! is read in English, since a project file passes between colleagues and the language
 //! changes. This crate knows no language; the shell hands the words in ([`DecisionWords`]).
 
-use kalamu_core::{DocumentId, ProjectError, ProjectId, tag_name};
+use kalamu_core::{DocumentId, ProjectError, ProjectId, TagDecision, tag_name};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{ProjectView, Projects};
-
-/// The decision a document's tags carry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum TagDecision {
-    Keep,
-    SetAside,
-    /// Both, given in two languages or by two people: a conflict to settle, read the same in
-    /// every language.
-    Both,
-}
 
 /// A decision asked for documents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

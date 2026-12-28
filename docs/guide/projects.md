@@ -109,6 +109,49 @@ Later on:
 For files outside a project, the same question is in New job: choose **Analyse texts**, then **Does it speak of my
 question?** To sort recordings or pictures by several closed questions at once, see [Quick decision](quick-decision.md).
 
+## Continue with what you kept
+
+You have kept sixty reports out of four hundred. Now give them to a [pipeline you
+saved](workflows.md#pipelines-a-set-up-you-can-start-again), an analysis for example. Kalamu shows what it will read before
+anything is made or sent, and keeps a record of what went on. You can do the same again next month, or show a colleague exactly
+what was read and on whose decision.
+
+![The reviewed selection: the saved pipeline, the counts of documents kept, set aside and undecided, and the list to be read](images/en/reviewed-selection.png)
+*Whose decision each document carries, what the model answered, and what will be read.*
+
+1. Open **Reviewed selection**, in the project's side panel. It is there once a document is kept or set aside.
+2. Choose a **Saved pipeline**, then under **Documents of** the whole project or one collection.
+3. Open the lists below it. Every document is in one of them:
+
+| List | What is in it |
+| --- | --- |
+| **To be read** | The documents that go on, each with what is read of it: the text of one of its readings, as you corrected it, or its own file. Pages that failed are named |
+| **Kept, read several times: choose a reading** | Kalamu does not choose for you. **Use this reading** makes one the document's preferred reading |
+| **Kept, but cannot be read** | Each with the reason: no text yet, a file that was moved, a text too long for the model |
+| **Kept, already read by this pipeline** | An earlier selection gave it the same text. It is neither read nor paid for again, unless you tick **Read them again** |
+| **Undecided** | You have neither kept it nor set it aside. What the model answered is a suggestion, and sends nothing on |
+| **Set aside** | These stay behind |
+
+Each row says whether you decided *by hand* or *by the thresholds* of a [quick decision](quick-decision.md#sorting-and-deciding),
+and beside it what the model answered. **Changed since this answer** marks a document whose text you corrected, or whose file was
+replaced, after the model saw it. You can still **Keep** a document or **Set aside** another here.
+
+4. Read **Before it starts**: the estimated cost, where the texts go, and how many of these documents leave your computer for
+   the first time. If kept documents cannot go, settle them, or tick the box that goes on without them.
+5. Press **Continue with 58 documents**. The job starts, tied to the project.
+
+If something changed while you were reading (a tag, a correction, the pipeline), nothing starts. Kalamu shows the selection as it
+now stands, and waits for you again. Nor does anything start by itself when you keep or set aside a document.
+
+**Next month.** Add the new documents, decide on them, and open the same page. It says how many were added, changed or no longer go
+on since the last selection, and reads only what is new. The earlier job and your corrections stay as they are.
+
+**The record.** **What went on before** lists each selection as it was that day: a tag you change later does not change it.
+**Export…** writes it as a JSON file, with an Excel workbook and a CSV beside it: one row per document, with your decision, the
+model's answer, the text that was read and the job that read it. The job's own page leads back to it with **See the selection**.
+
+Looking at a selection sends nothing and costs nothing. The job sends and costs what its pipeline does.
+
 ## Keep a project on this computer
 
 Some material must not leave your computer: interviews promised confidentiality, records an ethics board restricts. Open

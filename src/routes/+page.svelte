@@ -261,6 +261,7 @@
 						documentId={app.view.documentId}
 						pane={app.view.pane}
 						selection={app.view.selection}
+						handoffId={app.view.handoffId}
 					/>
 				{:else if app.view.name === 'workflows'}
 					<WorkflowsView

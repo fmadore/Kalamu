@@ -14,8 +14,9 @@ consent, a project kept on this computer, and costs.
 
 Organising, searching by words, listing a word in context, checking quotations, the timeline,
 describing, the dictionary and pseudonyms never call a model: they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
-interviews, the dictionary's proposed merges, a screening, a comparison and a pseudonymised copy
-analysed send anything, and each says what and to whom where it is described below.
+interviews, the dictionary's proposed merges, a screening, a pipeline run on the documents kept, a
+comparison and a pseudonymised copy analysed send anything, and each says what and to whom where it
+is described below.
 
 A project, a collection, a memo or a profile is named by its name (any case) or the first
 characters of its id, as `projects show` lists them; a document by its title, its file's name or
@@ -177,6 +178,7 @@ kalamu-cli projects export descriptions interviews inventory.json --collection "
 kalamu-cli projects export descriptions interviews inventory.json --profile "Archive list"
 kalamu-cli projects export answers interviews 7b1e0d44 screening.xlsx
 kalamu-cli projects export review interviews review.json
+kalamu-cli projects export selection interviews 5b1e0d44 selection.json
 ```
 
 - `descriptions` is **Export descriptions**: every part with where it came from, or the columns of
@@ -187,6 +189,10 @@ kalamu-cli projects export review interviews review.json
 - `review` writes the review list of the project, a collection (`--collection`) or documents
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
+- `selection` writes what [`projects continue`](#continue) gave a pipeline, as **Export…** does: one row
+  for each document of the selection, those left behind included, with your decision, the model's answer,
+  the text that was read, and the job and file it became
+  ([its columns](../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)).
 
 `projects export qda` writes the whole project for NVivo, MAXQDA or ATLAS.ti, as the **Themes**
 tab's **Export project (.qdpx)…** does: one REFI-QDA file (`.qdpx` is added when the name has
@@ -592,6 +598,47 @@ provider; `--model`, `--language` (the languages to answer in), `--name`, `--cei
 `--allow-send` and `--dry-run` work as for [`interview`](command-line-jobs.md#analysing-an-interview-interview),
 and a project kept on this computer is refused before anything else (exit `5`). The job is followed
 to its end as `run` follows one.
+
+## Continuing with the documents kept (`projects continue`) {#continue}
+
+`projects continue <PROJECT> --pipeline <NAME>` is **Continue with the reviewed selection**
+([Projects](projects.md#continue-with-what-you-kept)): it gives a saved pipeline the documents you
+kept. It takes two commands. The first shows the selection, the second goes on with exactly what was
+shown.
+
+```bash
+kalamu-cli projects continue reports --pipeline "Themes of the reports"
+kalamu-cli projects continue reports --pipeline "Themes of the reports" --approve 3f9c02ab71de --ceiling 10
+kalamu-cli projects continued reports                 # what went on before
+kalamu-cli projects continued reports 5b1e0d44        # one selection, document by document
+```
+
+The first lists every document under what becomes of it, as the page does, with whose decision it
+carries and what the model answered. The estimate, the providers and what changed since the last
+selection follow, then a code. Nothing is made and nothing is sent.
+
+`--approve <CODE>` works the selection out again. If it is still the one the code was given for, it
+becomes a job, tied to the project and followed to its end as `run` follows one. If anything changed
+(a tag, a correction, the pipeline), it is shown again with a new code, nothing is made, and the
+command ends with exit `9`.
+
+- `--collection <NAME>`: that collection's documents only.
+- `--read texts` or `--read files`: what the pipeline is given of each document, its text as you
+  corrected it or the file itself. The texts, for a pipeline that reads texts.
+- `--question <QUESTION>`: the question whose answers stand beside your decisions, by its words or by
+  the job that asked it; `none` for none.
+- `--leave-behind`: go on without the documents kept that cannot be read, or that were read several
+  times with no reading preferred (`projects prefer` chooses one). Without it they stop the command
+  (exit `2`).
+- `--again`: give again the documents an earlier selection gave the same pipeline, unchanged since.
+- `--name`, `--out`, `--ceiling` and `--allow-send` work as for [`run`](command-line-jobs.md#running-a-job-run).
+
+Give both commands the same options, since the code stands for what they show. A pipeline that would
+send the documents of a project kept on this computer is refused (exit `5`).
+
+`continued` lists what went on, the last selection first; name one, by the first characters of its id or
+of its job's, to see its documents as they were that day. `status` names the selection a job was made
+from.
 
 ## Comparing chosen documents (`projects compare`)
 

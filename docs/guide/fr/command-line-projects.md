@@ -15,8 +15,8 @@ projets et documents, le consentement, un projet gardé sur cet ordinateur, les 
 Ranger, chercher par les mots, relever un mot en contexte, vérifier des citations, la chronologie,
 décrire, le dictionnaire et les pseudonymes n’appellent jamais de modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
 note de préparation entre entretiens, les regroupements proposés du dictionnaire, un tri, une
-comparaison et l’analyse d’une copie pseudonymisée envoient quelque chose, et chacune dit quoi et à
-qui là où elle est décrite plus bas.
+configuration lancée sur les documents gardés, une comparaison et l’analyse d’une copie pseudonymisée
+envoient quelque chose, et chacune dit quoi et à qui là où elle est décrite plus bas.
 
 Un projet, une collection, un mémo ou un profil se désigne par son nom (sans tenir compte des
 majuscules) ou par les premiers caractères de son identifiant, tels que `projects show` les liste ;
@@ -185,6 +185,7 @@ kalamu-cli projects export descriptions entretiens inventaire.json --collection 
 kalamu-cli projects export descriptions entretiens inventaire.json --profile "Liste d’archives"
 kalamu-cli projects export answers entretiens 7b1e0d44 tri.xlsx
 kalamu-cli projects export review entretiens relecture.json
+kalamu-cli projects export selection entretiens 5b1e0d44 selection.json
 ```
 
 - `descriptions` fait ce que fait **Exporter les descriptions** : chaque élément avec sa
@@ -195,6 +196,11 @@ kalamu-cli projects export review entretiens relecture.json
 - `review` écrit la liste de relecture du projet, d’une collection (`--collection`) ou de documents
   (`--document`, répété) : ce qui vous attend, le tirage, et ce que vous avez mis de côté, avec vos
   décisions.
+- `selection` écrit ce que [`projects continue`](#continuer) a confié à une configuration, comme
+  **Exporter…** : une ligne par document de la sélection, ceux laissés de côté compris, avec votre
+  décision, la réponse du modèle, le texte lu, et le traitement et le fichier qu’il est devenu
+  ([ses colonnes](../../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1), en
+  anglais).
 
 `projects export qda` écrit tout le projet pour NVivo, MAXQDA ou ATLAS.ti, comme **Exporter le projet
 (.qdpx)…** dans l’onglet **Thèmes** : un seul fichier REFI-QDA (`.qdpx` s’ajoute quand le nom a une
@@ -626,6 +632,50 @@ au fournisseur du modèle ; `--model`, `--language` (les langues dans lesquelle
 `--ceiling`, `--allow-send` et `--dry-run` fonctionnent comme pour
 [`interview`](command-line-jobs.md#entretien), et un projet gardé sur cet ordinateur est refusé avant
 toute chose (code `5`). Le traitement est suivi jusqu’à sa fin comme `run` en suit un.
+
+## Continuer avec les documents gardés (`projects continue`) {#continuer}
+
+`projects continue <PROJECT> --pipeline <NAME>` fait ce que fait **Continuer avec la sélection
+vérifiée** ([Projets](projects.md#continuer-avec-ce-que-vous-avez-garde)) : il confie à une
+configuration enregistrée les documents que vous avez gardés. Il faut deux commandes. La première
+montre la sélection, la seconde continue avec exactement ce qui a été montré.
+
+```bash
+kalamu-cli projects continue rapports --pipeline "Thèmes des rapports"
+kalamu-cli projects continue rapports --pipeline "Thèmes des rapports" --approve 3f9c02ab71de --ceiling 10
+kalamu-cli projects continued rapports                # ce qui a continué auparavant
+kalamu-cli projects continued rapports 5b1e0d44       # une sélection, document par document
+```
+
+La première range chaque document sous ce qu’il devient, comme la page, avec l’origine de la décision
+et la réponse du modèle. Viennent ensuite l’estimation, les fournisseurs et ce qui a changé depuis la
+dernière sélection, puis un code. Rien n’est créé et rien n’est envoyé.
+
+`--approve <CODE>` établit de nouveau la sélection. Si elle est toujours celle pour laquelle le code a
+été donné, elle devient un traitement, rattaché au projet et suivi jusqu’à sa fin comme `run` en suit
+un. Si quelque chose a changé (une étiquette, une correction, la configuration), elle est montrée de
+nouveau avec un nouveau code, rien n’est créé, et la commande s’arrête avec le code de sortie `9`.
+
+- `--collection <NAME>` : les documents de cette collection seulement.
+- `--read texts` ou `--read files` : ce que la configuration reçoit de chaque document, son texte tel
+  que vous l’avez corrigé ou le fichier lui-même. Les textes, pour une configuration qui lit des
+  textes.
+- `--question <QUESTION>` : la question dont les réponses figurent à côté de vos décisions, par ses
+  mots ou par le traitement qui l’a posée ; `none` pour aucune.
+- `--leave-behind` : continuer sans les documents gardés qui ne peuvent pas être lus, ou qui l’ont été
+  plusieurs fois sans résultat retenu (`projects prefer` en choisit un). Sans cette option, ils
+  arrêtent la commande (code `2`).
+- `--again` : confier de nouveau les documents qu’une sélection antérieure a déjà confiés à la même
+  configuration, inchangés depuis.
+- `--name`, `--out`, `--ceiling` et `--allow-send` fonctionnent comme pour
+  [`run`](command-line-jobs.md#lancer-un-traitement-run).
+
+Donnez les mêmes options aux deux commandes, puisque le code vaut pour ce qu’elles montrent. Une
+configuration qui enverrait les documents d’un projet gardé sur cet ordinateur est refusée (code `5`).
+
+`continued` liste ce qui a continué, la dernière sélection d’abord ; nommez-en une, par les premiers
+caractères de son identifiant ou de celui de son traitement, pour voir ses documents tels qu’ils
+étaient ce jour-là. `status` nomme la sélection dont un traitement est issu.
 
 ## Comparer des documents choisis (`projects compare`) {#comparer-des-documents}
 

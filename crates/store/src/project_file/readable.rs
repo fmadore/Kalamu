@@ -234,6 +234,9 @@ fn cells(file: &Connection) -> Result<(), ProjectFileError> {
 /// the references are checked on and the record what is read, so the two must agree.
 const SAID_TWICE: &[(&str, &str, &str)] = &[
     ("jobs", "id", "$.id"),
+    ("handoffs", "id", "$.id"),
+    ("handoffs", "project_id", "$.project_id"),
+    ("handoffs", "job_id", "$.job_id"),
     ("snapshots", "id", "$.id"),
     ("snapshots", "job_id", "$.job_id"),
     ("units", "id", "$.id"),
@@ -322,6 +325,11 @@ fn project(store: &SqliteStore) -> Result<ProjectId, StoreError> {
     store.links(id)?;
     store.preferred(id)?;
     store.memos(id)?;
+    for listed in store.handoffs(id)? {
+        if store.handoff(listed.id)?.summary() != listed {
+            return Err(corrupt("a selection handed on is listed as another"));
+        }
+    }
     store.kept_aside(id)?;
     for [scope] in texts(store, "SELECT DISTINCT scope FROM review_samples")? {
         store.review_sample(id, &scope)?;

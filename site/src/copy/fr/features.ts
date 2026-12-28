@@ -229,6 +229,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'lesquels-parlent-de-ma-question')
 			],
 			[
+				'Continuer avec ce que vous avez gardé',
+				'Les documents gardés, confiés à une analyse enregistrée. Kalamu montre d’abord ce qu’elle lira, et note sur quelle décision chacun a continué.',
+				guide('projects', 'continuer-avec-ce-que-vous-avez-garde')
+			],
+			[
 				'Recherche par mot',
 				'Sur votre ordinateur, quels que soient les majuscules, les accents ou les voyelles brèves de l’arabe.',
 				guide('search', 'trouver-un-passage')

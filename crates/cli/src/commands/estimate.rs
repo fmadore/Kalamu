@@ -1,7 +1,7 @@
 //! The estimate New job shows before Start, and `--dry-run`'s report of it.
 
 use kalamu_core::Pace;
-use kalamu_engine::{EstimateRequest, NewJob};
+use kalamu_engine::NewJob;
 use serde_json::json;
 
 use super::consent::provider_names;
@@ -9,27 +9,9 @@ use crate::exit::{CliError, Code};
 use crate::output::{Out, usd};
 use crate::shell::Shell;
 
-/// The estimate New job shows for `new`.
-pub(crate) fn estimate(shell: &Shell, new: &NewJob) -> kalamu_engine::Estimate {
-    shell.engine.estimate(&EstimateRequest {
-        task: new.task,
-        sources: new.sources.clone(),
-        setups: new.setups.clone(),
-        sample_pages: new.settings.sample_pages,
-        sample_spread: new.settings.sample_spread,
-    })
-}
-
-/// The whole job's price at its pace: economy mode's batches cost less than the usual price.
-fn at_pace(new: &NewJob, estimate: &kalamu_engine::Estimate) -> Option<f64> {
-    match new.settings.pace {
-        Pace::Fast => estimate.total_usd,
-        Pace::Economy => estimate.total_economy_usd,
-    }
-}
-
+/// The price of the estimate New job shows for `new`.
 pub(crate) fn estimate_usd(shell: &Shell, new: &NewJob) -> Option<f64> {
-    at_pace(new, &estimate(shell, new))
+    shell.engine.estimate_of(new).at(new.settings.pace)
 }
 
 /// `run --dry-run`: the estimate New job shows, set-up by set-up, and the providers that would
@@ -40,8 +22,8 @@ pub(crate) fn estimate_only(
     (what, pipeline): (&str, Option<&str>),
     out: Out,
 ) -> Result<Code, CliError> {
-    let estimate = estimate(shell, new);
-    let total = at_pace(new, &estimate);
+    let estimate = shell.engine.estimate_of(new);
+    let total = estimate.at(new.settings.pace);
     for row in &estimate.rows {
         let price = if row.nothing_to_pay {
             "nothing to pay".to_string()

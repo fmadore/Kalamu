@@ -23,6 +23,7 @@ mod decided;
 mod described;
 mod documents;
 mod filled;
+mod handed;
 mod kept;
 mod manifest;
 mod memos;
@@ -42,12 +43,14 @@ mod views;
 pub use answered::{ChoiceAnswers, DocumentAnswer};
 pub use attach::{AttachChoice, SourceMatch};
 pub use decided::{
-    Decide, Decided, DecisionWords, TagChange, TagDecision, decision_of, decision_tags,
-    decision_tags_of,
+    Decide, Decided, DecisionWords, TagChange, decision_of, decision_tags, decision_tags_of,
 };
 pub use described::{Described, TagRenamed, described};
 pub use filled::{Fill, Filled, Planned, PlannedPart, TitleChange};
-pub use kalamu_core::{DescribedBy, TextOf};
+pub use handed::{
+    Answered, Decision, DecisionsSaid, QuestionAsked, ReadIn, Reviewed, SelectionManifest,
+};
+pub use kalamu_core::{DescribedBy, TagDecision, TextOf};
 pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
 pub use memos::memos_markdown;
 pub use new_files::FolderAsk;

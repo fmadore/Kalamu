@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A project's sections down the side of its screen: all its documents, each collection and a
-	// new one named in place, then its search, its map, what needs checking, its dictionary and
-	// its activity. The one shown reads as the current page.
+	// new one named in place, then its search, its map, what needs checking, going on with the
+	// documents kept once some are, its dictionary and its activity. The one shown reads as the
+	// current page.
 	import Icon from './Icon.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -28,6 +29,8 @@
 		onname: (e: SubmitEvent) => void;
 	} = $props();
 	const m = messages();
+	/** Going on with the documents kept is offered once one was kept or set aside. */
+	const decided = $derived(view.documents.some((d) => d.decision));
 </script>
 
 <nav class="sections" aria-label={m.projects.collections}>
@@ -99,6 +102,15 @@
 		>
 			<Icon name="flag" size={14} /><span class="grow">{m.queue.title}</span>
 		</button>
+		{#if decided || pane === 'handoff'}
+			<button
+				class={['section', { current: pane === 'handoff' }]}
+				aria-current={pane === 'handoff' ? 'page' : undefined}
+				onclick={() => onpane('handoff')}
+			>
+				<Icon name="check" size={14} /><span class="grow">{m.handoff.tab}</span>
+			</button>
+		{/if}
 		<button
 			class={['section', { current: pane === 'dictionary' }]}
 			aria-current={pane === 'dictionary' ? 'page' : undefined}

@@ -223,6 +223,16 @@ pub fn check_unchanged(source: &SourceFile) -> Result<(), MediaError> {
     }
 }
 
+/// [`check_unchanged`] for a document whose files are looked at before a job is made of it: each
+/// file of a document of pages is checked too, with nothing decoded, where a run leaves it to
+/// the page it fails.
+pub fn check_as_added(source: &SourceFile) -> Result<(), MediaError> {
+    if source.is_page_set() {
+        return page_set::check_files(&source.pages);
+    }
+    check_unchanged(source)
+}
+
 pub fn hash_file(path: &Path) -> Result<String, MediaError> {
     let read_err = |e: std::io::Error| MediaError::Read {
         path: path.display().to_string(),

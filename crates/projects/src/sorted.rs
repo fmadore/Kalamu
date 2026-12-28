@@ -115,6 +115,27 @@ fn recorded(body: &str) -> Vec<(DocumentId, Option<TagDecision>)> {
         .collect()
 }
 
+/// What the latest of `records`, the oldest first, gave each document it names, and which of
+/// them it is; no decision for one whose decision was taken off or given by hand since.
+pub(crate) fn given_by(records: &[Memo]) -> HashMap<DocumentId, (MemoId, Option<TagDecision>)> {
+    records
+        .iter()
+        .flat_map(|memo| {
+            recorded(&memo.body)
+                .into_iter()
+                .map(|(document, decision)| (document, (memo.id, decision)))
+        })
+        .collect()
+}
+
+/// A record without its list of documents: the question, the thresholds, the models and the
+/// counts.
+pub(crate) fn said_of(body: &str) -> &str {
+    body.split_once(FILES_HEADING)
+        .map_or(body, |(said, _)| said)
+        .trim()
+}
+
 /// A threshold as the record writes it: keep the usual precision unless it changes the value.
 fn threshold(value: f64, levels: Option<usize>) -> String {
     let places = if levels.is_some() { 1 } else { 2 };
@@ -299,25 +320,27 @@ impl Projects {
         Ok(now)
     }
 
-    /// What the latest application naming each document gave it.
-    fn applied_decisions(
-        &self,
-        project: ProjectId,
-    ) -> Result<HashMap<DocumentId, Option<TagDecision>>, ProjectError> {
-        let mut records: Vec<_> = self
+    /// The records of a project's applications, the oldest first.
+    pub(crate) fn sort_records(&self, project: ProjectId) -> Result<Vec<Memo>, ProjectError> {
+        let mut records: Vec<Memo> = self
             .store
             .memos(project)?
             .into_iter()
             .filter(|m| matches!(m.target, MemoTarget::Job { .. }))
             .collect();
         records.sort_by_key(|m| m.created_at);
-        let mut given = HashMap::new();
-        for memo in records {
-            for (document, decision) in recorded(&memo.body) {
-                given.insert(document, decision);
-            }
-        }
-        Ok(given)
+        Ok(records)
+    }
+
+    /// What the latest application naming each document gave it.
+    fn applied_decisions(
+        &self,
+        project: ProjectId,
+    ) -> Result<HashMap<DocumentId, Option<TagDecision>>, ProjectError> {
+        Ok(given_by(&self.sort_records(project)?)
+            .into_iter()
+            .map(|(document, (_, decision))| (document, decision))
+            .collect())
     }
 
     /// The records of earlier applications that change once the researcher gives `decision` to
@@ -329,16 +352,9 @@ impl Projects {
         documents: &[DocumentId],
         decision: TagDecision,
     ) -> Result<Vec<Memo>, ProjectError> {
-        let mut records: Vec<_> = self
-            .store
-            .memos(project)?
-            .into_iter()
-            .filter(|m| matches!(m.target, MemoTarget::Job { .. }))
-            .collect();
-        records.sort_by_key(|m| std::cmp::Reverse(m.created_at));
         let mut left: HashSet<DocumentId> = documents.iter().copied().collect();
         let mut changed = Vec::new();
-        for mut memo in records {
+        for mut memo in self.sort_records(project)?.into_iter().rev() {
             if left.is_empty() {
                 break;
             }

@@ -29,7 +29,8 @@ Typical lines on the standard output:
 
 A job's `status` is `pending`, `running`, `paused`, `interrupted`, `completed`,
 `completed_with_errors` or `cancelled`. A job run without a pipeline says `"pipeline":null`; one
-made by `interview`, `projects screen` or `pseudonyms analyse` names its `project` instead.
+made by `interview`, `projects screen` or `pseudonyms analyse` names its `project` instead, and one
+made by `projects continue` its `project`, its `pipeline` and its `selection`.
 
 **Errors.** A command that fails writes its reason as a sentence on the standard error, starting
 `kalamu-cli:`. With `--json` it also writes an `error` line on the standard output, with the same
@@ -148,6 +149,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished`; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
@@ -192,7 +194,7 @@ The exit code tells a script how the command ended:
 | `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`). |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
-| `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
+| `9` | Kalamu waits for you: a workflow run, whose step you check before `runs approve`; or a selection that changed since the code given to `projects continue --approve`, shown again with its new code. |
 | `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. A `watch` always ends so, or by itself with the code of what ended it. |
 
 ## Examples

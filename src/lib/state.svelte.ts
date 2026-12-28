@@ -77,6 +77,8 @@ export type View =
 			pane?: ProjectPane;
 			/** Documents chosen in the table, for the list of what to check. */
 			selection?: string[];
+			/** A reviewed selection that went on, opened from the page of its job (#671). */
+			handoffId?: string;
 	  }
 	| { name: 'jobs'; jobId?: string }
 	/** Every job in a table, found, filtered and sorted. */
@@ -125,7 +127,15 @@ export type View =
 
 /** The panes of a project, down its side. */
 export type ProjectPane =
-	'documents' | 'search' | 'timeline' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
+	| 'documents'
+	| 'search'
+	| 'timeline'
+	| 'map'
+	| 'queue'
+	| 'handoff'
+	| 'dictionary'
+	| 'themes'
+	| 'activity';
 
 /** The sections of Settings, each a tab. */
 export type SettingsTab =

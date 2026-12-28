@@ -190,15 +190,15 @@ pub struct DocumentResult {
 
 /// The jobs a project's links name, each read once: its record and its results counted where
 /// they are kept, never its pieces to count them here. A job deleted meanwhile is left out.
-struct Loaded {
-    jobs: LoadedJobs,
+pub(crate) struct Loaded {
+    pub(crate) jobs: LoadedJobs,
 }
 
 impl Loaded {
     /// For the `whole` project, every result of a job is counted, and the pieces and
     /// corrections of each analysis that asked a choice are read too, for the project's table
     /// to read its answers; for one document, the results of the files it is linked to alone.
-    fn read(
+    pub(crate) fn read(
         projects: &Projects,
         links: &[DocumentLink],
         whole: bool,

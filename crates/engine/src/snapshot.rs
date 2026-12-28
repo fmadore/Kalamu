@@ -163,100 +163,115 @@ impl Engine {
             .iter()
             .filter(|s| only.is_none_or(|id| s.id == id))
         {
-            let Frozen {
-                text,
-                made_from,
-                parts,
-                missing,
-                task,
-                lines,
-                turns,
-                speaker_roles,
-                page_regions,
-                original_source,
-            } = self.frozen_text(&job, setup_id, source.id)?;
-            let timed = !lines.is_empty();
-            let placed = !page_regions.is_empty();
-            let has_pages = original_source.is_some();
-            if parts.is_empty() || text.trim().is_empty() {
-                continue;
+            if let Some((frozen, snapshot)) = self.frozen_source(&job, setup_id, source)? {
+                self.store.put_snapshot(&snapshot)?;
+                out.push(frozen);
             }
-            let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
-            std::fs::create_dir_all(&self.config.snapshots)
-                .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
-            let path = self.config.snapshots.join(format!("{sha256}.txt"));
-            // Named by its content: the same text frozen twice is one file, written again only
-            // when the file there no longer holds it.
-            write_frozen(&path, &text, &sha256)?;
-            let original_path = source.original_path().to_string();
-            let page_count = (placed || has_pages)
-                .then(|| {
-                    parts
-                        .iter()
-                        .filter(|p| matches!(p.piece, PieceRef::Page { .. }))
-                        .count() as u32
-                })
-                .filter(|&n| n > 0);
-            let snapshot = Snapshot {
-                id: Snapshot::new_id(),
-                job_id,
-                setup_id,
-                source_id: source.id,
-                task,
-                original_path: original_path.clone(),
-                sha256: sha256.clone(),
-                parts,
-                missing,
-                created_at: Timestamp::now(),
-                lines,
-                turns,
-                speaker_roles,
-                page_regions,
-                original_source,
-            };
-            self.store.put_snapshot(&snapshot)?;
-            let stem = crate::source_stem(&source.file_name, "document");
-            out.push(SourceFile {
-                id: SourceId::new(),
-                path: path.display().to_string(),
-                file_name: format!("{stem}.txt"),
-                sha256,
-                size_bytes: text.len() as u64,
-                modified_ms: None,
-                kind: InputKind::Text,
-                page_count,
-                duration_ms: None,
-                split_spreads: false,
-                even_out_volume: false,
-                dense_pages: None,
-                title: None,
-                derived_from: Some(DerivedFrom {
-                    snapshot_id: snapshot.id,
-                    job_id,
-                    setup_id,
-                    source_id: source.id,
-                    original_path,
-                    unit: None,
-                    timed,
-                    pseudonymised: false,
-                    made_with: None,
-                    upstream_sha256: None,
-                    made_from: Some(made_from),
-                    placed,
-                    has_pages,
-                }),
-                pages: Vec::new(),
-                prepared: Vec::new(),
-                // A text read from a pseudonymised copy names the original no more than it.
-                origin_sha256: source.origin_sha256.clone(),
-                origin_path: None,
-                read_as: None,
-            });
         }
         if out.is_empty() {
             return Err(EngineError::NothingRead);
         }
         Ok(out)
+    }
+
+    /// The corrected text of one of `job`'s sources under a set-up as a source a later job
+    /// reads, kept by its content in the snapshots folder, and the snapshot that says where it
+    /// came from, not recorded yet; none when nothing of it was read.
+    pub(crate) fn frozen_source(
+        &self,
+        job: &Job,
+        setup_id: SetupId,
+        source: &SourceFile,
+    ) -> Result<Option<(SourceFile, Snapshot)>, EngineError> {
+        let Frozen {
+            text,
+            made_from,
+            parts,
+            missing,
+            task,
+            lines,
+            turns,
+            speaker_roles,
+            page_regions,
+            original_source,
+        } = self.frozen_text(job, setup_id, source.id)?;
+        let timed = !lines.is_empty();
+        let placed = !page_regions.is_empty();
+        let has_pages = original_source.is_some();
+        if parts.is_empty() || text.trim().is_empty() {
+            return Ok(None);
+        }
+        let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
+        std::fs::create_dir_all(&self.config.snapshots)
+            .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
+        let path = self.config.snapshots.join(format!("{sha256}.txt"));
+        // Named by its content: the same text frozen twice is one file, written again only
+        // when the file there no longer holds it.
+        write_frozen(&path, &text, &sha256)?;
+        let original_path = source.original_path().to_string();
+        let page_count = (placed || has_pages)
+            .then(|| {
+                parts
+                    .iter()
+                    .filter(|p| matches!(p.piece, PieceRef::Page { .. }))
+                    .count() as u32
+            })
+            .filter(|&n| n > 0);
+        let snapshot = Snapshot {
+            id: Snapshot::new_id(),
+            job_id: job.id,
+            setup_id,
+            source_id: source.id,
+            task,
+            original_path: original_path.clone(),
+            sha256: sha256.clone(),
+            parts,
+            missing,
+            created_at: Timestamp::now(),
+            lines,
+            turns,
+            speaker_roles,
+            page_regions,
+            original_source,
+        };
+        let stem = crate::source_stem(&source.file_name, "document");
+        let frozen = SourceFile {
+            id: SourceId::new(),
+            path: path.display().to_string(),
+            file_name: format!("{stem}.txt"),
+            sha256,
+            size_bytes: text.len() as u64,
+            modified_ms: None,
+            kind: InputKind::Text,
+            page_count,
+            duration_ms: None,
+            split_spreads: false,
+            even_out_volume: false,
+            dense_pages: None,
+            title: None,
+            derived_from: Some(DerivedFrom {
+                snapshot_id: snapshot.id.clone(),
+                job_id: job.id,
+                setup_id,
+                source_id: source.id,
+                original_path,
+                unit: None,
+                timed,
+                pseudonymised: false,
+                made_with: None,
+                upstream_sha256: None,
+                made_from: Some(made_from),
+                placed,
+                has_pages,
+            }),
+            pages: Vec::new(),
+            prepared: Vec::new(),
+            // A text read from a pseudonymised copy names the original no more than it.
+            origin_sha256: source.origin_sha256.clone(),
+            origin_path: None,
+            read_as: None,
+        };
+        Ok(Some((frozen, snapshot)))
     }
 
     /// Freezes a pseudonymised text (already replaced by the project dictionary) as a snapshot

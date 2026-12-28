@@ -31,6 +31,7 @@ pub mod file_names;
 pub mod fingerprint;
 pub mod found;
 pub mod glossary;
+pub mod handoff;
 pub mod identity;
 pub mod ids;
 pub mod job;
@@ -123,10 +124,15 @@ pub use export::{
     ExportPart, Exporter, Table,
 };
 pub use fingerprint::CacheKey;
+pub use handoff::{
+    AskedOf, CannotReadWhy, DecidedBy, Handoff, HandoffCollection, HandoffCounts, HandoffDocument,
+    HandoffInput, HandoffPipeline, HandoffQuestion, HandoffReads, HandoffSetup, HandoffSort,
+    HandoffSummary, InputFrom, Outcome, SinceEarlier, TagDecision,
+};
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SearchId,
-    SetupId, SourceId, Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId, RunId,
+    SearchId, SetupId, SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,

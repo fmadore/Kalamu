@@ -141,6 +141,8 @@ export const decisions = {
 	noProject:
 		'Keeping and setting aside need the files in a project. Add this job to one from the project’s page (Add an existing job); the counts here stay yours meanwhile.',
 	inProjects: (names: string) => `The decisions go to the documents of ${names}.`,
+	/** Once some are kept: to the project's *Reviewed selection*. */
+	continueIn: (name: string) => `Continue with the documents kept in “${name}”`,
 	modelsMixed: (models: string) =>
 		`These answers came from more than one exact model (${models}). A threshold set on one does not carry to the other.`,
 	/** The thresholds checked on a sample decided by hand. */

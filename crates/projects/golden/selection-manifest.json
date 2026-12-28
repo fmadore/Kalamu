@@ -1,0 +1,319 @@
+{
+  "format": "kalamu-selection-manifest",
+  "version": 1,
+  "project_name": "Bulletins",
+  "exported_at": 1778200000000,
+  "counts": {
+    "documents": 9,
+    "kept": 5,
+    "kept_by_hand": 1,
+    "set_aside": 1,
+    "set_aside_by_hand": 0,
+    "undecided": 3,
+    "suggested": 1,
+    "contradictory": 1,
+    "reads": 2,
+    "read_before": 1,
+    "not_chosen": 1,
+    "cannot_read": 1,
+    "question_failed": 1,
+    "changed": 1
+  },
+  "selection": {
+    "id": "00000000-0000-0000-0000-000000000070",
+    "project_id": "00000000-0000-0000-0000-000000000080",
+    "approved_at": 1778100000000,
+    "job_id": "00000000-0000-0000-0000-000000000050",
+    "job_name": "Themes of the bulletins",
+    "collection": null,
+    "reads": "texts",
+    "question": {
+      "job_id": "00000000-0000-0000-0000-000000000020",
+      "setup_id": "00000000-0000-0000-0000-000000000021",
+      "key": "strike",
+      "job_name": "Do they speak of a strike?",
+      "task": "quick_decision",
+      "text": "Does this page speak of a strike?",
+      "provider": "gemini",
+      "model": "gemini-decision-2",
+      "version": "77aa",
+      "first_asked": 1778000000000
+    },
+    "sorts": [
+      {
+        "memo_id": "00000000-0000-0000-0000-000000000030",
+        "job_id": "00000000-0000-0000-0000-000000000020",
+        "applied_at": 1778050000000,
+        "title": "Quick decision: Does this page speak of a strike?",
+        "text": "Kept: probability of yes at least 0.80."
+      }
+    ],
+    "pipeline": {
+      "id": "p1",
+      "name": "Themes of the bulletins",
+      "task": "analysis",
+      "saved_at": 1777000000000,
+      "version": "88bb",
+      "setups": [
+        {
+          "provider": "gemini",
+          "model": "gemini-flash",
+          "prompt_name": "Themes",
+          "prompt": "99cc",
+          "leaves": true
+        }
+      ]
+    },
+    "earlier": "00000000-0000-0000-0000-000000000069",
+    "documents": [
+      {
+        "document_id": "00000000-0000-0000-0000-000000000001",
+        "title": "Bulletin, May 1957",
+        "file_name": "Bulletin, May 1957.pdf",
+        "sha256": "a1",
+        "decision": "keep",
+        "decided_by": {
+          "kind": "sort",
+          "memo_id": "00000000-0000-0000-0000-000000000030"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": true,
+            "yes": 0.93,
+            "sure": 0.93
+          }
+        },
+        "outcome": {
+          "kind": "reads",
+          "source_id": "00000000-0000-0000-0000-000000000051",
+          "input": {
+            "from": {
+              "kind": "reading",
+              "job_id": "00000000-0000-0000-0000-000000000040",
+              "setup_id": "00000000-0000-0000-0000-000000000041",
+              "source_id": "00000000-0000-0000-0000-000000000061",
+              "job_name": "Bulletins read",
+              "task": "text_extraction",
+              "model": "gemini-flash"
+            },
+            "file_name": "bulletin.txt",
+            "sha256": "5e1f",
+            "missing": [
+              3,
+              4
+            ]
+          }
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000002",
+        "title": "Minutes; annex, \"B\"",
+        "file_name": "Minutes; annex, \"B\".pdf",
+        "sha256": "a2",
+        "decision": "keep",
+        "decided_by": {
+          "kind": "hand"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": false,
+            "yes": 0.12,
+            "sure": 0.88
+          }
+        },
+        "changed": true,
+        "outcome": {
+          "kind": "reads",
+          "source_id": "00000000-0000-0000-0000-000000000052",
+          "input": {
+            "from": {
+              "kind": "file"
+            },
+            "file_name": "bulletin.txt",
+            "sha256": "5e1f"
+          }
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000003",
+        "title": "Letter",
+        "file_name": "Letter.pdf",
+        "sha256": "a3",
+        "decision": "keep",
+        "decided_by": {
+          "kind": "sort",
+          "memo_id": "00000000-0000-0000-0000-000000000030"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": true,
+            "yes": 0.93,
+            "sure": 0.93
+          }
+        },
+        "outcome": {
+          "kind": "read_before",
+          "job_id": "00000000-0000-0000-0000-000000000009",
+          "source_id": "00000000-0000-0000-0000-000000000053",
+          "input": {
+            "from": {
+              "kind": "reading",
+              "job_id": "00000000-0000-0000-0000-000000000040",
+              "setup_id": "00000000-0000-0000-0000-000000000041",
+              "source_id": "00000000-0000-0000-0000-000000000063",
+              "job_name": "Bulletins read",
+              "task": "text_extraction",
+              "model": "gemini-flash"
+            },
+            "file_name": "bulletin.txt",
+            "sha256": "5e1f"
+          }
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000004",
+        "title": "Register",
+        "file_name": "Register.pdf",
+        "sha256": "a4",
+        "decision": "keep",
+        "decided_by": {
+          "kind": "sort",
+          "memo_id": "00000000-0000-0000-0000-000000000030"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": true,
+            "yes": 0.93,
+            "sure": 0.93
+          }
+        },
+        "outcome": {
+          "kind": "no_reading_chosen",
+          "readings": [
+            {
+              "kind": "reading",
+              "job_id": "00000000-0000-0000-0000-000000000040",
+              "setup_id": "00000000-0000-0000-0000-000000000041",
+              "source_id": "00000000-0000-0000-0000-000000000064",
+              "job_name": "Bulletins read",
+              "task": "text_extraction",
+              "model": "gemini-flash"
+            },
+            {
+              "kind": "reading",
+              "job_id": "00000000-0000-0000-0000-000000000042",
+              "setup_id": "00000000-0000-0000-0000-000000000041",
+              "source_id": "00000000-0000-0000-0000-000000000065",
+              "job_name": "Bulletins read",
+              "task": "text_extraction",
+              "model": "gemini-flash"
+            }
+          ]
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000005",
+        "title": "Map",
+        "file_name": "Map.pdf",
+        "sha256": "a5",
+        "decision": "keep",
+        "decided_by": {
+          "kind": "sort",
+          "memo_id": "00000000-0000-0000-0000-000000000030"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": true,
+            "yes": 0.93,
+            "sure": 0.93
+          }
+        },
+        "outcome": {
+          "kind": "cannot_read",
+          "why": "no_text"
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000006",
+        "title": "Receipt",
+        "file_name": "Receipt.pdf",
+        "sha256": "a6",
+        "decision": "set_aside",
+        "decided_by": {
+          "kind": "sort",
+          "memo_id": "00000000-0000-0000-0000-000000000030"
+        },
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": false,
+            "yes": 0.04,
+            "sure": 0.96
+          }
+        },
+        "outcome": {
+          "kind": "set_aside"
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000007",
+        "title": "Telegram",
+        "file_name": "Telegram.pdf",
+        "sha256": "a7",
+        "asked": {
+          "kind": "decision",
+          "job_id": "00000000-0000-0000-0000-000000000020",
+          "said": {
+            "type": "yes_no",
+            "answer": true,
+            "yes": 0.55,
+            "sure": 0.55
+          }
+        },
+        "outcome": {
+          "kind": "undecided"
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000008",
+        "title": "Notebook",
+        "file_name": "Notebook.pdf",
+        "sha256": "a8",
+        "decision": "both",
+        "asked": {
+          "kind": "failed",
+          "job_id": "00000000-0000-0000-0000-000000000020"
+        },
+        "outcome": {
+          "kind": "undecided"
+        }
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000009",
+        "title": "=Folio",
+        "file_name": "=Folio.pdf",
+        "sha256": "a9",
+        "outcome": {
+          "kind": "undecided"
+        }
+      }
+    ]
+  }
+}

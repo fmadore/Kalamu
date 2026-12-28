@@ -19,6 +19,12 @@ import type { Evidence } from './bindings/Evidence.js';
 import type { Fill } from './bindings/Fill.js';
 import type { Filled } from './bindings/Filled.js';
 import type { FoundOriginal } from './bindings/FoundOriginal.js';
+import type { Handoff } from './bindings/Handoff.js';
+import type { HandoffAgreed } from './bindings/HandoffAgreed.js';
+import type { HandoffApproval } from './bindings/HandoffApproval.js';
+import type { HandoffAsk } from './bindings/HandoffAsk.js';
+import type { HandoffPreview } from './bindings/HandoffPreview.js';
+import type { HandoffSummary } from './bindings/HandoffSummary.js';
 import type { Item } from './bindings/Item.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
@@ -315,6 +321,23 @@ export const projectsApi = {
 		invoke<void>('keep_aside', { project, item, revision, note }),
 	exportReviewManifest: (project: string, selection: QueueSelection, path: string) =>
 		invoke<string[]>('export_review_manifest', { project, selection, path }),
+	/** The documents kept, as a saved pipeline would be given them now, and what becomes of the
+	 * others (#671): nothing is made or sent. `language` is the interface's. */
+	handoffPreview: (pipeline: string, ask: HandoffAsk, language: string) =>
+		invoke<HandoffPreview>('handoff_preview', { pipeline, ask, language }),
+	/** Makes the job of the selection shown, not started, and records what went into it; when it
+	 * changed since, makes nothing and gives it as it stands. */
+	approveHandoff: (pipeline: string, ask: HandoffAsk, agreed: HandoffAgreed, language: string) =>
+		invoke<HandoffApproval>('approve_handoff', { pipeline, ask, agreed, language }),
+	/** The selections of a project that went on, the last one first. */
+	handoffs: (project: string) => invoke<HandoffSummary[]>('handoffs', { project }),
+	/** One of them, with each of its documents. */
+	handoff: (id: string) => invoke<Handoff>('handoff', { id }),
+	/** The selection a job was made from, if it was made from one. */
+	handoffOfJob: (job: string) => invoke<HandoffSummary | null>('handoff_of_job', { job }),
+	/** Writes what went on at `path` as JSON, with a workbook and a CSV beside it; the files
+	 * written under another name than the JSON's. */
+	exportHandoff: (id: string, path: string) => invoke<string[]>('export_handoff', { id, path }),
 	/** What saving a project to one file would write, with and without its original files. */
 	planProjectFile: (project: string) => invoke<ProjectFilePlan>('plan_project_file', { project }),
 	/** Saves a project to one file at `path`; its progress comes as `project-file-progress`. */

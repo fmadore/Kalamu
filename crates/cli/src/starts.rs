@@ -190,7 +190,7 @@ pub async fn screening(
         languages,
     };
     let new = kalamu_shell::starts::screening_job(&shell.engine, &shell.settings, &ask);
-    let estimate = commands::estimate(shell, &new);
+    let estimate = shell.engine.estimate_of(&new);
     let long: Vec<_> = estimate.rows.iter().flat_map(|r| &r.too_long).collect();
     if !long.is_empty() {
         for l in &long {
@@ -293,7 +293,7 @@ async fn start(
     if go.dry_run {
         return commands::estimate_only(shell, &new, (&what, None), out);
     }
-    let estimate = commands::estimate(shell, &new);
+    let estimate = shell.engine.estimate_of(&new);
     if let Some(row) = estimate.rows.iter().find(|r| !r.too_long.is_empty()) {
         let files: Vec<&str> = row.too_long.iter().map(|l| l.file.as_str()).collect();
         return Err(CliError::Usage(format!(

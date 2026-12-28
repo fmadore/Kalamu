@@ -13,7 +13,7 @@ use kalamu_engine::NewJob;
 use serde_json::json;
 
 use crate::commands::agree;
-use crate::compare::{self, Go, at_pace, nothing_to_pay};
+use crate::compare::{self, Go, nothing_to_pay};
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_setup};
 use crate::output::{Out, short, usd};
@@ -156,7 +156,7 @@ async fn rest(
         .engine
         .check_kept_from_job(sample.id, None, &providers)?;
     let rest = shell.engine.rest_estimate(sample.id, setup.id)?;
-    let price = at_pace(sample.settings.pace, &rest.estimate);
+    let price = rest.estimate.at(sample.settings.pace);
     let cost = if nothing_to_pay(&rest.estimate) {
         "nothing to pay: it runs on this computer".to_string()
     } else {

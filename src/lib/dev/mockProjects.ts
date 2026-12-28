@@ -180,6 +180,22 @@ export function seedProjects(sample: MockJobs): void {
 	preferred.add(`${DOCUMENT_ID}/${sample.job.setups[1].id}`);
 }
 
+/** Gives a document a tag it does not carry, as when the sample selection begins. */
+export function tagDocument(id: string, tag: string): void {
+	documents = documents.map((d) =>
+		d.id === id && !d.tags.includes(tag) ? { ...d, tags: [...d.tags, tag] } : d
+	);
+}
+
+/** A project's name, and whether it is kept on this computer. */
+export function projectNamed(id: string): { name: string; kept: boolean } {
+	const project = projects.find((p) => p.id === id);
+	return { name: project?.name ?? '', kept: project?.kept_here != null };
+}
+
+export const collectionNamed = (id: string): string =>
+	collections.find((c) => c.id === id)?.name ?? '';
+
 /** The collections a document is in, in the order they were joined. */
 export function collectionsOf(id: string): string[] {
 	return members.filter(([, d]) => d === id).map(([c]) => c);
@@ -213,7 +229,8 @@ function tagsOf(of: Document[]): { name: string; documents: number }[] {
 		.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-function results(documentId: string): DocumentResult[] {
+/** What the sample jobs made of a document. */
+export function results(documentId: string): DocumentResult[] {
 	return links
 		.filter(([d]) => d === documentId)
 		.flatMap(([, jobId, sourceId]) => {

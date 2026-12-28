@@ -709,6 +709,7 @@ mod counted;
 mod dictionary;
 mod documents;
 mod frozen_references;
+mod handoffs;
 mod index_file;
 mod jobs;
 mod meaning;

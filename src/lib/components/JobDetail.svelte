@@ -6,6 +6,7 @@
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
+	import JobHandoff from './JobHandoff.svelte';
 	import JobMenu from './JobMenu.svelte';
 	import JobOutputs from './JobOutputs.svelte';
 	import ModelChanged from './ModelChanged.svelte';
@@ -522,6 +523,8 @@
 		{#if isSample(job) && !running && summary.pieces_finished > 0}
 			<SampleBanner {job} />
 		{/if}
+
+		<JobHandoff {jobId} />
 
 		<JobFacts {job} {summary} {spent} {scores} />
 

@@ -55,6 +55,8 @@ entry true in the pull request that changes its crate.
   document (`members`).
 - Which folders a project looks in for what is new, and what tells a new file from one it holds,
   one left out and one that was there before (`new_files`).
+- A project's documents given to a pipeline once decided: whose decision each carries, what became of it,
+  how two selections compare, and the fingerprint of what was shown (`handoff`).
 - A document's reference kept whole from a library (`reference`).
 - A researcher's draft as it is read (`draft`) and a report handed to its exporter (`report`).
 - What is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate).
@@ -236,6 +238,7 @@ entry true in the pull request that changes its crate.
 - The spending ledger and each job's limits (`spending.rs`), read for Settings › Spending.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
+- The selections given to a pipeline, each a record that outlives its job (`handoffs.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -260,6 +263,9 @@ entry true in the pull request that changes its crate.
 - Its documents on a timeline, groups compared (`timeline.rs`).
 - What a look for new files needs of it and what it keeps of one: the files it holds, the folders asked
   about, the files left out, and the job that last read files of a kind (`new_files.rs`).
+- The documents as they were decided, what a question said of each and what each is read in, for a pipeline
+  (`handed.rs`), the record of a selection given to one (`handed/records.rs`) and its manifest
+  (`handed/manifest.rs`).
 - Organises only: never calls a model or changes a result.
 
 ## `dictionary`
@@ -392,6 +398,8 @@ entry true in the pull request that changes its crate.
   fingerprint of what it was made from, its pieces' answers, corrections and names, which reads no
   answer (`document/rows.rs`). Whether the text changed since is told by that fingerprint, and the
   text made again only when it differs (`snapshot/freshness.rs`).
+- What a selection of documents gives a pipeline: their texts made and kept only once the job is, their files
+  as they are now, which of them its models take, and the fingerprint of all it asks (`handed.rs`).
 - A text whose passages are quoted: sent with its passages numbered, its answer's quotations checked,
   and refused when a file has no words yet (`cited.rs`, `Engine::check_cited`); the text an answer
   quotes, as the review opens it (`cited/source.rs`).
@@ -455,7 +463,9 @@ entry true in the pull request that changes its crate.
   (`starts.rs`, `projects.rs`), a library's volume fetched
   and made one document (`library.rs`), the question sets' library opened in the data folder,
   shared, and a saved set found by name (`questions.rs`), Keep and Set aside's words in every
-  interface language and a quick decision's sort shown and applied (`decided.rs`), the
+  interface language and a quick decision's sort shown and applied (`decided.rs`), the documents
+  kept shown as a pipeline would read them, then made into its job and recorded, or shown again when
+  something changed (`handoff.rs`, what each document gives in `handoff/given.rs`), the
   researcher's consent answered to the engine from the settings as they are now and asked by the
   command line before it agrees for one run (`consent.rs`).
 - The middle of a launch, the same in both shells: the providers and embedders made, and the
@@ -521,7 +531,7 @@ entry true in the pull request that changes its crate.
   export profiles, QDA files and a table of contents' items (`projects/profiles.rs`,
   `projects/qda.rs`, `units.rs`), a quick decision's question sets (`questions/`), and under
   `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
-  compared.
+  compared, the documents kept given to a pipeline (`projects/continued.rs`).
 - `run` in `commands/` (a saved pipeline, an earlier job's set-up or none; files, a project's documents,
   a library's volume), what is done to every page before it is read (`commands/pages.rs`), and what of its files
   the pipeline has not read (`commands/given.rs`).

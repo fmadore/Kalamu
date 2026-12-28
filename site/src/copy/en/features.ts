@@ -239,6 +239,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'which-of-these-speak-of-my-question')
 			],
 			[
+				'Go on with what you kept',
+				'The documents you kept, given to a saved analysis. Kalamu shows what it will read first, and records on whose decision each one went.',
+				guide('projects', 'continue-with-what-you-kept')
+			],
+			[
 				'Search by word',
 				'On your computer, whatever the capitals, the accents or the vowel marks of Arabic.',
 				guide('search', 'find-a-passage')

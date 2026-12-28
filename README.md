@@ -152,9 +152,10 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Save half on large batches**: submit jobs to a provider's batch service (answered within 24
   hours) at roughly half the standard price, and close Kalamu while you wait.
 - **Reuse pipelines and chain workflows**: save a job's models, settings and full prompts as a
-  pipeline to rerun in one click or export for a methods section. Chain an analysis directly after
-  a reading job in New job, or run multi-step workflows across folders and project selections:
-  each step is a separate job, so rerunning a workflow only pays for steps that changed.
+  pipeline to rerun in one click or export for a methods section. Give it the documents you kept
+  after a screening, and Kalamu records what went on. Chain an analysis directly after a reading job
+  in New job, or run multi-step workflows across folders and project selections: each step is a
+  separate job, so rerunning a workflow only pays for steps that changed.
 - **Export with full provenance**: export to plain text, Markdown, Word, JSON, Excel workbooks,
   CSV, subtitles, searchable PDF, ALTO XML, PAGE XML (preserving word coordinates alongside your
   corrections), TEI XML and REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti). Every export includes a

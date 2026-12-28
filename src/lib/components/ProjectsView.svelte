@@ -10,13 +10,15 @@
 		collectionId,
 		documentId,
 		pane,
-		selection
+		selection,
+		handoffId
 	}: {
 		projectId?: string;
 		collectionId?: string;
 		documentId?: string;
 		pane?: ProjectPane;
 		selection?: string[];
+		handoffId?: string;
 	} = $props();
 </script>
 
@@ -28,6 +30,6 @@
 	{/key}
 {:else}
 	{#key projectId}
-		<ProjectWorkspace {projectId} {collectionId} opening={pane} {selection} />
+		<ProjectWorkspace {projectId} {collectionId} opening={pane} {selection} {handoffId} />
 	{/key}
 {/if}

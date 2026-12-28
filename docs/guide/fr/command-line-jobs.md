@@ -347,8 +347,9 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
   décision que porte son document, puis une ligne `counts`.
 - `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
-  pose aucune étiquette : passez les fichiers gardés à un autre `run`, ou utilisez
-  `run --project … --tag Gardé` une fois qu’ils sont étiquetés.
+  pose aucune étiquette : passez les fichiers gardés à un autre `run`. Une fois qu’ils sont
+  étiquetés, [`projects continue`](command-line-projects.md#continuer) les confie à une configuration
+  et garde la trace de ce qui a continué.
 - Sans eux, les documents des fichiers gardés reçoivent l’étiquette *Gardé* et ceux des fichiers
   écartés *Écarté*, dans la langue d’interface de `settings` (les étiquettes d’un tri des
   documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
@@ -468,7 +469,8 @@ kalamu-cli retry 3f2a91c0
   vérifier : une transcription sans ses locuteurs ou aux temps étranges, une traduction revenue telle
   quelle, et des mots en
   [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
-  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement.
+  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement. Pour un traitement issu des
+  [documents gardés](command-line-projects.md#continuer) d’un projet, il nomme la sélection.
 - `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
   repart là où il s’est arrêté. Ce qui a été lu vient de ce que Kalamu a gardé, et n’est jamais
   envoyé ni payé deux fois. `--ceiling <USD>` donne au traitement un nouveau plafond, et

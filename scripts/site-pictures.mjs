@@ -46,14 +46,19 @@ const TAKEN = new Date('2026-12-22T10:30:00Z');
 
 const button = (within, name) => within.getByRole('button', { name, exact: true }).first();
 
-/** The estimate comes once the files are read. */
-const priced = (page) =>
-	page
+/** The estimate comes once the files are read; a moment later their pages are looked at, and the
+ *  note that says so has come and gone. */
+async function priced(page, m) {
+	await page
 		.getByRole('main')
 		.getByText(/\d[.,]\d{2,3}/)
 		.filter({ visible: true })
 		.first()
 		.waitFor();
+	const looking = page.getByRole('status').filter({ hasText: m.warning.sidewaysChecking });
+	await looking.waitFor();
+	await looking.waitFor({ state: 'detached' });
+}
 
 /** Each scene: how it is reached (the preview's address, then what is clicked) and, for the
  *  website's, the window's size and the part of it that is shown. `m` is the catalog of the
@@ -71,7 +76,7 @@ const SCENES = {
 		window: [1296, 660],
 		async arrange(page, m) {
 			await button(page, m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 			// The form starts at the files: the choice of a pipeline above them is for later jobs.
 			await page
 				.locator('main section')
@@ -88,14 +93,14 @@ const SCENES = {
 		at: 'view=new',
 		async arrange(page, m) {
 			await button(page.getByRole('main'), m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 		}
 	},
 	'guide/sample-first': {
 		at: 'view=new&long',
 		async arrange(page, m) {
 			await button(page.getByRole('main'), m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 		}
 	},
 	'guide/empty-project': {
@@ -146,6 +151,16 @@ const SCENES = {
 					fr: 'Quels rapports les associations catholiques et musulmanes avaient-elles avec l’administration coloniale ?'
 				}[language]
 			);
+		}
+	},
+	'guide/reviewed-selection': {
+		at: 'view=project&docs=12&reviewed',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.handoff.tab).click();
+			const pipeline = main.getByRole('combobox', { name: m.handoff.pipeline });
+			await pipeline.selectOption({ index: 2 });
+			await main.locator('[data-group="reads"] summary').click();
 		}
 	},
 	'guide/dictionary': {

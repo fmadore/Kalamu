@@ -20,7 +20,7 @@ pub(crate) use consent::{agree, beside_agreed, confirmed, provider_names};
 pub(crate) use decided::lines as decision_lines;
 pub(crate) use decided::lines_of as decision_lines_of;
 pub(crate) use decided::say as say_decisions;
-pub(crate) use estimate::{estimate, estimate_only, estimate_usd};
+pub(crate) use estimate::{estimate_only, estimate_usd};
 pub(crate) use follow::{Begin, Unreachable, batch_words, follow};
 pub(crate) use given::own_result;
 pub use models::models;

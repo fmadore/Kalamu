@@ -163,7 +163,10 @@ second_place_checked
 second_place_given_up
 second_place_set
 seed_problem
+selection
 selection_comparison
+selection_preview
+selection_record
 server
 server_found
 server_removed

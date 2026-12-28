@@ -126,6 +126,7 @@ export const decisions: Messages['decisions'] = {
 	noProject:
 		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
 	inProjects: (names: string) => `Les décisions vont aux documents de ${names}.`,
+	continueIn: (name: string) => `Continuer avec les documents gardés dans « ${name} »`,
 	modelsMixed: (models: string) =>
 		`Ces réponses viennent de plus d’un modèle exact (${models}). Un seuil choisi pour l’un ne vaut pas pour l’autre.`,
 	check: {

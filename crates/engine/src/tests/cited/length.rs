@@ -63,6 +63,23 @@ async fn a_transcript_too_long_for_the_model_is_refused_before_anything_is_sent_
     assert_eq!(f.model.calls(), 0);
     assert!(f.engine.store.list_jobs().unwrap_or_default().is_empty());
 
+    // A reviewed selection leaves it out, and says so, before it makes a job (#671).
+    let new = NewJob {
+        name: "Analyse".into(),
+        task: Task::Analysis,
+        sources: vec![long.clone(), f.text_file("short.txt", &paragraph(90))],
+        setups: vec![setup(
+            "interviewer",
+            "interviewer-1",
+            Some("analysis.interview"),
+            Some("Le port"),
+        )],
+        settings: Default::default(),
+        output: Default::default(),
+    };
+    let out = f.engine.too_long(&new).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.into_iter().collect::<Vec<_>>(), [long.id]);
+
     // The estimate says the same before Start.
     let source = long.id;
     let row = &estimate(&f, vec![long], Some("analysis.interview")).rows[0];

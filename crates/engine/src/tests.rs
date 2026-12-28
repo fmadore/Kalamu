@@ -46,6 +46,7 @@ mod given;
 mod given_back;
 mod glossary;
 mod guessed_lines;
+mod handed;
 mod identity;
 mod images;
 mod in_blocks;

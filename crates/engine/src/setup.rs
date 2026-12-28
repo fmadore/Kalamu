@@ -54,6 +54,21 @@ impl NewJob {
         }
     }
 
+    /// Whether its results would go beside files that have no folder of their own: a video, or
+    /// text frozen from a video's transcript; pages fetched from a library, which lie in
+    /// Kalamu's data folder.
+    pub fn needs_folder(&self) -> bool {
+        let online = |s: &SourceFile| {
+            s.kind == InputKind::YouTube
+                || s.from_library()
+                || s.derived_from
+                    .as_ref()
+                    .is_some_and(|d| d.original_path.starts_with("http"))
+        };
+        self.output.destination == OutputDestination::BesideSources
+            && self.sources.iter().any(online)
+    }
+
     /// The providers new work's set-ups send to, the step that combines included, in order
     /// (repeats kept): what consent is asked for before the work is made.
     pub fn providers_of<'a>(setups: impl IntoIterator<Item = &'a SetupRequest>) -> Vec<ProviderId> {
@@ -179,18 +194,7 @@ impl Engine {
         if new.sources.is_empty() || new.setups.is_empty() {
             return Err(EngineError::EmptyJob);
         }
-        // A video, or text frozen from a video's transcript, has no folder to write beside; nor
-        // have pages fetched from a library, which lie in Kalamu's data folder.
-        let online = |s: &SourceFile| {
-            s.kind == InputKind::YouTube
-                || s.from_library()
-                || s.derived_from
-                    .as_ref()
-                    .is_some_and(|d| d.original_path.starts_with("http"))
-        };
-        if new.output.destination == OutputDestination::BesideSources
-            && new.sources.iter().any(online)
-        {
+        if new.needs_folder() {
             return Err(EngineError::LinkNeedsFolder);
         }
         let by_page = self.reads_by_page(new)?;

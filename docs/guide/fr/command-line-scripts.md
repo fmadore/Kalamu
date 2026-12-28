@@ -30,7 +30,8 @@ Des lignes typiques sur la sortie standard :
 Le `status` d’un traitement vaut `pending`, `running`, `paused`, `interrupted`, `completed`,
 `completed_with_errors` ou `cancelled`. Un traitement lancé sans configuration porte
 `"pipeline":null` ; celui que créent `interview`, `projects screen` ou `pseudonyms analyse` nomme
-son `project` à la place.
+son `project` à la place, et celui que crée `projects continue` son `project`, sa `pipeline` et sa
+`selection`.
 
 **Les erreurs.** Une commande qui échoue écrit sa raison en une phrase sur la sortie d’erreur,
 commençant par `kalamu-cli:`. Avec `--json`, elle écrit aussi une ligne `error` sur la sortie
@@ -150,6 +151,7 @@ commande qui échoue.
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished` ; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
@@ -194,7 +196,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`). |
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
-| `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
+| `9` | Kalamu vous attend : une exécution de chaîne, dont vous vérifiez une étape avant `runs approve` ; ou une sélection qui a changé depuis le code donné à `projects continue --approve`, montrée de nouveau avec son nouveau code. |
 | `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. Un `watch` finit toujours ainsi, ou de lui-même avec le code de ce qui l’a arrêté. |
 
 ## Exemples {#exemples}

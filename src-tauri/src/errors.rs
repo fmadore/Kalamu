@@ -271,6 +271,10 @@ pub mod id {
     pub const KEPT_HERE: &str = "project.kept_here";
     /// A quick decision applied to a job none of whose files is a project's document.
     pub const DECISIONS_NO_PROJECT: &str = "decisions.no_project";
+    /// A reviewed selection approved that cannot go on now: its preview says what keeps it.
+    pub const HANDOFF_BLOCKED: &str = "handoff.blocked";
+    /// One approved whose documents kept are not all read, without agreeing to leave them.
+    pub const HANDOFF_LEFT_BEHIND: &str = "handoff.left_behind";
     /// A YouTube video that is private, so no one outside its owner can read it.
     pub const SOURCE_PRIVATE: &str = "source.private";
     /// A YouTube video that was removed, or a link to none.

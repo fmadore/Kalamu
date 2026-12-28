@@ -15,8 +15,9 @@ use ts_rs::TS;
 
 use crate::new_files::{FolderFile, ProjectFolder};
 use crate::{
-    CollectionId, DocumentId, DocumentReference, JobId, KeptAside, Memo, MemoId, ProjectId,
-    SampleSpec, SetupId, SourceFile, SourceId, StoreError, Task, Timestamp,
+    CollectionId, DocumentId, DocumentReference, Handoff, HandoffId, HandoffSummary, JobId,
+    KeptAside, Memo, MemoId, ProjectId, SampleSpec, SetupId, SourceFile, SourceId, StoreError,
+    Task, Timestamp,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -475,6 +476,16 @@ pub trait ProjectStore: Send + Sync {
         folders: &[ProjectFolder],
         files: &[FolderFile],
     ) -> Result<(), StoreError>;
+
+    /// Writes a reviewed selection handed on to a job with the links of the job's sources to
+    /// the documents they are, all or none: the record says what the job reads, and the links
+    /// are how the project knows it.
+    fn put_handoff(&self, handoff: &Handoff, links: &[DocumentLink]) -> Result<(), StoreError>;
+    /// The selections of a project handed on, newest first, without their documents.
+    fn handoffs(&self, project: ProjectId) -> Result<Vec<HandoffSummary>, StoreError>;
+    fn handoff(&self, id: HandoffId) -> Result<Handoff, StoreError>;
+    /// The selection a job was made from, if it was made from one.
+    fn handoff_of_job(&self, job: JobId) -> Result<Option<HandoffSummary>, StoreError>;
 
     /// Analytic memos belonging to a project, newest updated first.
     fn memos(&self, project: ProjectId) -> Result<Vec<Memo>, StoreError> {

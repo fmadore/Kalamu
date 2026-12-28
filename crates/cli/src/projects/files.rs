@@ -385,7 +385,8 @@ pub(super) fn say_written(
     Ok(())
 }
 
-/// A project's descriptions, an analysis's answers or its review list written to files.
+/// A project's descriptions, an analysis's answers, its review list or a selection that went on,
+/// written to files.
 pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError> {
     match what {
         ExportAction::Descriptions {
@@ -453,6 +454,19 @@ pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError>
                 &selection,
             )
             .map_err(not_read)?;
+            let json = manifest.json().map_err(refused)?;
+            table(ctx, &file, Asked::Json(json), &manifest.table(), out)
+        }
+        ExportAction::Selection {
+            project,
+            selection,
+            file,
+        } => {
+            let p = find::project(ctx, &project)?;
+            let all = ctx.projects.handoffs(p.id).map_err(refused)?;
+            let id = super::continued::one_of(&all, &selection, &p.name)?.id;
+            let record = ctx.projects.handoff(id).map_err(refused)?;
+            let manifest = ctx.projects.selection_manifest(record).map_err(refused)?;
             let json = manifest.json().map_err(refused)?;
             table(ctx, &file, Asked::Json(json), &manifest.table(), out)
         }

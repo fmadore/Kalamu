@@ -4,11 +4,12 @@
 //! deleted; their documents added, renamed, merged and deleted; what is new in their folders;
 //! jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review
-//! list exported. Organising never calls a model; the search, the search by meaning and the
+//! list exported; a saved pipeline run on the documents kept. Organising never calls a model; the search, the search by meaning and the
 //! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
 mod args;
 pub(crate) mod chosen;
+mod continued;
 mod descriptions;
 mod dictionary;
 mod files;
@@ -222,5 +223,9 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Dictionary { project, action } => dictionary::dispatch(c, &project, action, out),
         Action::Pseudonyms { project, action } => pseudonyms::dispatch(c, &project, action, out),
         Action::Screen(asked) => screen::screen(c, *asked, out),
+        Action::Continue(asked) => continued::go_on(c, *asked, out),
+        Action::Continued { project, selection } => {
+            continued::went_on(c, &project, selection.as_deref(), out)
+        }
     }
 }

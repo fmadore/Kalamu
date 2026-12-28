@@ -6,6 +6,7 @@ pub mod database;
 pub mod decisions;
 pub mod diagnostics;
 pub mod dictionary;
+pub mod handoff;
 pub mod interface_errors;
 pub mod jobs;
 pub mod keys;
