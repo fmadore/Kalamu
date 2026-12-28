@@ -31,93 +31,97 @@
 </script>
 
 <nav class="sections" aria-label={m.projects.collections}>
-	<button
-		class={['section', { current: pane === 'documents' && !collectionId }]}
-		aria-current={pane === 'documents' && !collectionId ? 'page' : undefined}
-		onclick={() => onshow()}
-	>
-		<Icon name="project" size={14} /><span class="grow">{m.projects.allDocuments}</span>
-		<span class="num">{view.documents.length}</span>
-	</button>
-
-	<h2 class="group-head">{m.projects.collections}</h2>
-	{#each view.collections as c (c.collection.id)}
+	<div class="documents">
 		<button
-			class={['section', { current: pane === 'documents' && collectionId === c.collection.id }]}
-			aria-current={pane === 'documents' && collectionId === c.collection.id ? 'page' : undefined}
-			onclick={() => onshow(c.collection.id)}
+			class={['section', { current: pane === 'documents' && !collectionId }]}
+			aria-current={pane === 'documents' && !collectionId ? 'page' : undefined}
+			onclick={() => onshow()}
 		>
-			<Icon name="collection" size={14} /><span class="grow ellipsis">{c.collection.name}</span>
-			<span class="num">{c.documents}</span>
+			<Icon name="project" size={14} /><span class="grow">{m.projects.allDocuments}</span>
+			<span class="num">{view.documents.length}</span>
 		</button>
-	{/each}
-	{#if naming && !naming.id}
-		<form class="naming" onsubmit={onname}>
-			<!-- svelte-ignore a11y_autofocus -->
-			<input
-				type="text"
-				bind:value={naming.name}
-				aria-label={m.projects.collectionName}
-				autofocus
-				onkeydown={(e) => e.key === 'Escape' && (naming = null)}
-			/>
-		</form>
-	{:else}
-		<button class="section add" onclick={() => (naming = { id: null, name: '' })}>
-			<Icon name="plus" size={14} />{m.projects.newCollection}
-		</button>
-	{/if}
 
-	<button
-		class={['section search', { current: pane === 'search' }]}
-		aria-current={pane === 'search' ? 'page' : undefined}
-		onclick={() => onpane('search')}
-	>
-		<Icon name="search" size={14} /><span class="grow">{m.search.title}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'timeline' }]}
-		aria-current={pane === 'timeline' ? 'page' : undefined}
-		onclick={() => onpane('timeline')}
-	>
-		<Icon name="timeline" size={14} /><span class="grow">{m.timeline.title}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'map' }]}
-		aria-current={pane === 'map' ? 'page' : undefined}
-		onclick={() => onpane('map')}
-	>
-		<Icon name="map" size={14} /><span class="grow">{m.meaning.map.title}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'queue' }]}
-		aria-current={pane === 'queue' ? 'page' : undefined}
-		onclick={() => onpane('queue')}
-	>
-		<Icon name="flag" size={14} /><span class="grow">{m.queue.title}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'dictionary' }]}
-		aria-current={pane === 'dictionary' ? 'page' : undefined}
-		onclick={() => onpane('dictionary')}
-	>
-		<Icon name="glossary" size={14} /><span class="grow">{m.dictionary.title}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'themes' }]}
-		aria-current={pane === 'themes' ? 'page' : undefined}
-		onclick={() => onpane('themes')}
-	>
-		<Icon name="analysis" size={14} /><span class="grow">{m.themes.tab}</span>
-	</button>
-	<button
-		class={['section', { current: pane === 'activity' }]}
-		aria-current={pane === 'activity' ? 'page' : undefined}
-		onclick={() => onpane('activity')}
-	>
-		<Icon name="list" size={14} /><span class="grow">{m.projects.activity}</span>
-		<span class="num">{view.jobs.length}</span>
-	</button>
+		<h2 class="group-head">{m.projects.collections}</h2>
+		{#each view.collections as c (c.collection.id)}
+			<button
+				class={['section', { current: pane === 'documents' && collectionId === c.collection.id }]}
+				aria-current={pane === 'documents' && collectionId === c.collection.id ? 'page' : undefined}
+				onclick={() => onshow(c.collection.id)}
+			>
+				<Icon name="collection" size={14} /><span class="grow ellipsis">{c.collection.name}</span>
+				<span class="num">{c.documents}</span>
+			</button>
+		{/each}
+		{#if naming && !naming.id}
+			<form class="naming" onsubmit={onname}>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input
+					type="text"
+					bind:value={naming.name}
+					aria-label={m.projects.collectionName}
+					autofocus
+					onkeydown={(e) => e.key === 'Escape' && (naming = null)}
+				/>
+			</form>
+		{:else}
+			<button class="section add" onclick={() => (naming = { id: null, name: '' })}>
+				<Icon name="plus" size={14} />{m.projects.newCollection}
+			</button>
+		{/if}
+	</div>
+
+	<div class="views">
+		<button
+			class={['section search', { current: pane === 'search' }]}
+			aria-current={pane === 'search' ? 'page' : undefined}
+			onclick={() => onpane('search')}
+		>
+			<Icon name="search" size={14} /><span class="grow">{m.search.title}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'timeline' }]}
+			aria-current={pane === 'timeline' ? 'page' : undefined}
+			onclick={() => onpane('timeline')}
+		>
+			<Icon name="timeline" size={14} /><span class="grow">{m.timeline.title}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'map' }]}
+			aria-current={pane === 'map' ? 'page' : undefined}
+			onclick={() => onpane('map')}
+		>
+			<Icon name="map" size={14} /><span class="grow">{m.meaning.map.title}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'queue' }]}
+			aria-current={pane === 'queue' ? 'page' : undefined}
+			onclick={() => onpane('queue')}
+		>
+			<Icon name="flag" size={14} /><span class="grow">{m.queue.title}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'dictionary' }]}
+			aria-current={pane === 'dictionary' ? 'page' : undefined}
+			onclick={() => onpane('dictionary')}
+		>
+			<Icon name="glossary" size={14} /><span class="grow">{m.dictionary.title}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'themes' }]}
+			aria-current={pane === 'themes' ? 'page' : undefined}
+			onclick={() => onpane('themes')}
+		>
+			<Icon name="analysis" size={14} /><span class="grow">{m.themes.tab}</span>
+		</button>
+		<button
+			class={['section', { current: pane === 'activity' }]}
+			aria-current={pane === 'activity' ? 'page' : undefined}
+			onclick={() => onpane('activity')}
+		>
+			<Icon name="list" size={14} /><span class="grow">{m.projects.activity}</span>
+			<span class="num">{view.jobs.length}</span>
+		</button>
+	</div>
 </nav>
 
 <style>
@@ -128,6 +132,10 @@
 		padding: var(--space-4) var(--space-2);
 		border-right: 1px solid var(--line);
 		min-width: 0;
+	}
+	.documents,
+	.views {
+		display: contents;
 	}
 	.group-head {
 		margin: var(--space-4) var(--space-2) var(--space-1);
@@ -179,14 +187,20 @@
 	.naming input {
 		width: 100%;
 	}
-	@media (max-width: 900px) {
-		/* The sections wrap onto a second line rather than scroll sideways. */
+	/* Where a second column beside the app's own leaves the work too little (`ProjectWorkspace`),
+	   the sections stand above it: the documents and their collections, then the rest, each
+	   wrapping onto another line rather than scrolling sideways. */
+	@container project (max-width: 64rem) {
 		.sections {
-			display: flex;
-			flex-wrap: wrap;
 			border-right: 0;
 			border-bottom: 1px solid var(--line);
 			padding: var(--space-2) var(--space-4);
+		}
+		.documents,
+		.views {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1px;
 		}
 		.group-head {
 			display: none;
@@ -196,7 +210,7 @@
 		}
 	}
 	/* The narrowest windows: the words alone, so the sections keep to two rows. */
-	@media (max-width: 720px) {
+	@container project (max-width: 45rem) {
 		.section:not(.add) :global(.icon) {
 			display: none;
 		}

@@ -98,8 +98,8 @@ ont en commun.
 
 - **Depuis un traitement** : sur sa page, sous **Pour NVivo, MAXQDA ou ATLAS.ti**, choisissez **Exporter
   comme projet REFI-QDA…**. Le fichier contient le texte de chaque document et ses citations codées.
-- **Depuis tout un projet** : sous **Thèmes**, choisissez **Exporter le projet (.qdpx)…**. Le fichier
-  contient tous les documents, avec leur texte seul pour ceux que vous n’avez pas analysés. Il ajoute les
+- **Depuis tout un projet** : sous **Thèmes**, choisissez **Exporter**, puis **Exporter le projet
+  (.qdpx)…**. Le fichier contient tous les documents, avec leur texte seul pour ceux que vous n’avez pas analysés. Il ajoute les
   codes que votre dictionnaire a rapprochés, les descriptions de vos sources comme variables, un cas par
   document, vos mémos comme notes, et vos collections et étiquettes comme ensembles.
 

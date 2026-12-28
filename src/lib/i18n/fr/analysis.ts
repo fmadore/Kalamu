@@ -252,6 +252,8 @@ export const themes: Messages['themes'] = {
 	quotationsFor: (theme: string) => `Citations pour « ${theme} »`,
 	closeDrawer: 'Fermer',
 	openReview: 'Ouvrir dans la relecture',
+	exportMenu: 'Exporter',
+	exportMenuLabel: 'Exporter les thèmes du projet',
 	exportMatrix: 'Exporter la matrice…',
 	exportQuotations: 'Exporter les citations…',
 	exportQda: 'Exporter le projet (.qdpx)…',

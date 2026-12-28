@@ -7,6 +7,7 @@
 	import Icon from './Icon.svelte';
 	import MemoPanel from './MemoPanel.svelte';
 	import NextInterviewBriefPanel from './NextInterviewBriefPanel.svelte';
+	import ProjectActionMenu from './ProjectActionMenu.svelte';
 	import QdaLeftOut from './QdaLeftOut.svelte';
 	import ThemeSynthesisPanel from './ThemeSynthesisPanel.svelte';
 	import type { QdaExported } from '#lib/bindings/QdaExported.js';
@@ -194,27 +195,39 @@
 			if (qdaExported.written) toast(t.exportedQda);
 		}, null);
 	}
+
+	/** What the tab can export as it stands: the tables once there are themes, the project once
+	 * there are documents. */
+	const exports = $derived(
+		[
+			...(matrix && matrix.themes.length > 0
+				? [
+						{ id: 'matrix', label: t.exportMatrix, run: () => void exportMatrix() },
+						{
+							id: 'quotations',
+							label: t.exportQuotations,
+							run: () => void exportQuotations(null)
+						}
+					]
+				: []),
+			...(matrix && matrix.documents.length > 0
+				? [{ id: 'qda', label: t.exportQda, run: () => void exportQda() }]
+				: [])
+		].map((item) => ({ ...item, disabled: action.busy }))
+	);
 </script>
 
 <div class="themes-pane">
 	<div class="head">
-		<div>
+		<div class="about">
 			<h2>{t.title}</h2>
 			<p class="muted lede">{t.lede}</p>
 		</div>
 		<div class="actions">
-			{#if matrix && matrix.themes.length > 0}
-				<button class="btn sm" disabled={action.busy} onclick={exportMatrix}>
-					<Icon name="download" size={14} />{t.exportMatrix}
-				</button>
-				<button class="btn sm" disabled={action.busy} onclick={() => exportQuotations(null)}>
-					<Icon name="download" size={14} />{t.exportQuotations}
-				</button>
+			{#if exports.length > 0}
+				<ProjectActionMenu label={t.exportMenu} menuLabel={t.exportMenuLabel} items={exports} />
 			{/if}
 			{#if matrix && matrix.documents.length > 0}
-				<button class="btn sm" disabled={action.busy} onclick={exportQda}>
-					<Icon name="download" size={14} />{t.exportQda}
-				</button>
 				<button
 					class="btn sm"
 					disabled={action.busy}
@@ -436,6 +449,10 @@
 	}
 	.head {
 		align-items: flex-start;
+	}
+	/* Narrows before the buttons go under it. */
+	.about {
+		flex: 1 1 20rem;
 	}
 	h2,
 	h3 {
