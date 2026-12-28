@@ -4,21 +4,17 @@
 	// look alike are only pointed out, and a model's proposed merges wait for the researcher.
 	import { tick } from 'svelte';
 	import DictionaryDetails from './DictionaryDetails.svelte';
+	import DictionaryName from './DictionaryName.svelte';
 	import DictionaryProposals from './DictionaryProposals.svelte';
 	import DictionaryPseudonyms from './DictionaryPseudonyms.svelte';
+	import DictionarySelectionBar from './DictionarySelectionBar.svelte';
 	import Icon from './Icon.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DictionaryRow } from '#lib/bindings/DictionaryRow.js';
 	import type { DictionaryView } from '#lib/bindings/DictionaryView.js';
 	import type { Evidence } from '#lib/bindings/Evidence.js';
-	import {
-		itemOf,
-		labelChoices,
-		proposedLabel,
-		shownRows,
-		type RowFilter
-	} from '#lib/dictionary.js';
+	import { shownRows, type RowFilter } from '#lib/dictionary.js';
 	import { anyReplacement, suggestionKind } from '#lib/pseudonyms.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { fieldLabel, messages } from '#lib/i18n/index.js';
@@ -38,12 +34,11 @@
 
 	// Replaced whole by each reading, never changed in place.
 	let view = $state.raw<DictionaryView | null>(null);
-	/** After a change, the selection and the merge typed are dropped and the rows read again. */
+	/** After a change, the selection is dropped and the rows read again. */
 	const action = new Action({
 		after: async () => {
 			const place = firstChosen();
 			selection.clear();
-			merging = null;
 			await load();
 			if (open) await showEvidence(open);
 			await tick();
@@ -56,7 +51,6 @@
 	let query = $state('');
 	let filter = $state<RowFilter>('all');
 	const selection = new Selection();
-	let merging = $state<string | null>(null);
 	let open = $state<string | null>(null);
 	let evidence = $state<Evidence[]>([]);
 	/** The language a row's translation was last given in (#167). */
@@ -153,11 +147,9 @@
 		}
 	}
 
-	function merge(event: SubmitEvent) {
-		event.preventDefault();
-		if (merging === null) return;
-		const label = merging;
-		void action.run(() => api.dictionaryMerge(projectId, namespace, chosen.map(itemOf), label));
+	/** Withdraws the decision to keep an entry apart from another. */
+	async function withdraw({ entry }: DictionaryRow, other: string) {
+		if (entry) await action.run(() => api.dictionaryUndoApart(projectId, entry, other));
 	}
 
 	async function exportAll() {
@@ -267,77 +259,13 @@
 				onchange={load}
 			/>
 			{#if chosen.length > 0}
-				<div class="selection-bar" role="toolbar" aria-label={m.dictionary.selected(chosen.length)}>
-					<span class="num">{m.dictionary.selected(chosen.length)}</span>
-					<button class="btn ghost sm" onclick={clearSelection}>
-						{m.dictionary.clearSelection}
-					</button>
-					<span class="grow"></span>
-					{#if merging !== null}
-						<form class="merge" onsubmit={merge}>
-							<input
-								type="text"
-								dir="auto"
-								list="merge-labels"
-								bind:value={merging}
-								aria-label={m.dictionary.mergeLabel}
-							/>
-							<datalist id="merge-labels">
-								{#each labelChoices(chosen) as label (label)}
-									<option value={label}></option>
-								{/each}
-							</datalist>
-							<button class="btn primary sm" type="submit" disabled={!merging.trim()}>
-								{m.dictionary.mergeConfirm}
-							</button>
-							<button class="btn ghost sm" type="button" onclick={() => (merging = null)}>
-								{m.dictionary.cancel}
-							</button>
-						</form>
-					{:else}
-						<button
-							class="btn primary sm"
-							disabled={chosen.length < 2}
-							onclick={() => (merging = proposedLabel(chosen))}
-						>
-							{m.dictionary.merge}
-						</button>
-						<button
-							class="btn sm"
-							disabled={chosen.length !== 2}
-							title={m.dictionary.keepApartHint}
-							onclick={() =>
-								action.run(() =>
-									api.dictionaryKeepApart(
-										projectId,
-										namespace,
-										itemOf(chosen[0]),
-										itemOf(chosen[1])
-									)
-								)}
-						>
-							{m.dictionary.keepApart}
-						</button>
-						<button
-							class="btn sm"
-							onclick={() =>
-								action.run(() =>
-									api.dictionarySetReviewed(projectId, namespace, chosen.map(itemOf), true)
-								)}
-						>
-							<Icon name="check" size={14} />{m.dictionary.markReviewed}
-						</button>
-						<button
-							class="btn ghost sm"
-							onclick={() =>
-								action.run(() =>
-									api.dictionarySetReviewed(projectId, namespace, chosen.map(itemOf), false)
-								)}
-						>
-							{m.dictionary.markToReview}
-						</button>
-					{/if}
-				</div>
+				<DictionarySelectionBar
+					{projectId}
+					{namespace}
+					{chosen}
+					{action}
+					onclear={clearSelection}
+				/>
 			{/if}
 
 			{#if rows.length === 0}
@@ -381,54 +309,14 @@
 									/>
 								</td>
 								<td>
-									<button
-										class="link label"
-										aria-expanded={open === row.key}
-										aria-label={m.dictionary.details(row.label)}
-										onclick={() => toggleOpen(row)}
-									>
-										{row.label}
-									</button>
-									{#if row.forms.length > 1 || (row.forms[0] && row.forms[0].form !== row.label)}
-										<div class="forms">
-											{#each row.forms as f (f.form)}
-												<span class="chip">{f.form}</span>
-											{/each}
-										</div>
-									{/if}
-									{#if row.similar.length > 0}
-										<p class="hint" title={m.dictionary.similarHint}>
-											{m.dictionary.similar}
-											{row.similar.map(labelOf).join(', ')} ·
-											<button
-												class="text-link"
-												onclick={() => selection.add([row.key, ...row.similar])}
-											>
-												{m.dictionary.selectSimilar}
-											</button>
-										</p>
-									{/if}
-									{#if row.apart.length > 0}
-										<p class="hint">
-											{m.dictionary.apart}
-											{#each row.apart as other (other)}
-												<span class="apart">
-													{labelOf(other)}<button
-														class="untie"
-														aria-label={m.dictionary.withdraw(labelOf(other))}
-														title={m.dictionary.withdraw(labelOf(other))}
-														onclick={() =>
-															row.entry &&
-															action.run(() =>
-																api.dictionaryUndoApart(projectId, row.entry ?? '', other)
-															)}
-													>
-														<Icon name="close" size={11} />
-													</button>
-												</span>
-											{/each}
-										</p>
-									{/if}
+									<DictionaryName
+										{row}
+										open={open === row.key}
+										{labelOf}
+										ontoggle={() => void toggleOpen(row)}
+										onselect={() => selection.add([row.key, ...row.similar])}
+										onwithdraw={(other) => void withdraw(row, other)}
+									/>
 								</td>
 								<td class="num">{row.documents}</td>
 								<td class="num muted" title={m.dictionary.agreementHint}>
@@ -503,46 +391,6 @@
 		gap: var(--space-2);
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
-	}
-	.grow {
-		flex: 1;
-	}
-	.merge {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.label {
-		font-weight: 500;
-		color: var(--text-bright);
-		text-align: start;
-	}
-	.forms {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		margin-top: var(--space-1);
-	}
-	.hint {
-		margin: var(--space-1) 0 0;
-	}
-	.apart {
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		margin-left: var(--space-1);
-	}
-	.untie {
-		display: inline-flex;
-		padding: 0 2px;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.untie:hover {
-		color: var(--text-bright);
 	}
 	tr.details td {
 		background: var(--surface-2);

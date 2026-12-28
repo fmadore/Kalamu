@@ -117,7 +117,7 @@ Proposed by the audit, not decided: reading with the researcher's corrected page
   segments once Gemini supports audio clipping on YouTube links again.
 - **Native French review**: proofread the translated default prompts added in `#435`.
 - **UI polish**: job-page collation table (pieces × set-ups) and progress-bar red contrast in both
-  themes (left from `#1`); splitting `DictionaryView.svelte`; the usability sessions of the
+  themes (left from `#1`); the usability sessions of the
   [interface plan](design/ui-evolution.md), none held yet.
 
 ## Toward the Store release
