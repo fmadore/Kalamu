@@ -203,6 +203,12 @@ pub fn column(schema: &AnalysisSchema, part: ReferencePart) -> Option<&Field> {
     columns(schema).iter().find(|c| c.part == Some(part))
 }
 
+/// What a part is called in this analysis: its column's label, or Kalamu's name for it where
+/// there is no column.
+pub fn label(schema: &AnalysisSchema, part: ReferencePart) -> String {
+    column(schema, part).map_or(part.as_str().to_string(), |c| c.label.trim().to_string())
+}
+
 /// What a work is, as the formats that name works tell them apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -343,6 +349,12 @@ impl CitedReference {
     /// The place of each of its rows on its page, from 1.
     pub fn positions(&self) -> Vec<u32> {
         self.rows.iter().map(|r| r.row + 1).collect()
+    }
+
+    /// Why it should be read against its page, in words, its parts named as `schema` calls them.
+    pub fn reasons(&self, schema: &AnalysisSchema) -> Vec<String> {
+        let words = |doubt: &Doubt| doubt.words(|part| label(schema, part));
+        self.doubts.iter().map(words).collect()
     }
 
     /// The researcher typed one of its values, or added it.

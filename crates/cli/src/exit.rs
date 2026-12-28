@@ -140,7 +140,10 @@ fn engine_code(error: &EngineError) -> Code {
             kalamu_core::decision::SortError::NoSuchQuestion(_)
             | kalamu_core::decision::SortError::NoSuchOption { .. },
         ) => Code::NotFound,
-        EngineError::Sort(_) => Code::Usage,
+        EngineError::Sort(_)
+        | EngineError::ChosenPages { .. }
+        | EngineError::ReadWhole(_)
+        | EngineError::Reference(_) => Code::Usage,
         _ => Code::Error,
     }
 }

@@ -359,7 +359,7 @@ pub(super) fn table(
 }
 
 /// The files an export wrote said, or why it wrote none.
-pub(super) fn say_written(
+pub(crate) fn say_written(
     file: &Path,
     written: Result<Vec<(PathBuf, bool)>, TableNotWritten>,
     out: Out,

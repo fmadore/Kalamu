@@ -90,6 +90,8 @@ pub struct RunArgs {
     first_label: Option<String>,
     #[command(flatten)]
     pages: super::Pages,
+    #[command(flatten)]
+    chosen_pages: super::ChosenPages,
     /// The job's name; by default the pipeline's, or with --like the one its files suggest.
     #[arg(long)]
     name: Option<String>,
@@ -176,6 +178,7 @@ impl RunArgs {
             document_name: self.document_name,
             first_label: self.first_label,
             pages: self.pages,
+            chosen_pages: self.chosen_pages,
             name: self.name,
             out: self.out,
             ceiling: crate::checked_ceiling(self.ceiling)?,
@@ -218,6 +221,8 @@ pub struct RunAsked {
     pub first_label: Option<String>,
     /// Every page turned, or its double pages split, before it is read.
     pub pages: super::Pages,
+    /// The pages to read of each file, or to fetch of a library's volume.
+    pub chosen_pages: super::ChosenPages,
     /// The job's name; the pipeline's when absent.
     pub name: Option<String>,
     /// Results into this folder rather than where the pipeline says.
@@ -343,8 +348,8 @@ pub async fn run_with(
         read(&chosen.files)?
     } else if asked.library.address.is_some() {
         let name = asked.name.as_deref();
-        let fetched =
-            crate::library::sources(shell, library, &asked.library, name, &mut pages, out);
+        let volume = (&asked.library, asked.chosen_pages.of_volume()?);
+        let fetched = crate::library::sources(shell, library, volume, name, &mut pages, out);
         match fetched.await? {
             Some(sources) => sources,
             None => return Ok(Code::Interrupted),
@@ -357,13 +362,6 @@ pub async fn run_with(
             inspected
         }
     };
-    if asked.only_new && sources.is_empty() {
-        if not_read > 0 {
-            return Ok(Code::Unfinished);
-        }
-        out.say("Nothing new to read.", json!({ "event": "nothing_new" }));
-        return Ok(Code::Done);
-    }
     let project = chosen.as_ref().map(|c| c.project);
     let from_text = asked.text_of.is_some() || asked.units_of.is_some();
     let pipeline = match saved {
@@ -377,6 +375,18 @@ pub async fn run_with(
     };
     let what = with_what(&pipeline);
     let mut new = NewJob::from_pipeline(&pipeline, sources);
+    if asked.library.address.is_none() {
+        not_read += asked
+            .chosen_pages
+            .apply(&shell.engine, &mut new, asked.only_new, out)?;
+    }
+    if asked.only_new && new.sources.is_empty() {
+        if not_read > 0 {
+            return Ok(Code::Unfinished);
+        }
+        out.say("Nothing new to read.", json!({ "event": "nothing_new" }));
+        return Ok(Code::Done);
+    }
     // The export choices New job takes from Settings › Export.
     new.output.options = shell.settings.export_options.clone();
     if let Some(name) = asked.name.filter(|n| !n.trim().is_empty()) {
@@ -396,8 +406,10 @@ pub async fn run_with(
     pages.say(out);
     // A project kept on this computer first: its refusal says more than the consent's.
     shell.engine.check_kept_new(&new, project)?;
-    // Nor is consent asked for a scan given to a prompt that quotes: it has no words yet.
+    // Nor is consent asked for a scan given to a prompt that quotes: it has no words yet; nor
+    // for pages chosen in a file that is read whole.
     shell.engine.check_cited(&new)?;
+    shell.engine.check_chosen_pages(&new)?;
     let pipeline_id = (!pipeline.id.is_empty()).then_some(pipeline.id.as_str());
     if asked.dry_run {
         return estimate_only(shell, &new, (&what, pipeline_id), out);

@@ -23,8 +23,7 @@ mod table;
 mod when;
 mod work;
 
-pub(crate) use table::json;
-pub use table::table;
+pub use table::{json, table};
 use work::Work;
 
 /// BibTeX, for LaTeX, Zotero and JabRef: UTF-8, the characters LaTeX gives a meaning escaped.

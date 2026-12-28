@@ -33,7 +33,7 @@ use landed::Folder;
 use program::Program;
 use terminal::Terminal;
 
-use crate::commands::Pages;
+use crate::commands::{BibliographyPages, Pages};
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 
@@ -47,6 +47,8 @@ pub struct WatchArgs {
     pipeline: String,
     #[command(flatten)]
     pages: Pages,
+    #[command(flatten)]
+    bibliography: BibliographyPages,
     /// Write the results into this folder, rather than where the pipeline says.
     #[arg(long, value_name = "FOLDER")]
     out: Option<PathBuf>,
@@ -82,9 +84,10 @@ impl WatchArgs {
     }
 
     /// The words every reading is given beside its files, as `run` takes them: how their pages
-    /// are prepared, and that its results go `to` a folder.
+    /// are prepared, which are read, and that its results go `to` a folder.
     fn each(&self, to: Option<String>) -> Vec<OsString> {
         let mut words = self.pages.words();
+        words.extend(self.bibliography.words());
         if let Some(to) = to {
             words.extend(["--out".into(), to.into()]);
         }

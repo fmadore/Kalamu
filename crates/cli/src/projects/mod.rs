@@ -41,6 +41,7 @@ use crate::shell::Shell;
 
 pub use args::ProjectsArgs;
 use args::{Action, CollectionAction, ExportAction, MemoAction, NewFilesAction};
+pub(crate) use files::say_written;
 pub(crate) use find::{project as find_project, refused};
 pub(crate) use search::open_search;
 

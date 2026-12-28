@@ -4,6 +4,7 @@
 //! to send).
 
 mod again;
+mod chosen_pages;
 mod consent;
 mod decided;
 mod estimate;
@@ -15,6 +16,7 @@ mod run;
 mod sources;
 
 pub use again::{ResumeArgs, ResumeAsked, resume, retry};
+pub use chosen_pages::{BibliographyPages, ChosenPages};
 pub(crate) use consent::{agree, beside_agreed, confirmed, provider_names};
 #[cfg(test)]
 pub(crate) use decided::lines as decision_lines;

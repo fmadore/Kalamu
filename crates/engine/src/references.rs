@@ -105,16 +105,14 @@ impl Engine {
     }
 
     /// Refuses pages chosen in a file the job would read whole: they are never left aside in
-    /// silence, the whole file sent and paid for.
-    pub(crate) fn check_chosen_pages(
-        &self,
-        new: &NewJob,
-        by_page: bool,
-    ) -> Result<(), EngineError> {
+    /// silence, the whole file sent and paid for. The command line asks it before consent and
+    /// for a trial run; [`Engine::create_job_for`] asks it again.
+    pub fn check_chosen_pages(&self, new: &NewJob) -> Result<(), EngineError> {
         let chosen = |s: &&SourceFile| !s.chosen_pages.is_empty();
         if !new.sources.iter().any(|s| chosen(&s)) {
             return Ok(());
         }
+        let by_page = self.reads_by_page(new)?;
         let references = self.reads_references(new.task, &new.setups);
         let mut chosen = new.sources.iter().filter(chosen);
         match chosen.find(|s| !has_pages(new.task, s, by_page, references)) {

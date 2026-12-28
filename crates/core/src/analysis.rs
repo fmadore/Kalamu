@@ -138,7 +138,6 @@ impl FieldValue {
         }
     }
 
-    /// The entries of an entries field; none for any other value.
     /// Nothing answered: a blank text, or no item, entry or quotation.
     pub fn is_empty(&self) -> bool {
         match self {
@@ -149,6 +148,7 @@ impl FieldValue {
         }
     }
 
+    /// The entries of an entries field; none for any other value.
     pub fn entries(&self) -> &[Vec<FieldAnswer>] {
         match self {
             Self::Entries(entries) => entries,

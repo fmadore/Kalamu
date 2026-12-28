@@ -46,7 +46,6 @@ pub fn table(documents: &[DocumentReferences], schema: &AnalysisSchema) -> Table
         ]
         .map(String::from),
     );
-    let label = |part| column(schema, part).map_or(part_name(part), |c| c.label.clone());
 
     let mut rows = Vec::new();
     for document in documents {
@@ -78,11 +77,10 @@ pub fn table(documents: &[DocumentReferences], schema: &AnalysisSchema) -> Table
                         from.extend(names.map(|r| format!("{}: {}", column.label, r.from)));
                     }
                     row.push(from.join("; "));
-                    let doubts = reference.doubts.iter().map(|d| d.words(label));
                     row.extend([
                         (!reference.left_out).to_string(),
                         reference.to_check.to_string(),
-                        doubts.collect::<Vec<_>>().join("; "),
+                        reference.reasons(schema).join("; "),
                         reference.checked.to_string(),
                         reference.corrected().to_string(),
                         String::new(),
@@ -138,7 +136,7 @@ fn page_labels(document: &DocumentReferences, reference: &CitedReference) -> Vec
 
 /// A document's references as objects: each part of a reference under the name Kalamu gives it
 /// whatever the researcher calls its column, and their own columns beside them by key.
-pub(crate) fn json(document: &DocumentReferences) -> Vec<Value> {
+pub fn json(document: &DocumentReferences) -> Vec<Value> {
     document
         .references
         .iter()

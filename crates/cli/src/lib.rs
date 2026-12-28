@@ -8,6 +8,7 @@
 //! ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
 
 mod about;
+mod bibliographies;
 mod calibrate;
 mod catalog;
 mod choose;
@@ -145,7 +146,8 @@ enum Command {
     Export {
         /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
-        /// txt, markdown, docx, json, srt, vtt, csv, xlsx, searchable-pdf, alto, page-xml or tei.
+        /// txt, markdown, docx, json, srt, vtt, csv, xlsx, searchable-pdf, alto, page-xml or tei;
+        /// for a bibliography, bibtex, ris or csl-json too.
         format: String,
         /// The folder to write into; the current folder by default.
         #[arg(long, value_name = "FOLDER", default_value = ".")]
@@ -273,6 +275,9 @@ enum Command {
     /// A table of contents' items: listed, made from its entries, changed one by one, or
     /// exported as PDFs with their list.
     Units(units::UnitsArgs),
+    /// The works a job's publications cite: listed with what there is to check, corrected,
+    /// left out, joined or split, or written as one BibTeX, RIS or CSL JSON file.
+    References(Box<bibliographies::ReferencesArgs>),
     /// What a library's IIIF manifest address holds: a volume's pages and description, or a
     /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
     Library(library::LibraryArgs),
@@ -514,6 +519,7 @@ async fn dispatch_with_shell(
         Command::Profiles { action } => projects::profiles::dispatch(shell, action, out),
         Command::Qda(asked) => projects::qda::job(shell, asked, out),
         Command::Units(asked) => units::dispatch(shell, asked, out),
+        Command::References(asked) => bibliographies::dispatch(shell, *asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
     }
 }

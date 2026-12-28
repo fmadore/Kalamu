@@ -46,7 +46,8 @@ impl Doubt {
     /// The doubt in words, for a file or a terminal; `label` names a part's column.
     pub fn words(&self, label: impl Fn(ReferencePart) -> String) -> String {
         match self {
-            Self::Said { words } => format!("the model says: {words}"),
+            // One of a list, whatever sentence the model wrote.
+            Self::Said { words } => format!("the model says: {}", words.trim_end_matches('.')),
             Self::Missing { part } => format!("{}: missing", label(*part)),
             Self::Unclassified => "kind of work not known".into(),
             Self::Repeated { part } => {

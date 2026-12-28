@@ -599,7 +599,14 @@ fn a_reading_names_as_many_files_as_a_command_takes() {
 #[test]
 fn what_is_asked_of_the_pages_goes_with_every_reading() {
     use std::ffi::OsStr;
-    let typed = ["--turn", "270", "--split-double-pages", "--fold", "47.25"];
+    let typed = [
+        "--turn",
+        "270",
+        "--split-double-pages",
+        "--fold",
+        "47.25",
+        "--bibliography-pages",
+    ];
     let parsed = |words: &[&OsStr]| {
         crate::tests::command_line(words)
             .unwrap_or_else(|e| panic!("{e}"))

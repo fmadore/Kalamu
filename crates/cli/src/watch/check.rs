@@ -49,6 +49,7 @@ pub(crate) fn check(shell: &Shell, asked: &WatchArgs) -> Result<Code, CliError> 
     let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
     let job = NewJob::from_pipeline(&pipeline, Vec::new());
     asked.pages.check(engine, [&job])?;
+    asked.bibliography.check(engine, &job)?;
     let setups = job.setups;
     let catalog = engine.catalog();
     let (mut models, mut away) = (Vec::new(), Vec::new());
