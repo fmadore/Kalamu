@@ -72,8 +72,7 @@ pub struct Choices {
     /// Label speakers in audio transcription (overrides the model's default).
     #[arg(long, conflicts_with = "no_diarize")]
     pub diarize: bool,
-    /// Do not label speakers in audio transcription (lets Gemini Transcribe 1 read hour-long
-    /// pieces).
+    /// Do not label speakers in audio transcription.
     #[arg(long, conflicts_with = "diarize")]
     pub no_diarize: bool,
     /// Omit timestamps in audio transcription.
