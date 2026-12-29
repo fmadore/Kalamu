@@ -308,6 +308,7 @@ impl OpenAi {
                     .unwrap_or("")
                     .trim()
                     .to_string(),
+                cue: None,
             })
             .collect();
         let segments = join_turns(raw_segments.clone());

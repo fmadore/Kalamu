@@ -314,6 +314,7 @@ fn a_recordings_line_gives_its_time() {
         end_ms: start_ms + 1000,
         text: text.into(),
         speaker: None,
+        cue: None,
     };
     f.job(
         Task::AudioTranscription,

@@ -14,6 +14,7 @@ pub mod attention;
 pub mod batch;
 pub mod bibliography;
 pub mod brought;
+pub mod captions;
 pub mod consent;
 pub mod contents;
 pub mod correction;
@@ -115,6 +116,10 @@ pub use bibliography::{
     CitedReference, PageRows, ReferenceAt, ReferenceCounts, ReferenceEdit, ReferenceEditError,
     ReferencePart,
 };
+pub use captions::{
+    CaptionCount, CaptionFault, CaptionFormat, CaptionMatter, CaptionNote, Captions,
+    CaptionsPreview, CaptionsRefused, Cue, CueAt, ImportedCaptions, NameFound,
+};
 pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
@@ -195,9 +200,9 @@ pub use regions::{
     ShownRegion, TextMapping, TextSpan,
 };
 pub use result::{
-    Attempt, Charge, CutReason, FailureReason, PageHalf, PieceRef, PieceState, PieceStatus,
-    ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion, TextWord, Usage,
-    clock, plain_words,
+    Attempt, Charge, CueMark, CutReason, FailureReason, PageHalf, PieceRef, PieceState,
+    PieceStatus, ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion,
+    TextWord, Usage, clock, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};

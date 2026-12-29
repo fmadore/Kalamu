@@ -316,6 +316,7 @@ fn utterances(part: &Value) -> Vec<Segment> {
                 end_ms: offset_ms(last.get("endOffset")),
                 speaker: label_of(first, part_label).map(speaker),
                 text,
+                cue: None,
             })
         })
         .collect()

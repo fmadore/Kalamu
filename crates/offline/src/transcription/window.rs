@@ -53,6 +53,7 @@ pub(crate) fn push_lines(
             end_ms,
             speaker: None,
             text: text.to_owned(),
+            cue: None,
         });
     }
 }
@@ -129,6 +130,7 @@ mod tests {
                 end_ms: 122_500,
                 speaker: None,
                 text: "Bonjour.".into(),
+                cue: None,
             }]
         );
     }
@@ -165,6 +167,7 @@ mod tests {
             end_ms: 1,
             speaker: None,
             text: "Oui.".into(),
+            cue: None,
         };
         preview(Some(&report), 0, 1, &[]);
         preview(Some(&report), 0, 3, &[]);

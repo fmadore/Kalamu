@@ -47,6 +47,8 @@ fn named(entity: &str) -> Option<char> {
         "quot" => Some('"'),
         "apos" => Some('\''),
         "nbsp" => Some(' '),
+        "lrm" => Some('\u{200e}'),
+        "rlm" => Some('\u{200f}'),
         _ => entity
             .strip_prefix("#x")
             .or_else(|| entity.strip_prefix("#X"))

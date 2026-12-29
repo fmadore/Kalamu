@@ -245,12 +245,14 @@ fn interview() -> ExportDocument {
                         end_ms: 5_000,
                         speaker: Some("Speaker 1".into()),
                         text: "Bonjour, merci de nous recevoir.".into(),
+                        cue: None,
                     },
                     Segment {
                         start_ms: 5_500,
                         end_ms: 9_000,
                         speaker: Some("Speaker 2".into()),
                         text: "Je vous en prie.".into(),
+                        cue: None,
                     },
                 ],
                 corrected: false,
@@ -564,6 +566,7 @@ fn translated_interview() -> ExportDocument {
         end_ms,
         speaker: Some(speaker.into()),
         text: text.into(),
+        cue: None,
     };
     let part = |number: u32, lines: Vec<Segment>, corrected: bool| ExportPart {
         decisions: Vec::new(),
@@ -881,6 +884,7 @@ fn subtitles_cut_a_line_into_even_cues_the_same_in_both_files() {
         end_ms,
         speaker: Some(speaker.into()),
         text: text.into(),
+        cue: None,
     };
     let lines = vec![
         line(
@@ -965,6 +969,7 @@ fn a_japanese_line_is_cut_into_cues_that_stay_until_it_ends() {
         end_ms: 18_000,
         speaker: None,
         text: text.into(),
+        cue: None,
     };
     let cues = crate::cues(std::slice::from_ref(&line), false);
     assert!(cues.len() >= 3, "{cues:?}");

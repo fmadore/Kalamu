@@ -140,6 +140,7 @@ mod tests {
             end_ms,
             speaker: None,
             text: text.to_owned(),
+            cue: None,
         }
     }
 

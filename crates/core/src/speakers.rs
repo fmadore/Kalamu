@@ -47,6 +47,13 @@ pub struct SpeakerNames {
     pub roles: BTreeMap<String, SpeakerRole>,
 }
 
+/// Whether a label is one a model or a program gives, naming no one: `Speaker 2`.
+pub(crate) fn is_given_label(label: &str) -> bool {
+    label
+        .get(..GIVEN_LABEL.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(GIVEN_LABEL))
+}
+
 /// Whether the text before a colon reads as a speaker label (`Speaker 2`, `Imam Traoré`, `A`)
 /// rather than a clause or a time.
 pub fn looks_like_label(label: &str) -> bool {
@@ -59,7 +66,7 @@ pub fn looks_like_label(label: &str) -> bool {
 
 /// Where the label sits in a transcript line, after an optional `[hh:mm:ss]` stamp: its byte
 /// range, ending before the colon that follows it.
-fn label_span(line: &str) -> Option<(usize, usize)> {
+pub(crate) fn label_span(line: &str) -> Option<(usize, usize)> {
     let mut at = line.len() - line.trim_start().len();
     if line[at..].starts_with('[') {
         at += line[at..].find(']')? + 1;
@@ -141,11 +148,8 @@ pub fn words_said(text: &str) -> String {
             *opening.entry(&turn[from..to]).or_default() += 1;
         }
     }
-    let is_label = |words: &str| {
-        let given = words.get(..GIVEN_LABEL.len());
-        given.is_some_and(|start| start.eq_ignore_ascii_case(GIVEN_LABEL))
-            || opening.get(words).is_some_and(|lines| *lines > 1)
-    };
+    let is_label =
+        |words: &str| is_given_label(words) || opening.get(words).is_some_and(|lines| *lines > 1);
     let mut said = String::with_capacity(text.len());
     for (at, (timed, turn)) in turns.into_iter().enumerate() {
         if at > 0 {
@@ -285,6 +289,7 @@ mod tests {
             end_ms: 1,
             speaker: Some("A".into()),
             text: "Bonjour".into(),
+            cue: None,
         }];
         assert_eq!(labels("Speaker 1: Bonjour", &segments), ["A"]);
         let renamed = rename_segments(&segments, &names(&[("A", "Imam Traoré")]));

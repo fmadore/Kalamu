@@ -158,6 +158,7 @@ pub(super) fn parse(
                 .unwrap_or("")
                 .trim()
                 .to_string(),
+            cue: None,
         })
         .collect();
     let text = match response.get("text").and_then(Value::as_str) {

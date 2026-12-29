@@ -172,6 +172,7 @@ mod tests {
             end_ms: 1_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let kept = finished(None, true, &[], lines.clone(), None, &StopSignal::default()).unwrap();
         assert_eq!(kept, lines);
@@ -184,6 +185,7 @@ mod tests {
             end_ms: 1_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let out = output(lines, None, 2 * SAMPLE_RATE, "ggml-base".into());
         assert_eq!(out.text, "Bonjour.");

@@ -369,12 +369,14 @@ fn one_query_finds_passages_across_documents_and_recordings() {
                             end_ms: 2_000,
                             speaker: Some("Speaker 1".into()),
                             text: "Bonjour.".into(),
+                            cue: None,
                         },
                         Segment {
                             start_ms: 2_000,
                             end_ms: 9_000,
                             speaker: Some("Speaker 2".into()),
                             text: "J'étais à l'Union Culturelle Musulmane en 1975.".into(),
+                            cue: None,
                         },
                     ],
                     ..Read::default()

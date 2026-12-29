@@ -7,6 +7,7 @@ fn line(start_ms: u64, end_ms: u64, speaker: Option<&str>, text: &str) -> Segmen
         end_ms,
         speaker: speaker.map(str::to_string),
         text: text.into(),
+        cue: None,
     }
 }
 

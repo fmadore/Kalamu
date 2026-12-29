@@ -69,6 +69,7 @@ pub fn segments_from_text(text: &str, offset_ms: u64) -> Vec<Segment> {
                 end_ms: 0,
                 speaker,
                 text: body.to_string(),
+                cue: None,
             });
         } else if let Some(last) = out.last_mut() {
             last.text.push(' ');

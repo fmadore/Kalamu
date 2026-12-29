@@ -9,6 +9,7 @@ fn seg(start_ms: u64, end_ms: u64, speaker: Option<&str>, text: &str) -> Segment
         end_ms,
         speaker: speaker.map(str::to_string),
         text: text.into(),
+        cue: None,
     }
 }
 

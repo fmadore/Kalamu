@@ -62,24 +62,28 @@ pub(crate) fn transcript() -> Built {
             end_ms: 9_000,
             text: "Comment avez-vous commencé au port ?".into(),
             speaker: Some("Interviewer".into()),
+            cue: None,
         },
         Segment {
             start_ms: 9_000,
             end_ms: 40_000,
             text: "J’ai commencé en 1998. Au début, on ne savait pas.".into(),
             speaker: Some("Awa".into()),
+            cue: None,
         },
         Segment {
             start_ms: 40_000,
             end_ms: 52_000,
             text: "Et ensuite ?".into(),
             speaker: Some("Interviewer".into()),
+            cue: None,
         },
         Segment {
             start_ms: 52_000,
             end_ms: 90_000,
             text: "Ensuite, «\u{a0}on ne savait pas\u{a0}» est devenu notre devise.".into(),
             speaker: Some("Awa".into()),
+            cue: None,
         },
     ];
     let text = segments
@@ -354,6 +358,7 @@ fn a_quotation_spanning_more_than_four_turns_is_not_matched() {
             end_ms: (i as u64 + 1) * 1_000,
             text: format!("Turn{i}"),
             speaker: Some(format!("S{}", i % 2 + 1)),
+            cue: None,
         })
         .collect();
     let text = segments
