@@ -79,6 +79,7 @@ mod sides;
 mod snapshot;
 mod spending;
 mod starts;
+mod translated;
 mod units;
 mod warnings;
 mod windows;
@@ -151,6 +152,9 @@ pub use starts::{
     PresetPipelineAsk, ResolvedSetups, ResolvedSetupsAsk, ScreeningAsk, TaskChoicesAsk, Usual,
     WorkflowExample, example_workflow, interview_formats, interview_job, interview_setup,
     preset_pipeline, screening_job, screening_setup, suggested_name,
+};
+pub use translated::{
+    LookedDoubt, LookedPage, PageToLookAt, TranslationChecks, TranslationCounts, TranslationReport,
 };
 pub use units::rules::format_pages;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
@@ -253,6 +257,8 @@ pub struct Engine {
     pub(crate) review: regions::Review,
     /// What the researcher's files say of themselves, once read ([`facts::Facts`]).
     pub(crate) facts: facts::Facts,
+    /// What the translations are worth looking at for, once told ([`translated::Told`]).
+    pub(crate) told: translated::Told,
     /// The frozen texts made again to see whether they changed ([`snapshot::Remade`]).
     pub(crate) remade: snapshot::Remade,
     /// The single calls waited on for the researcher, by kind and id, to stop waiting for
@@ -292,6 +298,7 @@ impl Engine {
             me: me.clone(),
             review: regions::Review::default(),
             facts: facts::Facts::default(),
+            told: translated::Told::default(),
             remade: snapshot::Remade::default(),
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),

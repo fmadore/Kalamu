@@ -43,6 +43,7 @@ export const queue: Messages['queue'] = {
 		truncated: 'Tronqué',
 		passages: 'Passages à vérifier',
 		references: 'Références à vérifier',
+		translation: 'Traduction à vérifier',
 		disagrees: 'Les modèles divergent',
 		stale: 'Source modifiée',
 		not_reviewed: 'Non relu'
@@ -76,6 +77,16 @@ export const queue: Messages['queue'] = {
 				: `${n} passages figurent à plusieurs endroits`,
 		references: (n: number) =>
 			n <= 1 ? `${n} référence à vérifier` : `${n} références à vérifier`,
+		untranslated: (n: number) =>
+			n === 1
+				? '1 paragraphe que rien ne semble traduire'
+				: `${n} paragraphes que rien ne semble traduire`,
+		numbers: (n: number) =>
+			n === 1 ? '1 nombre absent de la traduction' : `${n} nombres absents de la traduction`,
+		terms: (n: number) =>
+			n === 1 ? '1 terme du glossaire non employé' : `${n} termes du glossaire non employés`,
+		length: (percent: number) =>
+			percent === 0 ? 'Une traduction vide' : `${percent} % de la longueur habituelle`,
 		disagreesWords: (labels: string, words: number) =>
 			`Lit autrement que ${labels} : ${words <= 1 ? `${words} mot` : `${words} mots`}`,
 		disagreesFields: (labels: string, fields: string) =>

@@ -79,10 +79,42 @@ project, **Add this project’s translations into …** fills the list from
 [its dictionary](dictionary.md#translations-for-a-glossary).
 
 - **Check that it was followed.** The model is asked to use your translation, and may inflect a term
-  to fit its sentence. The review is where you see whether it did.
+  to fit its sentence. Kalamu lists the terms it used nowhere on their page, among
+  [the passages to read again](#the-passages-to-read-again).
 - **It costs very little.** Each page is sent only the terms found on it. The estimate does not count
   these few words.
 - **Change a term, and pay only for its pages.** Start the job again: only the pages that hold the
   term are translated again.
 - **It is kept.** `provenance.json` records the terms sent with each page, and a
   [pipeline](workflows.md#pipelines-a-set-up-you-can-start-again) you save keeps its glossary.
+
+### The passages to read again
+
+A translation can read well and leave a paragraph out, or turn 1957 into 1975. When a page is
+translated, Kalamu compares it with its original on your computer, and lists the passages to read
+again over the two texts:
+
+| The list says | What may have happened |
+| --- | --- |
+| **A paragraph that nothing seems to translate** | It was left out. A yellow line in the translation shows where it would stand |
+| **“1957” is not in the translation, which has “1975” there** | A date or a figure was changed |
+| **The glossary has “madrasa” for “médersa”, which the translation does not use** | The model chose another word |
+| **The page is 48% as long as usual here** | A part is missing, or said twice |
+
+Choose a passage to see it marked in both texts. If the translation is wrong, press **Correct**: the list
+follows what you change. If it is right, press **It is right**: the passage leaves the list, and comes back
+only if its text changes. **Next: Page 12** goes to the next page that has something, and a page you mark
+as reviewed has nothing left.
+
+- **A passage on the list is often right.** Miles stand for kilometres, or a number is written in
+  words. When a translation writes many of its numbers in words, as into Yoruba or Dyula, only those
+  that have another number in their place are listed.
+- **A passage that is not on it may still be wrong.** Kalamu compares paragraphs, numbers, terms and
+  lengths. It never judges the meaning, so a *not* left out goes unseen. Numbers below 13 are left
+  alone, because translators write them in words.
+- **The whole job.** On the job’s page, **Against the original** says how many passages are left.
+  **Read them** opens the first, and **Save the report…** writes them all, those you found right
+  included. In a project, [**To check**](projects.md#what-to-check) lists these pages as
+  **Translation to check**.
+- **Your earlier translations too.** They are compared the same way, as long as the file they were
+  made from has not changed. Nothing is sent, and nothing is paid.

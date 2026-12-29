@@ -522,6 +522,23 @@ pub trait JobStore: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// Keeps that the researcher found a translation right where it was to be looked at, or, with
+    /// `false`, that they no longer do; deleting its job deletes it. A store that keeps none
+    /// refuses.
+    fn set_doubt_accepted(
+        &self,
+        _doubt: &crate::AcceptedDoubt,
+        _accepted: bool,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no answers to doubts".into(),
+        ))
+    }
+    /// What the researcher found right in a job's translations, by set-up, source and piece.
+    fn accepted_doubts(&self, _job: JobId) -> Result<Vec<crate::AcceptedDoubt>, StoreError> {
+        Ok(Vec::new())
+    }
+
     /// Stores a region the researcher drew or adjusted, or its change, by its id, and marks its
     /// source's files out of date under every set-up that read the source, in one transaction:
     /// `provenance.json` lists the region. Deleting its job deletes it. A store that keeps no

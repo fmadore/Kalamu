@@ -36,6 +36,7 @@ import { handoff } from './handoff.js';
 import { matrix } from './matrix.js';
 import { models } from './models.js';
 import { bibliography } from './bibliography.js';
+import { translation } from './translation.js';
 import { originals, projectFile, projects, references } from './projects.js';
 import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
 import { allJobs, jobs, modelLoad, queue } from './jobs.js';
@@ -122,6 +123,7 @@ export const fr: Messages = {
 	matrix,
 	models,
 	bibliography,
+	translation,
 	textSize,
 	os,
 	ollamaHere,

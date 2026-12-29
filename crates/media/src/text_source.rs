@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use kalamu_core::{
     InputKind, PageHalf, PieceRef, SourceFile, TextReading, WarningKind, text_reading,
@@ -15,6 +16,8 @@ pub struct TextSource {
     how: How,
     /// The word processor whose file it is; `None` for a file that is its text alone.
     processor: Option<Processor>,
+    /// The text in its pieces, once one was asked for: they are asked for one after the other.
+    cut: OnceLock<Vec<(PieceRef, String)>>,
 }
 
 /// How a text file is read.
@@ -50,6 +53,7 @@ impl TextSource {
             path: path.to_path_buf(),
             how: How::Found,
             processor: Processor::of(path),
+            cut: OnceLock::new(),
         })
     }
 
@@ -182,12 +186,18 @@ impl TextSource {
         })
     }
 
-    /// The text of one piece of [`TextSource::sections`].
+    /// The text of one piece of [`TextSource::sections`], the file read once for all of them.
     pub fn section(&self, piece: &PieceRef) -> Result<String, MediaError> {
-        self.sections()?
-            .into_iter()
-            .find(|(p, _)| p == piece)
-            .map(|(_, text)| text)
+        let cut = match self.cut.get() {
+            Some(cut) => cut,
+            None => {
+                let cut = self.sections()?;
+                self.cut.get_or_init(|| cut)
+            }
+        };
+        let found = cut.iter().find(|(p, _)| p == piece);
+        found
+            .map(|(_, text)| text.clone())
             .ok_or_else(|| MediaError::NoSuchPage(piece.label()))
     }
 }

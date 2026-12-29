@@ -5,6 +5,7 @@
 //! (an XML id, a file name, a `#page=` fragment) or the page's identity, so typing one reads
 //! nothing again.
 
+use crate::figures::{in_roman, roman};
 use crate::{PageFile, PieceRef, SourceFile};
 
 /// The longest label kept, in characters: a folio, a plate or a page's own name, not a note.
@@ -174,63 +175,19 @@ fn roman_at_end(label: &str) -> Option<(&str, u32, bool, &str)> {
     if !upper && !word.chars().all(|c| c.is_ascii_lowercase()) {
         return None;
     }
-    let value = roman_value(&word.to_ascii_lowercase())?;
-    (roman(value, upper) == word).then_some((before, value, upper, after))
+    Some((before, roman(word)?, upper, after))
 }
 
 fn next_roman(label: &str) -> Option<String> {
     let (before, value, upper, after) = roman_at_end(label)?;
     let next = value + 1;
-    (next < 4000).then(|| format!("{before}{}{after}", roman(next, upper)))
-}
-
-fn roman_value(word: &str) -> Option<u32> {
-    let digit = |c: char| match c {
-        'i' => Some(1),
-        'v' => Some(5),
-        'x' => Some(10),
-        'l' => Some(50),
-        'c' => Some(100),
-        'd' => Some(500),
-        'm' => Some(1000),
-        _ => None,
+    let written = (next < 4000).then(|| in_roman(next))?;
+    let written = if upper {
+        written.to_ascii_uppercase()
+    } else {
+        written
     };
-    let values: Vec<u32> = word.chars().map(digit).collect::<Option<_>>()?;
-    let mut total: i64 = 0;
-    for (i, v) in values.iter().enumerate() {
-        if values.get(i + 1).is_some_and(|next| next > v) {
-            total -= i64::from(*v);
-        } else {
-            total += i64::from(*v);
-        }
-    }
-    u32::try_from(total).ok().filter(|t| *t > 0)
-}
-
-fn roman(mut value: u32, upper: bool) -> String {
-    const TABLE: [(u32, &str); 13] = [
-        (1000, "m"),
-        (900, "cm"),
-        (500, "d"),
-        (400, "cd"),
-        (100, "c"),
-        (90, "xc"),
-        (50, "l"),
-        (40, "xl"),
-        (10, "x"),
-        (9, "ix"),
-        (5, "v"),
-        (4, "iv"),
-        (1, "i"),
-    ];
-    let mut out = String::new();
-    for (n, s) in TABLE {
-        while value >= n {
-            out.push_str(s);
-            value -= n;
-        }
-    }
-    if upper { out.to_ascii_uppercase() } else { out }
+    Some(format!("{before}{written}{after}"))
 }
 
 #[cfg(test)]

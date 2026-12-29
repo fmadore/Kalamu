@@ -39,8 +39,12 @@ entry true in the pull request that changes its crate.
   order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
   (`accents`).
-- The words of a page in letters of an alphabet that its languages do not use, and the alphabet of a letter
-  (`alphabets`).
+- The words of a page in letters of an alphabet that its languages do not use, the alphabet of a letter and the
+  one most of a text is written in (`alphabets`).
+- The figures of every script and Roman ones (`figures`).
+- What in a translation is worth reading against its original (`translated`): both texts cut into passages
+  (`translated/passages.rs`), matched in order (`matched.rs`), their numbers compared however they are written
+  (`numbers.rs`), and the glossary's translations looked for as a sentence inflects them (`terms.rs`).
 - What stands inside a word without being a letter of it, for the search and for a name to be replaced
   (`letters`).
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
@@ -157,6 +161,7 @@ entry true in the pull request that changes its crate.
   before 2.3 do.
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
+- Files looked at several at once, on half the processors (`at_once.rs`).
 - Photographs measured and compared, for retakes and blur (`photos.rs`), and which way a page's
   lines run (`photos/lines.rs`), asked for a PDF's pages and a TIFF's too (`photos/sides.rs`).
 - A page's preparation (turn, crop, fold) applied to the decoded picture.
@@ -257,6 +262,7 @@ entry true in the pull request that changes its crate.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
 - The selections given to a pipeline, each a record that outlives its job (`handoffs.rs`).
+- What the researcher found right in a translation (`accepted_doubts.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -461,11 +467,14 @@ entry true in the pull request that changes its crate.
   `decisions/calibrate_rule.rs`).
 - The terms of a translation's glossary each page holds, in its request and its cache key
   (`glossary.rs`).
-- The text each page of a correction or a translation was made from, read again from its source
-  (`before.rs`).
+- The text each page of a correction or a translation was made from, read again from its source, a PDF's pages
+  together (`before.rs`).
+- A job's translations looked at beside those texts by `core`'s rules (`translated.rs`), for the review, *To
+  check*, the job's page and the report (`translated/report.rs`). What was told of a page is kept in memory
+  while Kalamu is open.
 - What there is to check on each page, for the command line: what was noticed on its answer, a translation
-  that gives its text back, and its words in letters of another alphabet, which the review shows too
-  (`warnings.rs`).
+  that gives its text back or is worth reading against its original, and its words in letters of another
+  alphabet, which the review shows too (`warnings.rs`).
 - The rules it alone applies, values in and values out: a table of contents' units
   (`units/rules.rs`), a page corrected line by line (`placed/lines.rs`), a passage corrected
   from the review (`passage/rules.rs`).
@@ -576,6 +585,8 @@ entry true in the pull request that changes its crate.
   has not read (`commands/given.rs`).
 - The works a job's publications cite, listed, corrected and written as one file (`bibliographies.rs`, what it
   takes in `bibliographies/args.rs`, what it says in `bibliographies/said.rs`).
+- A job's translations listed against their originals, passages found right, and the report written
+  (`translations.rs`, `translations/args.rs`, `translations/said.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch

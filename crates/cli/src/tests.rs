@@ -66,6 +66,7 @@ mod settings;
 mod spending;
 mod starts;
 mod storage;
+mod translation;
 mod units;
 mod watch_check;
 mod workflow_steps;

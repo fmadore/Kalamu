@@ -10,8 +10,9 @@ import type { PageRegions } from './bindings/PageRegions.js';
 import type { PieceRef } from './bindings/PieceRef.js';
 import type { ShownRegion } from './bindings/ShownRegion.js';
 import { placeInText, reveal } from './caret.js';
+import { clearSpan, markSpan } from './found.js';
 import { RegionEdit } from './regionEdit.svelte.js';
-import { clearPlace, markPlace, regionAt, type Level } from './regions.js';
+import { regionAt, type Level } from './regions.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
 
@@ -236,13 +237,13 @@ export function followRegions(regions: Regions, side: TextSide): void {
 		let gone = false;
 		void tick().then(() => {
 			if (gone) return;
-			const at = markPlace(pane, '.t', span);
+			const at = markSpan('region', pane, '.t', span);
 			if (at && chosen?.from === 'page' && chosen !== revealed) reveal(pane, at);
 			revealed = chosen;
 		});
 		return () => {
 			gone = true;
-			clearPlace();
+			clearSpan('region');
 		};
 	});
 	$effect(() => {

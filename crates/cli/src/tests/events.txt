@@ -208,6 +208,9 @@ thresholds_measured
 thresholds_suggested
 tied
 timeline
+translation_checked
+translation_checks
+translation_page
 uncollected
 unfilled
 unit

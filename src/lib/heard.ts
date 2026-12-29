@@ -3,8 +3,6 @@
 // (`::highlight(heard)` in app.css), as a search's words are, so the text's elements stay as
 // they are.
 
-import { located, supported } from './found.js';
-
 /** A stretch of a text, from `start` to `end` (UTF-16 offsets). */
 export interface Span {
 	start: number;
@@ -62,19 +60,4 @@ export function placeLines(text: string, lines: string[]): (Span | null)[] {
 		from = last + 1;
 		return { start: tokens[first].start, end: tokens[last].end };
 	});
-}
-
-/** Takes the mark off. */
-export function clearHeard(): void {
-	if (supported()) CSS.highlights.delete('heard');
-}
-
-/** Marks `span` of the text of the `blocks` under `root`, each block read as a line of its own,
- * as the passage being heard, and returns where it stands; none marks nothing. */
-export function markHeard(root: ParentNode, blocks: string, span: Span | null): Range | null {
-	clearHeard();
-	if (!span || !supported()) return null;
-	const range = located(root, blocks).range(span.start, span.end);
-	if (range) CSS.highlights.set('heard', new Highlight(range));
-	return range;
 }

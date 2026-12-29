@@ -7,6 +7,7 @@
 //! link, for the provider to fetch. Originals are only read, never modified.
 
 mod added;
+mod at_once;
 mod audio;
 mod audio_format;
 pub mod bundled;
@@ -45,6 +46,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub use added::{inspect, inspect_all};
+pub use at_once::{parallel, workers};
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan};
 pub use expand::{Expanded, Refused, expand, is_a_programs, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};

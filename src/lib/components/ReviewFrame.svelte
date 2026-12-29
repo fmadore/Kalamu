@@ -51,6 +51,7 @@
 		actions,
 		search,
 		searching = $bindable(false),
+		band,
 		showResult = false,
 		reviewed = null,
 		onreviewed,
@@ -93,6 +94,8 @@
 		/** The search, under the masthead while it is open. */
 		search?: Snippet;
 		searching?: boolean;
+		/** What both the source and the text are looked at for, over them: it stays as they scroll. */
+		band?: Snippet;
 		/** A correction or a pinned reading just opened in the result. */
 		showResult?: boolean;
 		/** Whether the piece is reviewed; null where it cannot be marked (while correcting). */
@@ -289,6 +292,8 @@
 	{#if search && searching}<div bind:this={findRow}>{@render search()}</div>{/if}
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+	{@render band?.()}
 
 	<ReviewPanes bind:width columns={columns(cuts)} {label} {comparing} {showResult} {searching}>
 		<SourcePane

@@ -358,6 +358,7 @@ fn jobs(store: &SqliteStore) -> Result<(), StoreError> {
         store.charges(id)?;
         store.corrections(id)?;
         store.speaker_names(id)?;
+        store.accepted_doubts(id)?;
         store.units(id)?;
         store.references(id)?;
         store.spent(id)?;

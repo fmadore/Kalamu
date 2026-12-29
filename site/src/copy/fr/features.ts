@@ -197,7 +197,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Traduction',
-				'Page par page, à côté du texte, avec votre propre glossaire. Une transcription garde ses locuteurs et ses minutages.',
+				'Page par page, à côté du texte, avec votre propre glossaire. Un paragraphe oublié ou un nombre changé est signalé, et une transcription garde ses locuteurs et ses minutages.',
 				guide('correct', 'traduire-un-texte')
 			],
 			[

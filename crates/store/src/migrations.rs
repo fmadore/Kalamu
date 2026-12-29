@@ -1,9 +1,9 @@
 //! The database's schema: one migration per release that changed it, applied in order.
 
 use super::{
-    batches, checks, dictionary, frozen_references, handoffs, jobs, meaning, memos, new_files,
-    outdated, passages, preparations, progress, projects, region_readings, regions, results, runs,
-    snapshots, spending, units,
+    accepted_doubts, batches, checks, dictionary, frozen_references, handoffs, jobs, meaning,
+    memos, new_files, outdated, passages, preparations, progress, projects, region_readings,
+    regions, results, runs, snapshots, spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -177,6 +177,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     new_files::MIGRATION,
     // The reviewed selections handed on to a job, as each was approved (#671).
     handoffs::MIGRATION,
+    // What the researcher found right where a translation was to be looked at (#679).
+    accepted_doubts::MIGRATION,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

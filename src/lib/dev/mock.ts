@@ -53,6 +53,7 @@ import { regionCommand } from './mockDrawn.js';
 import { regionReadingCommand } from './mockRegionReadings.js';
 import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
+import { translationCommand } from './mockTranslated.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import {
@@ -289,6 +290,8 @@ export function installMock(): void {
 		if (publication !== undefined) return publication;
 		const cited = bibliographyJobCommand(cmd, a);
 		if (cited !== undefined) return cited;
+		const translated = translationCommand(cmd, a);
+		if (translated !== undefined) return translated;
 		const paged = pagesCommand(cmd, a);
 		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.

@@ -10,6 +10,7 @@
 	import JobMenu from './JobMenu.svelte';
 	import JobOutputs from './JobOutputs.svelte';
 	import JobReferences from './JobReferences.svelte';
+	import JobTranslation from './JobTranslation.svelte';
 	import ModelChanged from './ModelChanged.svelte';
 	import ModelLoadLine from './ModelLoadLine.svelte';
 	import QdaExport from './QdaExport.svelte';
@@ -556,6 +557,14 @@
 
 		{#if isBibliography(job.setups[0]?.prompt.schema) && summary.pieces_finished > 0}
 			<JobReferences {job} finished={summary.pieces_finished} written={live?.written.length ?? 0} />
+		{/if}
+
+		{#if job.task === 'translation' && summary.pieces_finished > 0}
+			<JobTranslation
+				{job}
+				finished={summary.pieces_finished}
+				written={live?.written.length ?? 0}
+			/>
 		{/if}
 
 		{#if agreement && agreement.fields.length > 0}

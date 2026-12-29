@@ -272,6 +272,12 @@ body {
 	color: var(--on-marker);
 }
 
+/* The passage of a translation to read again beside its original, where a number or a term is
+   marked in full: a whole paragraph, so a lighter touch of the same highlighter. */
+::highlight(doubt) {
+	background-color: color-mix(in srgb, var(--marker) 45%, transparent);
+}
+
 h1,
 h2,
 h3 {

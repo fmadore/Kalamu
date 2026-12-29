@@ -193,11 +193,17 @@ impl PdfSource {
     /// The text a page, or a spread's half, holds, as the job the file is opened for reads it:
     /// the only one that is sent.
     pub fn page_text(&self, number: u32, half: Option<PageHalf>) -> Result<String, MediaError> {
-        if self.as_before {
-            return self.page_text_as_before(number);
-        }
-        let mut texts = self.texts(&[(number, half)])?;
+        let mut texts = self.page_texts(&[(number, half)])?;
         Ok(texts.pop().unwrap_or_default())
+    }
+
+    /// [`Self::page_text`] of several, the file gone through once for all of them.
+    pub fn page_texts(&self, pages: &[(u32, Option<PageHalf>)]) -> Result<Vec<String>, MediaError> {
+        if self.as_before {
+            let pages = pages.iter();
+            return pages.map(|(n, _)| self.page_text_as_before(*n)).collect();
+        }
+        self.texts(pages)
     }
 
     /// The text of the first pages, as many as the input checks look at.

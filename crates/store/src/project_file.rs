@@ -85,6 +85,7 @@ const TABLES: &[&str] = &[
     "results",
     "corrections",
     "speaker_names",
+    "accepted_doubts",
     "charges",
     "units",
     "snapshots",

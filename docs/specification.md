@@ -443,8 +443,23 @@ are (whole words; capitals, accents, line breaks, a hyphen at a line's end and a
 aside), and its cache key and its record carry those alone: a term changed has only the pages that
 hold it translated again, and a page that holds none is sent, keyed and recorded as if there were
 no glossary. One glossary serves every set-up compared in New job. The estimate does not count the
-few words it adds to a page, and whether the model followed it is the researcher's to check
+few words it adds to a page
 ([decision](decisions/2026-12-23-finishing-shipped-features.md)).
+
+A translation is looked at beside its original, on the computer
+([#679](https://github.com/fmadore/Kalamu/issues/679),
+[decision](decisions/2026-12-29-a-translation-looked-at-beside-its-original.md)). Each page or part, as
+the researcher left it, is compared with the text it was made from, and four things are worth reading
+again: paragraphs that nothing seems to translate; a number the translating passage does not hold, with
+those it has instead; a term of the glossary sent with the page whose translation is nowhere on it, however
+inflected; a page much shorter or longer than is usual between the two texts. Numbers are compared
+whatever script, separators or order of a date they are written in, and those below 13, often written in
+words, are left alone; where a translation writes many of the others in words too, as into Yoruba or Dyula,
+only one that another number stands for is told. No model is asked, nothing is sent and the translation is never changed. The words
+are always that a passage is *to read again*, never that it is wrong; what is not listed is said not to be
+vouched for. The researcher finds a passage right, or corrects it: either way it leaves the list, and comes
+back once the passage or its translation changes. A page whose original cannot be read any more, or has
+changed since, is said not to be compared. Translations made before are looked at too.
 
 A transcript translated in Kalamu keeps its times. When a transcript whose every part has its
 times is sent on with *Use this text in a new job*, its timed lines are kept with the frozen
@@ -1159,7 +1174,12 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   puts the text the model was given in its place, for a translation or a correction (*Show the
   page* brings the page back); it is not a witness,
   since two languages have no differences to mark. The translation is corrected as any text is,
-  and in a comparison two models' translations are compared as any two readings are.
+  and in a comparison two models' translations are compared as any two readings are. The passages to read
+  again stand in a band over both texts, each with its reason and *It is right*; choosing one marks it in
+  the two, a missing paragraph by a line where it would stand. The band stays while the texts scroll and
+  while the translation is corrected, and leads to the document's next page that has some. The job's page
+  counts them, opens the first and saves the report
+  ([format](formats.md#the-translation-report-kalamu-translation-report-version-1)).
 - **Analyses**: the document beside its answers, field by field. In a comparison every value
   carries the sigla of the set-ups that gave it, so agreement reads at a glance; reasons are
   shown below; pointing at a name finds it in the document, and a text file moves to its first
@@ -1590,7 +1610,8 @@ analysed, compared. A **project** keeps it together
   Pieces that failed or are not read yet come first, apart from the answers; an answer is
   listed when it was cut off at the model's limit, when it cites its text and left answers no
   passage shows, or passages that stand in several places, which the researcher has not put back
-  or confirmed, when it holds references to check, when another set-up of its job read it
+  or confirmed, when it holds references to check, when a translation has passages to read against
+  its original, when another set-up of its job read it
   differently (words in a text; names, choices or entries in an analysis or a table of
   contents, never prose), when it read a text corrected since (or an item of a table of contents since given other
   pages), and while it is not reviewed.

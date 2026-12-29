@@ -37,6 +37,7 @@ export const queue = {
 		truncated: 'Cut off',
 		passages: 'Passages to check',
 		references: 'References to check',
+		translation: 'Translation to check',
 		disagrees: 'Models disagree',
 		stale: 'Input changed',
 		not_reviewed: 'Not reviewed'
@@ -69,6 +70,16 @@ export const queue = {
 			n === 1 ? '1 passage stands in several places' : `${n} passages stand in several places`,
 		/** A page of a bibliography whose references hold something to look at. */
 		references: (n: number) => (n === 1 ? '1 reference to check' : `${n} references to check`),
+		/** A page's translation beside its original (#679), one of these after the other. */
+		untranslated: (n: number) =>
+			n === 1
+				? '1 paragraph that nothing seems to translate'
+				: `${n} paragraphs that nothing seems to translate`,
+		numbers: (n: number) =>
+			n === 1 ? '1 number not in the translation' : `${n} numbers not in the translation`,
+		terms: (n: number) => (n === 1 ? '1 glossary term not used' : `${n} glossary terms not used`),
+		length: (percent: number) =>
+			percent === 0 ? 'An empty translation' : `${percent}% as long as usual`,
 		disagreesWords: (labels: string, words: number) =>
 			`Reads differently from ${labels}: ${words === 1 ? '1 word' : `${words} words`}`,
 		disagreesFields: (labels: string, fields: string) =>

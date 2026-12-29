@@ -94,6 +94,7 @@ mod spending;
 mod streamed;
 mod subtitles;
 mod support;
+mod translated;
 mod turns;
 mod unread;
 mod untouched;

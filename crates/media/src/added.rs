@@ -11,10 +11,10 @@ use kalamu_core::{
 };
 use sha2::{Digest, Sha256};
 
+use crate::at_once::{parallel, workers};
 use crate::ffmpeg::{Ffmpeg, Probe};
 use crate::image_source::Shape;
 use crate::pdf::PdfSource;
-use crate::photos::{parallel, workers};
 use crate::text_source::{TextSource, extension};
 use crate::{MediaError, audio, checks, hash_file, modified_ms, wav};
 

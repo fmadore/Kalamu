@@ -207,7 +207,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Translation',
-				'Page by page, beside the text, with your own glossary. A transcript keeps its speakers and times.',
+				'Page by page, beside the text, with your own glossary. A paragraph left out or a number changed is pointed out, and a transcript keeps its speakers and times.',
 				guide('correct', 'translate-a-text')
 			],
 			[

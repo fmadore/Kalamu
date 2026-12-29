@@ -594,6 +594,18 @@ impl JobStore for SqliteStore {
         preparations::put(self, page)
     }
 
+    fn set_doubt_accepted(
+        &self,
+        doubt: &kalamu_core::AcceptedDoubt,
+        accepted: bool,
+    ) -> Result<(), StoreError> {
+        accepted_doubts::set(self, doubt, accepted)
+    }
+
+    fn accepted_doubts(&self, job: JobId) -> Result<Vec<kalamu_core::AcceptedDoubt>, StoreError> {
+        accepted_doubts::of_job(self, job)
+    }
+
     fn put_region(&self, region: &kalamu_core::DrawnRegion) -> Result<(), StoreError> {
         regions::put(self, region)
     }
@@ -725,6 +737,7 @@ impl JobStore for SqliteStore {
     }
 }
 
+mod accepted_doubts;
 mod batches;
 mod checks;
 mod counted;

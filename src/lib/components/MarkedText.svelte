@@ -209,6 +209,14 @@
 	.line.blank {
 		min-height: 0.7em;
 	}
+	/* Where a passage of the original that nothing translates would stand: under the line it
+	   would follow, or over the first (`translationDoubts.svelte.ts`). */
+	.line:global([data-gap='after']) {
+		box-shadow: 0 4px 0 var(--marker);
+	}
+	.line:global([data-gap='before']) {
+		box-shadow: 0 -4px 0 var(--marker);
+	}
 	/* Each line carries its own direction (`dir`, from its first letter) and starts on its own
 	   side. Not `unicode-bidi: plaintext`: WebKit reads a speaker's label into the paragraph's
 	   direction there, and starts the line by `direction` alone. */
@@ -348,6 +356,12 @@
 	   differences take the theme's highlight, the one pointed at or open a ring in its text
 	   colour, and words another text adds a bar in it; corrections keep their underline. */
 	@media (forced-colors: active) {
+		.line:global([data-gap='after']) {
+			border-bottom: 4px solid Highlight;
+		}
+		.line:global([data-gap='before']) {
+			border-top: 4px solid Highlight;
+		}
 		.mark.marked {
 			forced-color-adjust: none;
 			background: Highlight;
