@@ -149,9 +149,10 @@ fn as_scored(task: Task, mut pieces: Vec<Scored>) -> Vec<Scored> {
 }
 
 /// Extracted text, transcriptions, corrections and translations have a text to score, against
-/// the researcher's own correction of it; analyses and tables of contents answer in fields.
-fn scored(task: Task) -> bool {
-    task.yields_text()
+/// the researcher's own correction of it; analyses and tables of contents answer in fields, and
+/// an imported transcript is no model's.
+fn scored(job: &Job) -> bool {
+    job.task.yields_text() && !job.is_imported()
 }
 
 fn score(tally: &Tally, setup: &Setup, cost_usd: Option<f64>, frozen: bool) -> SetupScore {
@@ -274,7 +275,7 @@ impl Engine {
         frozen: Option<&Frozen>,
     ) -> Vec<(Tally, Option<f64>)> {
         let setups: Vec<SetupId> = job.setups.iter().map(|s| s.id).collect();
-        let against = scored(job.task).then(|| Against::new(&setups, pieces, frozen));
+        let against = scored(job).then(|| Against::new(&setups, pieces, frozen));
         job.setups
             .iter()
             .map(|setup| {
@@ -320,7 +321,7 @@ impl Engine {
     /// document, and over all of them.
     pub fn job_scores(&self, job_id: JobId) -> Result<JobScores, EngineError> {
         let job = self.store.job(job_id)?;
-        if !scored(job.task) {
+        if !scored(&job) {
             return Ok(JobScores {
                 total: Vec::new(),
                 sources: Vec::new(),

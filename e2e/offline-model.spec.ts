@@ -68,27 +68,38 @@ test('Cohere Transcribe 2 appears in Settings and New job for audio transcriptio
 	await expect(main).toContainText('Cohere Transcribe 2 Nano');
 });
 
-test('GigaAM waits for its download, and Settings says what it is good for', async ({ page }) => {
-	await openView(page, 'new');
-	const main = page.getByRole('main');
-	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
-	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
-	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
-	await setups
-		.getByRole('combobox', { name: 'Provider' })
-		.selectOption({ label: 'GigaAM (on this computer)' });
-	await expect(setups.getByRole('combobox', { name: 'Model' }).first()).toHaveText(
-		/GigaAM Multilingual v2/
-	);
-	await expect(setups).toContainText('Good for:');
-	await main
-		.getByRole('complementary')
-		.getByRole('button', { name: 'Download in Settings', exact: true })
-		.click();
-	await expect(
-		main.getByRole('heading', { level: 3, name: 'Transcription with GigaAM Multilingual' })
-	).toBeVisible();
-	await expect(main).toContainText(
-		/Good for: interviews and broadcasts in Central Asian languages/
-	);
-});
+for (const engine of [
+	{
+		provider: 'GigaAM',
+		model: /GigaAM Multilingual v2/,
+		section: 'Transcription with GigaAM Multilingual',
+		goodFor: /Good for: interviews and broadcasts in Central Asian languages/
+	},
+	{
+		provider: 'Omnilingual ASR',
+		model: /Omnilingual ASR 1B/,
+		section: 'Transcription with Omnilingual ASR',
+		goodFor: /Good for: interviews and broadcasts in the languages of West Africa/
+	}
+]) {
+	test(`${engine.provider} waits for its download, and Settings says what it is good for`, async ({
+		page
+	}) => {
+		await openView(page, 'new');
+		const main = page.getByRole('main');
+		await main.getByRole('button', { name: /^Transcribe audio/ }).click();
+		const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+		await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+		await setups
+			.getByRole('combobox', { name: 'Provider' })
+			.selectOption({ label: `${engine.provider} (on this computer)` });
+		await expect(setups.getByRole('combobox', { name: 'Model' }).first()).toHaveText(engine.model);
+		await expect(setups).toContainText('Good for:');
+		await main
+			.getByRole('complementary')
+			.getByRole('button', { name: 'Download in Settings', exact: true })
+			.click();
+		await expect(main.getByRole('heading', { level: 3, name: engine.section })).toBeVisible();
+		await expect(main).toContainText(engine.goodFor);
+	});
+}

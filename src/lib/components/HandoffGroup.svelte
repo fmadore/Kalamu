@@ -181,7 +181,7 @@
 																disabled={busy}
 																aria-label={t.useReadingOf(
 																	r.job_name,
-																	readingModel(r.model, app.catalog),
+																	readingModel(r.model, app.catalog, m),
 																	d.title
 																)}
 																onclick={() => onread?.(d, r, i)}

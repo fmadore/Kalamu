@@ -158,7 +158,7 @@ pub fn written_in(language: &LanguageCode) -> Option<&'static [Alphabet]> {
         "ba" | "be" | "bg" | "bs" | "kk" | "ky" | "mk" | "mn" | "ru" | "sr" | "tg" | "tt"
         | "uk" | "uz-cyrl" => &[Cyrillic],
         "el" => &[Greek],
-        "am" => &[Ethiopic],
+        "am" | "ti" => &[Ethiopic],
         "hi" | "mr" | "ne" => &[Devanagari],
         "hy" => &[Armenian],
         "ka" => &[Georgian],
@@ -170,11 +170,14 @@ pub fn written_in(language: &LanguageCode) -> Option<&'static [Alphabet]> {
         "pa" => &[Other, Arabic],
         "sd" => &[Arabic, Devanagari],
         "ro" | "rup" => &[Romanian],
-        "af" | "az" | "bm" | "ca" | "ceb" | "cs" | "da" | "de" | "dyu" | "ee" | "en" | "es"
-        | "et" | "ff" | "fi" | "fil" | "fon" | "fr" | "gl" | "ha" | "hr" | "hu" | "id" | "ig"
-        | "is" | "it" | "jv" | "kea" | "la" | "ln" | "lt" | "lv" | "mg" | "mos" | "ms" | "mt"
-        | "nb" | "nl" | "ny" | "pl" | "pt" | "rw" | "sg" | "sk" | "sl" | "so" | "sv" | "sw"
-        | "tk" | "tr" | "tw" | "uz" | "vi" | "wo" | "xh" | "yo" | "zu" => &[],
+        "af" | "ajg" | "az" | "bba" | "bci" | "bem" | "bm" | "ca" | "ceb" | "cs" | "da" | "dag"
+        | "ddn" | "de" | "dje" | "dyu" | "ee" | "en" | "es" | "et" | "ff" | "fi" | "fil"
+        | "fon" | "fr" | "gej" | "gl" | "gux" | "ha" | "hr" | "hu" | "id" | "ig" | "is" | "it"
+        | "jv" | "kab" | "kbp" | "kdh" | "kea" | "ki" | "kr" | "kri" | "la" | "lg" | "ln"
+        | "lt" | "luo" | "lv" | "mg" | "mnk" | "mos" | "ms" | "mt" | "nb" | "nl" | "ny" | "om"
+        | "pcm" | "pl" | "pt" | "rn" | "rw" | "ses" | "sg" | "sk" | "sl" | "sn" | "snk" | "so"
+        | "srr" | "st" | "sus" | "sv" | "sw" | "tk" | "tn" | "tr" | "tw" | "uz" | "vi" | "wo"
+        | "xh" | "yo" | "zu" => &[],
         _ => return None,
     })
 }

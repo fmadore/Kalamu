@@ -44,6 +44,7 @@ pub fn readable(kind: InputKind, reading: Reading, accepted: &[&str]) -> Result<
         (InputKind::Video, _) => refuse(Unprepared::NoAudio),
         (InputKind::YouTube, _) if has(YOUTUBE_LINK) => Ok(()),
         (InputKind::YouTube, _) => refuse(Unprepared::NoYouTube),
+        (InputKind::Captions, _) => Err(MediaError::UnsupportedKind),
         (InputKind::Text, _) if has("text/plain") => Ok(()),
         (InputKind::Text, _) => refuse(Unprepared::NoTextFiles),
         (InputKind::Pdf, Reading::Whole) if has("application/pdf") => Ok(()),

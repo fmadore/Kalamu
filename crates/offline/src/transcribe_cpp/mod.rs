@@ -7,8 +7,8 @@
 //! whisper.cpp's ggml, so inference always runs in the separate `transcribe-helper` process over
 //! the shared length-prefixed stdin/stdout protocol (`speech_protocol.rs`, `speech_helper.rs`).
 //! It runs on the processor on every system and shares with Whisper what `transcription/` holds:
-//! the CPU instruction-set gate, silence-cut windows (`audio.rs`), Silero
-//! voice-activity detection (`vad.rs`, essential because Cohere Nano hallucinates over pure
+//! the CPU instruction-set gate, silence-cut windows (`audio.rs`) decoded in turn (`window.rs`),
+//! Silero voice-activity detection (`vad.rs`, essential because Cohere Nano hallucinates over pure
 //! silence), post-processing (`text.rs`) and the slot that keeps one model loaded (`slot.rs`).
 //! The families, their model files and their languages are in `models.rs`.
 
@@ -20,22 +20,22 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, Provider, ProviderError,
-    ProviderId, RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning,
+    ApiKey, LanguageChoice, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
+    RequestSetting, SetupOptions, StopSignal, Task, Tuning,
 };
 
+use crate::EngineName;
 use crate::cpu::threads;
 use crate::diarize::{self, Diarizer};
 use crate::models::{ModelFile, ModelLease, ModelManager};
 use crate::speech_helper::{Failure, TRANSCRIBE_TIMEOUTS, Worker};
 use crate::speech_protocol::Decode;
-use crate::transcription::audio::{to_float, windows};
+use crate::transcription::audio::to_float;
 use crate::transcription::text::cleaned;
-use crate::transcription::vad::Vad;
-use crate::transcription::window::{padded, preview, push_lines, speech_in};
+use crate::transcription::window::by_windows;
 use crate::transcription::{
-    Loaded, SAMPLE_RATE, Slot, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm, finished,
-    output, voice_detection,
+    Loaded, SAMPLE_RATE, Slot, SpeechEngine, accepted_inputs, diarizer_ready, ensure_cpu,
+    ensure_pcm, finished, labelled, no_translation, output, readable, voice_detection,
 };
 
 pub use models::{
@@ -92,30 +92,27 @@ impl TranscribeCpp {
         let name = format!("{HELPER}{}", std::env::consts::EXE_SUFFIX);
         dirs.iter().map(|dir| dir.join(&name)).find(|p| p.is_file())
     }
+}
 
-    /// The family it runs.
-    pub fn family(&self) -> &'static Family {
-        self.inner.family
+impl SpeechEngine for TranscribeCpp {
+    fn engine(&self) -> EngineName {
+        self.inner.family.engine
     }
 
-    pub fn models(&self) -> &ModelManager {
+    fn name(&self) -> &'static str {
+        self.inner.family.name
+    }
+
+    fn models(&self) -> &ModelManager {
         &self.inner.models
     }
 
     /// Whether this copy of Kalamu carries `transcribe-helper`.
-    pub fn available(&self) -> bool {
+    fn available(&self) -> bool {
         self.inner.helper.is_some()
     }
 
-    /// Starts, once, the task that stops a helper left unused for
-    /// [`IDLE_UNLOAD`](crate::host::IDLE_UNLOAD).
-    fn start_janitor(&self) {
-        self.inner.slot.start_janitor();
-    }
-
-    /// Releases the helper and the voice-activity model, waiting at most `limit` for an active
-    /// transcription to finish its turn.
-    pub fn release(&self, limit: Duration) -> bool {
+    fn release(&self, limit: Duration) -> bool {
         self.inner.slot.release(limit)
     }
 }
@@ -128,8 +125,12 @@ impl Inner {
         ))
     }
 
-    fn failed(&self, e: impl std::fmt::Display) -> ProviderError {
-        ProviderError::Other(format!("{} failed: {e}", self.family.name))
+    /// What a helper that gave no answer means for the piece: stopped as asked, or failed.
+    fn refused(&self, failure: Failure) -> ProviderError {
+        match failure {
+            Failure::Stopped => ProviderError::Interrupted,
+            Failure::Failed(e) => ProviderError::Other(format!("{} failed: {e}", self.family.name)),
+        }
     }
 
     fn load(
@@ -148,10 +149,7 @@ impl Inner {
         }
         let worker =
             Worker::start_with_timeouts(program, lease, TRANSCRIBE_TIMEOUTS, None, Some(stop))
-                .map_err(|failure| match failure {
-                    Failure::Stopped => ProviderError::Interrupted,
-                    Failure::Failed(reason) => self.failed(reason),
-                })?;
+                .map_err(|failure| self.refused(failure))?;
         tracing::info!(model = model.id, "transcribe-helper model loaded");
         Ok(Loaded {
             engine: worker,
@@ -168,81 +166,14 @@ impl Family {
             .ok_or_else(|| ProviderError::Unsupported(format!("Unknown {} model {id}", self.name)))
     }
 
-    fn reads(&self, code: &LanguageCode) -> bool {
-        self.languages.contains(&code.as_str())
-    }
-
     /// The language to ask for: the researcher's single choice when it is one the family reads,
     /// otherwise `None`, which leaves it to the model.
     fn language(&self, choice: &LanguageChoice) -> Option<String> {
         match choice.codes() {
-            [one] if self.reads(one) => Some(one.as_str().to_owned()),
+            [one] if self.languages.contains(&one.as_str()) => Some(one.as_str().to_owned()),
             _ => None,
         }
     }
-
-    /// Refuses languages none of which the family reads, before a job starts: left to itself a
-    /// model would write one of its own for a recording in another. No choice, or several with
-    /// one it reads among them, is left to the model.
-    fn readable(&self, choice: &LanguageChoice) -> Result<(), ProviderError> {
-        let codes = choice.codes();
-        if codes.is_empty() || codes.iter().any(|code| self.reads(code)) {
-            return Ok(());
-        }
-        let asked: Vec<&str> = codes.iter().map(|code| code.as_str()).collect();
-        Err(ProviderError::Unsupported(format!(
-            "{} does not read {}; choose Whisper or a cloud model",
-            self.name,
-            asked.join(", ")
-        )))
-    }
-}
-
-/// These models write the language spoken, never English from another.
-fn no_translation(model: &str, translate: bool) -> Result<(), ProviderError> {
-    if translate {
-        Err(ProviderError::Unsupported(format!(
-            "{model} does not translate into English"
-        )))
-    } else {
-        Ok(())
-    }
-}
-
-fn transcribe(
-    worker: &mut Worker,
-    samples: &[f32],
-    window: usize,
-    language: Option<&str>,
-    mut vad: Option<&mut Vad>,
-    stop: &StopSignal,
-    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
-) -> Result<Vec<Segment>, Failure> {
-    let threads = threads(std::thread::available_parallelism().map_or(2, usize::from));
-    let mut segments = Vec::new();
-    let spans = windows(samples, window);
-    let total = spans.len();
-    for (window_index, (start, end)) in spans.into_iter().enumerate() {
-        if stop.is_stopped() {
-            return Err(Failure::Stopped);
-        }
-        // No speech in this window: skip it so Cohere Nano does not hallucinate over pure
-        // silence.
-        let Some(speech) = speech_in(&samples[start..end], vad.as_deref_mut()) else {
-            continue;
-        };
-        let audio = padded(&speech);
-        let decode = Decode {
-            language: language.map(str::to_owned),
-            translate: false,
-            threads,
-            prompt: Vec::new(),
-        };
-        let lines = worker.decode(&decode, &audio, stop)?;
-        push_lines(&mut segments, lines, start, &speech, |_, _| true);
-        preview(on_preview, window_index, total, &segments);
-    }
-    Ok(cleaned(segments))
 }
 
 #[async_trait]
@@ -262,7 +193,7 @@ impl Provider for TranscribeCpp {
         }
         let family = self.inner.family;
         let file = family.model(model)?;
-        family.readable(languages)?;
+        readable(family.name, family.languages, languages)?;
         if self.inner.models.is_installed(file) {
             Ok(())
         } else {
@@ -330,10 +261,10 @@ impl Provider for TranscribeCpp {
             return Err(self.inner.no_engine());
         }
         let model = family.model(request.model)?;
-        family.readable(request.languages)?;
+        readable(family.name, family.languages, request.languages)?;
         no_translation(model.id, request.options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), request.options.diarize)?;
-        self.start_janitor();
+        self.inner.slot.start_janitor();
         let inner = self.inner.clone();
         let samples = to_float(&request.input.bytes);
         let diarize = request.options.diarize;
@@ -350,27 +281,31 @@ impl Provider for TranscribeCpp {
                 let lease = inner.models.lease(model)?;
                 let mut current = inner.load(inner.slot.take(), &lease, &stop)?;
                 let mut vad = inner.slot.vad(inner.models.vad_path());
-                let result = transcribe(
-                    &mut current.engine,
+                let decode = Decode {
+                    language: lang,
+                    translate: false,
+                    threads: threads(std::thread::available_parallelism().map_or(2, usize::from)),
+                    prompt: Vec::new(),
+                };
+                let result = by_windows(
                     &samples,
                     inner.family.window,
-                    lang.as_deref(),
                     vad.as_mut(),
                     &stop,
                     on_preview.as_deref(),
-                )
-                .map_err(|failure| match failure {
-                    Failure::Stopped => ProviderError::Interrupted,
-                    Failure::Failed(reason) => inner.failed(reason),
-                });
+                    |audio| {
+                        let lines = current.engine.decode(&decode, audio, &stop);
+                        lines.map_err(|failure| inner.refused(failure))
+                    },
+                );
                 current.last_used = Instant::now();
                 // A helper that failed or was stopped mid-window is of no further use.
                 if result.is_ok() {
                     inner.slot.put(current);
                 }
-                result?
+                cleaned(result?)
             };
-            let segments = finished(
+            let segments = labelled(
                 inner.diarizer.as_ref(),
                 diarize,
                 &samples,
@@ -378,7 +313,7 @@ impl Provider for TranscribeCpp {
                 expected_speakers,
                 &stop,
             )?;
-            Ok((segments, samples.len()))
+            Ok((finished(&segments), samples.len()))
         })
         .await
         .map_err(|e| {

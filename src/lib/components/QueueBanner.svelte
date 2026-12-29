@@ -4,6 +4,7 @@
 	// it was set. Marking the page reviewed stays the review's own button.
 	import Icon from './Icon.svelte';
 	import { messages } from '#lib/i18n/index.js';
+	import { shownLabel } from '#lib/importedWords.js';
 	import { placeOf, reasonText, reviewOf } from '#lib/queue.js';
 	import { go, returnTo } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
@@ -48,7 +49,9 @@
 		<Icon name="flag" size={16} />
 		<p>
 			<strong class="num">{q.banner.position(trail.at + 1, trail.items.length)}</strong>
-			<span>{item.document}, {placeOf(item, m)}, {item.setup_label}{m.common.colon}</span>
+			<span>
+				{item.document}, {placeOf(item, m)}, {shownLabel(item.setup_label, m)}{m.common.colon}
+			</span>
 			{item.signals.map((s) => reasonText(s, m, item.piece === null)).join(m.common.semicolon)}
 		</p>
 		<span class="buttons">

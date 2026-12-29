@@ -99,6 +99,7 @@ fn a_transcript_s_turns_and_speakers_follow_its_text() {
         end_ms: 900,
         speaker: Some(apart()),
         text: apart(),
+        cue: None,
     };
     let heard = ProcessOutput {
         text: apart(),

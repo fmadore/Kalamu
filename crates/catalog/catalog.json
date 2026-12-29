@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-28",
-  "revision": 39,
+  "updated": "2026-12-29",
+  "revision": 40,
   "latest_version": "2.3.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -69,6 +69,18 @@
       "translations": {
         "fr": {
           "name": "GigaAM (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "omnilingual",
+      "name": "Omnilingual ASR (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Omnilingual ASR (sur cet ordinateur)"
         }
       }
     },
@@ -2854,6 +2866,135 @@
       }
     },
     {
+      "provider": "omnilingual",
+      "id": "omnilingual-asr-1b",
+      "name": "Omnilingual ASR 1B",
+      "description": "Transcribes the languages of West Africa that no other offline model reads, such as Mooré, Dioula, Fon, Fula, Zarma, Baoulé and Kabiyè, with Hausa, Yoruba, Wolof, Swahili, Amharic and most of the others in Kalamu's list. Made by Meta for more than 1,600 languages: with the language left to detect, it also writes those Kalamu does not list. Writes neither punctuation nor capitals, and its text is a draft to correct: in trials, one word in eight had a mistake in Swahili, one in four in Hausa, two in five in Dioula and Yoruba, one in two in Fula, and two in three or more in Fon, Bambara, Zarma and Baoulé, often of a letter. Needs about 2 GB of free memory.",
+      "summary": "Offline. African languages Whisper does not read, and 1,600 in all; runs on the processor. 1.0 GB.",
+      "good_for": "interviews and broadcasts in the languages of West Africa, as a draft to correct.",
+      "licence": {
+        "name": "Apache 2.0",
+        "page": "https://github.com/facebookresearch/omnilingual-asr"
+      },
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "ha",
+        "yo",
+        "ig",
+        "ff",
+        "wo",
+        "bm",
+        "dyu",
+        "mos",
+        "ee",
+        "fon",
+        "tw",
+        "dje",
+        "kdh",
+        "kbp",
+        "gej",
+        "ajg",
+        "bba",
+        "ddn",
+        "gux",
+        "bci",
+        "snk",
+        "ses",
+        "kr",
+        "mnk",
+        "srr",
+        "dag",
+        "sus",
+        "kri",
+        "pcm",
+        "sw",
+        "so",
+        "am",
+        "ln",
+        "zu",
+        "xh",
+        "af",
+        "rw",
+        "ny",
+        "sg",
+        "mg",
+        "sn",
+        "lg",
+        "luo",
+        "ki",
+        "rn",
+        "om",
+        "ti",
+        "tn",
+        "bem",
+        "kab",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la",
+        "kk",
+        "ky",
+        "uz",
+        "uz-cyrl",
+        "tg",
+        "tk",
+        "ug",
+        "mn",
+        "ps",
+        "az",
+        "tt",
+        "ba",
+        "hy",
+        "ka",
+        "be",
+        "ro"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Transcrit les langues d’Afrique de l’Ouest qu’aucun autre modèle hors ligne ne lit, comme le mooré, le dioula, le fon, le peul, le zarma, le baoulé et le kabiyè, ainsi que le haoussa, le yoruba, le wolof, le swahili, l’amharique et la plupart des autres langues de Kalamu. Créé par Meta pour plus de 1 600 langues : si vous laissez détecter la langue, il écrit aussi celles que Kalamu ne liste pas. N’écrit ni ponctuation ni majuscules, et son texte est un brouillon à corriger : lors des essais, un mot sur huit avait une erreur en swahili, un sur quatre en haoussa, deux sur cinq en dioula et en yoruba, un sur deux en peul, et deux sur trois ou plus en fon, en bambara, en zarma et en baoulé, souvent d’une lettre. Demande environ 2 Go de mémoire libre.",
+          "summary": "Hors ligne. Langues d’Afrique que Whisper ne lit pas, 1 600 en tout ; sur le processeur. 1,0 Go.",
+          "good_for": "les entretiens et les émissions dans les langues d’Afrique de l’Ouest, comme brouillon à corriger."
+        }
+      }
+    },
+    {
       "provider": "tesseract",
       "id": "tesseract-5",
       "name": "Tesseract 5",
@@ -2909,11 +3050,39 @@
         "ee",
         "fon",
         "tw",
+        "dje",
+        "kdh",
+        "kbp",
+        "gej",
+        "ajg",
+        "bba",
+        "ddn",
+        "gux",
+        "bci",
+        "snk",
+        "ses",
+        "kr",
+        "mnk",
+        "srr",
+        "dag",
+        "sus",
+        "kri",
+        "pcm",
         "so",
         "ln",
         "zu",
         "xh",
         "mg",
+        "sn",
+        "lg",
+        "luo",
+        "ki",
+        "rn",
+        "om",
+        "tn",
+        "st",
+        "bem",
+        "kab",
         "kk",
         "ky",
         "uz",
@@ -3899,6 +4068,78 @@
       "name": "Twi"
     },
     {
+      "code": "dje",
+      "name": "Zarma"
+    },
+    {
+      "code": "kdh",
+      "name": "Kotokoli (Tem)"
+    },
+    {
+      "code": "kbp",
+      "name": "Kabiyè"
+    },
+    {
+      "code": "gej",
+      "name": "Mina (Gen)"
+    },
+    {
+      "code": "ajg",
+      "name": "Adja"
+    },
+    {
+      "code": "bba",
+      "name": "Bariba"
+    },
+    {
+      "code": "ddn",
+      "name": "Dendi"
+    },
+    {
+      "code": "gux",
+      "name": "Gourmanchéma"
+    },
+    {
+      "code": "bci",
+      "name": "Baoulé"
+    },
+    {
+      "code": "snk",
+      "name": "Soninke"
+    },
+    {
+      "code": "ses",
+      "name": "Songhay (Koyraboro Senni)"
+    },
+    {
+      "code": "kr",
+      "name": "Kanuri"
+    },
+    {
+      "code": "mnk",
+      "name": "Mandinka"
+    },
+    {
+      "code": "srr",
+      "name": "Serer"
+    },
+    {
+      "code": "dag",
+      "name": "Dagbani"
+    },
+    {
+      "code": "sus",
+      "name": "Susu"
+    },
+    {
+      "code": "kri",
+      "name": "Krio"
+    },
+    {
+      "code": "pcm",
+      "name": "Nigerian Pidgin"
+    },
+    {
       "code": "sw",
       "name": "Swahili"
     },
@@ -3941,6 +4182,50 @@
     {
       "code": "mg",
       "name": "Malagasy"
+    },
+    {
+      "code": "sn",
+      "name": "Shona"
+    },
+    {
+      "code": "lg",
+      "name": "Luganda"
+    },
+    {
+      "code": "luo",
+      "name": "Luo"
+    },
+    {
+      "code": "ki",
+      "name": "Kikuyu"
+    },
+    {
+      "code": "rn",
+      "name": "Kirundi"
+    },
+    {
+      "code": "om",
+      "name": "Oromo"
+    },
+    {
+      "code": "ti",
+      "name": "Tigrinya"
+    },
+    {
+      "code": "tn",
+      "name": "Tswana"
+    },
+    {
+      "code": "st",
+      "name": "Sotho"
+    },
+    {
+      "code": "bem",
+      "name": "Bemba"
+    },
+    {
+      "code": "kab",
+      "name": "Kabyle"
     },
     {
       "code": "fa",

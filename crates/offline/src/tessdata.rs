@@ -307,8 +307,10 @@ pub static FILES: [ModelFile; 36] = [
         sha256: "cf7216998bf7f363f18e3def04cc6b28ae954d2a5a3bdad09f743c9d3538ef35",
         source: BEST_SCRIPT,
         languages: &[
-            "ha", "ig", "ff", "wo", "bm", "dyu", "mos", "ee", "fon", "tw", "so", "ln", "zu", "xh",
-            "mg", "tk",
+            "ha", "ig", "ff", "wo", "bm", "dyu", "mos", "ee", "fon", "tw", "dje", "kdh", "kbp",
+            "gej", "ajg", "bba", "ddn", "gux", "bci", "snk", "ses", "kr", "mnk", "srr", "dag",
+            "sus", "kri", "pcm", "so", "ln", "zu", "xh", "mg", "sn", "lg", "luo", "ki", "rn", "om",
+            "tn", "st", "bem", "kab", "tk",
         ],
         pair: None,
         memory: None,

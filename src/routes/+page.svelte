@@ -373,7 +373,8 @@
 		border-radius: var(--radius-card);
 		background: var(--wash);
 		pointer-events: none;
-		z-index: 30;
+		/* Over a dialog too: one that takes the files says so there. */
+		z-index: 60;
 	}
 	.drop-label {
 		display: inline-flex;

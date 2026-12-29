@@ -106,6 +106,7 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
         origin_sha256: source.origin_sha256.clone(),
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as: None,
     }
 }

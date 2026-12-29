@@ -24,7 +24,8 @@ Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrement
 textes (TXT, Markdown, Word, LibreOffice, CSV). **Ajouter des fichiers** prend des fichiers un à un, et
 **Ajouter un dossier** un dossier entier. Au-delà de 200 fichiers, la liste montre les 200 premiers, et
 **Afficher 200 de plus** ajoute les suivants ; un fichier que Kalamu ne peut pas lire, ou dont il a quelque
-chose à dire, est montré dès le début.
+chose à dire, est montré dès le début. Les fichiers de sous-titres (SRT, WebVTT)
+[s’importent comme transcriptions](transcribe.md#importer-une-transcription).
 
 Un fichier Word (`.docx`) ou LibreOffice (`.odt`) est lu avec ses tableaux, ses zones de texte et ses
 notes. `[^1]` se trouve là où le texte appelle une note, et les notes suivent le texte, celles de fin de

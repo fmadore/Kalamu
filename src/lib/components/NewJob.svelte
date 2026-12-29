@@ -22,7 +22,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { primary } from '#lib/platform.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { detailOf, glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
+	import { detailOf, glossaryTerms, type Mode } from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobCost } from '#lib/newJobCost.svelte.js';
@@ -35,13 +35,13 @@
 	import { compatibleModes } from '#lib/newJobSummary.js';
 	import { pageBeforeCost } from '#lib/records.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
-	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
+	import { api } from '#lib/tauri.js';
 	import { go } from '#lib/nav.svelte.js';
 	import {
 		app,
 		refreshOffline,
 		shortcutsHeld,
-		takeFiles,
+		takeDrops,
 		type FromProject
 	} from '#lib/state.svelte.js';
 	import { sayFailure, toast } from '#lib/toast.svelte.js';
@@ -232,14 +232,7 @@
 					// Text frozen from a job's corrected results, or an item's pages cut out of its
 					// document: already inspected, nothing to do.
 					if (opening.sources) {
-						files.list = opening.sources.map((source) => ({
-							path: source.path,
-							source,
-							warnings: [],
-							error: null,
-							pieces: null
-						}));
-						if (files.list[0]) files.suggest(nameOfFile(files.list[0], true));
+						files.addRead(opening.sources);
 					}
 					return opening.paths ? files.add(opening.paths) : undefined;
 				})
@@ -250,11 +243,9 @@
 			.then((p) => (pipelines = p))
 			.catch(() => undefined);
 		following.load();
-		const release = takeFiles(m.newJob.dropHere);
-		const stop = listenWhileMounted(() => onDrop((paths) => void files.add(paths)));
+		const release = takeDrops(m.newJob.dropHere, (paths) => void files.add(paths));
 		return () => {
 			release();
-			stop();
 			files.photos.stop();
 			files.sides.stop();
 			files.pages.stop();
@@ -301,6 +292,7 @@
 			{files}
 			{choices}
 			recordings={cost.estimate?.recording_pieces ?? []}
+			project={from.project}
 			onpick={pick}
 			onerror={(e) => (error = e)}
 		/>

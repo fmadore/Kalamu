@@ -7,7 +7,7 @@
 	import Icon from './Icon.svelte';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { selectionPaths, taskFor } from '#lib/projects.js';
+	import { isTranscript, selectionPaths, taskFor } from '#lib/projects.js';
 	import { go } from '#lib/nav.svelte.js';
 
 	let {
@@ -37,6 +37,10 @@
 	const label = $derived(m.projects.documentMenu(doc.title));
 	const paths = $derived(selectionPaths([row]));
 	const unavailable = $derived(paths.length === 0);
+	/** Why its file can be given to no job, when it cannot. */
+	const why = $derived(
+		isTranscript(row) ? m.transcripts.useItsText : row.missing ? m.projects.missing : undefined
+	);
 	const project = $derived({ id: projectId, name: projectName, collectionId });
 
 	function close() {
@@ -63,7 +67,7 @@
 		type="button"
 		role="menuitem"
 		disabled={unavailable}
-		title={unavailable && row.missing ? m.projects.missing : undefined}
+		title={unavailable ? why : undefined}
 		onclick={() => choose(() => go({ name: 'new', task: taskFor([row]), paths, project }))}
 	>
 		<Icon name="plus" size={14} /><span>{m.projects.newJobForDocument}</span>
@@ -72,7 +76,7 @@
 		type="button"
 		role="menuitem"
 		disabled={unavailable}
-		title={unavailable && row.missing ? m.projects.missing : undefined}
+		title={unavailable ? why : undefined}
 		onclick={() => choose(() => go({ name: 'workflows', paths, project }))}
 	>
 		<Icon name="workflow" size={14} /><span>{m.projects.workflowWith}</span>

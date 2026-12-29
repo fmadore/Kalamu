@@ -16,7 +16,8 @@ With an offline model, nothing is sent and nothing is paid. There is no key and 
 | For | Start with | And if that is not enough |
 | --- | --- | --- |
 | Recordings | **Whisper Large v3 Turbo**, in most languages | **Cohere Transcribe 2** or **GigaAM**, in [their languages](#languages-of-the-speech-models) |
-| Who is speaking | **Speaker labelling**, beside any of the three | An online model |
+| Recordings in African languages, such as Mooré, Dioula, Hausa, Yoruba or Wolof | **Omnilingual ASR 1B**, for [a draft to correct](#recordings-in-african-languages) | An online model |
+| Who is speaking | **Speaker labelling**, beside any of these | An online model |
 | Clean print | **Tesseract**, with the data of [each language](#languages-of-tesseract) | **LightOnOCR-3 1B** |
 | Worn print, columns, tables, forms | **LightOnOCR-3 1B** | **LightOnOCR-3 4B**, on a computer with 16 GB of memory |
 | Hausa, Yoruba, Wolof, Swahili and other African languages | **Soma-1X Lite** | An online model |
@@ -33,11 +34,35 @@ The [list of models](https://kalamu.frederickmadore.com/guide/models.html#on-thi
 
 ### Languages of the speech models
 
-Whisper covers most languages, some of them poorly. The two others know fewer and know them better. They refuse a job in another language when it starts, cannot take a list of names to spell, and do not translate.
+Whisper covers most languages, some of them poorly. The three others are for the languages it reads badly or not at all, or read theirs better. They refuse a job in another language when it starts, cannot take a list of names to spell, and do not translate.
 
 - **Cohere Transcribe 2**: English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean and Vietnamese.
 - **GigaAM Multilingual v2**: Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen, which Whisper hardly reads, with Azerbaijani, Tatar, Bashkir, Armenian, Georgian, Belarusian, Russian, English, French, German, Spanish, Italian, Dutch, Polish, Portuguese
   and Romanian.
+- **Omnilingual ASR 1B**: the [languages of West Africa](#recordings-in-african-languages) that no other model here reads, and nearly all the others in Kalamu's list.
+
+### Recordings in African languages
+
+**Omnilingual ASR 1B** is Meta's model for more than 1,600 languages, a download of 1.0 GB that runs on the processor of any computer: about 25 minutes for an hour of talk, on four cores. Among those Kalamu lists are:
+
+- **West Africa**: Adja, Bambara, Baoulé, Bariba, Dagbani, Dendi, Dioula, Ewe, Fon, Fula, Gourmanchéma, Hausa, Igbo, Kabiyè, Kanuri, Kotokoli, Krio, Mandinka, Mina, Mooré, Nigerian Pidgin, Serer, Songhay, Soninke, Susu, Twi, Wolof, Yoruba and Zarma.
+- **The rest of Africa**: Afrikaans, Amharic, Bemba, Chichewa, Kabyle, Kikuyu, Kinyarwanda, Kirundi, Lingala, Luganda, Luo, Malagasy, Oromo, Sango, Shona, Somali, Swahili, Tigrinya, Tswana, Xhosa and Zulu.
+
+Its text is a draft to correct. It has no capitals and no punctuation, and a new line begins at each pause or when another person speaks. These are the words that had a mistake in Kalamu's own trials, often of one letter:
+
+| Words with a mistake | Languages |
+| --- | --- |
+| One in eight | Swahili |
+| One in four to one in three | Hausa, Shona, Wolof |
+| Two in five | Dioula, Igbo, Lingala, Malagasy, Twi, Yoruba |
+| One in two | Amharic, Ewe, Fula |
+| Two in three, or more | Bambara, Baoulé, Dagbani, Fon, Zarma |
+
+Mooré, and the other languages not in this table, were not tried.
+
+- **Name the language** in New job. Kalamu then keeps only the letters that language is written with. For a language that Kalamu does not list, leave it to be detected.
+- **Start with a few minutes** of your own recording, corrected by someone who speaks the language. Where half the words are wrong, typing the text may be quicker than correcting it.
+- **Correct the names first.** The model knows none of them, and it takes no list of names to spell.
 
 ### Languages of Tesseract
 
@@ -49,7 +74,7 @@ Each language is a download of its own, of 3 to 15 MB:
 - **East and South-East Asia**: Chinese, Japanese, Korean, Indonesian and Malay.
 - **Africa**: Afrikaans, Amharic, Swahili and Yoruba.
 
-Tesseract has no data for Bambara, Dioula, Ewe, Fon, Fula, Hausa, Igbo, Lingala, Malagasy, Mooré, Somali, Turkmen, Twi, Wolof, Xhosa and Zulu. Kalamu reads them with one download of 100 MB, made for every language written in Latin letters.
+The other African languages of the list that are written in Latin letters, such as Bambara, Dioula, Ewe, Fon, Fula, Hausa, Igbo, Lingala, Mooré, Somali, Twi, Wolof and Zulu, have no data of their own, and neither has Turkmen. Kalamu reads them with one download of 100 MB, made for every language written in Latin letters.
 
 ## Models for one script
 
@@ -118,7 +143,7 @@ It depends on your computer, and above all on its graphics processor.
 - **On a Mac with Apple Silicon**, the models use the graphics processor and are at their best.
 - **On Windows and Linux**, Whisper, the OCR models and the language models use a graphics card if there is a usable one. Without it they run on the processor, sometimes very slowly. On Linux, the card's Vulkan driver must be installed: Mesa's for
   Intel and AMD, NVIDIA's own for its cards.
-- **Everywhere**, Tesseract, Cohere Transcribe 2, GigaAM and Speaker labelling run on the processor. Tesseract is fast on any computer, and Cohere Transcribe 2 Nano is usually faster than Whisper there.
+- **Everywhere**, Tesseract, Cohere Transcribe 2, GigaAM, Omnilingual ASR and Speaker labelling run on the processor. Tesseract is fast on any computer, and Cohere Transcribe 2 Nano is usually faster than Whisper there.
 
 Try one recording or three pages first. Then leave the long job running: it can [go on in the background](around.md#let-a-long-job-run), and be paused. **Pause** lets the page in progress finish, which can take a minute or two on a slow computer.
 **Stop now** ends it at once, and that page is read again when you resume.

@@ -85,6 +85,7 @@ fn transcript() -> PreparedInput {
         end_ms: start_ms + 5_000,
         speaker: Some(speaker.into()),
         text: text.into(),
+        cue: None,
     });
     let text = segments
         .iter()

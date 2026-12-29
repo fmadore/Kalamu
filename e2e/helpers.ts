@@ -1,6 +1,6 @@
 // What the specs share: opening the dev server's sample data (`?mock`) on a screen, a command
-// that fails or waits, the keys that differ where the page runs as on a Mac, and a phrase
-// selected in the text shown. A spec
+// that fails or waits, files dropped on the window, the keys that differ where the page runs as on
+// a Mac, and a phrase selected in the text shown. A spec
 // that waits for more once its screen is open keeps a function of its own around these.
 
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -50,6 +50,19 @@ export async function heldBack(page: Page, cmd: string, how: 'fails' | 'waits') 
 		{ cmd, how }
 	);
 	return () => page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+}
+
+/** Drops files on the window, as the app's own webview would say it was. */
+export function dropFiles(page: Page, paths: string[]): Promise<void> {
+	return page.evaluate(async (paths) => {
+		const { __TAURI_INTERNALS__: tauri } = window as unknown as {
+			__TAURI_INTERNALS__: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
+		};
+		await tauri.invoke('plugin:event|emit', {
+			event: 'tauri://drag-drop',
+			payload: { paths, position: { x: 0, y: 0 } }
+		});
+	}, paths);
 }
 
 /** Whether the page runs as on a Mac (src/lib/platform.ts reads the user agent, which

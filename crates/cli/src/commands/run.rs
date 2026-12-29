@@ -362,7 +362,7 @@ pub async fn run_with(
             inspected
         }
     };
-    let project = chosen.as_ref().map(|c| c.project);
+    let project = chosen.as_ref().map(|c| c.place.project);
     let from_text = asked.text_of.is_some() || asked.units_of.is_some();
     let pipeline = match saved {
         Some(pipeline) => pipeline,
@@ -453,7 +453,7 @@ pub async fn run_with(
     }
     // Tied before it starts, as the app's Start ties it.
     if let Some(chosen) = &chosen {
-        crate::projects::chosen::tie(shell, chosen, job.id, out);
+        crate::projects::chosen::tie(shell, &chosen.place, job.id, out);
     }
     let unreachable = Unreachable::from(asked.wait_for_connection);
     let code = follow(shell, &job, Begin::Start, unreachable, out).await?;

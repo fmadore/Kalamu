@@ -134,7 +134,7 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--pages` ou `--bibliography-pages`, `pages_chosen`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, et avec `--wait-for-connection`, `waiting_for_connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--pages` ou `--bibliography-pages`, `pages_chosen`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, pour une décision rapide, `decision`, et avec `--wait-for-connection`, `waiting_for_connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, et ceux de `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, avec `--wait-for-connection`, `waiting_for_connection`, ainsi que `step_started` et `run_ended` pour l’exécution d’une chaîne |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
@@ -143,7 +143,7 @@ commande qui échoue.
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
-| `text` | `text` |
+| `text` | `text`, `decision` |
 | `export` | `written`, `not_written` |
 | `qda` | `left_out`, `written` |
 | `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
@@ -154,16 +154,21 @@ commande qui échoue.
 | `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished` ; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
+| `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
+| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
+| `questions` | `question_set`, `question_set_saved`, `question_set_deleted`, `question_sets_exported`, `question_set_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning`, `not_read` |
+| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `warning`, `not_read` |
 | `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like` ; avec `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
+| `projects concordance`, `quotation`, `check-draft`, `timeline` | `concordance_line`, `concordance_done`, `quotation_checked`, `quotations_done`, `timeline`, `written` |
+| `projects matrix`, `models` | `matrix`, `matrix_document`, `model_scores`, `written` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
 | `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled`, `reference_forgotten` |
@@ -174,7 +179,7 @@ commande qui échoue.
 | `keys` | `key`, `key_saved`, `key_works`, `key_removed` |
 | `servers` | `server`, `server_found`, `found_model`, `model_tried`, `model_gone`, `model_left_out`, `server_saved`, `server_removed` |
 | `ollama` | `ollama_here`, `ollama_memory`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
-| `offline` | `offline_engine`, `offline_model`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
+| `offline` | `offline_engine`, `offline_model`, `offline_licence`, `offline_hardware`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
 | `spending` | `spending`, `spending_total`, `written` |
 | `storage` | `storage`, `storage_part`, `storage_previous`, `storage_move_waiting`, `storage_move_failed`, `unused_results`, `unused_cleared`, `listening_cleared` |
 | `copies` | `copy`, `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`, `second_place_given_up` |
@@ -194,7 +199,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. Un `watch` attend de pouvoir l’utiliser. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
-| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`). |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`, `transcripts check`). |
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Kalamu vous attend : une exécution de chaîne, dont vous vérifiez une étape avant `runs approve` ; ou une sélection qui a changé depuis le code donné à `projects continue --approve`, montrée de nouveau avec son nouveau code. |

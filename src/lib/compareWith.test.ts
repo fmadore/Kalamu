@@ -186,4 +186,8 @@ describe('offersComparison', () => {
 		expect(offersComparison(summary('pending', 0))).toBe(false);
 		expect(offersComparison(summary('cancelled', 0))).toBe(false);
 	});
+
+	it('does not offer an imported transcript, which no model read', () => {
+		expect(offersComparison({ ...summary('completed', 3), imported: true })).toBe(false);
+	});
 });

@@ -63,6 +63,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_sha256: None,
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as: None,
     }
 }
@@ -369,12 +370,14 @@ fn one_query_finds_passages_across_documents_and_recordings() {
                             end_ms: 2_000,
                             speaker: Some("Speaker 1".into()),
                             text: "Bonjour.".into(),
+                            cue: None,
                         },
                         Segment {
                             start_ms: 2_000,
                             end_ms: 9_000,
                             speaker: Some("Speaker 2".into()),
                             text: "J'étais à l'Union Culturelle Musulmane en 1975.".into(),
+                            cue: None,
                         },
                     ],
                     ..Read::default()
@@ -401,6 +404,57 @@ fn one_query_finds_passages_across_documents_and_recordings() {
     assert_eq!(view.coverage.documents, 3);
     assert_eq!(view.coverage.searched, 3);
     assert_eq!(view.coverage.pieces, 5);
+}
+
+/// A word is heard at its line's time whether the model gave its lines apart or wrote the time
+/// into its text, and after the researcher corrected the part.
+#[test]
+fn a_word_of_a_corrected_recording_opens_where_it_is_said() {
+    let f = Fixture::new();
+    let part = PieceRef::Segment {
+        index: 0,
+        start_ms: 60_000,
+        end_ms: 120_000,
+    };
+    let line = |start_ms: u64, text: &str| Segment {
+        start_ms,
+        end_ms: start_ms + 2_000,
+        speaker: None,
+        text: text.into(),
+        cue: None,
+    };
+    let apart = Read {
+        piece: Some(part.clone()),
+        text: "Bonjour.\nIl a fait la harge en 1975.".into(),
+        segments: vec![
+            line(0, "Bonjour."),
+            line(2_000, "Il a fait la harge en 1975."),
+        ],
+        ..Read::default()
+    };
+    let written = Read {
+        piece: Some(part.clone()),
+        text: "[00:00:00] Bonjour.\n[00:00:02] Il a fait la harge en 1975.".into(),
+        ..Read::default()
+    };
+    for (name, read) in [("Entretien 1", apart), ("Entretien 2", written)] {
+        let interview = f.document(name, InputKind::Audio);
+        let text = read.text.replace("la harge", "le hajj");
+        let job = f.job(
+            Task::AudioTranscription,
+            &interview,
+            &[("Whisper", vec![read])],
+            None,
+        );
+        f.correct(&job, 0, 0, Some(&text), false);
+    }
+    let view = f.find(&request("hajj"));
+    let at: Vec<Option<u64>> = view
+        .documents
+        .iter()
+        .map(|d| d.results[0].hits[0].at_ms)
+        .collect();
+    assert_eq!(at, [Some(62_000), Some(62_000)]);
 }
 
 #[test]

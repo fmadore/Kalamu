@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { en, fr } from './i18n/index.js';
 import type { PieceView } from './bindings/PieceView.js';
+import type { Segment } from './bindings/Segment.js';
+import type { TimesLost } from './bindings/TimesLost.js';
 import {
 	clock,
 	cutOffNotes,
 	cutOffText,
 	enginePages,
+	lineAt,
 	otherLettersNotes,
 	pieceCost,
 	pieceLabel,
@@ -13,6 +16,7 @@ import {
 	pieceNumber,
 	resultWarningNotes,
 	resultWarningText,
+	timesLostNotes,
 	typedPages
 } from './pieces.js';
 
@@ -156,5 +160,41 @@ describe('quality warnings on an answer', () => {
 			'Lettres d’un autre alphabet\u00a0: cyrillique dans «\u00a0dáлары\u00a0» et arabe dans «\u00a0ت\u00a0» et «\u00a0۲\u00a0». Vérifiez ces mots sur la source.',
 			'Lettres d’un autre alphabet\u00a0: «\u00a0ⲁⲃ\u00a0», «\u00a0ⲅ\u00a0» et 3 autres. Vérifiez ces mots sur la source.'
 		]);
+	});
+});
+
+describe('the lines of an imported transcript', () => {
+	const line = (start_ms: number, end_ms: number) => ({
+		start_ms,
+		end_ms,
+		speaker: null,
+		text: ''
+	});
+
+	it('finds the line of a moment: the one that begins then, else the last begun', () => {
+		// The third begins before the second ends, as two speakers do.
+		const lines = [line(400, 4_200), line(4_600, 9_800), line(9_000, 14_900)];
+		expect(lineAt(lines, 4_600)).toBe(1);
+		expect(lineAt(lines, 9_000)).toBe(2);
+		expect(lineAt(lines, 9_500)).toBe(2);
+		expect(lineAt(lines, 4_400)).toBe(0);
+		expect(lineAt(lines, 100)).toBe(-1);
+		expect(lineAt([], 100)).toBe(-1);
+	});
+
+	it('says of which reading the times were lost, and with how many paragraphs', () => {
+		const line = { start_ms: 0, end_ms: 900, speaker: null, text: 'Bonjour.' };
+		const paragraphs = { kind: 'paragraphs', paragraphs: 9, lines: 10 } as const;
+		const said = (times_lost: TimesLost, segments: Segment[]) => {
+			const pieces = [{ setup_id: 'a' }, { setup_id: 'b', times_lost, segments }] as PieceView[];
+			const [note, ...others] = timesLostNotes(['a', 'b'], pieces, en);
+			expect(others).toEqual([]);
+			expect(note.setups).toEqual([1]);
+			return note.text;
+		};
+		const cue = { number: 1 };
+		expect(said(paragraphs, [{ ...line, cue }])).toContain('9 paragraphs for 10 subtitles');
+		expect(said(paragraphs, [line])).toContain('9 paragraphs for 10 lines of the transcript');
+		expect(said({ kind: 'rewritten' }, [line])).toBe(en.transcripts.writtenAnew);
 	});
 });

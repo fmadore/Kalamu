@@ -15,6 +15,7 @@ use super::*;
 
 mod cited;
 mod decisions;
+mod imported;
 mod labels;
 mod own_server;
 mod page_xml;
@@ -51,6 +52,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_sha256: None,
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as: None,
     }
 }
@@ -108,6 +110,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
             pages: kalamu_core::provenance::ProvenancePage::of(&source.pages),
         },
         documents: vec![],
+        imported: None,
         engine: "cloud".into(),
         provider: setup.provider.clone(),
         server: None,
@@ -245,12 +248,14 @@ fn interview() -> ExportDocument {
                         end_ms: 5_000,
                         speaker: Some("Speaker 1".into()),
                         text: "Bonjour, merci de nous recevoir.".into(),
+                        cue: None,
                     },
                     Segment {
                         start_ms: 5_500,
                         end_ms: 9_000,
                         speaker: Some("Speaker 2".into()),
                         text: "Je vous en prie.".into(),
+                        cue: None,
                     },
                 ],
                 corrected: false,
@@ -564,6 +569,7 @@ fn translated_interview() -> ExportDocument {
         end_ms,
         speaker: Some(speaker.into()),
         text: text.into(),
+        cue: None,
     };
     let part = |number: u32, lines: Vec<Segment>, corrected: bool| ExportPart {
         decisions: Vec::new(),
@@ -881,6 +887,7 @@ fn subtitles_cut_a_line_into_even_cues_the_same_in_both_files() {
         end_ms,
         speaker: Some(speaker.into()),
         text: text.into(),
+        cue: None,
     };
     let lines = vec![
         line(
@@ -965,6 +972,7 @@ fn a_japanese_line_is_cut_into_cues_that_stay_until_it_ends() {
         end_ms: 18_000,
         speaker: None,
         text: text.into(),
+        cue: None,
     };
     let cues = crate::cues(std::slice::from_ref(&line), false);
     assert!(cues.len() >= 3, "{cues:?}");
@@ -1014,6 +1022,14 @@ fn a_translation_without_times_or_whose_correction_changed_its_lines_has_no_subt
     // Its other formats are written all the same, the corrected text as left.
     let txt = String::from_utf8(run(ExportFormat::Txt, &joined)).unwrap_or_default();
     assert!(txt.contains("madrasa. It opened in 1962."), "{txt}");
+    // A model's transcript written anew: nothing in it says when, and how to say it is told.
+    joined.task = Task::AudioTranscription;
+    let message = refusal(&joined, ExportFormat::Srt);
+    assert!(
+        message.contains("the text of parts 1, 2 was written anew")
+            && message.contains("counted from the start of the part, as in [00:01:30]"),
+        "{message}"
+    );
 }
 
 #[test]

@@ -1,5 +1,11 @@
-//! Reading the `[hh:mm:ss]` markers a model writes into a transcription's text into timed
-//! segments: a shared reading of stored results, used by the review and by the exports.
+//! A transcript's timed lines: read from the `[hh:mm:ss]` markers a model writes into its text,
+//! joined where two parts of a recording overlap, and as the researcher's correction leaves them
+//! (`left`). A shared reading of stored results, used by the review, the search and the exports.
+
+mod laid;
+mod left;
+
+pub use left::{TimesLost, as_left, lines_left};
 
 use crate::Segment;
 
@@ -11,10 +17,11 @@ pub fn timed_lines(text: &str) -> Vec<Segment> {
     out
 }
 
-/// Closes each segment at the next one's start when the model gave no end.
+/// Closes each segment at the next one's start when the model gave no end. A subtitle a file
+/// gave keeps the times written there, none too short.
 pub fn close_ends(segments: &mut [Segment]) {
     for i in 0..segments.len() {
-        if segments[i].end_ms <= segments[i].start_ms {
+        if segments[i].cue.is_none() && segments[i].end_ms <= segments[i].start_ms {
             let next = segments.get(i + 1).map(|s| s.start_ms);
             segments[i].end_ms = next
                 .filter(|&n| n > segments[i].start_ms)
@@ -42,11 +49,12 @@ pub fn is_visual_note(text: &str) -> bool {
 }
 
 /// The spoken lines of a timeline, its visual notes left out, each closed where the next spoken
-/// line begins: what subtitles show, since the viewer sees the picture for themselves.
+/// line begins: what subtitles show, since the viewer sees the picture for themselves. A line
+/// that was a file's subtitle stays, whatever it says.
 pub fn spoken(segments: &[Segment]) -> Vec<Segment> {
     let mut out: Vec<Segment> = segments
         .iter()
-        .filter(|s| !is_visual_note(&s.text))
+        .filter(|s| s.cue.is_some() || !is_visual_note(&s.text))
         .cloned()
         .collect();
     close_ends(&mut out);
@@ -54,26 +62,38 @@ pub fn spoken(segments: &[Segment]) -> Vec<Segment> {
 }
 
 /// Reads lines like `[00:01:05] Speaker 2: text`. Lines without a timestamp continue the
-/// previous segment. Times are shifted by `offset_ms`.
+/// previous segment, and those before the first one are said from the start: no word is left
+/// out. A text with no timestamp has no segments. Times are shifted by `offset_ms`.
 pub fn segments_from_text(text: &str, offset_ms: u64) -> Vec<Segment> {
     let mut out: Vec<Segment> = Vec::new();
+    let mut timed = false;
     for line in text.lines() {
         let line = line.trim();
         if line.is_empty() {
             continue;
         }
-        if let Some((ms, rest)) = parse_stamp(line) {
-            let (speaker, body) = split_speaker(rest);
-            out.push(Segment {
-                start_ms: offset_ms + ms,
-                end_ms: 0,
-                speaker,
-                text: body.to_string(),
-            });
-        } else if let Some(last) = out.last_mut() {
-            last.text.push(' ');
-            last.text.push_str(line);
+        let stamp = parse_stamp(line);
+        timed |= stamp.is_some();
+        match (stamp, out.last_mut()) {
+            (None, Some(last)) => {
+                last.text.push(' ');
+                last.text.push_str(line);
+            }
+            (stamp, _) => {
+                let (ms, rest) = stamp.unwrap_or((0, line));
+                let (speaker, body) = split_speaker(rest);
+                out.push(Segment {
+                    start_ms: offset_ms + ms,
+                    end_ms: 0,
+                    speaker,
+                    text: body.to_string(),
+                    cue: None,
+                });
+            }
         }
+    }
+    if !timed {
+        out.clear();
     }
     out
 }
@@ -275,6 +295,26 @@ mod tests {
     #[test]
     fn text_without_markers_has_no_timed_lines() {
         assert!(timed_lines("Pas de minutage ici.").is_empty());
+        assert!(timed_lines("Speaker 1: Pas ici.\nNi là.").is_empty());
+    }
+
+    /// A model that leaves the first time out, or a researcher who writes times from the second
+    /// paragraph on, still has every word in the files.
+    #[test]
+    fn words_before_the_first_marker_are_said_from_the_start() {
+        let text = "Speaker 1: Bonjour,\nasseyez-vous.\n\n[00:00:07] Speaker 2: Merci.";
+        let lines = segments_from_text(text, 60_000);
+        let shown: Vec<_> = lines
+            .iter()
+            .map(|l| (l.start_ms, l.speaker.as_deref(), l.text.as_str()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (60_000, Some("Speaker 1"), "Bonjour, asseyez-vous."),
+                (67_000, Some("Speaker 2"), "Merci."),
+            ]
+        );
     }
 
     #[test]

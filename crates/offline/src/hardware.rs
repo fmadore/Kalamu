@@ -314,11 +314,12 @@ pub fn model_requirement(id: &str) -> Option<MemoryRequirement> {
 }
 
 /// Every engine's models, but the families of transcribe.cpp, which list themselves.
-static SETS: [&ModelSet; 6] = [
+static SETS: [&ModelSet; 7] = [
     &crate::llm::LLM,
     &crate::vision::VISION,
     &crate::decide::DECISION,
     &crate::models::WHISPER,
+    &crate::omnilingual::OMNILINGUAL,
     &crate::embed::EMBEDDING,
     &crate::diarize::DIARISATION,
 ];
@@ -404,6 +405,7 @@ mod tests {
             "whisper-small",
             "whisper-base",
             "cohere-transcribe-2-nano",
+            "omnilingual-asr-1b",
             "embeddinggemma-2",
         ] {
             assert!(model_requirement(id).is_some(), "{id}");

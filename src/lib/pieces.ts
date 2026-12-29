@@ -23,6 +23,13 @@ export function sounding(segment: Segment, seconds: number): boolean {
 	return seconds * 1000 >= Number(segment.start_ms) && seconds * 1000 < Number(segment.end_ms);
 }
 
+/** The line to go to for moment `ms` of a piece: the one that begins then, else the last begun by
+ * then; -1 when none is. */
+export function lineAt(segments: readonly Segment[], ms: number): number {
+	const begins = segments.findIndex((s) => Number(s.start_ms) === ms);
+	return begins >= 0 ? begins : segments.findLastIndex((s) => Number(s.start_ms) <= ms);
+}
+
 /** A piece's text as the review shows it: the correction, else the model's. */
 export function shownText(v: PieceView | undefined): string {
 	return v?.corrected_text ?? v?.ai_text ?? '';
@@ -195,6 +202,25 @@ export function otherLettersNotes(
 		else notes.push({ text, setups: [i] });
 	});
 	return notes;
+}
+
+/** The set-ups, by their place, whose correction has lost the times of its lines (#674): imported
+ * subtitles and a translated transcript no longer have one paragraph for each, and a model's
+ * transcript was written anew. */
+export function timesLostNotes(
+	setups: readonly SetupId[],
+	current: readonly PieceView[],
+	m: Messages
+): { text: string; setups: number[] }[] {
+	return setups.flatMap((id, i) => {
+		const view = current.find((v) => v.setup_id === id);
+		const lost = view?.times_lost;
+		if (!lost) return [];
+		const { timesLost, linesLost, writtenAnew } = m.transcripts;
+		if (lost.kind === 'rewritten') return [{ text: writtenAnew, setups: [i] }];
+		const say = view.segments.some((s) => s.cue) ? timesLost : linesLost;
+		return [{ text: say(lost.paragraphs, lost.lines), setups: [i] }];
+	});
 }
 
 /** The piece of a recording that holds moment `ms` of it, and how far into that piece it is:

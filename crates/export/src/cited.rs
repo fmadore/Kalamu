@@ -129,13 +129,7 @@ fn entry(own: &[Field], entry: &CitedEntry, answers: bool) -> String {
 /// fields entry by entry, and what was left out at the end of each; a field with nothing to
 /// say has no heading.
 pub(crate) fn markdown(doc: &ExportDocument, fields: &[Field]) -> String {
-    let mut out = format!(
-        "# {}\n\n*{} · {} · prompt: {}*\n",
-        doc.source.file_name,
-        doc.provenance.read_by(),
-        doc.setup.model,
-        doc.setup.prompt.preset_name
-    );
+    let mut out = format!("# {}\n\n*{}*\n", doc.source.file_name, crate::made(doc));
     for part in &doc.parts {
         if let Some(reason) = &part.failed {
             out.push_str(&format!("\n{}\n", crate::not_read(reason)));

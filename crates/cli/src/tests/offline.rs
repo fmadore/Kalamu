@@ -178,6 +178,24 @@ async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_speech_model_is_downloaded_and_run_by_its_id_whichever_its_engine() {
+    let f = Folder::new();
+    let offline = engines(&f);
+    let catalog = f.shell().engine.catalog();
+    for (id, provider) in [
+        (BASE, "whisper"),
+        ("gigaam-multilingual-v2", "gigaam"),
+        ("omnilingual-asr-1b", "omnilingual"),
+    ] {
+        let models = kalamu_shell::offline::manager(&offline, id);
+        assert!(models.find(id).is_some(), "{id}");
+        let model = crate::choose::model(&catalog, id).unwrap();
+        assert_eq!(model.provider.as_str(), provider);
+        assert!(model.does(kalamu_core::Task::AudioTranscription));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn run_finds_the_offline_decision_model_by_its_id() {
     let f = Folder::new();
     let shell = f.shell();

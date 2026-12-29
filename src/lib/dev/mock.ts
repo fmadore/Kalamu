@@ -54,6 +54,7 @@ import { regionReadingCommand } from './mockRegionReadings.js';
 import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { translationCommand } from './mockTranslated.js';
+import { importedCommand, isSubtitles } from './mockImported.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import {
@@ -292,6 +293,8 @@ export function installMock(): void {
 		if (cited !== undefined) return cited;
 		const translated = translationCommand(cmd, a);
 		if (translated !== undefined) return translated;
+		const imported = importedCommand(cmd, a);
+		if (imported !== undefined) return imported;
 		const paged = pagesCommand(cmd, a);
 		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
@@ -452,6 +455,22 @@ export function installMock(): void {
 								.map((mod) => ({
 									id: mod.id,
 									bytes: 827_548_800,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}))
+						},
+						{
+							name: 'omnilingual',
+							task: 'audio_transcription',
+							available: true,
+							models: catalog.models
+								.filter((mod) => mod.provider === 'omnilingual')
+								.map((mod) => ({
+									id: mod.id,
+									bytes: 1_032_330_069,
 									installed: installedOffline(false),
 									downloading: false,
 									downloaded_bytes: 0,
@@ -815,8 +834,10 @@ export function installMock(): void {
 					[READING_ROOM]: READING_ROOM_PHOTOS,
 					[BOX]: BOX_PHOTOS
 				};
-				const paths = (a.paths as string[]).flatMap((p) => folders[p] ?? [p]);
+				const all = (a.paths as string[]).flatMap((p) => folders[p] ?? [p]);
+				const paths = all.filter((p) => !isSubtitles(p));
 				return {
+					captions: all.filter(isSubtitles),
 					paths: paths.filter(kept),
 					refused: paths
 						.filter((p) => !kept(p))

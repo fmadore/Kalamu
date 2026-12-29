@@ -201,6 +201,18 @@ export const jobs: Messages['jobs'] = {
 		n <= 1
 			? `${n} fichier en échec affiché sur ${total}`
 			: `${n} fichiers en échec affichés sur ${total}`,
+	exportAgain: {
+		format: 'Format',
+		button: 'Exporter…',
+		written: (n: number) => (n === 1 ? '1 fichier écrit.' : `${n} fichiers écrits.`),
+		replaceConfirm: (names: string, count: number, named: number) =>
+			count === 1
+				? `${names} est déjà dans ce dossier. Le remplacer ?`
+				: count === named
+					? `${names} sont déjà dans ce dossier. Les remplacer ?`
+					: `${count} fichiers du même nom sont déjà dans ce dossier, dont ${names}. Les remplacer ?`,
+		replace: 'Remplacer'
+	},
 	livePreview: 'Dernier résultat',
 	livePreviewCorrected: 'Tel que corrigé dans la relecture',
 	outputs: 'Écrits',

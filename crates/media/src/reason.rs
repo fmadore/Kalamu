@@ -148,6 +148,10 @@ impl MediaError {
             Self::Changed => "media.changed",
             Self::PageChanged(_) => "media.page_changed",
             Self::Region(r) => r.code(),
+            Self::Captions(refused) => match refused.at() {
+                Some(_) => "media.captions",
+                None => "media.no_captions",
+            },
         }
     }
 
@@ -165,6 +169,12 @@ impl MediaError {
             Self::NoSuchPage(page) => reason.with_param("page", page.clone()),
             Self::PageChanged(file) => reason.with_param("file", file.clone()),
             Self::NeedsConversion(why) => why.reason(),
+            Self::Captions(refused) => match refused.at() {
+                Some((subtitle, line)) => reason
+                    .with_param("subtitle", subtitle.to_string())
+                    .with_param("line", line.to_string()),
+                None => reason,
+            },
             Self::UnsupportedKind
             | Self::Encrypted
             | Self::Stopped

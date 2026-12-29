@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The speakers of a recording, as an edition lists who speaks: each model label with the name
-	// the researcher gives it. Names are a layer over the model's output, applied here and in
-	// every file; the output keeps its own labels. What is typed is the review's to hold
+	// The speakers of a recording, as an edition lists who speaks: each model label, or name of an
+	// imported transcript, with the name the researcher gives it. Names are a layer over the
+	// output, applied here and in every file; the output keeps its own labels. What is typed is the review's to hold
 	// (`SpeakerNames`), as this list goes while the transcript is corrected.
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
@@ -20,6 +20,7 @@
 		views,
 		typed,
 		manyPieces,
+		imported = false,
 		onsaved
 	}: {
 		jobId: string;
@@ -31,6 +32,8 @@
 		typed: SpeakerNames;
 		/** A recording sent in several pieces, where a label may change person between pieces. */
 		manyPieces: boolean;
+		/** A transcript imported from a subtitle file, whose names are the file's. */
+		imported?: boolean;
 		onsaved: () => void | Promise<void>;
 	} = $props();
 
@@ -58,7 +61,7 @@
 			await api.saveSpeakerNames(jobId, { setup_id: setup.id, source_id: sourceId, ...sent });
 			await onsaved();
 			typed.saved(setup.id, sent);
-			toast(m.review.namesSaved);
+			toast(imported ? m.transcripts.namesSaved : m.review.namesSaved);
 		});
 		saving = null;
 	}
@@ -67,7 +70,7 @@
 {#if named.length > 0}
 	<section class="speakers" aria-labelledby="speakers-title">
 		<h2 id="speakers-title">{m.review.speakers}</h2>
-		<p class="muted hint">{m.review.speakersHint}</p>
+		<p class="muted hint">{imported ? m.transcripts.speakersHint : m.review.speakersHint}</p>
 		{#each named as { setup, siglum: s, view, labels } (setup.id)}
 			<form
 				class="witness"

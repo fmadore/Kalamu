@@ -111,7 +111,11 @@ describe('the project document table', () => {
 		expect(taskFor([])).toBe('text_extraction');
 		const gone = row('gone', { missing: true });
 		const video = row('video', { kind: 'youtube', path: 'https://youtu.be/x' });
-		expect(selectionPaths([rows[1], gone, video])).toEqual(['C:\\Archives\\page 10.pdf']);
+		// An imported transcript's text goes to a new job from its review, never its file.
+		const imported = row('imported', { kind: 'captions', path: 'C:\\Archives\\imam.srt' });
+		expect(taskFor([rows[3], imported])).toBe('audio_transcription');
+		expect(taskFor([imported])).toBe('text_extraction');
+		expect(selectionPaths([rows[1], gone, video, imported])).toEqual(['C:\\Archives\\page 10.pdf']);
 	});
 
 	it('reads back the sort and tag kept, a sort no longer offered set back to the title', () => {

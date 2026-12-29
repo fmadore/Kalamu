@@ -6,7 +6,8 @@
 	// text can open in a third pane beside it. A search finds words across every page of the text
 	// shown, corrections included, and goes to each match (a recording plays from its line).
 	// A recording's transcript is shown once, as this text: the player's pane holds the turns to
-	// listen from, and the passage being heard is marked here and followed while it plays.
+	// listen from, and the passage being heard is marked here and followed while it plays. One
+	// imported from a subtitle file may have no recording: its lines then find their words here.
 	// *Copy text* copies the text shown, or the whole document, as the `.txt` file has it.
 	import { onMount, tick, untrack } from 'svelte';
 	import AudioPane from './AudioPane.svelte';
@@ -17,6 +18,7 @@
 	import CorrectionEditor from './CorrectionEditor.svelte';
 	import DifferencesBar from './DifferencesBar.svelte';
 	import Icon from './Icon.svelte';
+	import ImportedPane from './ImportedPane.svelte';
 	import MarkedText from './MarkedText.svelte';
 	import PageStrip, { type StripItem } from './PageStrip.svelte';
 	import PassageCorrection from './PassageCorrection.svelte';
@@ -37,7 +39,7 @@
 	import { Comparison, witnessesOf, witnessName } from '#lib/compare.svelte.js';
 	import { Differences } from '#lib/differences.svelte.js';
 	import { failureText } from '#lib/errors.js';
-	import { followHeard } from '#lib/heard.svelte.js';
+	import { followHeard, type Heard } from '#lib/heard.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { Chosen } from '#lib/passage.js';
 	import { pieceAt, pieceName, pieceNumber, shownText } from '#lib/pieces.js';
@@ -112,10 +114,14 @@
 	);
 	/** A YouTube video is transcribed like a recording but watched on YouTube. */
 	const online = $derived(source?.kind === 'youtube');
-	const recording = $derived(source?.kind === 'audio' || source?.kind === 'video' || online);
+	/** A transcript imported from a subtitle file (#674), with its recording or none. */
+	const imported = $derived(source?.kind === 'captions');
+	const recording = $derived(
+		source?.kind === 'audio' || source?.kind === 'video' || online || imported
+	);
 	const timed = $derived(current.find((v) => v.segments.length > 0) ?? current[0]);
 	/** The turn the player is at (from 0 in `timed`'s lines, -1 for none) and whether it plays. */
-	let heard = $state({ line: -1, playing: false });
+	let heard = $state<Heard>({ line: -1, playing: false });
 
 	function viewFor(setup: Setup | undefined): PieceView | undefined {
 		return setup ? current.find((v) => v.setup_id === setup.id) : undefined;
@@ -434,6 +440,16 @@
 			seek={finder.seek}
 			onheard={(line, playing) => (heard = { line, playing })}
 		/>
+	{:else if imported && source}
+		<ImportedPane
+			{jobId}
+			setupId={current[0]?.setup_id}
+			{source}
+			{index}
+			segments={timed?.segments ?? []}
+			seek={finder.seek}
+			onheard={(now) => (heard = now)}
+		/>
 	{:else}
 		<AudioPane
 			{jobId}
@@ -474,6 +490,7 @@
 		<DifferencesBar
 			count={entries.length}
 			compared={differences.received === witnesses.length}
+			none={setups.length > 1 ? m.review.noDifferences : m.review.noneChanged}
 			bind:marked={showDiff}
 			onstep={(delta) => readings.step(delta)}
 		/>
@@ -486,7 +503,7 @@
 		{setups}
 		{ownScore}
 		{lead}
-		compared={witnesses.length > 0}
+		compared={witnesses.some((w) => w.key !== 'model')}
 		correction={job?.task === 'text_correction'}
 		{corrected}
 		task={job?.task}
@@ -545,6 +562,7 @@
 	bind:searching={finder.searching}
 	{band}
 	showResult={editing !== null || readings.pinned}
+	foundIn={heard.chosen ? heard : null}
 	reviewed={lead && lead.ai_text !== null && !editing ? lead.reviewed : null}
 	onreviewed={toggleReviewed}
 	onstep={step}
@@ -579,6 +597,12 @@
 		<CorrectionEditor
 			label={target.label}
 			siglum={setups.length > 1 ? siglum(setups.indexOf(target)) : null}
+			hint={imported
+				? m.transcripts.editHint
+				: job?.task === 'translation' && kept?.segments.length
+					? m.transcripts.editLinesHint
+					: undefined}
+			revert={imported ? m.transcripts.backToImported : undefined}
 			onsave={() => editing && save(target, editing.text, true)}
 			ondiscard={() => (editing = null)}
 			onrevert={kept?.corrected_text != null
@@ -660,6 +684,7 @@
 			views={current}
 			typed={typedNames}
 			manyPieces={indices.length > 1}
+			{imported}
 			onsaved={() => review.refresh()}
 		/>
 	{/if}

@@ -54,6 +54,24 @@ pub enum EngineError {
     /// A table of contents or an analysis has no text for a later task to read.
     #[error("This task's results are not a text to analyse")]
     NotText,
+    /// A subtitle file that is not imported: which of its subtitles cannot be read.
+    #[error("{file}: {refused}")]
+    Captions {
+        file: String,
+        refused: kalamu_core::CaptionsRefused,
+    },
+    /// Something only a model's reading has, asked of a transcript imported from a file (#674).
+    #[error("“{0}” was imported from a file: no model read it, so there is nothing to run again")]
+    Imported(String),
+    /// A recording paired with a file that is not an imported transcript.
+    #[error("{0} is not an imported transcript: no recording can be paired with it")]
+    NotImported(String),
+    /// An imported transcript asked to be heard with no recording paired with it.
+    #[error("No recording is paired with {0}")]
+    NoRecording(String),
+    /// A file paired with a transcript that is neither a sound nor a video file.
+    #[error("{0} is neither a sound file nor a video")]
+    NotARecording(String),
     /// Nothing has been read yet under this set-up.
     #[error("Nothing has been read yet")]
     NothingRead,
@@ -200,6 +218,7 @@ impl EngineError {
             Self::Media(MediaError::UnsupportedKind) => "media.unsupported",
             // A region that cannot be cut says why, in its own words.
             Self::Media(MediaError::Region(r)) => r.code(),
+            Self::Media(e @ MediaError::Captions(_)) => e.code(),
             Self::Media(_) => "media.read",
             Self::Prompt(e) => e.code(),
             Self::UnknownProvider(_) => "provider.unknown",
@@ -216,6 +235,14 @@ impl EngineError {
             Self::LinkNeedsFolder => "job.link_needs_folder",
             Self::Output(_) => "output.write",
             Self::NotText => "job.not_text",
+            Self::Captions { refused, .. } => match refused.at() {
+                Some(_) => "media.captions",
+                None => "media.no_captions",
+            },
+            Self::Imported(_) => "job.imported",
+            Self::NotImported(_) => "job.not_imported",
+            Self::NoRecording(_) => "job.no_recording",
+            Self::NotARecording(_) => "source.not_a_recording",
             Self::NothingRead => "job.nothing_read",
             Self::ListeningCopy(_) => "media.read",
             Self::Workflow(e) => e.code(),

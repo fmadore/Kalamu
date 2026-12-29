@@ -1,6 +1,6 @@
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Segment, Task};
 
-use crate::timeline::{cues, name, spoken_timeline};
+use crate::timeline::{Cue, cues, name, spoken_timeline};
 
 pub struct SrtExporter;
 pub struct VttExporter;
@@ -22,29 +22,16 @@ fn refused(message: String) -> ExportError {
 /// picture, and the line before runs on to the next words. A transcript's come from its
 /// segments or the times its text holds. A translation's are the lines of the transcript it
 /// translated, each with the time and speaker of the line it translates (`kalamu_core::aligned`):
-/// a translation of any other text has none, and one whose correction joined or split lines
-/// has lost them, which is said rather than written with times that no longer fit.
+/// a translation of any other text has none. A correction that has lost the times of its lines
+/// (`kalamu_core::timed::as_left`) is said to have, rather than written with times that no longer
+/// fit or left out.
 fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
-    if doc.task != Task::Translation {
-        return Ok(spoken_timeline(doc));
-    }
     let changed = &doc.provenance.lines_changed;
     if !changed.is_empty() {
-        let which = changed
-            .iter()
-            .map(u32::to_string)
-            .collect::<Vec<_>>()
-            .join(", ");
-        let (passage, has) = if changed.len() == 1 {
-            ("passage", "has")
-        } else {
-            ("passages", "have")
-        };
-        return Err(refused(format!(
-            "the correction of {passage} {which} no longer {has} one paragraph per line of the \
-             transcript, so the times of its lines are lost; correct it back to one paragraph per \
-             line to write subtitles"
-        )));
+        return Err(refused(times_lost(doc, changed)));
+    }
+    if doc.task != Task::Translation {
+        return Ok(spoken_timeline(doc));
     }
     let lines: Vec<Segment> = doc
         .parts
@@ -61,6 +48,51 @@ fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
         ));
     }
     Ok(lines)
+}
+
+/// Why the document's parts `changed`, numbered from 1, keep it from being written as subtitles.
+fn times_lost(doc: &ExportDocument, changed: &[u32]) -> String {
+    let which: Vec<String> = changed.iter().map(u32::to_string).collect();
+    let which = which.join(", ");
+    let one = changed.len() == 1;
+    let s = if one { "" } else { "s" };
+    let (part, line, each) = match doc.task {
+        Task::Translation => ("passage", "line of the transcript", "line"),
+        _ if doc.provenance.imported.is_some() => ("part", "subtitle", "subtitle"),
+        _ => {
+            let their = if one { "its" } else { "their" };
+            return format!(
+                "the text of part{s} {which} was written anew: too few of the model's words are \
+                 left to tell when the others are said, so {their} times are lost; begin each \
+                 paragraph with its time, counted from the start of the part, as in [00:01:30], \
+                 to write subtitles"
+            );
+        }
+    };
+    let has = if one { "has" } else { "have" };
+    format!(
+        "the correction of {part}{s} {which} no longer {has} one paragraph per {line}, so the \
+         times of its {each}s are lost; correct it back to one paragraph per {each} to write \
+         subtitles"
+    )
+}
+
+/// The number of each subtitle in an SRT file: its own where the file it came from numbered
+/// them, each above the one before; otherwise counted from 1.
+fn numbers(cues: &[Cue]) -> Vec<u64> {
+    let own = |cue: &Cue| cue.id.as_deref()?.trim().parse().ok();
+    let own: Option<Vec<u64>> = cues.iter().map(own).collect();
+    own.filter(|numbers| numbers.windows(2).all(|pair| pair[0] < pair[1]))
+        .unwrap_or_else(|| (1..=cues.len() as u64).collect())
+}
+
+/// The line that names a WebVTT cue, for one whose file named it.
+fn named(cue: &Cue) -> String {
+    let id = cue.id.as_deref().map(str::trim).unwrap_or_default();
+    match id.is_empty() || id.contains(['\n', '\r']) || id.contains("-->") {
+        true => String::new(),
+        false => format!("{id}\n"),
+    }
 }
 
 /// A cue's words in WebVTT, where `<` opens a tag and `&` a character's name: written as they
@@ -91,15 +123,14 @@ impl Exporter for SrtExporter {
             return Err(no_timestamps());
         }
         let mut out = String::new();
-        for (i, cue) in cues.iter().enumerate() {
+        for (number, cue) in numbers(&cues).into_iter().zip(&cues) {
             // The speaker named where their line starts.
             let text = match (&cue.speaker, labels && cue.opens_line) {
                 (Some(s), true) => format!("{}: {}", name(s), cue.text),
                 _ => cue.text.clone(),
             };
             out.push_str(&format!(
-                "{}\n{} --> {}\n{}\n\n",
-                i + 1,
+                "{number}\n{} --> {}\n{}\n\n",
                 stamp(cue.start_ms, ','),
                 stamp(cue.end_ms, ','),
                 text
@@ -132,7 +163,8 @@ impl Exporter for VttExporter {
                 _ => in_vtt(&cue.text),
             };
             out.push_str(&format!(
-                "{} --> {}\n{}\n\n",
+                "{}{} --> {}\n{}\n\n",
+                named(cue),
                 stamp(cue.start_ms, '.'),
                 stamp(cue.end_ms, '.'),
                 text

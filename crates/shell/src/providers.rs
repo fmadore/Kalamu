@@ -10,7 +10,8 @@ use std::sync::Arc;
 use kalamu_core::{LanguageChoice, Provider};
 use kalamu_offline::{
     Backend, DIARISATION, Diarizer, FAMILIES, LLM, Llama, LlamaHost, LocalEmbedder, LocalLlm,
-    ModelManager, TESSDATA, Tesseract, TranscribeCpp, VISION, Vision, WHISPER, Whisper,
+    ModelManager, OMNILINGUAL_FOLDER, Omnilingual, SpeechEngine, TESSDATA, Tesseract,
+    TranscribeCpp, VISION, Vision, WHISPER, Whisper,
 };
 
 /// The engines inside Kalamu, and the model folders the app's Settings manage. A clone shares
@@ -31,9 +32,9 @@ pub struct Offline {
     /// The search by meaning's model on this computer.
     pub embedder: Arc<LocalEmbedder>,
     pub whisper: Arc<Whisper>,
-    /// What transcribe.cpp runs (Cohere Transcribe 2, GigaAM), in [`FAMILIES`]' order, each
-    /// through a `transcribe-helper` of its own.
-    pub transcribers: Vec<Arc<TranscribeCpp>>,
+    /// The other speech engines, in the order they are listed: what transcribe.cpp runs (Cohere
+    /// Transcribe 2, GigaAM), each through a `transcribe-helper` of its own, then Omnilingual ASR.
+    pub transcribers: Vec<Arc<dyn SpeechEngine>>,
     /// Offline speaker diarisation shared by the speech models.
     pub diarizer: Arc<Diarizer>,
 }
@@ -136,17 +137,19 @@ pub fn offline(
     if transcribe_helper.is_none() {
         tracing::warn!("transcribe-helper not found: Cohere Transcribe and GigaAM are unavailable");
     }
-    let transcribers = FAMILIES
-        .into_iter()
-        .map(|family| {
-            Arc::new(TranscribeCpp::new(
-                family,
-                data.join(family.folder),
-                transcribe_helper.clone(),
-                Some(diarizer.clone()),
-            ))
-        })
-        .collect();
+    let mut transcribers: Vec<Arc<dyn SpeechEngine>> = Vec::new();
+    for family in FAMILIES {
+        transcribers.push(Arc::new(TranscribeCpp::new(
+            family,
+            data.join(family.folder),
+            transcribe_helper.clone(),
+            Some(diarizer.clone()),
+        )));
+    }
+    transcribers.push(Arc::new(Omnilingual::new(
+        data.join(OMNILINGUAL_FOLDER),
+        Some(diarizer.clone()),
+    )));
     Offline {
         models,
         tessdata,
@@ -203,11 +206,23 @@ mod tests {
         // The search by meaning's model runs no job, and a model without its program none either.
         put(offline.embedder.models(), "embeddinggemma-2");
         put(offline.vision.models(), "glm-ocr");
-        for transcriber in &offline.transcribers {
+        let (in_the_app, with_a_program): (Vec<_>, Vec<_>) = offline
+            .transcribers
+            .iter()
+            .partition(|transcriber| transcriber.available());
+        for transcriber in with_a_program {
             put(transcriber.models(), &transcriber.models().list()[0].id);
         }
         assert!(!offline.can_work());
-        // Tesseract is part of the app: any of its language data is enough.
+        // A speech engine that is part of the app needs none: its model is enough.
+        assert!(!in_the_app.is_empty());
+        for transcriber in in_the_app {
+            put(transcriber.models(), &transcriber.models().list()[0].id);
+            assert!(offline.can_work(), "{}", transcriber.name());
+            std::fs::remove_dir_all(transcriber.models().dir()).unwrap();
+        }
+        assert!(!offline.can_work());
+        // So is Tesseract: any of its language data is enough.
         put(&offline.tessdata, "tesseract-fra");
         assert!(offline.can_work());
     }

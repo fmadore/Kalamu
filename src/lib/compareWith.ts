@@ -17,8 +17,14 @@ import { nothingToPay } from './newJobEstimate.svelte.js';
 /** Whether a job can be compared with another model: it is not running and has read something.
  * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
 export function offersComparison(job: JobSummary): boolean {
-	// A quick decision has no text to correct, so no reference to measure another model by.
-	return job.status !== 'running' && job.pieces_finished > 0 && job.task !== 'quick_decision';
+	// A quick decision has no text to correct, so no reference to measure another model by; an
+	// imported transcript, no model to compare another with.
+	return (
+		job.status !== 'running' &&
+		job.pieces_finished > 0 &&
+		job.task !== 'quick_decision' &&
+		!job.imported
+	);
 }
 
 /** Which of the job's documents are compared: those with a reference, or every one. */

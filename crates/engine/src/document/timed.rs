@@ -89,6 +89,7 @@ pub(super) fn absolute(
             end_ms: end_ms.max(start_ms),
             speaker: s.speaker.clone(),
             text,
+            cue: s.cue.clone(),
         });
     }
     out
@@ -104,6 +105,7 @@ mod tests {
             end_ms,
             speaker: None,
             text: text.to_owned(),
+            cue: None,
         }
     }
 

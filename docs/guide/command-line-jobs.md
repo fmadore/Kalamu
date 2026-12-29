@@ -629,6 +629,32 @@ kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
 Drawing review pages at random in a project is
 [`sample review`](command-line-projects.md#the-review-list-and-a-random-sample).
 
+## Subtitle files as transcripts (`transcripts`) {#transcripts}
+
+`transcripts` [imports a transcript you already have](transcribe.md#import-a-transcript-you-already-have)
+from `.srt` and `.vtt` files. No model is asked and nothing is sent.
+
+```bash
+kalamu-cli transcripts check interview.srt
+kalamu-cli transcripts import interview.srt --recordings-beside --project "Interviews"
+kalamu-cli transcripts pair e7bcdde3 interview.mp3
+kalamu-cli run --text-of e7bcdde3 --pipeline "Interview into English"
+```
+
+- `check <FILE>…` says what each file holds: how many subtitles, the first and the last, who speaks, what
+  would not be kept, and the recording beside it. A subtitle that cannot be read is named with its line
+  (exit `6`). Nothing is kept.
+- `import <FILE>…` makes one finished job of the files, or none when one of them cannot be read. `--name
+  <NAME>` names it. `--project <PROJECT>` puts the transcripts in a project, and `--collection
+  <COLLECTION>` in a collection of it. `--language <CODE>` notes the languages spoken.
+- `--recording <RECORDING>` pairs one file with its recording, and `--recordings-beside` pairs each file
+  with the one of its name in the same folder. A recording too short or too long for its subtitles is paired
+  too, and said to be: `check` says it first.
+- Names written before the words that come back are read as speakers. `--speaker <NAME>`, repeated, says who
+  they are instead, and `--no-speakers` leaves every name among the words.
+- `pair <JOB> <RECORDING>` gives a transcript its recording later, and `pair <JOB> --none` takes it away.
+  `--source <FILE>` says for which file, when the job has several.
+
 ## Analysing an interview (`interview`)
 
 `interview <JOB>` is **Analyse this interview** on a finished job's transcript, as you corrected

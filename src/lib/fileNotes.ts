@@ -3,8 +3,10 @@
 
 import type { InputWarning } from './bindings/InputWarning.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
+import type { RecordingLook } from './bindings/RecordingLook.js';
 import type { RecordingPieces } from './bindings/RecordingPieces.js';
 import type { Messages } from './i18n/index.js';
+import { clock } from './pieces.js';
 
 /** A warning in words; `nameOf` gives the file name of a source a warning points at (the
  * photograph a retake is the same page as). */
@@ -55,6 +57,16 @@ export function warningText(
 		case 'sideways':
 			return m.warning.sideways(pages(w.pages), w.looked_at ?? null);
 	}
+}
+
+/** Why a recording may be another transcript's than the one it is paired with (#674), in words;
+ * null when nothing says so. */
+export function doubtText(recording: RecordingLook, m: Messages): string | null {
+	const doubt = recording.doubt;
+	if (!doubt) return null;
+	const words = m.transcripts.doubts;
+	if (doubt.kind === 'unmeasured') return words.unmeasured;
+	return words[doubt.kind](clock(doubt.recording_ms), clock(doubt.subtitles_ms));
 }
 
 /** The estimate's counts by the recording each is of, for a list to find its own at once. */

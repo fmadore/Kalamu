@@ -1,34 +1,92 @@
-//! What the two offline speech engines, whisper.cpp (`whisper/`) and transcribe.cpp
-//! (`transcribe_cpp/`), share, written once: the recording as floats cut into windows at pauses
-//! (`audio.rs`), Silero's voice-activity detection (`vad.rs`), the text cleaned of the loops and
-//! credits both write and joined into sentences (`text.rs`), the one-transcription-at-a-time
-//! slot that keeps a model loaded between pieces (`slot.rs`), and the steps of a window and a
-//! piece that are the same in both (`window.rs`, and the functions below).
+//! What the offline speech engines, whisper.cpp (`whisper/`), transcribe.cpp (`transcribe_cpp/`)
+//! and RTen (`omnilingual/`), share, written once: the recording as floats cut into windows at
+//! pauses (`audio.rs`), Silero's voice-activity detection (`vad.rs`), the text cleaned of the loops
+//! and credits the first two write and joined into sentences (`text.rs`), the
+//! one-transcription-at-a-time slot that keeps a model loaded between pieces (`slot.rs`), and the
+//! steps of a window and a piece that are the same in all (`window.rs`, and the functions below).
 //!
 //! What differs stays with each engine: Whisper's placement on a graphics processor, its
-//! language detection, prompt and translation; transcribe.cpp's helper program and
-//! its families' languages.
+//! language detection, prompt and translation; transcribe.cpp's helper program and its families'
+//! languages; how Omnilingual ASR's letters are read and made into lines. [`SpeechEngine`] is what
+//! the shells know of those other than Whisper.
 
 pub(crate) mod audio;
 mod slot;
+mod talk;
 pub(crate) mod text;
 pub(crate) mod vad;
 pub(crate) mod window;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use kalamu_core::{
-    CutReason, PCM_16K_MONO, ProcessOutput, ProviderError, RequestSetting, Segment, StopSignal,
-    Task, Usage,
+    CutReason, LanguageChoice, PCM_16K_MONO, ProcessOutput, Provider, ProviderError,
+    RequestSetting, Segment, StopSignal, Task, Usage,
 };
 
-use crate::cpu;
 use crate::diarize::{Diarizer, join_turns};
-use crate::models;
+use crate::models::{self, ModelManager};
+use crate::speech_protocol::MAX_LINE_CHARS;
+use crate::{EngineName, cpu};
 
 pub(crate) use slot::{Loaded, Slot};
 
 pub(crate) const SAMPLE_RATE: usize = 16_000;
+/// The longest line, as the subtitle export's cues.
+pub(crate) const LINE_CHARS: usize = MAX_LINE_CHARS as usize;
+
+/// A speech engine beside Whisper, as both shells hold it: its models listed in Settings and by
+/// `kalamu-cli offline`, and let go of as the app closes. One more is one more line where the
+/// shell makes them.
+pub trait SpeechEngine: Provider {
+    fn engine(&self) -> EngineName;
+
+    /// The name errors and the log give it.
+    fn name(&self) -> &'static str;
+
+    fn models(&self) -> &ModelManager;
+
+    /// Whether this copy of Kalamu can run it: always, but for an engine with a program of its own
+    /// that the copy may not carry.
+    fn available(&self) -> bool {
+        true
+    }
+
+    /// Lets go of the model it keeps in memory, waiting at most `limit` for a transcription under
+    /// way; whether it did.
+    fn release(&self, limit: Duration) -> bool;
+}
+
+/// Refuses languages none of which a model reads (`read`), before a job starts: left to itself it
+/// would write one of its own for a recording in another. No choice, or several with one it reads
+/// among them, is left to the model.
+pub(crate) fn readable(
+    name: &str,
+    read: &[&str],
+    choice: &LanguageChoice,
+) -> Result<(), ProviderError> {
+    let codes = choice.codes();
+    if codes.is_empty() || codes.iter().any(|code| read.contains(&code.as_str())) {
+        return Ok(());
+    }
+    let asked: Vec<&str> = codes.iter().map(|code| code.as_str()).collect();
+    Err(ProviderError::Unsupported(format!(
+        "{name} does not read {}; choose Whisper or a cloud model",
+        asked.join(", ")
+    )))
+}
+
+/// Every engine but Whisper writes the language spoken, never English from another.
+pub(crate) fn no_translation(model: &str, translate: bool) -> Result<(), ProviderError> {
+    if translate {
+        Err(ProviderError::Unsupported(format!(
+            "{model} does not translate into English"
+        )))
+    } else {
+        Ok(())
+    }
+}
 
 pub(crate) fn ensure_cpu() -> Result<(), ProviderError> {
     let missing = cpu::missing_features();
@@ -55,7 +113,7 @@ pub(crate) fn voice_detection(on: bool) -> Vec<RequestSetting> {
     settings
 }
 
-/// What both engines read: 16 kHz mono audio, for a transcription only.
+/// What the engines read: 16 kHz mono audio, for a transcription only.
 pub(crate) fn accepted_inputs(task: Task) -> &'static [&'static str] {
     match task {
         Task::AudioTranscription => &[PCM_16K_MONO],
@@ -93,11 +151,9 @@ pub(crate) fn diarizer_ready(
     Ok(())
 }
 
-/// A piece's lines as they are kept: with their speakers when they were asked for and a diarizer
-/// is there, then without the models' loops, which are looked for inside one speaker's words, and
-/// last each speaker's lines joined into turns. After the transcription's turn: labelling runs on
-/// the processor beside the next piece's model.
-pub(crate) fn finished(
+/// The lines with their speakers, when they were asked for and a diarizer is there. After the
+/// transcription's turn: labelling runs on the processor beside the next piece's model.
+pub(crate) fn labelled(
     diarizer: Option<&Arc<Diarizer>>,
     diarize: bool,
     samples: &[f32],
@@ -105,14 +161,20 @@ pub(crate) fn finished(
     expected_speakers: Option<u32>,
     stop: &StopSignal,
 ) -> Result<Vec<Segment>, ProviderError> {
-    let labelled = match diarizer {
+    match diarizer {
         Some(diarizer) if diarize => {
             let stop = stop.in_flight();
-            diarizer.label_segments(samples, segments, expected_speakers, &stop)?
+            diarizer.label_segments(samples, segments, expected_speakers, &stop)
         }
-        _ => segments,
-    };
-    Ok(join_turns(text::without_repeated_lines(&labelled)))
+        _ => Ok(segments),
+    }
+}
+
+/// A piece's lines as they are kept, once [`labelled`]: without the loops of Whisper and
+/// transcribe.cpp's models, which are looked for inside one speaker's words, then each speaker's
+/// lines joined into turns.
+pub(crate) fn finished(labelled: &[Segment]) -> Vec<Segment> {
+    join_turns(text::without_repeated_lines(labelled))
 }
 
 /// A piece's result: its lines, as running text too, and the length of audio it took.
@@ -172,9 +234,10 @@ mod tests {
             end_ms: 1_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
-        let kept = finished(None, true, &[], lines.clone(), None, &StopSignal::default()).unwrap();
-        assert_eq!(kept, lines);
+        let kept = labelled(None, true, &[], lines.clone(), None, &StopSignal::default()).unwrap();
+        assert_eq!(finished(&kept), lines);
     }
 
     #[test]
@@ -184,6 +247,7 @@ mod tests {
             end_ms: 1_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let out = output(lines, None, 2 * SAMPLE_RATE, "ggml-base".into());
         assert_eq!(out.text, "Bonjour.");

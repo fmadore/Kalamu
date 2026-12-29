@@ -19,7 +19,7 @@ using whichever mode you choose for each job:
 - **A server of your own** that you add in Settings by its address: Ollama, or a server that
   speaks like OpenAI's (a university's or computing centre's service, `llama-server`, LM Studio,
   Unsloth Studio, vLLM, OpenRouter), on your computer or elsewhere on a network; or
-- **Offline on your computer**: Whisper, Cohere Transcribe 2 and GigaAM Multilingual for transcription (with optional
+- **Offline on your computer**: Whisper, Cohere Transcribe 2, GigaAM Multilingual and Omnilingual ASR for transcription (with optional
   local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite, Historic German Handwriting 1B, Nuqta OCR 0.8B, Urdu
@@ -43,6 +43,11 @@ computer, in the folders you added to it and in those it was given two files or 
 are new there. It lists their names, sizes and dates, and reads a file only to tell whether the project holds
 it already, or whether Kalamu wrote it. It sends nothing, adds nothing by itself, and stops when you leave
 the project's page. *Stop looking here* ends it for a folder.
+
+**Transcripts you import.** With *Import a transcript…*, Kalamu reads the subtitle files you choose (SRT,
+WebVTT) and looks in the same folder for a recording of the same name. No model reads them and nothing is
+sent. A recording you pair with one stays where it is: Kalamu reads its length, plays it in the review, and
+never sends it, whatever you do later with the transcript.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
@@ -198,7 +203,7 @@ Google kept from requests sent by earlier versions of Kalamu stay until their re
 ends or the project's owner deletes them in AI Studio. See Google's
 [logs policy](https://aistudio.google.com/docs/logs-policy).
 
-**Offline**, Whisper, Cohere Transcribe 2 and GigaAM convert and transcribe recordings locally; Tesseract and local OCR models
+**Offline**, Whisper, Cohere Transcribe 2, GigaAM and Omnilingual ASR convert and transcribe recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
 and page images locally. Nothing is uploaded. The local OCR (except GLM-OCR on Snapdragon Adreno
 OpenCL, which uses `llama-mtmd-cli` with no network connections), language, decision and embedding
@@ -211,7 +216,8 @@ On Windows and Linux, Whisper may run in
 `whisper-vulkan`, a bundled helper for your graphics processor that receives audio through local
 memory and likewise opens no network connection. Cohere Transcribe 2 and GigaAM run on the processor on
 Windows, macOS and Linux inside `transcribe-helper`, a bundled helper that likewise receives
-audio locally over standard input/output and opens no network connection.
+audio locally over standard input/output and opens no network connection. Omnilingual ASR runs on the
+processor inside Kalamu itself.
 
 Source files and results may contain personal information about the people named or recorded in
 them. Choose a provider whose terms suit your material, a server whose owner and rules you
@@ -438,7 +444,9 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece (for a
   server of the user's own, with its name and address when the piece was read and what it said
   of the model: its digest, size, version and default temperature, and how long the server took
-  to load the model, read the request and write the answer), the user's
+  to load the model, read the request and write the answer), for a transcript imported from a subtitle
+  file, its words, times and speakers, and the path, name, size, fingerprint and length of the recording
+  the user paired with it, the user's
   corrections and review marks, the passages of a translation the user found right (each known by a
   fingerprint of the passage and its translation, and when), the names and roles given to speakers, the
   regions the user draws over a scan or whose box they change (with the text they give them, never
@@ -554,6 +562,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
 - **Cohere Transcribe 2 models**, downloaded only when the user asks (`cohere-models`), paired
   with the Silero voice-activity model so silent passages are skipped locally.
 - **GigaAM Multilingual's model**, downloaded only when the user asks (`gigaam-models`), with the
+  same voice-activity model.
+- **Omnilingual ASR's model**, downloaded only when the user asks (`omnilingual-models`), with the
   same voice-activity model.
 - **Speaker labelling models** (`pyannote-segmentation-3.0` and `wespeaker-voxceleb-resnet34-LM`,
   33 MB together), downloaded only when the user asks (`diarisation-models`) and shared by the
@@ -851,7 +861,9 @@ Besides the provider the user chooses, the app connects to:
 - **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, a Cohere
   Transcribe 2 model (`handy-computer/cohere-transcribe-2.0-nano-gguf` and
   `handy-computer/cohere-transcribe-2.0-gguf`), GigaAM Multilingual's model
-  (`handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf`), the offline speaker-labelling models
+  (`handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf`), Omnilingual ASR's model
+  (`csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-v2-int8-2026-02-05`), the offline
+  speaker-labelling models
   (`csukuangfj/sherpa-onnx-pyannote-segmentation-3-0` and
   `Wespeaker/wespeaker-voxceleb-resnet34-LM`), an offline OCR model, an offline language model
   or the offline embedding model, from a fixed version of the model's repository there (for the
@@ -978,9 +990,15 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **29 December 2026 (Omnilingual ASR)**: adds Omnilingual ASR 1B, a fourth offline transcription model,
+  for the languages of West Africa and most others, downloaded when the user asks from a pinned
+  repository on Hugging Face into `omnilingual-models` and verified by size and SHA-256. It runs inside
+  Kalamu, and nothing is sent off the computer during transcription.
 - **29 December 2026**: a translation is compared on the computer with the text it was made from, read
   again from its file; the passages the user finds right are kept in the job database and in project files.
-  Nothing of this is sent.
+  A subtitle file can be imported as a transcript, read on the computer and kept in the job database, with
+  the path, name, size, fingerprint and length of the recording the user pairs with it. Nothing of this is
+  sent.
 - **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
   from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
   it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;

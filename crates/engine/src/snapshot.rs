@@ -270,6 +270,7 @@ impl Engine {
             origin_sha256: source.origin_sha256.clone(),
             origin_path: None,
             chosen_pages: Vec::new(),
+            imported: None,
             read_as: None,
         };
         Ok(Some((frozen, snapshot)))
@@ -368,6 +369,7 @@ impl Engine {
             origin_sha256,
             origin_path: None,
             chosen_pages: Vec::new(),
+            imported: None,
             read_as: None,
         })
     }
@@ -414,6 +416,7 @@ impl Engine {
             origin_sha256,
             origin_path: Some(original.original_path().to_string()),
             chosen_pages: Vec::new(),
+            imported: None,
             read_as: Some(kalamu_core::TextReading::Utf8),
         })
     }
@@ -477,6 +480,7 @@ impl Engine {
                 origin_sha256: None,
                 origin_path: None,
                 chosen_pages: Vec::new(),
+                imported: None,
                 read_as: Some(kalamu_core::TextReading::Utf8),
             });
         }

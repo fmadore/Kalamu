@@ -9,6 +9,20 @@ export const locale: Messages['locale'] = { name: 'Français', tag: 'fr' };
 export const languageNames: Messages['languageNames'] = {
 	kea: 'capverdien',
 	rup: 'aroumain',
+	kdh: 'kotokoli (tem)',
+	kbp: 'kabiyè',
+	gej: 'mina (gen)',
+	ajg: 'adja',
+	bba: 'bariba',
+	ddn: 'dendi',
+	gux: 'gourmantchéma',
+	bci: 'baoulé',
+	ses: 'songhaï (koyraboro senni)',
+	mnk: 'mandinka',
+	dag: 'dagbani',
+	lg: 'luganda',
+	luo: 'luo',
+	rn: 'kirundi',
 	'he-x-oldprint': 'hébreu (imprimés anciens)'
 } as Record<string, string>;
 
@@ -87,7 +101,8 @@ export const task: Messages['task'] = {
 		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Décision rapide',
 	quick_decisionHint:
-		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle'
+		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle',
+	imported: 'Transcription importée'
 };
 
 export const useText: Messages['useText'] = {

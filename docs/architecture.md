@@ -35,6 +35,13 @@ entry true in the pull request that changes its crate.
   (`snapshot/forgiving.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
+- A transcript's timed lines (`timed`): read from a text that writes its times, joined at a cut, and as a
+  correction leaves them (`timed/left.rs`), the researcher's words laid back on a model's lines
+  (`timed/laid.rs`).
+- A subtitle file read as such lines (`captions`): cut into its subtitles (`captions/file.rs`), their times, words
+  and voices read, the names written among the words found (`captions/names.rs`), what the researcher is told
+  (`captions/told.rs`), the parts and the corrected paragraphs that keep a subtitle's times
+  (`captions/lines.rs`), and what is kept of the file and of its recording (`captions/imported.rs`).
 - Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
   order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
@@ -152,6 +159,7 @@ entry true in the pull request that changes its crate.
 - The files a drop of files and folders gives a task, or a project (`expand`), and each of them
   looked at as it is added: its fingerprint, what it is and its input checks from one reading,
   several files at a time (`added.rs`).
+- A subtitle file opened to be imported, and the recording that lies beside it (`captions.rs`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
@@ -215,13 +223,16 @@ entry true in the pull request that changes its crate.
 ## `offline`
 
 - Whisper (`whisper/`: short-window language reuse `language.rs`, its prompt `prompt.rs`, its
-  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`) and the
+  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`), the
   models transcribe.cpp runs (`transcribe_cpp/`: Cohere Transcribe 2 and GigaAM Multilingual, each a
-  `Family` in `models.rs` and a provider of its own), and what the two speech engines share, written once
+  `Family` in `models.rs` and a provider of its own) and Omnilingual ASR (`omnilingual/`: its network
+  run in the app by RTen `network.rs`, the words read in its scores `decode.rs`, the lines they make
+  `lines.rs`), and what the three speech engines share, written once
   (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
-  `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
+  `audio.rs`, passages of talk `talk.rs`, Silero VAD, which is given quiet passages made louder,
+  `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
   piece's checks, its lines finished — speakers, then loops, then turns — and output).
-- Neither engine imports from the other.
+- No engine imports from another. `SpeechEngine` is what the shells know of those beside Whisper.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.
 - Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
@@ -405,6 +416,8 @@ entry true in the pull request that changes its crate.
   batches.
 - The answers that came in a project file, served to the jobs that came with them and to those made
   from them, never to another (`brought.rs`, over `core`'s).
+- A subtitle file made into a finished job, with no model, and the recording it was made of paired with it, later
+  or at once (`imported.rs`).
 - What sets two texts apart, for the comparison's colours and for the error rates (`compare.rs`), the edits
   between them counted near the shortest way first (`compare/edits.rs`).
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
@@ -588,6 +601,8 @@ entry true in the pull request that changes its crate.
   takes in `bibliographies/args.rs`, what it says in `bibliographies/said.rs`).
 - A job's translations listed against their originals, passages found right, and the report written
   (`translations.rs`, `translations/args.rs`, `translations/said.rs`).
+- Subtitle files looked at, imported as transcripts and paired with their recordings (`transcripts.rs`,
+  `transcripts/args.rs`, `transcripts/said.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch

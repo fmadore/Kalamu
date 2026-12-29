@@ -132,7 +132,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `pages_chosen` with `--pages` or `--bibliography-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `pages_chosen` with `--pages` or `--bibliography-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, `decision` for a quick decision, and `waiting_for_connection` with `--wait-for-connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, and those of `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
@@ -141,7 +141,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
-| `text` | `text` |
+| `text` | `text`, `decision` |
 | `export` | `written`, `not_written` |
 | `qda` | `left_out`, `written` |
 | `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished`, `not_written` |
@@ -152,16 +152,21 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished`; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
+| `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
+| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
+| `questions` | `question_set`, `question_set_saved`, `question_set_deleted`, `question_sets_exported`, `question_set_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning`, `not_read` |
+| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `warning`, `not_read` |
 | `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like`; with `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
+| `projects concordance`, `quotation`, `check-draft`, `timeline` | `concordance_line`, `concordance_done`, `quotation_checked`, `quotations_done`, `timeline`, `written` |
+| `projects matrix`, `models` | `matrix`, `matrix_document`, `model_scores`, `written` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
 | `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled`, `reference_forgotten` |
@@ -172,7 +177,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `keys` | `key`, `key_saved`, `key_works`, `key_removed` |
 | `servers` | `server`, `server_found`, `found_model`, `model_tried`, `model_gone`, `model_left_out`, `server_saved`, `server_removed` |
 | `ollama` | `ollama_here`, `ollama_memory`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
-| `offline` | `offline_engine`, `offline_model`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
+| `offline` | `offline_engine`, `offline_model`, `offline_licence`, `offline_hardware`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
 | `spending` | `spending`, `spending_total`, `written` |
 | `storage` | `storage`, `storage_part`, `storage_previous`, `storage_move_waiting`, `storage_move_failed`, `unused_results`, `unused_cleared`, `listening_cleared` |
 | `copies` | `copy`, `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`, `second_place_given_up` |
@@ -192,7 +197,7 @@ The exit code tells a script how the command ended:
 | `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. A `watch` waits until it can be used. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
-| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`). |
+| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`, `transcripts check`). |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
 | `9` | Kalamu waits for you: a workflow run, whose step you check before `runs approve`; or a selection that changed since the code given to `projects continue --approve`, shown again with its new code. |

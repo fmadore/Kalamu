@@ -688,6 +688,32 @@ kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
 Tirer au hasard des pages à relire dans un projet, c’est
 [`sample review`](command-line-projects.md#liste-de-relecture).
 
+## Des sous-titres comme transcriptions (`transcripts`) {#transcripts}
+
+`transcripts` [importe une transcription déjà faite](transcribe.md#importer-une-transcription) depuis des
+fichiers `.srt` et `.vtt`. Aucun modèle n’est interrogé et rien n’est envoyé.
+
+```bash
+kalamu-cli transcripts check entretien.srt
+kalamu-cli transcripts import entretien.srt --recordings-beside --project "Entretiens"
+kalamu-cli transcripts pair e7bcdde3 entretien.mp3
+kalamu-cli run --text-of e7bcdde3 --pipeline "Entretien en français"
+```
+
+- `check <FILE>…` dit ce que contient chaque fichier : combien de sous-titres, le premier et le dernier,
+  qui parle, ce qui ne serait pas gardé, et l’enregistrement qui se trouve à côté. Un sous-titre illisible
+  est désigné avec sa ligne (code `6`). Rien n’est gardé.
+- `import <FILE>…` fait des fichiers un seul traitement terminé, ou aucun quand l’un d’eux est illisible.
+  `--name <NAME>` lui donne un nom. `--project <PROJECT>` met les transcriptions dans un projet, et
+  `--collection <COLLECTION>` dans l’une de ses collections. `--language <CODE>` note les langues parlées.
+- `--recording <RECORDING>` associe un fichier à son enregistrement, et `--recordings-beside` chaque
+  fichier à celui qui porte son nom dans le même dossier. Un enregistrement trop court ou trop long pour ses
+  sous-titres est associé aussi, et c’est dit : `check` le dit d’abord.
+- Les noms écrits avant les paroles et qui reviennent sont lus comme des locuteurs. `--speaker <NAME>`,
+  répété, dit plutôt qui ils sont, et `--no-speakers` laisse tous les noms parmi les paroles.
+- `pair <JOB> <RECORDING>` donne plus tard son enregistrement à une transcription, et `pair <JOB> --none` le
+  retire. `--source <FILE>` dit pour quel fichier, quand le traitement en a plusieurs.
+
 ## Analyser un entretien (`interview`) {#entretien}
 
 `interview <JOB>` fait ce que fait **Analyser cet entretien** sur la transcription d’un traitement

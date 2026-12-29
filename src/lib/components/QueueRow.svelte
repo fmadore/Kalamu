@@ -8,6 +8,7 @@
 	import PreferredMark from './PreferredMark.svelte';
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
+	import { shownLabel } from '#lib/importedWords.js';
 	import { isKept, itemKey, placeOf, reasonText, TO_LOOK_AT } from '#lib/queue.js';
 
 	let {
@@ -73,7 +74,7 @@
 				<strong dir="auto">{item.document}</strong>
 				<span>{placeOf(item, m)}</span>
 				<span class="meta muted" id="{id}-from">
-					<span class="mono" dir="auto">{item.setup_label}</span> ·
+					<span class="mono" dir="auto">{shownLabel(item.setup_label, m)}</span> ·
 					<span dir="auto">{item.job_name}</span>
 				</span>
 				{#if item.preferred}

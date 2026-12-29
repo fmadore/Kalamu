@@ -184,6 +184,7 @@ mod tests {
             end_ms: end,
             speaker: Some(speaker.into()),
             text: text.into(),
+            cue: None,
         }
     }
 
@@ -260,12 +261,14 @@ mod tests {
                 end_ms: 0,
                 speaker: None,
                 text: "un".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 0,
                 end_ms: 0,
                 speaker: None,
                 text: "deux".into(),
+                cue: None,
             },
         ]);
         let texts: Vec<&str> = plain.iter().map(|t| t.text.as_str()).collect();
@@ -303,6 +306,7 @@ mod tests {
             end_ms: 2_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let mut no_speakers = ProcessOutput {
             text: "Bonjour.".into(),
@@ -318,6 +322,7 @@ mod tests {
             end_ms: 5_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let mut backwards = ProcessOutput {
             text: "Bonjour.".into(),
@@ -332,6 +337,7 @@ mod tests {
             end_ms: 120_000,
             speaker: None,
             text: "Bonjour.".into(),
+            cue: None,
         }];
         let mut past = ProcessOutput {
             text: "Bonjour.".into(),

@@ -394,12 +394,14 @@ fn a_recordings_passage_opens_at_its_line() {
                         end_ms: 2_000,
                         speaker: None,
                         text: "Hello.".into(),
+                        cue: None,
                     },
                     Segment {
                         start_ms: 2_000,
                         end_ms: 9_000,
                         speaker: None,
                         text: line.into(),
+                        cue: None,
                     },
                 ],
                 ..Read::default()

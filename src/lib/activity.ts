@@ -4,15 +4,14 @@
 import type { JobStatus } from './bindings/JobStatus.js';
 import type { JobSummary } from './bindings/JobSummary.js';
 import { readerOrder } from './i18n/index.js';
-import type { Mode } from './newJob.js';
-import { shownTask } from './shownTask.js';
+import { shownTask, type Shown } from './shownTask.js';
 
 export type Period = 'any' | 'week' | 'month' | 'year';
 
 /** An empty string leaves that filter open. */
 export interface ActivityFilter {
 	/** The task, as the list names it. */
-	task: Mode | '';
+	task: Shown | '';
 	status: JobStatus | '';
 	model: string;
 	workflow: string;
@@ -65,7 +64,7 @@ export function filterActivity(
 
 /** What each filter can choose among: only what the jobs hold, each once, sorted. */
 export function activityChoices(jobs: JobSummary[]): {
-	tasks: Mode[];
+	tasks: Shown[];
 	statuses: JobStatus[];
 	models: string[];
 	workflows: string[];

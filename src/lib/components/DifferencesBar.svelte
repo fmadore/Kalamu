@@ -9,12 +9,15 @@
 	let {
 		count,
 		compared,
+		none,
 		marked = $bindable(),
 		onstep
 	}: {
 		count: number;
 		/** Every other text has been compared: where none differs, the bar can say so. */
 		compared: boolean;
+		/** What it then says. */
+		none: string;
 		/** Whether the differences are highlighted. */
 		marked: boolean;
 		onstep: (delta: 1 | -1) => void;
@@ -47,7 +50,7 @@
 		<Icon name="down" size={14} />
 	</button>
 {:else if compared}
-	<span class="count">{m.review.noDifferences}</span>
+	<span class="count">{none}</span>
 {/if}
 
 <style>

@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use clap::Args;
-use kalamu_core::{CollectionId, JobId, ProjectId};
+use kalamu_core::{CollectionId, InputKind, JobId, ProjectId};
 use serde_json::json;
 
 use super::{Ctx, find};
@@ -43,14 +43,33 @@ pub struct FromProject {
 
 /// The documents chosen: their files, and where the work they make is tied.
 pub struct Chosen {
-    pub project: ProjectId,
-    pub name: String,
-    pub collection: Option<CollectionId>,
+    pub place: Place,
     pub files: Vec<PathBuf>,
 }
 
+/// Where a job goes once it is made: a project, and a collection of it when one is named.
+pub struct Place {
+    pub project: ProjectId,
+    pub name: String,
+    pub collection: Option<CollectionId>,
+}
+
+impl Place {
+    /// The project named, and the collection of it.
+    pub fn named(shell: &Shell, project: &str, collection: Option<&str>) -> Result<Self, CliError> {
+        let view = find::view(&Ctx::new(shell), project)?;
+        let collection = collection.map(|c| find::collection(&view, c)).transpose()?;
+        Ok(Self {
+            project: view.project.id,
+            name: view.project.name,
+            collection,
+        })
+    }
+}
+
 /// The files of the documents `from` chooses, each one New job cannot be handed said and left
-/// out (a file no longer where it was added, a YouTube video); refused when none is left.
+/// out (a file no longer where it was added, a YouTube video, a subtitle file); refused when
+/// none is left.
 pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, CliError> {
     let asked = from.project.as_deref().unwrap_or_default();
     let ctx = Ctx::new(shell);
@@ -85,18 +104,25 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
         match row.file_for_new_job() {
             Some(path) => files.push(PathBuf::from(path)),
             None => {
-                let youtube = row.document.source.kind == kalamu_core::InputKind::YouTube;
-                let why = if youtube {
-                    "a YouTube video: run it by its link"
-                } else {
-                    "its file is no longer where it was added (`kalamu-cli projects find-originals` looks for it)"
+                let (id, why) = match row.document.source.kind {
+                    InputKind::YouTube => ("youtube", "a YouTube video: run it by its link"),
+                    InputKind::Captions => (
+                        "subtitles",
+                        "a subtitle file: run its transcript, with --text-of and the job that \
+                         imported it",
+                    ),
+                    _ => (
+                        "missing",
+                        "its file is no longer where it was added (`kalamu-cli projects \
+                         find-originals` looks for it)",
+                    ),
                 };
                 out.say(
                     format!("“{}”: left out, {why}", row.document.title),
                     json!({
                         "event": "left_out",
                         "document": row.document.title,
-                        "why": if youtube { "youtube" } else { "missing" },
+                        "why": id,
                     }),
                 );
             }
@@ -109,41 +135,39 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
         )));
     }
     Ok(Chosen {
-        project: view.project.id,
-        name: view.project.name,
-        collection,
+        place: Place {
+            project: view.project.id,
+            name: view.project.name,
+            collection,
+        },
         files,
     })
 }
 
-/// A job just made from the project's documents tied to them, as the app's Start ties it; a
-/// failure is said and the job runs all the same, as in the app, to be tied later with
-/// `projects link`.
-pub fn tie(shell: &Shell, chosen: &Chosen, job: JobId, out: Out) {
+/// A job just made tied to the project's documents, as the app's Start ties it; a failure is
+/// said and the job stands all the same, as in the app, to be tied later with `projects link`.
+pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) {
     let ctx = Ctx::new(shell);
-    match ctx
-        .projects
-        .link_job(chosen.project, job, chosen.collection)
-    {
+    match ctx.projects.link_job(place.project, job, place.collection) {
         Ok(documents) => out.say(
             format!(
                 "Job {} tied to “{}”: {} document(s)",
                 short(job),
-                chosen.name,
+                place.name,
                 documents.len()
             ),
             json!({
                 "event": "tied",
                 "job": job,
-                "project": chosen.project,
-                "collection": chosen.collection,
+                "project": place.project,
+                "collection": place.collection,
                 "documents": documents,
             }),
         ),
         Err(e) => out.note(format!(
             "Job {} could not be tied to “{}” ({e}): `kalamu-cli projects link` ties it later",
             short(job),
-            chosen.name
+            place.name
         )),
     }
 }

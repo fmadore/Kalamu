@@ -43,9 +43,16 @@ const engines: Record<EngineName, EngineText> = {
 			'gigaam audio speech transcription recording interview central asia caucasus kazakh kyrgyz uzbek tajik turkmen azerbaijani russian',
 		cpu: speechCpu
 	},
+	omnilingual: {
+		title: 'Transcription with Omnilingual ASR',
+		hint: 'Runs on the processor. Made by Meta for more than 1,600 languages, it reads Mooré, Dioula, Fon, Fula, Hausa, Yoruba, Wolof, Swahili and many other African languages that Whisper hardly reads. It writes neither punctuation nor capitals, and cannot take a vocabulary list or translate into English: its text is a draft to correct.',
+		keywords:
+			'omnilingual meta audio speech transcription recording interview african languages west africa mooré dioula fon fula hausa yoruba wolof swahili bambara ewe',
+		cpu: speechCpu
+	},
 	diarisation: {
 		title: 'Speaker labelling',
-		hint: 'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper, Cohere Transcribe 2 or GigaAM. They run on the processor.',
+		hint: 'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside any of the transcription models above. They run on the processor.',
 		keywords: 'speaker speakers diarization diarisation labels interview who speaks pyannote'
 	},
 	tesseract: {
@@ -372,13 +379,14 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) and {llama} (MIT). The full licences are in the licences folder installed with the app. Each model you download is under its own licence, named beside it in Offline models.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {rten} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) and {llama} (MIT). The full licences are in the licences folder installed with the app. Each model you download is under its own licence, named beside it in Offline models.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
 		transcribe: 'transcribe.cpp',
+		rten: 'RTen',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

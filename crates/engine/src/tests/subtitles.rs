@@ -248,7 +248,7 @@ impl Subtitles {
             .unwrap_or_else(|e| panic!("{e}"));
     }
 
-    fn document(&self, job: &Job) -> kalamu_core::ExportDocument {
+    pub(super) fn document(&self, job: &Job) -> kalamu_core::ExportDocument {
         let job = self
             .engine
             .store
@@ -260,7 +260,10 @@ impl Subtitles {
     }
 }
 
-fn subtitle(format: ExportFormat, doc: &kalamu_core::ExportDocument) -> Result<String, String> {
+pub(super) fn subtitle(
+    format: ExportFormat,
+    doc: &kalamu_core::ExportDocument,
+) -> Result<String, String> {
     kalamu_export::exporter(format)
         .ok_or_else(|| "no exporter".to_string())?
         .export(doc)

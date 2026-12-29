@@ -91,6 +91,26 @@ impl From<EngineError> for AppError {
                 [("file", file.clone()), ("pages", pages.written().into())],
             ),
             EngineError::ReadWhole(ref file) => Self::with(e.code(), [("file", file.clone())]),
+            // A subtitle file that is not imported: the sentence names it, and the first subtitle
+            // at fault with its line.
+            EngineError::Captions {
+                ref file,
+                ref refused,
+            } => {
+                let at = refused.at().into_iter().flat_map(|(subtitle, line)| {
+                    [
+                        ("subtitle", subtitle.to_string()),
+                        ("line", line.to_string()),
+                    ]
+                });
+                Self::with(e.code(), at.chain([("file", file.clone())]))
+            }
+            EngineError::Imported(ref name)
+            | EngineError::NotImported(ref name)
+            | EngineError::NoRecording(ref name)
+            | EngineError::NotARecording(ref name) => {
+                Self::with(e.code(), [("name", name.clone())])
+            }
             // A project kept on this computer: the interface words it, naming both.
             EngineError::KeptHere { project, provider } => Self::with(
                 id::KEPT_HERE,

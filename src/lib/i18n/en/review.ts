@@ -236,6 +236,8 @@ export const review = {
 	pages: 'Pages',
 	differences: (n: number) => (n === 1 ? '1 difference' : `${n} differences`),
 	noDifferences: 'The models agree',
+	/** The same where one text was changed: by the researcher, or by a correction's model. */
+	noneChanged: 'No word changed',
 	previousDifference: 'Previous difference',
 	nextDifference: 'Next difference',
 	differenceOf: (n: number, total: number) => `${n} of ${total}`,

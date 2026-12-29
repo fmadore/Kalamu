@@ -6,6 +6,7 @@ import type { InputKind } from './bindings/InputKind.js';
 import type { MeaningPassage } from './bindings/MeaningPassage.js';
 import type { ResultHits } from './bindings/ResultHits.js';
 import type { Messages } from './i18n/index.js';
+import { IMPORTED_LABEL, shownModel } from './importedWords.js';
 import { shownReading } from './shownTask.js';
 
 /** What a set-up of a job read of one file: a document's result, or its matches in a search. */
@@ -27,15 +28,18 @@ export function fileToldApart(r: ReadFile, all: ReadFile[]): string | null {
 	return twin ? r.file_name : null;
 }
 
-/** A result over the matches a search found in it: its task, its set-up, its job when that says
- * more, and its file when another of `all` its document's differs by it alone. */
+/** A result over the matches a search found in it: its task and its set-up (or that it was
+ * imported, which says both), its job when that says more, and its file when another of `all` its
+ * document's differs by it alone. */
 export function resultName<R extends ResultHits | MeaningPassage>(
 	r: R,
 	all: R[],
 	m: Messages
 ): string {
 	const job = r.job_name !== r.setup_label ? r.job_name : null;
-	return [m.task[r.task], r.setup_label, job, fileToldApart(r, all)].filter(Boolean).join(' · ');
+	const read =
+		r.setup_label === IMPORTED_LABEL ? [m.task.imported] : [m.task[r.task], r.setup_label];
+	return [...read, job, fileToldApart(r, all)].filter(Boolean).join(' · ');
 }
 
 export type ReadingPlan =
@@ -65,8 +69,9 @@ export function readingOf(results: DocumentResult[]): ReadingPlan {
 	return { kind: 'ambiguous', basis: 'unreviewed', choices: reviewable };
 }
 
-/** A result's model, with its set-up's label when that says more. */
-export function modelIdentity(r: DocumentResult): string {
+/** A result's model, with its set-up's label when that says more; or that no model read it. */
+export function modelIdentity(r: DocumentResult, m: Messages): string {
+	if (!r.model) return shownModel(r.model, m);
 	return r.setup_label && r.setup_label !== r.model ? `${r.model} (${r.setup_label})` : r.model;
 }
 
@@ -97,9 +102,9 @@ export function choiceLabel(
 	choices: DocumentResult[],
 	m: Messages
 ): string {
-	const model = modelIdentity(r);
+	const model = modelIdentity(r, m);
 	const duplicate = choices.some(
-		(other) => other !== r && other.task === r.task && modelIdentity(other) === model
+		(other) => other !== r && other.task === r.task && modelIdentity(other, m) === model
 	);
 	const parts = [m.task[shownReading(r.task, kind)], model];
 	if (duplicate) parts.push(r.job_name);

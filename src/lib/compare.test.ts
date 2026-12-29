@@ -45,6 +45,9 @@ describe('the texts a review compares', () => {
 		expect(witnessName('O', setups, en)).toBe('Original text');
 		expect(witnessName('c', setups, en)).toBe('claude');
 		expect(witnessName('z', setups, en)).toBe('z');
+		// Under the correction of an imported transcript, the words its file had.
+		const imported = [{ ...setup('a', 'Imported transcript'), model: '' }];
+		expect(witnessName('a', imported, en)).toBe('As imported');
 	});
 
 	it('opens the witness chosen, else another set-up before the model', () => {

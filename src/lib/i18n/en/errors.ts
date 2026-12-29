@@ -141,6 +141,12 @@ export const error = {
 		'This model does not read pictures, and a region is sent as one. Choose a model that reads pages.',
 	'job.database': 'The job database could not be read or written.',
 	'job.running': 'This job is already running.',
+	'job.imported': (p: Record<string, string>) =>
+		`“${p.name}” was imported from a file: no model read it, so there is nothing to run again or to compare.`,
+	'job.not_imported': (p: Record<string, string>) =>
+		`${p.name} is not an imported transcript: no recording can be paired with it.`,
+	'job.no_recording': (p: Record<string, string>) =>
+		`No recording is paired with ${p.name}. Pair one to hear it.`,
 	'job.empty': 'Add at least one file and choose a model.',
 	'job.no_language': 'Choose the language to translate into.',
 	'job.same_setup':
@@ -154,6 +160,8 @@ export const error = {
 	'source.not_found': 'YouTube has no video at this link: it may have been removed.',
 	'source.not_youtube':
 		'This is not a link to a YouTube video. Use a watch, youtu.be, Shorts or live link; playlists and channels cannot be read.',
+	'source.not_a_recording': (p: Record<string, string>) =>
+		`${p.name} is neither a sound file nor a video that Kalamu reads.`,
 	'media.encrypted':
 		'This PDF is password-protected. Remove the password, then add the file again.',
 	'media.unsupported': 'This file type is not supported yet.',
@@ -191,6 +199,10 @@ export const error = {
 	'media.document_kind': 'This model cannot read this kind of document.',
 	'media.no_youtube':
 		'This model cannot read YouTube videos. Choose a Gemini model that reads them.',
+	'media.captions': (p: Record<string, string>) =>
+		`${p.file ? `${p.file} cannot be imported: ` : ''}the times of subtitle ${p.subtitle}, on line ${p.line} of the file, cannot be read. Correct it in a text editor, then import it again.`,
+	'media.no_captions': (p: Record<string, string>) =>
+		`${p.file ?? 'This file'} cannot be imported: no line of it holds a subtitle’s times.`,
 	'media.no_audio': 'This model cannot read recordings. Choose a model that reads audio.',
 	'media.no_video': 'This model cannot read video files. Choose Gemini Decision 2.',
 	'media.video_format': (p: Record<string, string>) =>

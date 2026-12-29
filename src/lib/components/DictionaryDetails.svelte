@@ -8,6 +8,7 @@
 	import type { DictionaryRow } from '#lib/bindings/DictionaryRow.js';
 	import type { Evidence } from '#lib/bindings/Evidence.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { shownLabel } from '#lib/importedWords.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -94,7 +95,7 @@
 				>
 					{e.document}
 				</button>
-				<span class="muted">{e.job_name} · {e.setup_label}</span>
+				<span class="muted">{e.job_name} · {shownLabel(e.setup_label, m)}</span>
 				{#each e.forms as form (form)}
 					{const yours = $derived(e.by_hand.includes(form))}
 					<span class={['chip', { yours }]} title={yours ? m.dictionary.byHand : undefined}>

@@ -1,9 +1,10 @@
+use kalamu_core::result::clock;
 use kalamu_core::{
     CsvCells, ExportDocument, ExportError, ExportFile, ExportFormat, Exporter, Table, Task,
 };
 
 use crate::html_table::in_lines;
-use crate::timeline::timeline;
+use crate::timeline::said;
 use crate::{table_csv, table_xlsx};
 
 /// One row per page (text extraction), per segment (transcription), per document (analysis, a
@@ -200,15 +201,13 @@ fn table(doc: &ExportDocument) -> Table {
         Task::AudioTranscription => Table {
             cells: CsvCells::Guarded,
             headings: strings(["start", "end", "speaker", "text"]),
-            rows: timeline(doc)
+            rows: said(doc)
                 .into_iter()
-                .map(|seg| {
-                    vec![
-                        kalamu_core::result::clock(seg.start_ms),
-                        kalamu_core::result::clock(seg.end_ms),
-                        seg.speaker.unwrap_or_default(),
-                        seg.text,
-                    ]
+                .map(|line| {
+                    let (start, end) = line.times.unzip();
+                    let at = |ms: Option<u64>| ms.map(clock).unwrap_or_default();
+                    let speaker = line.speaker.unwrap_or_default();
+                    vec![at(start), at(end), speaker, line.text]
                 })
                 .collect(),
         },

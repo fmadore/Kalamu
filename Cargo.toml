@@ -62,6 +62,10 @@ tiff = "0.11.3"
 # runtime, no native libraries to bundle, identical on Windows x64/ARM64, macOS and Linux.
 rustfft = "6.4.1"
 tract-onnx = "0.23.11"
+# Pure-Rust ONNX inference of a large speech model on the processor (Omnilingual ASR), which tract
+# reads several times slower (MIT OR Apache-2.0).
+rten = { version = "0.28.0", default-features = false, features = ["onnx_format"] }
+rten-tensor = "0.28.0"
 # Excel workbooks (.xlsx) for the tables Kalamu writes as CSV: pure Rust, MIT OR Apache-2.0;
 # its zip deflates with zopfli and zlib-rs, no C library.
 rust_xlsxwriter = { version = "0.107.0", default-features = false }
@@ -185,4 +189,19 @@ opt-level = 3
 [profile.dev.package."block-buffer"]
 opt-level = 3
 [profile.dev.package.cpufeatures]
+opt-level = 3
+# Omnilingual ASR's runtime, for the same reason.
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package."rten-base"]
+opt-level = 3
+[profile.dev.package."rten-gemm"]
+opt-level = 3
+[profile.dev.package."rten-parallel"]
+opt-level = 3
+[profile.dev.package."rten-simd"]
+opt-level = 3
+[profile.dev.package."rten-tensor"]
+opt-level = 3
+[profile.dev.package."rten-vecmath"]
 opt-level = 3

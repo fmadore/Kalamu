@@ -463,6 +463,7 @@ mod tests {
             source_count: 1,
             youtube: false,
             references: false,
+            imported: false,
             setup_count: 1,
             pieces_total: total,
             pieces_finished: finished,

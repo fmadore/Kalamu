@@ -13,6 +13,7 @@ export const CREDIT_URLS: Record<string, string> = {
 	opus: 'https://opus-codec.org/',
 	whisper: 'https://github.com/ggml-org/whisper.cpp',
 	transcribe: 'https://github.com/cjpais/transcribe.cpp',
+	rten: 'https://github.com/robertknight/rten',
 	tesseract: 'https://github.com/tesseract-ocr/tesseract',
 	leptonica: 'https://github.com/DanBloomberg/leptonica',
 	hayro: 'https://github.com/LaurenzV/hayro',

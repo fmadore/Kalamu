@@ -26,6 +26,9 @@ Tout traitement commence dans **Nouveau traitement**, avec vos fichiers et l’u
 - **Un scan que vous voulez analyser.** Un modèle peut répondre à des questions directement sur les
   pages d’un PDF. Si l’impression est pâlie ou la page manuscrite, extrayez d’abord le texte et
   corrigez-le : chaque réponse repose alors sur une lecture que vous avez vérifiée.
+- **Une transcription que vous avez déjà.** Si c’est un fichier de sous-titres (`.srt` ou `.vtt`),
+  [importez-la](transcribe.md#importer-une-transcription) plutôt que de transcrire de nouveau
+  l’enregistrement.
 - **Un PDF dont le texte se sélectionne.** Ce texte peut être bon, ou être une ancienne lecture
   automatique pleine d’erreurs. S’il est bon, analysez-le ou traduisez-le tel quel. S’il est
   mauvais, **Corriger un texte existant** le répare, et **Extraire le texte** repart de l’image de

@@ -64,17 +64,23 @@ export function readDocumentTableView(stored: unknown): DocumentTableView | null
 	};
 }
 
-/** The task New job opens on for a selection: transcription when every document is a
- *  recording, otherwise text extraction (the researcher can change it there). */
+/** Whether a document is a subtitle file, imported as the transcript it holds (#674): a model
+ *  works on that text, never on the file. */
+export const isTranscript = (row: DocumentRow): boolean => row.document.source.kind === 'captions';
+
+/** The task New job opens on for a selection: transcription when every document it can be given is
+ *  a recording, otherwise text extraction (the researcher can change it there). */
 export function taskFor(rows: DocumentRow[]): Task {
-	const recordings = rows.every((r) => ['audio', 'video'].includes(r.document.source.kind));
-	return rows.length > 0 && recordings ? 'audio_transcription' : 'text_extraction';
+	const read = rows.filter((r) => !isTranscript(r));
+	const recordings = read.every((r) => ['audio', 'video'].includes(r.document.source.kind));
+	return read.length > 0 && recordings ? 'audio_transcription' : 'text_extraction';
 }
 
-/** The files a selection hands to New job: those still on disk, YouTube links aside. */
+/** The files a selection hands to New job: those still on disk, YouTube links and imported
+ *  transcripts aside. */
 export function selectionPaths(rows: DocumentRow[]): string[] {
 	return rows
-		.filter((r) => !r.missing && r.document.source.kind !== 'youtube')
+		.filter((r) => !r.missing && r.document.source.kind !== 'youtube' && !isTranscript(r))
 		.map((r) => r.document.source.path);
 }
 

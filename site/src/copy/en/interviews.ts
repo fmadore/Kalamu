@@ -27,6 +27,10 @@ export const interviews = {
 				'Sound and video',
 				`MP3, M4A, WAV, MP4, MOV and more. Or the link of a public <a href="${guide('transcribe')}">YouTube video</a>.`
 			],
+			[
+				'Already transcribed',
+				`A subtitle file (SRT or WebVTT) can be <a href="${guide('transcribe', 'import-a-transcript-you-already-have')}">imported</a> with its times, with no model and at no cost.`
+			],
 			['Into English', 'The same transcript, translated as it is heard, when you ask for it.'],
 			['Files', 'Word and text to read, SRT and WebVTT to subtitle, tables to count.']
 		]
@@ -98,6 +102,10 @@ export const interviews = {
 					[
 						'gigaam-multilingual-v2',
 						'The languages of Central Asia and the Caucasus, and Russian. 828 MB.'
+					],
+					[
+						'omnilingual-asr-1b',
+						'Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many other languages: a draft to correct, without punctuation. 1.0 GB.'
 					]
 				]
 			},

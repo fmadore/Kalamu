@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>entretien.srt</title>
+        <respStmt>
+          <resp>Imported from SRT subtitles by</resp>
+          <name type="software">Kalamu</name>
+        </respStmt>
+      </titleStmt>
+      <publicationStmt>
+        <p>Unpublished file written by Kalamu 0.1.0.</p>
+      </publicationStmt>
+      <sourceDesc>
+        <recordingStmt>
+          <recording type="audio">
+            <p>entretien.mp3</p>
+          </recording>
+        </recordingStmt>
+        <bibl type="file"><title>entretien.srt</title></bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Encoded by rule from the text above; no element was added by a model. Each utterance is a subtitle as imported, with its start and end on the timeline. [illegible] and [inaudible] are gap, [word?] is unclear, and emphasis marks are hi.</p>
+      </editorialDecl>
+      <appInfo>
+        <application ident="Kalamu" version="0.1.0">
+          <label>Kalamu</label>
+        </application>
+      </appInfo>
+    </encodingDesc>
+    <profileDesc>
+      <particDesc>
+        <listPerson>
+          <person xml:id="speaker_1"><persName>Fatou</persName></person>
+          <person xml:id="speaker_2"><persName>Oumar</persName></person>
+        </listPerson>
+      </particDesc>
+    </profileDesc>
+    <revisionDesc>
+      <change>Not reviewed by a person.</change>
+      <change when="1970-01-01T00:00:00Z">File written from the text above.</change>
+    </revisionDesc>
+  </teiHeader>
+  <text>
+    <timeline unit="s" origin="#t0">
+      <when xml:id="t0"/>
+      <when xml:id="t1" interval="1.000" since="#t0"/>
+      <when xml:id="t2" interval="4.200" since="#t0"/>
+      <when xml:id="t3" interval="5.000" since="#t0"/>
+      <when xml:id="t4" interval="5.400" since="#t0"/>
+      <when xml:id="t5" interval="5.600" since="#t0"/>
+      <when xml:id="t6" interval="6.000" since="#t0"/>
+      <when xml:id="t7" interval="1270.500" since="#t0"/>
+      <when xml:id="t8" interval="1292.040" since="#t0"/>
+    </timeline>
+    <body>
+      <u who="#speaker_1" start="#t1" end="#t2">Où êtes-vous né ? أين ولدت؟</u>
+      <u who="#speaker_2" start="#t2" end="#t3">À Gao. في غاو.</u>
+      <u who="#speaker_1" start="#t3" end="#t5">Oui.</u>
+      <u who="#speaker_2" start="#t4" end="#t6">Oui.</u>
+      <u who="#speaker_2" start="#t7" end="#t8">Mon père est venu s'installer là après la grande sécheresse, et toute la famille l'a suivi, mes oncles d'abord, puis ma mère avec les enfants et les bêtes qui restaient.</u>
+    </body>
+  </text>
+</TEI>

@@ -5,7 +5,7 @@
 	// inside it is left to close. Everything else in the window is inert while it is open, another
 	// dialog beneath it included, and the window's shortcuts wait.
 	import type { Snippet } from 'svelte';
-	import { currentOpener } from '#lib/keys.js';
+	import { currentOpener, isTab } from '#lib/keys.js';
 	import { holdShortcuts } from '#lib/state.svelte.js';
 
 	let {
@@ -75,7 +75,7 @@
 		const revive = inertAround(box);
 		(focusable(box)[0] ?? box).focus();
 		function keys(e: KeyboardEvent) {
-			if (e.key !== 'Tab') return;
+			if (!isTab(e)) return;
 			const all = focusable(box);
 			const first = all[0];
 			const last = all.at(-1);

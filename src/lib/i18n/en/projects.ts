@@ -297,6 +297,7 @@ export const projects = {
 		audio: 'Recording',
 		video: 'Video',
 		text: 'Text',
+		captions: 'Subtitles',
 		youtube: 'YouTube'
 	},
 	/** A task's marks in the table's Results column, in words. */

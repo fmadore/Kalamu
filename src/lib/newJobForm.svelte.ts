@@ -56,6 +56,8 @@ export interface NewJobForm {
 	typedLinks?: string;
 	/** What the last files added gave that the task does not read. */
 	setAside?: SetAside | null;
+	/** The subtitle files among them, to import instead. */
+	subtitles?: string[];
 	/** The files were text frozen from earlier results, not files to read. */
 	frozen: boolean;
 	/** The project the form was opened from, which the job joins. */
@@ -137,6 +139,7 @@ export function formNow(
 		adding: files.adding,
 		typedLinks: files.typedLinks,
 		setAside: $state.snapshot(files.setAside),
+		subtitles: files.subtitles.aside,
 		frozen: from.frozen,
 		project: from.project,
 		languageMode: choices.languageMode,

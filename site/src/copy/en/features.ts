@@ -42,6 +42,11 @@ const parts: FeaturePart[] = [
 				guide('tasks')
 			],
 			[
+				'Transcripts you already have',
+				'Subtitle files (SRT or WebVTT), taken with their times and speakers. The recording can be paired with them, to hear each line, and no model is needed.',
+				guide('transcribe', 'import-a-transcript-you-already-have')
+			],
+			[
 				'Photographs to put right',
 				'Turn a page, crop what lies around it, or cut an open book in two, for one photograph or the whole folder.',
 				guide('prepare-files', 'turning-or-cropping-a-photo')
@@ -81,8 +86,8 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Languages of Africa',
-				'Pages read by Soma-1X Lite, trained for ten of them, Hausa, Yoruba, Wolof and Swahili included, and texts translated by AfriqueQwen 8B, trained for twenty: both on your computer.',
-				guide('extract-text', 'choose-a-model-for-your-pages')
+				'Recordings in Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many others written down by Omnilingual ASR, as a draft to correct; pages read by Soma-1X Lite, trained for ten of them; and texts translated by AfriqueQwen 8B, trained for twenty: all on your computer.',
+				guide('offline', 'recordings-in-african-languages')
 			],
 			[
 				'Languages of Central Asia',

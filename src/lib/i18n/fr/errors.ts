@@ -153,6 +153,12 @@ export const error: Messages['error'] = {
 		'Ce modèle ne lit pas les images, et une zone est envoyée comme image. Choisissez un modèle qui lit les pages.',
 	'job.database': 'La base de données des traitements n’a pas pu être lue ou écrite.',
 	'job.running': 'Ce traitement est déjà en cours.',
+	'job.imported': (p: Record<string, string>) =>
+		`« ${p.name} » a été importé d’un fichier : aucun modèle ne l’a lu, il n’y a donc rien à relancer ni à comparer.`,
+	'job.not_imported': (p: Record<string, string>) =>
+		`${p.name} n’est pas une transcription importée : aucun enregistrement ne peut y être associé.`,
+	'job.no_recording': (p: Record<string, string>) =>
+		`Aucun enregistrement n’est associé à ${p.name}. Associez-en un pour l’écouter.`,
 	'job.empty': 'Ajoutez au moins un fichier et choisissez un modèle.',
 	'job.no_language': 'Choisissez la langue dans laquelle traduire.',
 	'job.same_setup':
@@ -166,6 +172,8 @@ export const error: Messages['error'] = {
 	'source.not_found': 'YouTube n’a pas de vidéo à ce lien : elle a peut-être été supprimée.',
 	'source.not_youtube':
 		'Ce n’est pas le lien d’une vidéo YouTube. Utilisez un lien watch, youtu.be, Shorts ou en direct ; les playlists et les chaînes ne peuvent pas être lues.',
+	'source.not_a_recording': (p: Record<string, string>) =>
+		`${p.name} n’est ni un fichier audio ni une vidéo que Kalamu sait lire.`,
 	'media.encrypted':
 		'Ce PDF est protégé par un mot de passe. Retirez le mot de passe, puis ajoutez de nouveau le fichier.',
 	'media.unsupported': 'Ce type de fichier n’est pas encore pris en charge.',
@@ -205,6 +213,10 @@ export const error: Messages['error'] = {
 	'media.document_kind': 'Ce modèle ne peut pas lire ce type de document.',
 	'media.no_youtube':
 		'Ce modèle ne peut pas lire les vidéos YouTube. Choisissez un modèle Gemini qui les lit.',
+	'media.captions': (p: Record<string, string>) =>
+		`${p.file ? `${p.file} ne peut pas être importé : ` : ''}le minutage du sous-titre ${p.subtitle}, à la ligne ${p.line} du fichier, est illisible. Corrigez-le dans un éditeur de texte, puis importez-le de nouveau.`,
+	'media.no_captions': (p: Record<string, string>) =>
+		`${p.file ?? 'Ce fichier'} ne peut pas être importé : aucune de ses lignes ne donne le minutage d’un sous-titre.`,
 	'media.no_audio':
 		'Ce modèle ne peut pas lire les enregistrements audio. Choisissez un modèle qui lit l’audio.',
 	'media.no_video': 'Ce modèle ne peut pas lire les fichiers vidéo. Choisissez Gemini Decision 2.',

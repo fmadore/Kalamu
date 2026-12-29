@@ -31,7 +31,7 @@ import {
 } from './i18n/index.js';
 import type { Mode } from './newJob.js';
 import type { LiveJob } from './progress.svelte.js';
-import { api } from './tauri.js';
+import { api, listenWhileMounted, onDrop } from './tauri.js';
 import type { ToastAction } from './toast.svelte.js';
 
 /** A project New job was opened from: the job it starts is tied to the project's documents. */
@@ -259,16 +259,27 @@ export function shortcutsHeld(): boolean {
 	return dialogs > 0;
 }
 
-let dropTargets = 0;
+/** Those on screen that take the files dropped on the window, the last to ask on top. */
+const dropTargets: { id: number; label: string }[] = [];
+let dropIds = 0;
 
-/** Says that the screen on view takes files dropped on the window, and what for (`label`), so
- * the window shows it while files are dragged over it; the function returned stops, for a
- * component to call as it unmounts. */
-export function takeFiles(label: string): () => void {
-	const id = ++dropTargets;
-	app.dropTarget = { id, label };
+/** Takes the files dropped on the window, for a component on screen: `label` says what for, shown
+ * while files are dragged over it. Only the last component to ask takes them: a dialog has them
+ * before the page beneath, which has them again once it closes. The function returned stops, for
+ * the component to call as it unmounts. */
+export function takeDrops(label: string, take: (paths: string[]) => void): () => void {
+	const target = { id: ++dropIds, label };
+	dropTargets.push(target);
+	app.dropTarget = target;
+	const stop = listenWhileMounted(() =>
+		onDrop((paths) => {
+			if (app.dropTarget?.id === target.id) take(paths);
+		})
+	);
 	return () => {
-		if (app.dropTarget?.id === id) app.dropTarget = null;
+		stop();
+		dropTargets.splice(dropTargets.indexOf(target), 1);
+		app.dropTarget = dropTargets.at(-1) ?? null;
 	};
 }
 

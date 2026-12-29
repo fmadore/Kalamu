@@ -63,6 +63,7 @@ fn source(name: &str) -> SourceFile {
         origin_sha256: None,
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as: None,
     }
 }

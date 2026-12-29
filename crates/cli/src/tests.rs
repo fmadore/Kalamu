@@ -66,6 +66,7 @@ mod settings;
 mod spending;
 mod starts;
 mod storage;
+mod transcripts;
 mod translation;
 mod units;
 mod watch_check;

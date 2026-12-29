@@ -166,6 +166,7 @@ pub(super) fn parse(
                 end_ms: secs_to_ms(s.get("end")),
                 speaker,
                 text,
+                cue: None,
             })
         })
         .collect();

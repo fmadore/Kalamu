@@ -31,6 +31,7 @@ mod timeline;
 pub mod units;
 mod word;
 
+use kalamu_core::provenance::ProvenanceImported;
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
 pub use qdpx::qdpx;
@@ -96,6 +97,31 @@ pub(crate) fn marker(doc: &ExportDocument, index: usize) -> Option<String> {
 /// corrections.
 pub(crate) fn part_text(doc: &ExportDocument, index: usize) -> String {
     body_text(doc, index)
+}
+
+/// How the text came to be, as a file written for a person says it under its title: what read
+/// it, with which model and prompt, or the file it was imported from.
+pub(crate) fn made(doc: &ExportDocument) -> String {
+    match &doc.provenance.imported {
+        Some(imported) => imported_from(imported),
+        None => format!(
+            "{} · {} · prompt: {}",
+            doc.provenance.read_by(),
+            doc.setup.model,
+            doc.setup.prompt.preset_name
+        ),
+    }
+}
+
+fn imported_from(imported: &ProvenanceImported) -> String {
+    let mut out = format!(
+        "imported from {} subtitles",
+        imported.captions.format.name()
+    );
+    if let Some(recording) = &imported.recording {
+        out.push_str(&format!(" · recording: {}", recording.file_name));
+    }
+    out
 }
 
 /// What stands in a document's files for a piece that could not be read.

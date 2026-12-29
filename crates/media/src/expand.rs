@@ -2,7 +2,8 @@
 //! reads: folders
 //! walked (eight deep at most), each folder's entries in order so numbered scans keep theirs,
 //! and macOS's metadata files left out. What gave the task nothing is named, so New job can say
-//! so rather than drop it unseen. Only listings are read, never a file's content.
+//! so rather than drop it unseen; a subtitle file, which no task reads, is named apart, for its
+//! import to be offered. Only listings are read, never a file's content.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,11 @@ pub struct Expanded {
     /// folder with nothing the task reads inside. Files of another kind inside a folder are not
     /// listed: a folder of scans often holds a stray file or two.
     pub refused: Vec<Refused>,
+    /// The subtitle files among them and inside the folders, in order: transcripts to import,
+    /// whatever the task.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub captions: Vec<String>,
 }
 
 /// A file or folder that gave the task nothing to read.
@@ -38,16 +44,29 @@ pub struct Refused {
     pub folder: bool,
 }
 
+/// The files met while walking.
+#[derive(Default)]
+struct Met {
+    read: Vec<PathBuf>,
+    captions: Vec<PathBuf>,
+}
+
+impl Met {
+    fn count(&self) -> usize {
+        self.read.len() + self.captions.len()
+    }
+}
+
 /// `paths` expanded to the files `task` reads, or to every file Kalamu reads for a project's
 /// documents, with those that gave none.
 pub fn expand(paths: Vec<String>, task: Option<Task>) -> Expanded {
-    let mut out = Vec::new();
+    let mut met = Met::default();
     let mut refused = Vec::new();
     for p in paths {
         let path = Path::new(&p);
-        let before = out.len();
-        walk(path, task, &mut out, 0);
-        if out.len() == before && !is_apple_double(path) {
+        let before = met.count();
+        walk(path, task, &mut met, 0);
+        if met.count() == before && !is_apple_double(path) {
             let folder = path.is_dir();
             refused.push(Refused {
                 file_name: path
@@ -64,15 +83,19 @@ pub fn expand(paths: Vec<String>, task: Option<Task>) -> Expanded {
         }
     }
     // A folder dropped with a file inside it names that file twice: once each, in order.
-    let mut seen = HashSet::new();
-    out.retain(|p| seen.insert(p.clone()));
+    let once = |found: Vec<PathBuf>| {
+        let mut seen = HashSet::new();
+        let paths = found.into_iter().map(|p| p.display().to_string());
+        paths.filter(|p| seen.insert(p.clone())).collect()
+    };
     Expanded {
-        paths: out.into_iter().map(|p| p.display().to_string()).collect(),
+        paths: once(met.read),
         refused,
+        captions: once(met.captions),
     }
 }
 
-fn walk(path: &Path, task: Option<Task>, out: &mut Vec<PathBuf>, depth: usize) {
+fn walk(path: &Path, task: Option<Task>, met: &mut Met, depth: usize) {
     if is_apple_double(path) {
         return;
     }
@@ -86,10 +109,14 @@ fn walk(path: &Path, task: Option<Task>, out: &mut Vec<PathBuf>, depth: usize) {
         let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
         children.sort();
         for child in children {
-            walk(&child, task, out, depth + 1);
+            walk(&child, task, met, depth + 1);
         }
-    } else if InputKind::from_path(path).is_some_and(|k| task.is_none_or(|t| t.reads_source(k))) {
-        out.push(path.to_path_buf());
+    } else if let Some(kind) = InputKind::from_path(path) {
+        if kind.is_imported() {
+            met.captions.push(path.to_path_buf());
+        } else if task.is_none_or(|t| t.reads_source(kind)) {
+            met.read.push(path.to_path_buf());
+        }
     }
 }
 
@@ -171,6 +198,48 @@ mod tests {
         assert_eq!(kinds, ["jpg", "mp3", "odt"]);
         assert_eq!(found.refused.len(), 1);
         assert_eq!(found.refused[0].path, archive);
+    }
+
+    /// Whatever was asked for, a subtitle file is offered to be imported: beside a recording,
+    /// alone in its folder, dropped twice.
+    #[test]
+    fn subtitle_files_are_named_apart() {
+        let dir = tempfile::tempdir().unwrap();
+        let alone = dir.path().join("captions");
+        std::fs::create_dir(&alone).unwrap();
+        for path in [
+            dir.path().join("interview.mp3"),
+            dir.path().join("interview.srt"),
+            alone.join("talk.VTT"),
+        ] {
+            std::fs::write(path, b"bytes").unwrap();
+        }
+        let folder = |path: &Path| path.display().to_string();
+        let interview = folder(&dir.path().join("interview.srt"));
+        let talk = folder(&alone.join("talk.VTT"));
+        for task in [
+            None,
+            Some(Task::AudioTranscription),
+            Some(Task::TextExtraction),
+        ] {
+            let found = expand(vec![folder(dir.path()), interview.clone()], task);
+            assert_eq!(
+                found.captions,
+                [talk.clone(), interview.clone()],
+                "{task:?}"
+            );
+            assert_eq!(
+                found.paths.len(),
+                usize::from(task != Some(Task::TextExtraction))
+            );
+            assert!(found.refused.is_empty(), "{:?}", found.refused);
+        }
+        // Another file with nothing to read is refused beside them.
+        let found = expand(
+            vec![folder(&alone), folder(&dir.path().join("a.zip"))],
+            None,
+        );
+        assert_eq!((found.captions.len(), found.refused.len()), (1, 1));
     }
 
     #[test]

@@ -300,7 +300,34 @@ pub struct Step<'a> {
     pub prompt: &'a PromptSnapshot,
 }
 
+/// What the set-up of an imported transcript is called where a set-up's label is written: in
+/// its files' names, when their plain names are taken.
+const IMPORTED_LABEL: &str = "imported";
+
 impl Setup {
+    /// The set-up of a transcript imported from a file (#674): no provider, no model and no
+    /// prompt, since nothing read it. [`crate::Job::is_imported`] says a job has it.
+    pub fn imported() -> Self {
+        Self {
+            id: SetupId::new(),
+            label: IMPORTED_LABEL.into(),
+            provider: ProviderId::new(""),
+            model: String::new(),
+            prompt: PromptSnapshot {
+                preset_id: None,
+                preset_name: String::new(),
+                template: String::new(),
+                text: String::new(),
+                user_prompt: String::new(),
+                schema: None,
+            },
+            options: SetupOptions::default(),
+            merge: None,
+            pages_cap: None,
+            windows: None,
+        }
+    }
+
     /// The call each page or segment makes.
     pub fn step(&self) -> Step<'_> {
         Step {

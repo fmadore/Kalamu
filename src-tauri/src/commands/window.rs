@@ -167,7 +167,7 @@ pub fn release_before_exit(app: &AppHandle) {
     }
     for transcriber in &offline.transcribers {
         if !transcriber.release(RELEASE_WAIT) {
-            let name = transcriber.family().name;
+            let name = transcriber.name();
             tracing::warn!("{name} was still transcribing as the app exited");
         }
     }

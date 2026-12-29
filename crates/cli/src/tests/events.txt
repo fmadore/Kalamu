@@ -45,6 +45,7 @@ forgotten
 found_model
 frozen
 glossary
+imported
 job
 job_cancelling
 job_created
@@ -103,6 +104,7 @@ original_missing
 own_result
 pages_chosen
 pages_prepared
+paired
 pipeline
 pipeline_deleted
 pipeline_exported
@@ -194,6 +196,7 @@ storage_move_failed
 storage_move_waiting
 storage_part
 storage_previous
+subtitles
 suggested
 tag_renamed
 tagged
@@ -208,6 +211,7 @@ thresholds_measured
 thresholds_suggested
 tied
 timeline
+transcript
 translation_checked
 translation_checks
 translation_page

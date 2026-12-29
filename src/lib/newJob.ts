@@ -262,7 +262,7 @@ export function suggestName(added: string[], expanded: string[]): string {
 export function nameOfFile(file: InspectedFile, frozen: boolean): string {
 	if (file.source?.title) return file.source.title;
 	const name = file.source?.file_name ?? baseName(file.path);
-	return frozen ? name.replace(/\.(txt|pdf)$/, '') : name;
+	return frozen || file.source?.derived_from ? name.replace(/\.(txt|pdf)$/, '') : name;
 }
 
 /** Whether a name Kalamu suggested still fits the files: it names one of them, or a folder one

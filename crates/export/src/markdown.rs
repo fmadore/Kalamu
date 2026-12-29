@@ -17,13 +17,7 @@ impl Exporter for MarkdownExporter {
         if let Some(fields) = crate::cited::fields(doc) {
             return Ok(crate::cited::markdown(doc, fields).into_bytes());
         }
-        let mut out = format!(
-            "# {}\n\n*{} · {} · prompt: {}*\n",
-            doc.source.file_name,
-            doc.provenance.read_by(),
-            doc.setup.model,
-            doc.setup.prompt.preset_name
-        );
+        let mut out = format!("# {}\n\n*{}*\n", doc.source.file_name, crate::made(doc));
         if doc.task == Task::Contents {
             out.push_str(&crate::contents::markdown(doc));
             return Ok(out.into_bytes());

@@ -181,7 +181,8 @@ pub(super) fn leave_unread(
         .zip(&taken)
         .filter(|(_, taken)| !**taken)
         .map(|(source, _)| {
-            let why = if lacks_text && source.kind != InputKind::Text {
+            let could_be_read = source.kind != InputKind::Text && !source.kind.is_imported();
+            let why = if lacks_text && could_be_read {
                 CannotReadWhy::NoText
             } else {
                 CannotReadWhy::OtherKind

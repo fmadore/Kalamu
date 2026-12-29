@@ -717,6 +717,7 @@ async fn interviews_read_by_an_analysis() {
                 end_ms: (i + 1) * 5_000,
                 speaker: Some(if i % 2 == 0 { "Speaker 1" } else { "Speaker 2" }.into()),
                 text: format!("{line} {n}.{i}"),
+                cue: None,
             })
             .collect();
         let text = segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>();

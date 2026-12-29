@@ -6,13 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use kalamu_core::{Document, Job, JobStatus, ProjectFileError, ProjectId, SourceFile};
+use kalamu_core::{Document, Job, JobStatus, OwnFile, ProjectFileError, ProjectId, SourceFile};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::{ROLE_ORIGINAL, ROLE_SNAPSHOT};
 use crate::{corrupt, db};
 
-/// One file a project's sources name: a page of a document of images, or a source's own file.
+/// One file a project's sources name: a page of a document of images, a source's own file, or
+/// the recording paired with an imported transcript.
 #[derive(Debug, Clone)]
 pub(super) struct Listed {
     pub role: &'static str,
@@ -280,27 +281,12 @@ pub(super) fn files(selection: &Selection, snapshots: &Path) -> Vec<Listed> {
 }
 
 pub(super) fn files_of(source: &SourceFile) -> Vec<Listed> {
-    let listed = |path: &str, file_name: &str, sha256: &str, size: u64| Listed {
+    let listed = |file: OwnFile<'_>| Listed {
         role: ROLE_ORIGINAL,
-        path: path.to_string(),
-        file_name: file_name.to_string(),
-        sha256: sha256.to_string(),
-        size,
+        path: file.path.to_string(),
+        file_name: file.file_name.to_string(),
+        sha256: file.sha256.to_string(),
+        size: file.size_bytes,
     };
-    if !source.pages.is_empty() {
-        return source
-            .pages
-            .iter()
-            .map(|p| listed(&p.path, &p.file_name, &p.sha256, p.size_bytes))
-            .collect();
-    }
-    if source.files().is_empty() {
-        return Vec::new();
-    }
-    vec![listed(
-        &source.path,
-        &source.file_name,
-        &source.sha256,
-        source.size_bytes,
-    )]
+    source.own_files().into_iter().map(listed).collect()
 }

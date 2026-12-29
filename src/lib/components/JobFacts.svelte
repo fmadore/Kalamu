@@ -3,12 +3,12 @@
 	import TermLink from './TermLink.svelte';
 	// A job's facts as one strip, cells divided by hairlines: its task, progress, models, pace,
 	// cost (with the ceiling it pauses at) and date, and under them, across the strip, the error
-	// rates where pages were reviewed.
+	// rates where pages were reviewed. An imported transcript's: its task, its format and its date.
 	import { siglum } from '#lib/apparatus.js';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { JobScores } from '#lib/bindings/JobScores.js';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
-	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
+	import { formatDateTime, formatUsd, listNames, messages } from '#lib/i18n/index.js';
 	import { describeScore, scoreNotes } from '#lib/scores.js';
 	import { shownTask } from '#lib/shownTask.js';
 	import { ceilingShown } from '#lib/spending.js';
@@ -28,6 +28,14 @@
 	} = $props();
 	const m = messages();
 
+	/** The kinds of subtitle files an imported job came from. */
+	const formats = $derived([
+		...new Set(
+			job.sources.flatMap(({ imported }) =>
+				imported ? [m.transcripts.formats[imported.captions.format]] : []
+			)
+		)
+	]);
 	/** Each set-up's score over the whole job, in a sentence, where pages were reviewed. */
 	const totals = $derived(scores ? scores.total.map((s) => describeScore(s, job.task, m)) : []);
 	/** The ceiling the job pauses at, while it has one not yet reached (#281). */
@@ -39,30 +47,37 @@
 		<dt>{m.jobs.task}</dt>
 		<dd>{m.task[shownTask(summary)]}</dd>
 	</div>
-	<div>
-		<dt>{m.jobs.pieces}</dt>
-		<dd class="mono">
-			{m.jobs.progress(summary.pieces_finished, summary.pieces_total)}
-			{#if summary.pieces_failed > 0}<span class="fail">
-					· {m.jobs.failed(summary.pieces_failed)}
-				</span>{/if}
-			{#if summary.pieces_truncated > 0}<span class="cut" title={m.jobs.truncatedNote}>
-					· {m.jobs.truncated(summary.pieces_truncated)}
-				</span>{/if}
-		</dd>
-	</div>
-	<div class="wide">
-		<dt>{m.jobs.models}</dt>
-		<dd class="models">
-			{#each job.setups as s, i (s.id)}
-				<span>
-					{#if job.setups.length > 1}<i class="siglum">{siglum(i)}</i>{/if}<span class="mono">
-						{s.model}
+	{#if summary.imported}
+		<div>
+			<dt>{m.transcripts.format}</dt>
+			<dd>{listNames(formats)}</dd>
+		</div>
+	{:else}
+		<div>
+			<dt>{m.jobs.pieces}</dt>
+			<dd class="mono">
+				{m.jobs.progress(summary.pieces_finished, summary.pieces_total)}
+				{#if summary.pieces_failed > 0}<span class="fail">
+						· {m.jobs.failed(summary.pieces_failed)}
+					</span>{/if}
+				{#if summary.pieces_truncated > 0}<span class="cut" title={m.jobs.truncatedNote}>
+						· {m.jobs.truncated(summary.pieces_truncated)}
+					</span>{/if}
+			</dd>
+		</div>
+		<div class="wide">
+			<dt>{m.jobs.models}</dt>
+			<dd class="models">
+				{#each job.setups as s, i (s.id)}
+					<span>
+						{#if job.setups.length > 1}<i class="siglum">{siglum(i)}</i>{/if}<span class="mono">
+							{s.model}
+						</span>
 					</span>
-				</span>
-			{/each}
-		</dd>
-	</div>
+				{/each}
+			</dd>
+		</div>
+	{/if}
 	{#if totals.some((t) => t !== null) || scores?.against}
 		<div class="errors">
 			<dt>{m.scores.title}<TermLink term="errorRates" /></dt>

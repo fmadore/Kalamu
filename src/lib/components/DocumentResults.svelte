@@ -9,6 +9,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { fileToldApart, resultKey } from '#lib/documentReading.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
+	import { shownModel } from '#lib/importedWords.js';
 	import { go } from '#lib/nav.svelte.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { shownReading } from '#lib/shownTask.js';
@@ -82,7 +83,7 @@
 										{formatDateTime(r.created_at)} · {m.status[r.job_status]}
 									</span>
 								</td>
-								<td class="mono caption">{r.model}</td>
+								<td class="mono caption">{shownModel(r.model, m)}</td>
 								<td class="num">
 									{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
 								</td>

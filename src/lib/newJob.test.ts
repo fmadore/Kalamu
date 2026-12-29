@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { DerivedFrom } from './bindings/DerivedFrom.js';
 import type { InputKind } from './bindings/InputKind.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
@@ -84,6 +85,10 @@ describe('new job form', () => {
 		expect(suggestionFits('anything', [], false)).toBe(false);
 		const frozen = entry('C:\\data\\1911-04-05.txt');
 		expect(nameOfFile(frozen, true)).toBe('1911-04-05');
+		// A text Kalamu made of an imported transcript, New job taking other files besides it.
+		const made = { ...frozen, source: { ...frozen.source!, derived_from: {} as DerivedFrom } };
+		expect(nameOfFile(made, false)).toBe('1911-04-05');
+		expect(nameOfFile(frozen, false)).toBe('1911-04-05.txt');
 		expect(suggestionFits('1911-02-15', [frozen], true)).toBe(false);
 	});
 

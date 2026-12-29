@@ -33,6 +33,7 @@ import { handoff } from './handoff.js';
 import { matrix } from './matrix.js';
 import { models } from './models.js';
 import { bibliography } from './bibliography.js';
+import { transcripts } from './transcripts.js';
 import { translation } from './translation.js';
 import { originals, projectFile, projects, references } from './projects.js';
 import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
@@ -122,6 +123,7 @@ export const en = {
 	matrix,
 	models,
 	bibliography,
+	transcripts,
 	translation,
 	textSize,
 	os,

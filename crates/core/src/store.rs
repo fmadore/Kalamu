@@ -209,6 +209,23 @@ pub trait JobStore: Send + Sync {
     fn rename_job(&self, id: JobId, name: &str) -> Result<(), StoreError>;
     /// Says where a job writes its files and under what names; nothing else about it changes.
     fn set_job_output(&self, id: JobId, output: &OutputSettings) -> Result<(), StoreError>;
+    /// Records a job that is finished as it is made, with its pieces and their results, all or
+    /// none: a transcript imported from a file (#674), which no run would fill in.
+    fn create_finished_job(
+        &self,
+        job: &Job,
+        pieces: &[PieceState],
+        results: &[StoredResult],
+    ) -> Result<(), StoreError>;
+    /// Pairs a recording with one of a job's subtitle files, or, with `None`, no longer: in the
+    /// job, and in the project documents tied to that file, all or none. Not found when the job
+    /// has no such subtitle file.
+    fn set_recording(
+        &self,
+        job: JobId,
+        source: SourceId,
+        recording: Option<&crate::SourceFile>,
+    ) -> Result<(), StoreError>;
     fn delete_job(&self, id: JobId) -> Result<(), StoreError>;
     /// Deletes several jobs at once, all or none: a selection is never left deleted in part.
     fn delete_jobs(&self, ids: &[JobId]) -> Result<(), StoreError>;

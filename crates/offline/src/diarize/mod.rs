@@ -289,36 +289,42 @@ mod tests {
                 end_ms: 7_500,
                 speaker: None,
                 text: "Question 1".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 9_200,
                 end_ms: 20_000,
                 speaker: None,
                 text: "Answer 1".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 21_800,
                 end_ms: 24_800,
                 speaker: None,
                 text: "Question 2".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 26_300,
                 end_ms: 37_500,
                 speaker: None,
                 text: "Answer 2".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 39_300,
                 end_ms: 40_700,
                 speaker: None,
                 text: "Question 3".into(),
+                cue: None,
             },
             Segment {
                 start_ms: 42_100,
                 end_ms: 52_000,
                 speaker: None,
                 text: "Answer 3".into(),
+                cue: None,
             },
         ];
 

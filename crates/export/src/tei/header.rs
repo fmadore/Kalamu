@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use kalamu_core::provenance::ProvenanceDocument;
-use kalamu_core::{DescriptionField, ExportDocument, InputKind, PieceRef, Task};
+use kalamu_core::{DescriptionField, ExportDocument, InputKind, PieceRef, SourceFile, Task};
 
 use super::languages;
 use crate::html_table::{Stretch, stretches};
@@ -23,14 +23,30 @@ pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], 
         Task::Translation => "Translated by",
         _ => "Read by",
     };
+    // Who made an imported transcript is not known: only what brought it here.
+    let (did, kind, name) = match &p.imported {
+        Some(imported) => (
+            format!(
+                "Imported from {} subtitles by",
+                imported.captions.format.name()
+            ),
+            "software",
+            p.generator.name.clone(),
+        ),
+        None => (
+            read.to_string(),
+            "model",
+            format!("{} {}", p.read_by(), p.model),
+        ),
+    };
     let _ = write!(
         x,
         "  <teiHeader>\n    <fileDesc>\n      <titleStmt>\n        <title>{}</title>\n        \
-<respStmt>\n          <resp>{read}</resp>\n          <name type=\"model\">{}</name>\n        \
+<respStmt>\n          <resp>{did}</resp>\n          <name type=\"{kind}\">{}</name>\n        \
 </respStmt>\n      </titleStmt>\n      <publicationStmt>\n        <p>Unpublished file \
 written by {} {}.</p>\n      </publicationStmt>\n      <sourceDesc>\n",
         esc_content(title),
-        esc_content(&format!("{} {}", p.read_by(), p.model)),
+        esc_content(&name),
         esc_content(&p.generator.name),
         esc_content(&p.generator.version),
     );
@@ -106,9 +122,17 @@ fn element(x: &mut String, indent: usize, tag: &str, value: &str) {
     let _ = writeln!(x, "{:indent$}<{tag}>{}</{name}>", "", esc_content(value));
 }
 
-/// The file the text was read from: a recording as one, anything else by its name.
+/// The file the text was read from: a recording as one, anything else by its name; for an
+/// imported transcript, the recording paired with it, then the subtitle file.
 fn source(x: &mut String, doc: &ExportDocument) {
     let file = doc.layout_source();
+    if let Some(recording) = file.recording() {
+        of_file(x, recording);
+    }
+    of_file(x, file);
+}
+
+fn of_file(x: &mut String, file: &SourceFile) {
     let kind = match file.kind {
         InputKind::Audio => Some("audio"),
         InputKind::Video | InputKind::YouTube => Some("video"),
@@ -135,7 +159,9 @@ fn source(x: &mut String, doc: &ExportDocument) {
 
 fn encoding(x: &mut String, doc: &ExportDocument, speech: bool) {
     let p = &doc.provenance;
-    let rule = if speech {
+    let rule = if speech && p.imported.is_some() {
+        "Each utterance is a subtitle as imported, with its start and end on the timeline."
+    } else if speech {
         "Each utterance is a turn as transcribed, with its start and end on the timeline."
     } else {
         "Paragraphs are the text's blank lines and line beginnings its line breaks. A paragraph \

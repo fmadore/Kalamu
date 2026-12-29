@@ -122,6 +122,23 @@ pub struct Segment {
     pub end_ms: u64,
     pub speaker: Option<String>,
     pub text: String,
+    /// Set when the line is a subtitle a file had ([`crate::captions`]): its times and its line
+    /// breaks are the file's own, and an export neither cuts it nor fills it in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cue: Option<CueMark>,
+}
+
+/// Which of a subtitle file's cues a timed line is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CueMark {
+    /// Its place among the file's cues, from 1.
+    pub number: u32,
+    /// What the file calls it: an SRT file's number, a WebVTT file's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub id: Option<String>,
 }
 
 /// Where a block of text sits on its page, for a searchable PDF, ALTO and the review's overlay

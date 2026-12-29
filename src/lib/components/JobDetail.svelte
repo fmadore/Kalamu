@@ -2,7 +2,9 @@
 	import { onMount, untrack } from 'svelte';
 	import CompareDialog from './CompareDialog.svelte';
 	import DecisionResults from './DecisionResults.svelte';
+	import ExportAgain from './ExportAgain.svelte';
 	import Icon from './Icon.svelte';
+	import ImportedFiles from './ImportedFiles.svelte';
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
@@ -531,18 +533,23 @@
 
 		<JobFacts {job} {summary} {spent} {scores} />
 
-		<JobFiles
-			{jobId}
-			{job}
-			sources={listed}
-			failedCount={failed.size}
-			{filtering}
-			onfilter={showFailed}
-			{progress}
-			{paging}
-			{scores}
-			reviewable={job.task !== 'quick_decision'}
-		/>
+		{#if summary.imported}
+			<ImportedFiles {job} {paging} />
+			<ExportAgain {jobId} task={job.task} title={m.transcripts.export} />
+		{:else}
+			<JobFiles
+				{jobId}
+				{job}
+				sources={listed}
+				failedCount={failed.size}
+				{filtering}
+				onfilter={showFailed}
+				{progress}
+				{paging}
+				{scores}
+				reviewable={job.task !== 'quick_decision'}
+			/>
+		{/if}
 
 		{#if job.task === 'quick_decision'}
 			<!-- Read again as each page is answered, and when the job ends. -->

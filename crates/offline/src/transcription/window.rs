@@ -1,14 +1,81 @@
-//! The steps of one window that both speech engines take around their own decoding: the speech
+//! The steps of one window that the speech engines take around their own decoding: the speech
 //! found in it, padded to what a model reads, the lines it gave placed back in the recording,
-//! and the note the job's preview shows.
+//! and the note the job's preview shows; and all of them in turn, for an engine whose windows ask
+//! nothing more ([`by_windows`]) or that hears one passage of talk at a time ([`by_talk`]).
 
-use kalamu_core::Segment;
+use kalamu_core::{ProviderError, Segment, StopSignal};
 
 use crate::speech_protocol::RawSegment;
 
-use super::SAMPLE_RATE;
-use super::text::strip_replacement;
+use super::audio::windows;
+use super::talk::talk;
+use super::text::{append, strip_replacement};
 use super::vad::{Speech, Vad};
+use super::{LINE_CHARS, SAMPLE_RATE};
+
+/// The lines of `samples`, about `window` of them at a time: the speech of each window, heard by
+/// `vad` when it is given and made long enough for a model, through `decode`, whose lines keep the
+/// text it gave them. A window without speech is not decoded, so that no model invents text over
+/// it. Asked to stop, it does so before the next window.
+pub(crate) fn by_windows(
+    samples: &[f32],
+    window: usize,
+    mut vad: Option<&mut Vad>,
+    stop: &StopSignal,
+    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
+    decode: impl FnMut(&[f32]) -> Result<Vec<RawSegment>, ProviderError>,
+) -> Result<Vec<Segment>, ProviderError> {
+    let windows = windows(samples, window)
+        .into_iter()
+        .map(|(start, end)| (start, speech_in(&samples[start..end], vad.as_deref_mut())));
+    in_turn(windows, stop, on_preview, decode)
+}
+
+/// As [`by_windows`], one passage of talk at a time, about `longest` samples at most, with its
+/// silences as they are ([`talk`]).
+pub(crate) fn by_talk(
+    samples: &[f32],
+    longest: usize,
+    vad: Option<&mut Vad>,
+    stop: &StopSignal,
+    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
+    decode: impl FnMut(&[f32]) -> Result<Vec<RawSegment>, ProviderError>,
+) -> Result<Vec<Segment>, ProviderError> {
+    let passages = talk(samples, longest, vad, stop)?
+        .into_iter()
+        .map(|talk| (talk.start, Some(Speech::whole(&samples[talk]))));
+    in_turn(passages, stop, on_preview, decode)
+}
+
+/// The lines of each of `pieces`, given by where it starts and the speech in it, if any.
+fn in_turn(
+    pieces: impl ExactSizeIterator<Item = (usize, Option<Speech>)>,
+    stop: &StopSignal,
+    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
+    mut decode: impl FnMut(&[f32]) -> Result<Vec<RawSegment>, ProviderError>,
+) -> Result<Vec<Segment>, ProviderError> {
+    let mut segments = Vec::new();
+    let total = pieces.len();
+    let mut pieces = pieces.enumerate();
+    loop {
+        // Before the next is looked at for speech.
+        if stop.is_stopped() {
+            return Err(ProviderError::Interrupted);
+        }
+        let Some((index, (start, speech))) = pieces.next() else {
+            return Ok(segments);
+        };
+        let Some(speech) = speech else {
+            continue;
+        };
+        let lines = decode(&padded(&speech))?;
+        segments.extend(lines.into_iter().map(|mut line| {
+            let text = std::mem::take(&mut line.text);
+            placed(&line, text, start, &speech)
+        }));
+        preview(on_preview, index, total, &segments);
+    }
+}
 
 /// The speech of `window` to decode: only what `vad` heard, when it is given and detection
 /// worked, else the whole window; `None` when it heard no speech, and there is nothing to decode.
@@ -19,7 +86,7 @@ pub(crate) fn speech_in(window: &[f32], vad: Option<&mut Vad>) -> Option<Speech>
     }
 }
 
-/// The speech's samples, made at least a second long: both models need that much audio.
+/// The speech's samples, made at least a second long: the models need that much audio.
 /// Padding affects inference, not timestamps.
 pub(crate) fn padded(speech: &Speech) -> Vec<f32> {
     let mut audio = speech.samples.clone();
@@ -37,28 +104,34 @@ pub(crate) fn push_lines(
     speech: &Speech,
     mut keep: impl FnMut(&RawSegment, &str) -> bool,
 ) {
-    let offset_ms = (start * 1000 / SAMPLE_RATE) as u64;
     for line in lines {
         let cleaned = strip_replacement(&line.text);
         let text = cleaned.trim();
-        if text.is_empty() || !keep(&line, text) {
-            continue;
+        if !text.is_empty() && keep(&line, text) {
+            segments.push(placed(&line, text.to_owned(), start, speech));
         }
-        // A line wholly inside a pause starts after the stretch before it ends: it is kept as an
-        // instant rather than given an end before its start.
-        let start_ms = offset_ms + speech.original_start_ms(line.start_cs);
-        let end_ms = (offset_ms + speech.original_end_ms(line.end_cs)).max(start_ms);
-        segments.push(Segment {
-            start_ms,
-            end_ms,
-            speaker: None,
-            text: text.to_owned(),
-        });
     }
 }
 
-/// Tells the job's preview that window `index` of `total` is done, with the last line so far,
-/// when the piece has more than one window.
+/// `line` with `text`, at its times in the recording: decoded from `speech`, of the window starting
+/// at sample `start`.
+fn placed(line: &RawSegment, text: String, start: usize, speech: &Speech) -> Segment {
+    let offset_ms = (start * 1000 / SAMPLE_RATE) as u64;
+    // A line wholly inside a pause starts after the stretch before it ends: it is kept as an
+    // instant rather than given an end before its start.
+    let start_ms = offset_ms + speech.original_start_ms(line.start_cs);
+    let end_ms = (offset_ms + speech.original_end_ms(line.end_cs)).max(start_ms);
+    Segment {
+        start_ms,
+        end_ms,
+        speaker: None,
+        text,
+        cue: None,
+    }
+}
+
+/// Tells the job's preview that window `index` of `total` is done, with the last words so far (as
+/// many of the last lines as make one), when the piece has more than one window.
 pub(crate) fn preview(
     on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
     index: usize,
@@ -68,7 +141,18 @@ pub(crate) fn preview(
     if let Some(report) = on_preview
         && total > 1
     {
-        let tail = segments.last().map(|s| s.text.as_str()).unwrap_or_default();
+        let mut length = 0;
+        let last = segments.iter().rev().take_while(|line| {
+            let first = length == 0;
+            length += line.text.chars().count() + 1;
+            first || length <= LINE_CHARS
+        });
+        let from = segments.len() - last.count();
+        let mut tail = String::new();
+        for line in &segments[from..] {
+            append(&mut tail, &line.text);
+        }
+        let tail = tail.trim();
         let note = if tail.is_empty() {
             format!("[{}/{total}]", index + 1)
         } else {
@@ -129,6 +213,7 @@ mod tests {
                 end_ms: 122_500,
                 speaker: None,
                 text: "Bonjour.".into(),
+                cue: None,
             }]
         );
     }
@@ -165,10 +250,20 @@ mod tests {
             end_ms: 1,
             speaker: None,
             text: "Oui.".into(),
+            cue: None,
         };
         preview(Some(&report), 0, 1, &[]);
         preview(Some(&report), 0, 3, &[]);
-        preview(Some(&report), 1, 3, &[line]);
-        assert_eq!(*notes.lock().unwrap(), ["[1/3]", "[2/3] Oui."]);
+        preview(Some(&report), 1, 3, std::slice::from_ref(&line));
+        // Short lines are shown together, a long one alone.
+        let long = Segment {
+            text: "e".repeat(90),
+            ..line.clone()
+        };
+        preview(Some(&report), 2, 3, &[long, line.clone(), line]);
+        assert_eq!(
+            *notes.lock().unwrap(),
+            ["[1/3]", "[2/3] Oui.", "[3/3] Oui. Oui."]
+        );
     }
 }

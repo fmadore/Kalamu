@@ -14,6 +14,7 @@ pub mod attention;
 pub mod batch;
 pub mod bibliography;
 pub mod brought;
+pub mod captions;
 pub mod consent;
 pub mod contents;
 pub mod correction;
@@ -115,6 +116,11 @@ pub use bibliography::{
     CitedReference, PageRows, ReferenceAt, ReferenceCounts, ReferenceEdit, ReferenceEditError,
     ReferencePart,
 };
+pub use captions::{
+    CaptionCount, CaptionFault, CaptionFormat, CaptionMatter, CaptionNote, Captions,
+    CaptionsPreview, CaptionsRefused, Cue, CueAt, ImportedCaptions, ImportedTranscript, NameFound,
+    RecordingDoubt,
+};
 pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
@@ -159,7 +165,7 @@ pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
-pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
+pub use ordered::{OwnFile, PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
 pub use page_ranges::{PageRange, PagesRead};
 pub use page_sample::PageSample;
@@ -195,9 +201,9 @@ pub use regions::{
     ShownRegion, TextMapping, TextSpan,
 };
 pub use result::{
-    Attempt, Charge, CutReason, FailureReason, PageHalf, PieceRef, PieceState, PieceStatus,
-    ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion, TextWord, Usage,
-    clock, plain_words,
+    Attempt, Charge, CueMark, CutReason, FailureReason, PageHalf, PieceRef, PieceState,
+    PieceStatus, ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion,
+    TextWord, Usage, clock, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};

@@ -185,6 +185,9 @@ impl Settled {
                     } else if source.kind != InputKind::YouTube {
                         settled.file(&source.path, Some(source.size_bytes));
                     }
+                    if let Some(recording) = source.recording() {
+                        settled.file(&recording.path, Some(recording.size_bytes));
+                    }
                     if let Some(from) = &source.derived_from
                         && !texts.contains(&from.snapshot_id)
                     {
@@ -307,6 +310,11 @@ impl Settled {
         }
         if let Some(path) = &mut source.origin_path {
             *path = self.here(path);
+        }
+        if let Some(imported) = &mut source.imported
+            && let Some(recording) = &mut imported.recording
+        {
+            self.source(recording);
         }
     }
 
@@ -503,6 +511,23 @@ fn sound(source: &SourceFile) -> Result<(), ProjectFileError> {
             "{} is not a video",
             source.file_name
         )));
+    }
+    if (source.kind == InputKind::Captions) != source.imported.is_some() {
+        return Err(ProjectFileError::Damaged(format!(
+            "{} was not imported",
+            source.file_name
+        )));
+    }
+    if let Some(recording) = source.recording() {
+        // A sound or video file of the researcher's, and nothing more.
+        let recorded = matches!(recording.kind, InputKind::Audio | InputKind::Video);
+        if !recorded || recording.is_page_set() || recording.derived_from.is_some() {
+            return Err(ProjectFileError::Damaged(format!(
+                "{} is not a recording",
+                recording.file_name
+            )));
+        }
+        sound(recording)?;
     }
     Ok(())
 }

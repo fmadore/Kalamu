@@ -1,0 +1,152 @@
+{
+  "parts": [
+    {
+      "corrected": false,
+      "label": "00:00:00",
+      "piece": {
+        "end_ms": 1270500,
+        "index": 0,
+        "kind": "segment",
+        "start_ms": 0
+      },
+      "reviewed": true,
+      "segments": [
+        {
+          "cue": {
+            "id": "1",
+            "number": 1
+          },
+          "end_ms": 4200,
+          "speaker": "Fatou",
+          "start_ms": 1000,
+          "text": "Où êtes-vous né ?\nأين ولدت؟"
+        },
+        {
+          "cue": {
+            "id": "2",
+            "number": 2
+          },
+          "end_ms": 5000,
+          "speaker": "Oumar",
+          "start_ms": 4200,
+          "text": "À Gao.\nفي غاو."
+        },
+        {
+          "cue": {
+            "id": "3",
+            "number": 3
+          },
+          "end_ms": 5600,
+          "speaker": "Fatou",
+          "start_ms": 5000,
+          "text": "Oui."
+        },
+        {
+          "cue": {
+            "id": "4",
+            "number": 4
+          },
+          "end_ms": 6000,
+          "speaker": "Oumar",
+          "start_ms": 5400,
+          "text": "Oui."
+        }
+      ],
+      "text": "Fatou: Où êtes-vous né ?\nأين ولدت؟\n\nOumar: À Gao.\nفي غاو.\n\nFatou: Oui.\n\nOumar: Oui."
+    },
+    {
+      "corrected": false,
+      "label": "00:21:10",
+      "piece": {
+        "end_ms": 1292040,
+        "index": 1,
+        "kind": "segment",
+        "start_ms": 1270500
+      },
+      "reviewed": true,
+      "segments": [
+        {
+          "cue": {
+            "id": "7",
+            "number": 5
+          },
+          "end_ms": 1292040,
+          "speaker": "Oumar",
+          "start_ms": 1270500,
+          "text": "Mon père est venu s'installer là après la grande sécheresse, et toute la famille l'a suivi, mes oncles d'abord, puis ma mère avec les enfants et les bêtes qui restaient."
+        }
+      ],
+      "text": "Oumar: Mon père est venu s'installer là après la grande sécheresse, et toute la famille l'a suivi, mes oncles d'abord, puis ma mère avec les enfants et les bêtes qui restaient."
+    }
+  ],
+  "provenance": {
+    "corrected": [],
+    "cost_usd": null,
+    "created_at": 0,
+    "engine": "imported",
+    "generator": {
+      "name": "Kalamu",
+      "version": "0.1.0"
+    },
+    "imported": {
+      "captions": {
+        "cues": 5,
+        "end_ms": 1292040,
+        "format": "srt",
+        "imported_at": 0,
+        "names_read_as_speakers": [
+          "Fatou",
+          "Oumar"
+        ],
+        "notes": [
+          {
+            "about": "overlap",
+            "count": 1
+          }
+        ],
+        "start_ms": 1000
+      }
+    },
+    "languages": {
+      "mode": "auto"
+    },
+    "options": {
+      "diarize": false,
+      "speakers": null,
+      "temperature": null,
+      "timestamps": false
+    },
+    "pieces": 2,
+    "reviewed": [],
+    "schema_version": 1,
+    "source": {
+      "file_name": "entretien.srt",
+      "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "size_bytes": 1024
+    },
+    "task": "audio_transcription",
+    "usage": {
+      "audio_seconds": 0.0,
+      "batch": false,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "pages": 0
+    }
+  },
+  "schema": "kalamu-result",
+  "schema_version": 1,
+  "setup": {
+    "label": "imported",
+    "model": null,
+    "prompt": null,
+    "provider": null
+  },
+  "source": {
+    "file_name": "entretien.srt",
+    "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "size_bytes": 1024
+  },
+  "task": "audio_transcription"
+}

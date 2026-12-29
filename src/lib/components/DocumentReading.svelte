@@ -42,7 +42,7 @@
 		{#if reading.kind === 'direct'}
 			{const target = $derived(reading.result)}
 			{const task = $derived(shownReading(target.task, kind))}
-			{const model = $derived(modelIdentity(target))}
+			{const model = $derived(modelIdentity(target, m))}
 			{const progress = $derived(directProgress(target, reading.basis, m))}
 			<div class="reading-identity">
 				{#if reading.basis === 'preferred'}
@@ -105,7 +105,7 @@
 					class="btn sm"
 					aria-label={m.projects.document.openReadingLabel(
 						m.task[shownReading(target.task, kind)],
-						modelIdentity(target)
+						modelIdentity(target, m)
 					)}
 					onclick={() => onopen(target)}
 				>

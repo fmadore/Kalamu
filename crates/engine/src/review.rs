@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 
 use kalamu_core::list_items::{add_items, holds_item, rename_item, same_item, split_items};
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
-use kalamu_core::timed::timed_lines;
+use kalamu_core::timed::{TimesLost, close_ends, lines_left};
 use kalamu_core::{
     Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, OtherLetters, PieceRef,
-    PieceState, PieceStatus, ResultWarning, RowEdit, SetupId, SourceId, StoredResult, Task,
-    Timestamp, TranslationDoubt,
+    PieceState, PieceStatus, ResultWarning, RowEdit, Segment, SetupId, SourceId, StoredResult,
+    Task, Timestamp, TranslationDoubt,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -39,8 +39,13 @@ pub struct PieceView {
     pub reviewed: bool,
     pub model_version: Option<String>,
     pub cost_usd: Option<f64>,
-    /// Timed lines of a transcription, relative to the start of the piece.
-    pub segments: Vec<kalamu_core::Segment>,
+    /// The timed lines of a transcript or of its translation, relative to the start of the piece,
+    /// with the researcher's words; as they were made when the correction has lost their times.
+    pub segments: Vec<Segment>,
+    /// Why the correction's lines have no times any more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub times_lost: Option<TimesLost>,
     /// An analysis's answers from the model, never edited.
     pub ai_fields: Vec<FieldAnswer>,
     /// The researcher's corrected answers, if any.
@@ -107,6 +112,14 @@ pub struct PieceCorrected {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<TranslationDoubt>>")]
     pub translation_doubts: Vec<TranslationDoubt>,
+    /// [`PieceView::segments`] as they now are, where a correction changes them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub segments: Option<Vec<Segment>>,
+    /// [`PieceView::times_lost`] as it now is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub times_lost: Option<TimesLost>,
 }
 
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
@@ -132,6 +145,29 @@ pub struct ListedAdded {
     pub already: Vec<String>,
     /// Items a field of choices does not offer: not added.
     pub refused: Vec<String>,
+}
+
+/// A piece's timed lines, and what a correction lost of their times.
+type Timed = (Vec<Segment>, Option<TimesLost>);
+
+/// A piece's timed lines as the review plays them, their speakers named as in `names`: with the
+/// researcher's words, or, where the correction has lost their times, as they were made, which
+/// is still where to listen.
+fn timed(
+    task: Task,
+    result: &StoredResult,
+    corrected: Option<&str>,
+    names: &BTreeMap<String, String>,
+) -> Timed {
+    let lines = rename_segments(&result.output.segments, names);
+    let text = text_as_left(corrected, &result.output.text, names);
+    match lines_left(task, &lines, &text, corrected.is_some()) {
+        Ok(mut left) => {
+            close_ends(&mut left);
+            (left, None)
+        }
+        Err(lost) => (lines, Some(lost)),
+    }
 }
 
 impl Engine {
@@ -179,6 +215,12 @@ impl Engine {
             let warnings = result
                 .map(|r| noticed(&job, r, source_text.as_deref()))
                 .unwrap_or_default();
+            let corrected_text = correction
+                .and_then(|c| c.text.as_deref())
+                .map(|t| rename_text(t, &speaker_names));
+            let (segments, times_lost) = result
+                .map(|r| timed(job.task, r, corrected_text.as_deref(), &speaker_names))
+                .unwrap_or_default();
             out.push(PieceView {
                 setup_id: state.setup_id,
                 source_id,
@@ -188,25 +230,14 @@ impl Engine {
                 error: state.error.clone(),
                 reason: state.reason.clone(),
                 ai_text: model.map(|text| rename_text(text, &speaker_names)),
-                corrected_text: correction
-                    .and_then(|c| c.text.as_deref())
-                    .map(|t| rename_text(t, &speaker_names)),
+                corrected_text,
                 reviewed: correction.is_some_and(|c| c.reviewed),
                 model_version: result.and_then(|r| r.output.model_version.clone()),
                 cost_usd: result.and_then(|r| r.cost_usd),
                 ai_fields: result.map(|r| r.output.fields.clone()).unwrap_or_default(),
                 corrected_fields: correction.and_then(|c| c.fields.clone()),
-                // Models that write `[hh:mm:ss]` into their text (Gemini, the interview
-                // prompts) give their timed lines that way.
-                segments: match result {
-                    Some(r)
-                        if r.output.segments.is_empty() && job.task == Task::AudioTranscription =>
-                    {
-                        timed_lines(&rename_text(&r.output.text, &speaker_names))
-                    }
-                    Some(r) => rename_segments(&r.output.segments, &speaker_names),
-                    None => Vec::new(),
-                },
+                segments,
+                times_lost,
                 speakers,
                 speaker_names,
                 speaker_roles,
@@ -271,16 +302,43 @@ impl Engine {
         let speakers = self.store.speakers(kept.job_id)?;
         let names = speakers.of(kept.setup_id, kept.source_id);
         let still = self.left_to_check(&kept, names)?;
+        let corrected_text = kept.text.as_deref().map(|t| rename_text(t, names));
+        let timed = self.timed_as_left(&kept, corrected_text.as_deref(), names)?;
+        let (segments, times_lost) = timed.unzip();
         Ok(PieceCorrected {
             setup_id: kept.setup_id,
             source_id: kept.source_id,
             index: kept.index,
-            corrected_text: kept.text.as_deref().map(|t| rename_text(t, names)),
+            corrected_text,
             corrected_fields: kept.fields,
             reviewed: kept.reviewed,
             other_letters: still.letters,
             translation_doubts: still.doubts,
+            segments,
+            times_lost: times_lost.flatten(),
         })
+    }
+
+    /// The timed lines of a transcript, or of its translation, as the correction just `kept`
+    /// leaves them; none for any other task, which has no lines.
+    fn timed_as_left(
+        &self,
+        kept: &Correction,
+        corrected: Option<&str>,
+        names: &BTreeMap<String, String>,
+    ) -> Result<Option<Timed>, EngineError> {
+        let job = self.store.job(kept.job_id)?;
+        if !matches!(job.task, Task::AudioTranscription | Task::Translation) {
+            return Ok(None);
+        }
+        let pieces = self
+            .store
+            .source_pieces(kept.job_id, kept.setup_id, kept.source_id)?;
+        let Some(piece) = pieces.iter().find(|p| p.index == kept.index) else {
+            return Ok(None);
+        };
+        let result = self.store.finished_result(piece)?;
+        Ok(result.map(|r| timed(job.task, &r, corrected, names)))
     }
 
     /// The start of one piece's text as the researcher left it ([`PieceAsLeft`]): what the job

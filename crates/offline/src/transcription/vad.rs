@@ -1,11 +1,15 @@
-//! Speech detection before Whisper or Cohere Transcribe, with Silero's voice-activity model, when
-//! it is downloaded.
+//! Speech detection before a speech engine, with Silero's voice-activity model, when it is
+//! downloaded.
 //!
 //! Each window is looked through for speech, and only the speech is decoded: the stretches
 //! found, a little widened, joined with a tenth of a second of silence between them, as
 //! whisper.cpp's own `vad` mode does, and every line's times mapped back to the recording. A
 //! window with no speech is not decoded at all, so silence and music cost nothing and Whisper has
 //! no chance to invent text over them.
+//!
+//! Silero hears no voice in a recording far too quiet (a cassette digitised at the wrong level, a
+//! person far from the microphone), so it is given each window with its quiet passages made louder
+//! ([`levelled`]); the speech engines are given the recording as it is.
 //!
 //! whisper.cpp's `vad` switch is not used: it applies only in `whisper_full`, while whisper-rs
 //! calls `whisper_full_with_state`, where it does nothing. Before this module, Kalamu set it and
@@ -22,6 +26,14 @@ const SAMPLES_PER_CENTISECOND: f32 = 160.0;
 const MARGIN: usize = SAMPLE_RATE / 5;
 /// The silence put between two stretches joined: enough for Whisper to hear a pause.
 const GAP: usize = SAMPLE_RATE / 10;
+
+/// How loud a quiet passage is made before the detection, as the root mean square of its loudest
+/// twentieth of a second: an ordinary voice's, well above what Silero needs.
+const LEVEL: f32 = 0.1;
+/// The most a passage is amplified: beyond, there is only noise.
+const MOST: f32 = 100.0;
+/// How many seconds before and after each one count in how loud it is.
+const AROUND: usize = 2;
 
 /// The voice-activity model, loaded once and kept with the speech model.
 pub(crate) struct Vad(WhisperVadContext);
@@ -50,7 +62,7 @@ impl Vad {
     pub fn speech(&mut self, samples: &[f32]) -> Option<Vec<Range<usize>>> {
         match self
             .0
-            .segments_from_samples(WhisperVadParams::new(), samples)
+            .segments_from_samples(WhisperVadParams::new(), &levelled(samples))
         {
             Ok(segments) => Some(
                 segments
@@ -65,6 +77,49 @@ impl Vad {
     }
 }
 
+/// `samples` with what is quiet made louder, by a gain that follows the recording from second to
+/// second. What is loud enough stays as it is.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a window is a few million samples at most"
+)]
+fn levelled(samples: &[f32]) -> Vec<f32> {
+    let loudness = |part: &[f32]| {
+        let power = part.iter().map(|s| s * s).sum::<f32>() / part.len() as f32;
+        power.sqrt()
+    };
+    let loudest: Vec<f32> = samples
+        .chunks(SAMPLE_RATE)
+        .map(|second| {
+            second
+                .chunks(SAMPLE_RATE / 20)
+                .map(loudness)
+                .fold(0.0, f32::max)
+        })
+        .collect();
+    let gains: Vec<f32> = (0..loudest.len())
+        .map(|second| {
+            let around = second.saturating_sub(AROUND)..(second + AROUND + 1).min(loudest.len());
+            let level = loudest[around].iter().copied().fold(0.0, f32::max);
+            // Of nothing at all: the most, and it stays nothing.
+            (LEVEL / level).clamp(1.0, MOST)
+        })
+        .collect();
+    samples
+        .iter()
+        .enumerate()
+        .map(|(at, sample)| {
+            // From the middle of a second to the middle of the next, the gain goes from one's to
+            // the other's.
+            let from_middle = at.saturating_sub(SAMPLE_RATE / 2);
+            let (second, along) = (from_middle / SAMPLE_RATE, from_middle % SAMPLE_RATE);
+            let (gain, next) = (gains[second], gains[(second + 1).min(gains.len() - 1)]);
+            let gain = gain + (next - gain) * along as f32 / SAMPLE_RATE as f32;
+            (sample * gain).clamp(-1.0, 1.0)
+        })
+        .collect()
+}
+
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -72,6 +127,30 @@ impl Vad {
 )]
 fn to_samples(centiseconds: f32) -> usize {
     (centiseconds.max(0.0) * SAMPLES_PER_CENTISECOND).round() as usize
+}
+
+/// `ranges` of the speech heard in `len` samples, in order, each widened by [`MARGIN`], those that
+/// then touch merged.
+pub(super) fn widened(ranges: &[Range<usize>], len: usize) -> Vec<Range<usize>> {
+    let mut merged: Vec<Range<usize>> = Vec::new();
+    let mut sorted = ranges.to_vec();
+    sorted.sort_by_key(|r| r.start);
+    for range in sorted {
+        // An empty or inverted range is no speech: widening it would make one.
+        if range.start >= range.end {
+            continue;
+        }
+        let start = range.start.saturating_sub(MARGIN).min(len);
+        let end = range.end.saturating_add(MARGIN).min(len);
+        if start >= end {
+            continue;
+        }
+        match merged.last_mut() {
+            Some(last) if start <= last.end => last.end = last.end.max(end),
+            _ => merged.push(start..end),
+        }
+    }
+    merged
 }
 
 /// A window's speech, joined, and where each part of it came from.
@@ -94,24 +173,7 @@ impl Speech {
     /// The stretches of `samples` in `ranges`, each widened by [`MARGIN`], those that then touch
     /// merged, joined with [`GAP`] of silence between them. `None` when there is no speech.
     pub fn join(samples: &[f32], ranges: &[Range<usize>]) -> Option<Self> {
-        let mut merged: Vec<Range<usize>> = Vec::new();
-        let mut sorted = ranges.to_vec();
-        sorted.sort_by_key(|r| r.start);
-        for range in sorted {
-            // An empty or inverted range is no speech: widening it would make one.
-            if range.start >= range.end {
-                continue;
-            }
-            let start = range.start.saturating_sub(MARGIN).min(samples.len());
-            let end = range.end.saturating_add(MARGIN).min(samples.len());
-            if start >= end {
-                continue;
-            }
-            match merged.last_mut() {
-                Some(last) if start <= last.end => last.end = last.end.max(end),
-                _ => merged.push(start..end),
-            }
-        }
+        let merged = widened(ranges, samples.len());
         if merged.is_empty() {
             return None;
         }
@@ -202,6 +264,43 @@ mod tests {
     use super::*;
 
     const SECOND: usize = SAMPLE_RATE;
+
+    /// A tone of `seconds`, as loud as `peak`.
+    fn tone(seconds: usize, peak: f32) -> Vec<f32> {
+        (0..seconds * SECOND)
+            .map(|i| peak * (i as f32 * 0.3).sin())
+            .collect()
+    }
+
+    fn peak(samples: &[f32]) -> f32 {
+        samples.iter().fold(0.0, |peak, s| peak.max(s.abs()))
+    }
+
+    #[test]
+    fn a_quiet_passage_is_made_louder_and_an_ordinary_one_left_as_it_is() {
+        // An ordinary voice, then one a hundred times quieter, then hardly anything.
+        let samples = [tone(10, 0.3), tone(10, 0.003), tone(10, 0.000_1)].concat();
+        let louder = levelled(&samples);
+        assert_eq!(louder.len(), samples.len());
+        assert_eq!(louder[..11 * SECOND], samples[..11 * SECOND]);
+        // As loud as an ordinary voice, reached little by little.
+        let quiet = &louder[13 * SECOND..18 * SECOND];
+        assert!(
+            (peak(quiet) - LEVEL * 2f32.sqrt()).abs() < 0.002,
+            "{}",
+            peak(quiet)
+        );
+        let step = |at: usize| peak(&louder[at..at + SECOND / 10]) / peak(quiet);
+        assert!(step(11 * SECOND) < 0.03);
+        assert!((0.5..0.7).contains(&step(12 * SECOND)));
+        // Never more than the most.
+        assert!((peak(&louder[25 * SECOND..]) - 0.01).abs() < 0.000_1);
+
+        assert_eq!(levelled(&[0.0; 100]), [0.0; 100]);
+        assert!(levelled(&[]).is_empty());
+        // What is already as loud as it may be is never cut.
+        assert_eq!(levelled(&tone(1, 1.0)), tone(1, 1.0));
+    }
 
     #[test]
     fn speech_is_joined_with_short_pauses_and_times_map_back() {

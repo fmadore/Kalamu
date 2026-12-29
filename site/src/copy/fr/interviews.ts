@@ -31,6 +31,10 @@ export const interviews: typeof en = french({
 				'Son et vidéo',
 				`MP3, M4A, WAV, MP4, MOV et d’autres. Ou le lien d’une <a href="${guide('transcribe')}">vidéo YouTube</a> publique.`
 			],
+			[
+				'Déjà transcrits',
+				`Un fichier de sous-titres (SRT ou WebVTT) peut être <a href="${guide('transcribe', 'importer-une-transcription')}">importé</a> avec son horodatage, sans modèle et sans frais.`
+			],
 			['En anglais', 'La même transcription, traduite en anglais à l’écoute, si vous le demandez.'],
 			[
 				'Fichiers',
@@ -108,6 +112,10 @@ export const interviews: typeof en = french({
 					[
 						'gigaam-multilingual-v2',
 						'Les langues d’Asie centrale et du Caucase, et le russe. 828 Mo.'
+					],
+					[
+						'omnilingual-asr-1b',
+						'Le mooré, le dioula, le fon, le haoussa, le yoruba, le wolof et bien d’autres langues : un brouillon à corriger, sans ponctuation. 1,0 Go.'
 					]
 				]
 			},

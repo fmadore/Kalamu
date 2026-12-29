@@ -5,6 +5,7 @@ import type { LanguageCode } from "./LanguageCode";
 import type { ProvenanceCited } from "./ProvenanceCited";
 import type { ProvenanceDocument } from "./ProvenanceDocument";
 import type { ProvenanceFile } from "./ProvenanceFile";
+import type { ProvenanceImported } from "./ProvenanceImported";
 import type { ProvenanceListed } from "./ProvenanceListed";
 import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
@@ -46,16 +47,22 @@ schema_version: number, generator: GeneratorInfo, created_at: Timestamp, task: T
 documents?: Array<ProvenanceDocument>, 
 /**
  * Where the pages were read: `cloud` (a company's service), `offline` (an engine inside
- * Kalamu) or `own` (a server of the researcher's own, named in `server`).
+ * Kalamu) or `own` (a server of the researcher's own, named in `server`); or `imported`,
+ * for a transcript no model read, which has no provider, model nor prompt but says in
+ * `imported` how it came.
  */
-engine: string, provider: ProviderId, 
+engine: string, 
+/**
+ * The transcript was imported from a subtitle file (#674): how the file was read.
+ */
+imported?: ProvenanceImported, provider?: ProviderId, 
 /**
  * For a server of the researcher's own, its name and address as they stand when these
  * files are written; [`Provenance::read_on`] gives them as they stood when each piece
  * was read. Absent for a company's service, an engine inside Kalamu, and in
  * files written before servers of one's own.
  */
-server?: ServerRecord, model: string, 
+server?: ServerRecord, model?: string, 
 /**
  * The versions the provider reported, when they differ from `model`.
  */
@@ -81,7 +88,7 @@ request?: Array<RequestSetting>,
  * first. Absent where no answer said (every company's service, every engine inside Kalamu,
  * answers kept before it was).
  */
-timing?: ProvenanceTiming, prompt: ProvenancePrompt, 
+timing?: ProvenanceTiming, prompt?: ProvenancePrompt, 
 /**
  * For a table of contents, the model and prompt that combined the pages' readings; the
  * fields above are those that read each page.
@@ -111,7 +118,9 @@ cut_by_filter?: Array<number>,
 failed?: Array<number>, 
 /**
  * Passages of a translated transcript whose correction no longer has one paragraph per
- * line of the transcript: their times could not be kept, so no subtitles are written.
+ * line of the transcript, parts of an imported one whose correction no longer has one per
+ * subtitle, and parts of a model's written anew: their times could not be kept, so no
+ * subtitles are written.
  */
 lines_changed?: Array<number>, 
 /**

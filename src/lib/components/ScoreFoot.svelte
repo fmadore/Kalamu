@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The foot of the review's text: each set-up's error rate against the pages reviewed, or the
-	// single model's, or the model and what the page cost; and what the marks in the text mean.
+	// single model's, or the model and what the page cost, or that no model read an imported
+	// transcript; and what the marks in the text mean.
 	import Missing from './Missing.svelte';
 	import { siglum } from '#lib/apparatus.js';
 	import type { ComparisonReport } from '#lib/bindings/ComparisonReport.js';
@@ -27,7 +28,8 @@
 		ownScore: string | null;
 		/** The first set-up's piece shown. */
 		lead: PieceView | undefined;
-		/** Whether other readings are compared with the text, their differences marked. */
+		/** Whether other readings than the one corrected are compared with the text, their
+		 * differences marked. */
 		compared: boolean;
 		/** A correction's review, whose marks are changes rather than disagreements. */
 		correction: boolean;
@@ -70,6 +72,8 @@
 		{/if}
 	{:else if ownScore}
 		<span title={m.scores.note}>{ownScore}</span>
+	{:else if setups[0]?.model === ''}
+		{m.transcripts.byNoModel}
 	{:else}
 		{lead?.model_version ?? setups[0]?.model ?? ''}{pieceCost(lead, m)}
 	{/if}

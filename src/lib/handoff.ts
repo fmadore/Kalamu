@@ -28,6 +28,7 @@ import {
 	formatUsd,
 	type Messages
 } from './i18n/index.js';
+import { shownModel } from './importedWords.js';
 import type { SettingsTab } from './state.svelte.js';
 
 /** What becomes of a document, in the order the lists are shown: what goes on, what needs the
@@ -181,14 +182,14 @@ export function answerWords(
 export function fromWords(from: InputFrom, catalog: Catalog | null, m: Messages): string {
 	return from.kind === 'file'
 		? m.handoff.ownFile
-		: m.handoff.reading(from.job_name, readingModel(from.model, catalog));
+		: m.handoff.reading(from.job_name, readingModel(from.model, catalog, m));
 }
 
 /** A reading's model by its name: a reading keeps the model's id alone, which the list gives to
- * one provider's model, or to the same model at several. */
-export function readingModel(model: string, catalog: Catalog | null): string {
+ * one provider's model, or to the same model at several. An imported transcript has none. */
+export function readingModel(model: string, catalog: Catalog | null, m: Messages): string {
 	const known = catalog?.models.find((x) => x.id === model);
-	return known ? modelOf(catalog, known.provider, model) : model;
+	return known ? modelOf(catalog, known.provider, model) : shownModel(model, m);
 }
 
 /** The pages or parts of a reading that were not read, in words; empty when all were. */
