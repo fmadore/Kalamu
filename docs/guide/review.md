@@ -65,10 +65,12 @@ The quickest way to find mistakes is to have two models read the same pages, and
 ### Which model reads your documents best
 
 Correct a few pages, or mark them as reviewed, and Kalamu counts what each model got wrong on them: its **error rate**, by character and by word. It is measured on your documents, not on someone else's test, which makes it a fair reason to choose
-a model for the rest. A mistake that you did not catch is not counted.
+a model for the rest. A mistake that you did not catch is not counted. In a transcript only the words count, not the times or the speakers' names.
 
 Two models may cut one recording at different times. Kalamu never compares different minutes with each other. The review then shows one model's text at a time, and **Show its text**, under **Models**, opens the other's. The error rates count the whole recording
 once you have corrected or reviewed all the parts of one of them.
+
+Each job gives the rates of its own pages. A project gathers them all: see [the models of a project](#the-models-of-a-project).
 
 For an analysis, the job's page has an **Agreement between models** instead. For each field, it says how often the two gave the same answer, with Cohen's kappa for a choice: the agreement left once chance is set aside. A field where they often disagree is one
 to describe better, or to code by hand.
@@ -88,6 +90,22 @@ The scores are measured against your corrections as they stood on the day you st
 You can compare a comparison in its turn. The pages you corrected in it since then count too, and the page names each job your corrections come from, with its date.
 
 From a terminal, `kalamu-cli compare` does the same: see [Comparing models](command-line-jobs.md#comparing-models-compare).
+
+### The models of a project
+
+After a few months, the pages you corrected are spread over many jobs. **Models**, in the project's side panel, sets every model that read them in one table: how many pages you checked, how much it got wrong, and what a page cost you. There is a table for each
+task, and a line for each prompt and set of options, since the same model asked otherwise reads otherwise. Nothing is sent, and it costs nothing.
+
+- The sentence at the top answers the question: which of two models made fewer errors **on the pages both read**. Rates over different pages do not compare: one model may have had the clean typescripts, and the other the stained letters. **Compare with** sets
+  the others beside the model you choose, on the pages they share with it.
+- **Ahead** marks a model that no other did better than, on ten pages or more that both read. **Few pages** marks one with fewer than ten checked: a single page hard to read then weighs heavily.
+- **Documents** and **Tag** narrow the table to one hand, one language or one newspaper. The model that reads your typescripts best may not be the one for your letters.
+- If the models read different pages, the table says so. **Compare with another model**, on a finished job, has a second one read the pages you already corrected.
+- **Export the table…** writes it as an Excel workbook, with a CSV beside it.
+
+> **A caution.** The text you correct was written by one of the models. If one of its mistakes escapes you, the others are counted wrong for reading that word right. Correct the pages you compare on with care.
+
+Translations are left out: a text has more than one right translation. From a terminal, `kalamu-cli projects models` gives the same table: see [Which model read best](command-line-projects.md#models).
 
 ## Check an analysis
 

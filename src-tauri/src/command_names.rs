@@ -246,6 +246,8 @@ pub const COMMANDS: &[&str] = &[
     "set_result_aside",
     "keep_aside",
     "export_review_manifest",
+    "project_models",
+    "export_project_models",
     "handoff_preview",
     "approve_handoff",
     "handoffs",

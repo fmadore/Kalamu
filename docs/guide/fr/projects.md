@@ -13,8 +13,8 @@ transcriptions, extractions et analyses qui en ont été faites.
 *Les documents d’un projet, chacun avec ses extractions, ses transcriptions et ses analyses.*
 
 Autour des documents, un projet a ses propres [descriptions](describe-sources.md), sa [recherche](search.md), son
-[dictionnaire](dictionary.md) et ses [thèmes](themes.md). Il s’[enregistre dans un seul fichier](project-files.md), pour l’emporter ou le
-partager.
+[dictionnaire](dictionary.md) et ses [thèmes](themes.md), et il dit [quel modèle le lit le
+mieux](review.md#modeles-d-un-projet). Il s’[enregistre dans un seul fichier](project-files.md), pour l’emporter ou le partager.
 
 ## Documents et collections
 

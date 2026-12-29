@@ -47,6 +47,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import RotateCcwSquare from '@lucide/svelte/icons/rotate-ccw-square';
 	import RotateCwSquare from '@lucide/svelte/icons/rotate-cw-square';
+	import Scale from '@lucide/svelte/icons/scale';
 	import ScrollText from '@lucide/svelte/icons/scroll-text';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -97,6 +98,7 @@
 		close: X,
 		compare: Columns2,
 		table: Table2,
+		scale: Scale,
 		copy: Copy,
 		crop: Crop,
 		download: Download,

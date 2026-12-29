@@ -43,6 +43,7 @@ const SCREENS = [
 	'search',
 	'map',
 	'timeline',
+	'models',
 	'workflows',
 	'workflow',
 	'run'

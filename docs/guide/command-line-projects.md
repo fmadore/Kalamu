@@ -312,6 +312,20 @@ kalamu-cli projects timeline interviews --collection "First visit" --tag market 
 
 `--collection` and `--tag` may be given several times, five groups in all.
 
+### Which model read best (`projects models`) {#models}
+
+`projects models` is **Models**: every model that read the project's documents, with its error rates on
+the pages you corrected or reviewed, what a page cost, and each two of them on the pages both read
+([The models of a project](review.md#the-models-of-a-project)). Nothing is sent.
+
+```bash
+kalamu-cli projects models interviews
+kalamu-cli projects models interviews --collection Letters --task text_extraction --export models.xlsx
+```
+
+`--collection` and `--tag` take the documents of one collection or one tag. `--task` keeps one table:
+`text_extraction`, `audio_transcription` or `text_correction`.
+
 ### By meaning (`projects meaning`)
 
 `projects meaning` is the **Search by** › **Meaning** set-up and search

@@ -1224,7 +1224,8 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   page gives them for the job and for each document, the review's foot for the document open,
   in plain words ("1.4% of characters and 5.2% of words wrong (about 1 character in 71), on 12
   reviewed pages"). They are said to count only the errors the researcher caught: the
-  reference is a correction of the model's own text.
+  reference is a correction of the model's own text. A transcript is scored on the words said, the
+  times and the speakers' labels that open its turns taken out of both texts first.
 
 - **Correct a passage with a model.** Text selected in a text review (a right click, the menu
   key or Shift+F10, or the button that appears with a selection) can be sent to a model with
@@ -1313,6 +1314,17 @@ results together.
   ever compared. A set-up that cut it otherwise is scored over the whole recording when what was
   reviewed covers all of it, and not scored there otherwise; the review turns through the parts of
   the text shown, and opens the other's by itself.
+- **Which model reads a project best** ([#588](https://github.com/fmadore/Kalamu/issues/588)). *Models*, in a
+  project once a model has read text from one of its documents, gathers the error rates of all its jobs: a
+  table for text extracted, transcribed and corrected, and in it a row for each model, prompt, wording of
+  that prompt and set of options that shapes the answer. A page checked in one job serves every model that
+  read it and counts once for each row. A row gives how many pages were checked, its rates over them, what
+  a page (or an hour of a recording) was billed and the last job. Two models are told apart only on the
+  pages both read: a sentence says which made fewer errors there, a column sets the others beside the model
+  chosen, and *Ahead* marks one that none did better than on ten shared pages or more. Under ten pages a
+  row says so. A collection or a tag narrows it, and it is exported as a workbook with a CSV. Translations
+  are left out. Nothing is sent or stored
+  ([decision](decisions/2026-12-29-which-model-reads-a-project-best.md)).
 - **Compare a finished job with another model.** A finished job's page and its menu in the job
   lists offer *Compare with another model*, as a sample's page and a project's selection do,
   one dialog for all of them, on every document or only some: by default, those with pages the

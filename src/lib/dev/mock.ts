@@ -76,6 +76,7 @@ import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
 import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
+import { modelsCommand } from './mockModels.js';
 import { ollamaCommand } from './mockOllama.js';
 import { CHOICE_COMMANDS, choicesCommand, readinessOf } from './mockChoices.js';
 import { startsCommand } from './mockStarts.js';
@@ -307,6 +308,8 @@ export function installMock(): void {
 		if (unit !== undefined) return unit;
 		const found = searchCommand(cmd, a);
 		if (found !== undefined) return found;
+		const modelled = modelsCommand(cmd, a);
+		if (modelled !== undefined) return modelled;
 		const read = readingCommand(cmd, a);
 		if (read !== undefined) return read;
 		const meant = meaningCommand(cmd, a, collectionsOf);

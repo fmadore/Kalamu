@@ -13,8 +13,8 @@ transcription, extraction and analysis made of it.
 *A project's documents, each with its extractions, transcriptions and analyses.*
 
 Around the documents, a project has its own [descriptions](describe-sources.md), [search](search.md),
-[dictionary](dictionary.md) and [themes](themes.md). It can be [saved as one file](project-files.md), to move it or
-to share it.
+[dictionary](dictionary.md) and [themes](themes.md), and says [which model reads it
+best](review.md#the-models-of-a-project). It can be [saved as one file](project-files.md), to move it or to share it.
 
 ## Documents and collections
 

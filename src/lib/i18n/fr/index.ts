@@ -34,6 +34,7 @@ import { concordance, coverage, quotations, timeline } from './reading.js';
 import { newFiles } from './newFiles.js';
 import { handoff } from './handoff.js';
 import { matrix } from './matrix.js';
+import { models } from './models.js';
 import { bibliography } from './bibliography.js';
 import { originals, projectFile, projects, references } from './projects.js';
 import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
@@ -119,6 +120,7 @@ export const fr: Messages = {
 	newFiles,
 	handoff,
 	matrix,
+	models,
 	bibliography,
 	textSize,
 	os,

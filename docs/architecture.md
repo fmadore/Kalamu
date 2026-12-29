@@ -9,9 +9,10 @@ entry true in the pull request that changes its crate.
 - Domain types (job, source file, piece, result, provenance, task, language), the traits below,
   errors, the pure rules both shells and several crates share (agreement between readings, what
   needs attention, a sample's steps: values in, values out, no I/O), and the shared readings of
-  stored results (a document's results, corrected text, speakers' names; a job's pieces and
-  corrections read once and looked up by set-up and source, `job_reading.rs`, `JobReading`,
-  `CorrectionIndex`).
+  stored results (a document's results, corrected text, speakers' names, the words said in a
+  transcript without them, `speakers.rs`; a job's pieces and corrections read once and looked up by
+  set-up and source, and what its answers were billed, `job_reading.rs`, `JobReading`,
+  `CorrectionIndex`, `Priced`).
 - Where a provider sends its files (`Reach`), which work touches a project kept on this computer
   (`KeptHere`), the researcher's consent to a provider as the engine asks it of the shell
   (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`;
@@ -264,7 +265,8 @@ entry true in the pull request that changes its crate.
 ## `projects`
 
 - Project workspaces: documents, collections, tags, their links to jobs, preferred results,
-  whether a project is kept on this computer.
+  whether a project is kept on this computer; the links of one collection's or one tag's
+  documents alone (`links_in`).
 - What a document's page shows of its project, its name, collections and tags, without its table
   (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
@@ -397,6 +399,8 @@ entry true in the pull request that changes its crate.
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
   `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it
   holds, never by its number: they may have cut one recording otherwise (`cuts.rs`).
+- Those scores gathered over a project's documents, by what each model was asked, and each two models on
+  the pages both read (`scores/by_model.rs`; its export, `scores/by_model/table.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
@@ -470,8 +474,8 @@ entry true in the pull request that changes its crate.
   entries, a key checked, saved and removed (`keychain.rs`), the servers, the providers built,
   the engine's configuration.
 - And what both shells do around a call: a project's provenance written again, its file saved
-  and opened, its originals found, its review list and descriptions (`projects.rs`), what is new in its
-  folders (`new_files.rs`), the list of
+  and opened, its originals found, its review list and descriptions, the models that read it
+  (`projects.rs`), what is new in its folders (`new_files.rs`), the list of
   files exports wrote, a table export written beside it and a pipeline's or a workflow's record
   (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
   the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and

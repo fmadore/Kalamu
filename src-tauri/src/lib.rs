@@ -415,6 +415,8 @@ pub fn run() {
             commands::project_jobs::set_result_aside,
             commands::project_jobs::keep_aside,
             commands::project_jobs::export_review_manifest,
+            commands::project_jobs::project_models,
+            commands::project_jobs::export_project_models,
             commands::handoff::handoff_preview,
             commands::handoff::approve_handoff,
             commands::handoff::handoffs,

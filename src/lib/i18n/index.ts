@@ -437,6 +437,19 @@ export function formatUsd(value: number): string {
 	return formatInCurrency(value * currentRate, currentCurrency);
 }
 
+/** What one page, or one hour, cost: two figures that count however small the amount, so that a
+ * tenth of a cent is not written as nothing. */
+export function formatUnitUsd(value: number): string {
+	const amount = value * currentRate;
+	if (amount <= 0 || amount >= 0.1) return formatUsd(value);
+	return new Intl.NumberFormat(CATALOGS[current].locale.tag, {
+		style: 'currency',
+		currency: currentCurrency,
+		minimumSignificantDigits: 2,
+		maximumSignificantDigits: 2
+	}).format(amount);
+}
+
 export function formatDateTime(ms: number): string {
 	return new Date(ms).toLocaleString(CATALOGS[current].locale.tag, {
 		dateStyle: 'medium',

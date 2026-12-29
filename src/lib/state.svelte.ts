@@ -149,6 +149,7 @@ export type ProjectPane =
 	| 'queue'
 	| 'handoff'
 	| 'matrix'
+	| 'models'
 	| 'dictionary'
 	| 'themes'
 	| 'activity';

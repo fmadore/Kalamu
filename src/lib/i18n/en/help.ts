@@ -133,7 +133,7 @@ export const glossary = {
 		},
 		errorRates: {
 			word: 'Character and word error rates (CER, WER)',
-			text: 'The share of characters, or of words, that a model got wrong compared with the ground truth: those added, left out or replaced, divided by the length of the correct text. A character error rate of 2% is about one character wrong in fifty. Kalamu counts them only on the pages you reviewed, so they show the errors you caught, not the ones you missed. A comparison made from a finished job is measured against the pages you had corrected or reviewed in that job, frozen when the comparison was made: a later correction does not change it.'
+			text: 'The share of characters, or of words, that a model got wrong compared with the ground truth: those added, left out or replaced, divided by the length of the correct text. A character error rate of 2% is about one character wrong in fifty. Kalamu counts them only on the pages you reviewed, so they show the errors you caught, not the ones you missed. In a transcript they count the words said, not the times or the speakers’ names. A comparison made from a finished job is measured against the pages you had corrected or reviewed in that job, frozen when the comparison was made: a later correction does not change it.'
 		},
 		agreement: {
 			word: 'Agreement between models (kappa)',

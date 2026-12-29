@@ -129,7 +129,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'An error rate on your own pages',
-				'Once you have corrected a few, each model is scored against them, in characters and in words. Analyses have a rate of agreement, with Cohen’s kappa.',
+				'Once you have corrected a few, each model is scored against them, in characters and in words. A project says which one reads it best, and what a page cost. Analyses have a rate of agreement, with Cohen’s kappa.',
 				guide('review', 'which-model-reads-your-documents-best')
 			],
 			[

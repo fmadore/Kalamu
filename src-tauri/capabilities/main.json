@@ -253,6 +253,8 @@
     "allow-set-result-aside",
     "allow-keep-aside",
     "allow-export-review-manifest",
+    "allow-project-models",
+    "allow-export-project-models",
     "allow-handoff-preview",
     "allow-approve-handoff",
     "allow-handoffs",

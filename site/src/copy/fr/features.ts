@@ -119,7 +119,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Un taux d’erreur sur vos propres pages',
-				'Une fois quelques pages corrigées, chaque modèle est noté, en caractères et en mots. Les analyses ont un taux d’accord, avec le kappa de Cohen.',
+				'Une fois quelques pages corrigées, chaque modèle est noté, en caractères et en mots. Un projet dit lequel le lit le mieux, et ce qu’a coûté une page. Les analyses ont un taux d’accord, avec le kappa de Cohen.',
 				guide('review', 'quel-modèle-lit-le-mieux-vos-documents')
 			],
 			[

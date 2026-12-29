@@ -30,6 +30,7 @@ const VIEWS = [
 	'search',
 	'map',
 	'timeline',
+	'models',
 	'workflow',
 	'run'
 ];
