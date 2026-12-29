@@ -81,6 +81,7 @@ model_downloaded
 model_gone
 model_left_out
 model_removed
+model_scores
 model_tried
 models_mixed
 neighbour

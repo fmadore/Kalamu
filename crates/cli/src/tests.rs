@@ -50,6 +50,7 @@ mod offline;
 mod ollama;
 mod pages;
 mod parity;
+mod project_models;
 mod project_new_files;
 mod project_reading;
 mod project_search;
