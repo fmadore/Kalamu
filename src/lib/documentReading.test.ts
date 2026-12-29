@@ -69,7 +69,8 @@ describe('the reading a document opens on', () => {
 		const a = result();
 		const twin = result({ setup_id: 'b', job_name: 'Letters again' });
 		const other = result({ setup_id: 'c', setup_label: 'careful' });
-		expect(modelIdentity(other)).toBe('reader (careful)');
+		expect(modelIdentity(other, en)).toBe('reader (careful)');
+		expect(modelIdentity(result({ model: '', setup_label: 'imported' }), en)).toBe('no model');
 		expect(choiceLabel(a, 'image', [a, twin], en)).toContain('Letters');
 		expect(choiceLabel(a, 'image', [a, other], en)).not.toContain('Letters');
 	});
@@ -119,6 +120,10 @@ describe('a result over the matches a search found in it', () => {
 			'Extract text · reader · Letters · recto.jpg'
 		);
 		expect(resultName(found({ job_name: 'reader' }), [recto], en)).toBe('Extract text · reader');
+		const imported = { task: 'audio_transcription' as const, setup_label: 'imported' };
+		expect(resultName(found({ ...imported, job_name: 'Imam' }), [recto], en)).toBe(
+			'Imported transcript · Imam'
+		);
 		// The other set-up's reading of the first file has no twin to be told from.
 		expect(fileToldApart(careful, [recto, verso, careful])).toBeNull();
 	});

@@ -11,19 +11,25 @@
 	let {
 		label,
 		siglum = null,
+		hint,
 		onsave,
 		ondiscard,
 		onrevert,
+		revert,
 		children
 	}: {
 		/** The set-up being corrected. */
 		label: string;
 		/** Its siglum, in a comparison. */
 		siglum?: string | null;
+		/** What the text must keep to, over the editor. */
+		hint?: string;
 		onsave: () => void;
 		ondiscard: () => void;
 		/** Drops the correction kept: given only when there is one. */
 		onrevert?: () => void;
+		/** What is gone back to, when it is no model's output. */
+		revert?: string;
 		children: Snippet;
 	} = $props();
 	const m = messages();
@@ -44,6 +50,7 @@
 		{#if siglum}<i class="siglum">{siglum}</i>{/if}
 		<span class="mono">{label}</span>
 	</p>
+	{#if hint}<p class="hint">{hint}</p>{/if}
 	{@render children()}
 	<div class="actions">
 		<button class="btn primary" onclick={onsave}>
@@ -51,12 +58,15 @@
 		</button>
 		<button class="btn ghost" onclick={ondiscard}>{m.review.discard}</button>
 		{#if onrevert}
-			<button class="btn ghost" onclick={onrevert}>{m.review.revert}</button>
+			<button class="btn ghost" onclick={onrevert}>{revert ?? m.review.revert}</button>
 		{/if}
 	</div>
 </div>
 
 <style>
+	.hint {
+		margin-bottom: var(--space-3);
+	}
 	.of {
 		display: flex;
 		align-items: center;

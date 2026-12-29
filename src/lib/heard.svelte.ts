@@ -11,12 +11,20 @@ import type { TextSide } from './regions.svelte.js';
 /** How long after the researcher scrolled the text the player's place is followed again. */
 const PAUSE_MS = 4_000;
 
+/** Where the player is: its turn (from 0, -1 for none) and whether it plays. `chosen` where there
+ * is nothing to play and the researcher chose the turn: the text goes to it, once. */
+export interface Heard {
+	line: number;
+	playing: boolean;
+	chosen?: boolean;
+}
+
 /** What the review gives the player's place: the text pane, besides whether a recording is
- * shown, the player's turns, and the turn it is at (from 0, -1 for none) and whether it plays. */
+ * shown, the player's turns, and where it is. */
 export interface Listening extends TextSide {
 	recording: () => boolean;
 	turns: () => string[];
-	heard: () => { line: number; playing: boolean };
+	heard: () => Heard;
 }
 
 export function followHeard(side: Listening): void {
@@ -24,6 +32,8 @@ export function followHeard(side: Listening): void {
 	const placed = $derived(side.recording() ? placeLines(side.text(), side.turns()) : []);
 	/** When the researcher last scrolled the text. */
 	let scrolledAt = 0;
+	/** The turn chosen that the text went to: drawn again, the text stays where it was read. */
+	let gone: Heard | null = null;
 	$effect(() => {
 		const pane = side.pane();
 		if (!pane) return;
@@ -35,18 +45,21 @@ export function followHeard(side: Listening): void {
 	$effect(() => {
 		const heard = side.heard();
 		const span = side.editing() ? null : (placed[heard.line] ?? null);
-		const playing = heard.playing;
+		const { playing, chosen } = heard;
 		const pane = side.pane();
 		void side.redrawn();
 		if (!pane || !side.recording()) return;
-		let gone = false;
+		let ended = false;
 		void tick().then(() => {
-			if (gone) return;
+			if (ended) return;
 			const at = markSpan('heard', pane, '.t', span);
-			if (at && playing && Date.now() - scrolledAt > PAUSE_MS) reveal(pane, at);
+			const goes = chosen ? gone !== heard : playing && Date.now() - scrolledAt > PAUSE_MS;
+			if (!at || !goes) return;
+			if (chosen) gone = heard;
+			reveal(pane, at);
 		});
 		return () => {
-			gone = true;
+			ended = true;
 			clearSpan('heard');
 		};
 	});

@@ -192,6 +192,21 @@ export const jobs = {
 	/** Read out when only the files with failures are listed. */
 	failedListed: (n: number, total: number) =>
 		`${n === 1 ? '1 file' : `${n} files`} with failures listed, of ${total}`,
+	/** A job's results exported again from its page, in a format chosen there. */
+	exportAgain: {
+		format: 'Format',
+		button: 'Export…',
+		written: (n: number) => (n === 1 ? '1 file written.' : `${n} files written.`),
+		/** Before files already in the folder are replaced: `named` of the `count` are in `names`,
+		 *  listed and quoted. */
+		replaceConfirm: (names: string, count: number, named: number) =>
+			count === 1
+				? `${names} is already in this folder. Replace it?`
+				: count === named
+					? `${names} are already in this folder. Replace them?`
+					: `${count} files are already in this folder under the same names, ${names} among them. Replace them?`,
+		replace: 'Replace'
+	},
 	livePreview: 'Latest result',
 	livePreviewCorrected: 'As corrected in the review',
 	outputs: 'Written',

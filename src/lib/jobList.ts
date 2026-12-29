@@ -5,9 +5,8 @@
 import type { JobStatus } from './bindings/JobStatus.js';
 import type { JobSummary } from './bindings/JobSummary.js';
 import { readerOrder } from './i18n/index.js';
-import type { Mode } from './newJob.js';
 import { folded } from './search.js';
-import { shownTask } from './shownTask.js';
+import { shownTask, type Shown } from './shownTask.js';
 
 /** How many finished jobs the sidebar lists before its link to the Jobs page. */
 export const FINISHED_SHOWN = 8;
@@ -58,7 +57,7 @@ export type StatusFilter = '' | 'waiting' | JobStatus;
 
 export interface JobFilter {
 	query: string;
-	task: Mode | '';
+	task: Shown | '';
 	status: StatusFilter;
 }
 
@@ -104,7 +103,7 @@ export function sortJobs(jobs: JobSummary[], by: JobSort): JobSummary[] {
 /** How the Jobs page was left: its filters and sort, remembered on this computer. The words
  *  typed are not kept. */
 export interface JobListView {
-	task: Mode | '';
+	task: Shown | '';
 	status: StatusFilter;
 	sort: JobSort;
 }
@@ -113,7 +112,7 @@ export const DEFAULT_JOB_LIST_VIEW: JobListView = { task: '', status: '', sort: 
 
 // Every task, state and order, keyed by the types generated from Rust, so a value added there
 // fails the type check until it is read back here.
-const TASKS: Record<Mode, true> = {
+const TASKS: Record<Shown, true> = {
 	text_extraction: true,
 	audio_transcription: true,
 	youtube: true,
@@ -122,7 +121,8 @@ const TASKS: Record<Mode, true> = {
 	contents: true,
 	text_correction: true,
 	translation: true,
-	quick_decision: true
+	quick_decision: true,
+	imported: true
 };
 const STATES: Record<JobStatus, true> = {
 	pending: true,

@@ -13,6 +13,7 @@ import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
+import { shownLabel } from './importedWords.js';
 import { PageReader, readPage, unreadPage, type PageShown } from './pageShown.js';
 import { shownText } from './pieces.js';
 import { toast, withdrawUndo } from './toast.svelte.js';
@@ -21,10 +22,12 @@ import { api } from './tauri.js';
 import { placeAfter, readingIn, replace, type Place, type Replaced } from './withReading.js';
 
 /** A set-up as the reviews show it: its prompts' fields (a table of contents' combining step's
- * too) in the interface language where they are a default's own. Only for the screen. */
+ * too) in the interface language where they are a default's own, and an imported transcript's
+ * label. Only for the screen. */
 export function shownSetup(setup: Setup): Setup {
 	return {
 		...setup,
+		label: shownLabel(setup.label, messages()),
 		prompt: localisePrompt(setup.prompt),
 		...(setup.merge
 			? { merge: { ...setup.merge, prompt: localisePrompt(setup.merge.prompt) } }
@@ -80,7 +83,10 @@ export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[
 					corrected_fields: saved.corrected_fields,
 					reviewed: saved.reviewed,
 					other_letters: saved.other_letters,
-					translation_doubts: saved.translation_doubts
+					translation_doubts: saved.translation_doubts,
+					// Only subtitles imported from a file have their lines changed by a correction.
+					segments: saved.segments ?? view.segments,
+					times_lost: saved.times_lost
 				}
 			: view
 	);
@@ -247,12 +253,27 @@ export class Review {
 	/** Stores a correction, or only whether a piece is reviewed. False when it failed, the error
 	 * shown. */
 	async save(c: Saved): Promise<boolean> {
+		const before = this.#view(c.setup.id, c.index);
 		const saved = await this.change(async () => {
 			await this.#store(c);
 			return true;
 		});
-		if (saved) toast(messages().review.saved);
-		return saved ?? false;
+		if (!saved) return false;
+		const lost = this.#view(c.setup.id, c.index)?.times_lost;
+		if (before && lost && !before.times_lost) {
+			const { corrected_text: text, reviewed } = before;
+			this.undoable(messages().transcripts.timesJustLost, () => {
+				void this.save({ ...c, text, reviewed });
+			});
+		} else this.#sayKept();
+		return true;
+	}
+
+	/** Says that a correction was kept and what follows: the result files, but for an imported
+	 * transcript, which has none. */
+	#sayKept(): void {
+		const m = messages();
+		toast(this.source?.imported ? m.transcripts.saved : m.review.saved);
 	}
 
 	/** Takes reading `text` into a piece's text as a correction, at place `e` of the text `view`
@@ -277,7 +298,7 @@ export class Review {
 			if (after) this.#became.set(now, { view: after, by });
 			return by.start;
 		});
-		if (at !== null) toast(messages().review.saved);
+		if (at !== null) this.#sayKept();
 		return at;
 	}
 

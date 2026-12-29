@@ -2,7 +2,9 @@
 	// A job's files as a table: each file's progress under every set-up, the errors met, its
 	// error rate where pages were reviewed, and the way into its review. A long job's files are
 	// drawn a page at a time; the store counts the pieces of the files drawn. The files with a
-	// failure can be listed alone, so they are reached however far down a long job they sit.
+	// failure can be listed alone, so they are reached however far down a long job they sit. A job
+	// no model ran (`ImportedFiles`) says something else of each file in place of its progress.
+	import type { Snippet } from 'svelte';
 	import Missing from './Missing.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import ProgressBar from './ProgressBar.svelte';
@@ -30,7 +32,8 @@
 		progress,
 		paging,
 		scores,
-		reviewable = true
+		reviewable = true,
+		about
 	}: {
 		jobId: string;
 		job: Job;
@@ -50,6 +53,8 @@
 		/** The way into the review; a quick decision has no text to review, its answers shown
 		 * below the files instead. */
 		reviewable?: boolean;
+		/** What is said of each file in place of its progress. */
+		about?: Snippet<[SourceFile]>;
 	} = $props();
 	const m = messages();
 
@@ -106,7 +111,8 @@
 			<div class="document" data-row={i}>
 				<span class="file mono">{source.file_name}</span>
 				<div class="progress">
-					{#each job.setups as setup, i (setup.id)}
+					{#if about}{@render about(source)}{/if}
+					{#each about ? [] : job.setups as setup, i (setup.id)}
 						{const c = $derived(counted.get(key(source.id, setup.id)) ?? NONE)}
 						<div class="setup-progress">
 							{#if job.setups.length > 1}<i class="siglum" title={setup.label}>{siglum(i)}</i>{/if}

@@ -304,6 +304,7 @@ export const projects: Messages['projects'] = {
 		audio: 'Enregistrement',
 		video: 'Vidéo',
 		text: 'Texte',
+		captions: 'Sous-titres',
 		youtube: 'YouTube'
 	},
 	taskResults: (task: string, n: number, reviewed: number, preferred: boolean) =>

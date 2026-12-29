@@ -10,6 +10,7 @@
 		label,
 		comparing,
 		showResult,
+		foundIn = null,
 		searching,
 		children
 	}: {
@@ -18,6 +19,8 @@
 		label: string;
 		comparing: boolean;
 		showResult: boolean;
+		/** What the result was just asked to show for a line of the source, another each time. */
+		foundIn?: object | null;
 		searching: boolean;
 		children: Snippet;
 	} = $props();
@@ -63,6 +66,10 @@
 	// back at the source without closing it. No change of view starts a workflow step.
 	$effect.pre(() => {
 		if ((showResult || searching) && untrack(() => current !== 'split' || stacked)) chosen = 'text';
+	});
+	// A line chosen where only the source shows: its words are in the result.
+	$effect.pre(() => {
+		if (foundIn && untrack(() => current === 'source')) chosen = 'text';
 	});
 	$effect.pre(() => {
 		if (comparing && untrack(() => compact)) chosen = 'third';

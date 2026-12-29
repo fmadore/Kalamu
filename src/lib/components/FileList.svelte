@@ -42,6 +42,7 @@
 		bibliography = false,
 		onleaveout,
 		onlibrary,
+		onimport,
 		onextracttext,
 		recordings = []
 	}: {
@@ -64,6 +65,8 @@
 		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
 		 * for a task that reads documents of pages; absent, the button is not offered. */
 		onlibrary?: () => void;
+		/** Opens *Import a transcript* (#674), for recordings; absent, the button is not offered. */
+		onimport?: () => void;
 		/** Switches to *Extract text* when a PDF's text layer cannot be read (#480). */
 		onextracttext?: () => void;
 		/** Each recording's pieces with the models chosen, from the estimate: a long
@@ -265,6 +268,11 @@
 			{#if onlibrary}
 				<button class="btn sm" title={m.library.openHint} onclick={onlibrary}>
 					<Icon name="link" size={14} />{m.library.open}
+				</button>
+			{/if}
+			{#if onimport}
+				<button class="btn sm" title={m.transcripts.openHint} onclick={onimport}>
+					<Icon name="imported" size={14} />{m.transcripts.open}
 				</button>
 			{/if}
 		</div>

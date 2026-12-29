@@ -95,7 +95,9 @@ export const task = {
 		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Quick decision',
 	quick_decisionHint:
-		'The same short questions asked of every file, answered yes or no, with one choice or on a scale'
+		'The same short questions asked of every file, answered yes or no, with one choice or on a scale',
+	/** A transcript that came from a subtitle file: a job no model ran, never offered in New job. */
+	imported: 'Imported transcript'
 };
 
 export const useText = {

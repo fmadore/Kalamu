@@ -71,16 +71,21 @@ export async function startJob(s: Starting): Promise<void> {
 	go({ name: 'jobs', jobId: job.id });
 }
 
+/** Puts a job just made in the project it was made from, its files the project's documents. The
+ * job stays when that fails, which is said, and can be added from the project later. */
+export async function join(jobId: string, project: FromProject | undefined): Promise<void> {
+	if (!project) return;
+	await api
+		.linkJob(project.id, jobId, project.collectionId ?? null)
+		.catch(() => toast(messages().projects.linkFailed(project.name), { kind: 'error' }));
+}
+
 /** Starts a job just created, its progress followed; started from a project, it joins it (its
  * files are the project's documents). The job runs even if joining fails, and can be added
  * from the project later. Also what "Analyse this interview" starts its job with. */
 export async function launch(jobId: string, project: FromProject | undefined): Promise<void> {
 	liveJob(jobId);
-	if (project) {
-		await api
-			.linkJob(project.id, jobId, project.collectionId ?? null)
-			.catch(() => toast(messages().projects.linkFailed(project.name), { kind: 'error' }));
-	}
+	await join(jobId, project);
 	await api.startJob(jobId);
 	await refreshJobs();
 }

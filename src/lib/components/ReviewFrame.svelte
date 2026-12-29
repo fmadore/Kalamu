@@ -53,6 +53,7 @@
 		searching = $bindable(false),
 		band,
 		showResult = false,
+		foundIn = null,
 		reviewed = null,
 		onreviewed,
 		onstep,
@@ -98,6 +99,8 @@
 		band?: Snippet;
 		/** A correction or a pinned reading just opened in the result. */
 		showResult?: boolean;
+		/** A line of the source just chosen, whose words the result shows. */
+		foundIn?: object | null;
 		/** Whether the piece is reviewed; null where it cannot be marked (while correcting). */
 		reviewed?: boolean | null;
 		onreviewed?: () => void;
@@ -295,7 +298,15 @@
 
 	{@render band?.()}
 
-	<ReviewPanes bind:width columns={columns(cuts)} {label} {comparing} {showResult} {searching}>
+	<ReviewPanes
+		bind:width
+		columns={columns(cuts)}
+		{label}
+		{comparing}
+		{showResult}
+		{foundIn}
+		{searching}
+	>
 		<SourcePane
 			kind={source}
 			{sourceId}

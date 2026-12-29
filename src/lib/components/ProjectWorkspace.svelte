@@ -27,6 +27,7 @@
 	import ReferencesDialog from './ReferencesDialog.svelte';
 	import ReviewQueue from './ReviewQueue.svelte';
 	import SaveProjectDialog from './SaveProjectDialog.svelte';
+	import SubtitlesImport from './SubtitlesImport.svelte';
 	import ThemesView from './ThemesView.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
@@ -36,11 +37,12 @@
 	import { forgetBrief } from '#lib/interviewBrief.svelte.js';
 	import { countNewFiles, stopCounting } from '#lib/newFiles.svelte.js';
 	import { forget, go, guardDraft, leaveThen, returnTo, settle } from '#lib/nav.svelte.js';
-	import { app, refreshProjects, takeFiles, type ProjectPane } from '#lib/state.svelte.js';
+	import { app, refreshProjects, takeDrops, type ProjectPane } from '#lib/state.svelte.js';
+	import { Subtitles } from '#lib/subtitles.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, pickDocuments, pickFolder } from '#lib/dialogs.js';
-	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
+	import { api } from '#lib/tauri.js';
 	import type { DescriptionField } from '#lib/bindings/DescriptionField.js';
 	import type { LibraryFetched } from '#lib/bindings/LibraryFetched.js';
 	import type { Volume } from '#lib/bindings/Volume.js';
@@ -110,6 +112,8 @@
 	const missing = $derived(view?.documents.filter((d) => d.missing).length ?? 0);
 	/** Add what is new… (#589) is open. */
 	let addingNew = $state(false);
+	/** Transcripts to import (#674), chosen from the menu or dropped. */
+	const subtitles = new Subtitles();
 
 	// Asked again for a pane (the list of what to check, from the table's selection), it opens.
 	$effect(() => {
@@ -262,11 +266,12 @@
 	}
 
 	/** Files and folders chosen or dropped, a folder opened to the files in it of every kind
-	 * Kalamu reads, then added. */
+	 * Kalamu reads, then added; subtitles are imported instead. */
 	async function addExpanded(paths: string[]) {
 		if (paths.length === 0) return;
 		try {
 			const found = await api.expandPaths(paths, null);
+			subtitles.take(paths, found);
 			// A file it does not read is said to be left out; a folder with nothing in it is not.
 			const refused = found.refused.filter((r) => !r.folder).length;
 			await addPaths(found.paths, refused, paths);
@@ -303,11 +308,9 @@
 		// The pane opened on is set in the view, for Back to come back to it whatever is
 		// remembered by then.
 		if (app.view.name === 'projects' && !app.view.pane) settle({ ...app.view, pane });
-		const release = takeFiles(m.projects.dropHere);
-		const stop = listenWhileMounted(() => onDrop((paths) => void addExpanded(paths)));
+		const release = takeDrops(m.projects.dropHere, (paths) => void addExpanded(paths));
 		return () => {
 			release();
-			stop();
 			stopCounting(projectId);
 		};
 	});
@@ -377,6 +380,13 @@
 </header>
 
 {#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+{#if project}
+	<SubtitlesImport
+		{subtitles}
+		project={{ id: project.id, name: project.name, collectionId }}
+		onimported={() => void loadThenCount()}
+	/>
+{/if}
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
 {#if project?.kept_here != null}
 	<p class="notice banner">
@@ -544,6 +554,14 @@
 										title: m.library.openHint,
 										disabled: adding,
 										run: () => (fromLibrary = true)
+									},
+									{
+										id: 'transcripts',
+										label: m.transcripts.open,
+										icon: 'imported',
+										title: m.transcripts.openHint,
+										disabled: adding,
+										run: () => subtitles.open()
 									},
 									{
 										id: 'attach',

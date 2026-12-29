@@ -41,6 +41,30 @@ export function pickDocuments(): Promise<string[]> {
 	return pickSources(documentExtensions());
 }
 
+/** Subtitle files that hold a transcript with its times (#674). */
+export async function pickCaptions(): Promise<string[]> {
+	if (!isTauri()) return [];
+	const { open } = await dialogPlugin();
+	const { captions } = messages().projects.kind;
+	const picked = await open({
+		multiple: true,
+		filters: [{ name: captions, extensions: lists.extensions.captions }]
+	});
+	return picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+}
+
+/** The recording or video a transcript was made of. */
+export async function pickRecording(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await dialogPlugin();
+	const { audio, video } = lists.extensions;
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: messages().projects.kind.audio, extensions: [...audio, ...video] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 export async function pickFolder(): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { open } = await dialogPlugin();

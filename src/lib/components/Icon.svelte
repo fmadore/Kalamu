@@ -9,6 +9,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import BookBookmark from '@lucide/svelte/icons/book-bookmark';
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Captions from '@lucide/svelte/icons/captions';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -122,6 +123,7 @@
 		text_correction: SpellCheck,
 		translation: Languages,
 		quick_decision: ListChecks,
+		imported: Captions,
 		workflow: WorkflowIcon,
 		'zoom-in': ZoomIn,
 		'zoom-out': ZoomOut

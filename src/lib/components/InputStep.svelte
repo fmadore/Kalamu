@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What New job reads: the files or the videos' links, several images as the pages of one
 	// document, a long document tried on a few pages first, a volume from a digital library, and
-	// the files another task reads, set aside.
+	// the files another task reads, set aside, or that no task does: subtitles, imported instead.
 	import BibliographyOffer from './BibliographyOffer.svelte';
 	import FileList from './FileList.svelte';
 	import LibraryDialog from './LibraryDialog.svelte';
@@ -9,6 +9,7 @@
 	import PageOrder from './PageOrder.svelte';
 	import SampleOffer from './SampleOffer.svelte';
 	import SetAsideNotice from './SetAsideNotice.svelte';
+	import SubtitlesImport from './SubtitlesImport.svelte';
 	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -16,11 +17,13 @@
 	import type { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import type { JobFiles } from '#lib/newJobFiles.svelte.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
+	import type { FromProject } from '#lib/state.svelte.js';
 
 	let {
 		files,
 		choices,
 		recordings,
+		project,
 		onpick,
 		onerror
 	}: {
@@ -28,6 +31,8 @@
 		choices: JobChoices;
 		/** The pieces each long recording is cut into, as the estimate counts them. */
 		recordings: RecordingPieces[];
+		/** The project New job was opened from. */
+		project?: FromProject;
 		/** Changes the form to another task. */
 		onpick: (task: Mode) => Promise<void>;
 		/** What to say went wrong; none once it no longer holds. */
@@ -71,6 +76,7 @@
 		bibliography={choices.bibliography}
 		onleaveout={(id) => files.leaveOut(id)}
 		onlibrary={choices.rule.page_documents ? () => (libraryOpen = true) : undefined}
+		onimport={choices.task === 'audio_transcription' ? () => files.subtitles.open() : undefined}
 		onextracttext={choices.rule.reads_text_layer
 			? () => void onpick('text_extraction').catch(failed)
 			: undefined}
@@ -109,6 +115,8 @@
 		ondismiss={() => (files.setAside = null)}
 	/>
 {/if}
+
+<SubtitlesImport subtitles={files.subtitles} {project} />
 
 {#if libraryOpen}
 	<LibraryDialog

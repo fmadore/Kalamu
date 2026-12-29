@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Entry } from './apparatus.js';
 import type { Correction } from './bindings/Correction.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
+import type { Job } from './bindings/Job.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
@@ -18,11 +19,22 @@ const app = vi.hoisted(() => ({
 	failing: false,
 	/** The model's text of a page, and the researcher's, for the readings used in it. */
 	ai: null as string | null,
-	text: null as string | null
+	text: null as string | null,
+	/** Imported subtitles (#674): how many a page holds, and what was said once it was corrected. */
+	subtitles: 0,
+	said: [] as string[],
+	/** What the message shown offers to undo. */
+	undo: null as (() => void) | null
 }));
 const answers = (cell: string): FieldAnswer[] => [
 	{ key: 'entries', value: [[{ key: 'name', value: cell }]] }
 ];
+/** Whether a correction has as many paragraphs as the subtitles it is of. */
+const lost = (text: string | null) => {
+	const paragraphs = (text ?? '').split('\n\n').length;
+	const { subtitles } = app;
+	return !subtitles || paragraphs === subtitles ? {} : { times_lost: { paragraphs, subtitles } };
+};
 vi.mock('./tauri.js', () => {
 	const moment = () => new Promise((resolve) => setTimeout(resolve, 5));
 	return {
@@ -66,14 +78,22 @@ vi.mock('./tauri.js', () => {
 					index: c.index,
 					corrected_text: c.text,
 					corrected_fields: c.fields ?? null,
-					reviewed: c.reviewed
+					reviewed: c.reviewed,
+					...lost(c.text)
 				};
 			}
 		}
 	};
 });
-vi.mock('./toast.svelte.js', () => ({ toast: () => undefined, withdrawUndo: () => undefined }));
+vi.mock('./toast.svelte.js', () => ({
+	toast: (text: string, { action }: { action?: { run: () => void } } = {}) => {
+		app.said.push(text);
+		app.undo = action?.run ?? null;
+	},
+	withdrawUndo: () => undefined
+}));
 
+const { en } = await import('./i18n/index.js');
 const { columns, corrected, leading, minShare, moveCut, Review } =
 	await import('./review.svelte.js');
 
@@ -116,17 +136,18 @@ describe('the set-up a review shows first', () => {
 });
 
 describe('a correction saved', () => {
+	const view = (setup: string, index: number) =>
+		({
+			setup_id: setup,
+			source_id: 'source',
+			index,
+			ai_text: `model ${index}`,
+			corrected_text: null,
+			corrected_fields: null,
+			reviewed: false
+		}) as unknown as PieceView;
+
 	it('changes the one piece it was saved for, and of it only what a correction holds', () => {
-		const view = (setup: string, index: number) =>
-			({
-				setup_id: setup,
-				source_id: 'source',
-				index,
-				ai_text: `model ${index}`,
-				corrected_text: null,
-				corrected_fields: null,
-				reviewed: false
-			}) as unknown as PieceView;
 		const letters = [{ alphabet: 'cyrillic' as const, words: ['dáлары'], more: 0 }];
 		const span = { start: 0, end: 4 };
 		const about = { kind: 'number' as const, written: '1957', instead: [] };
@@ -161,6 +182,30 @@ describe('a correction saved', () => {
 			other_letters: undefined,
 			translation_doubts: [doubt]
 		});
+	});
+
+	it('gives the lines of imported subtitles as they now read, their times lost or not', () => {
+		const line = (text: string) => ({ start_ms: 0, end_ms: 900, speaker: null, text });
+		const views = [
+			{
+				...view('a', 0),
+				segments: [line('Bonjour')],
+				times_lost: { paragraphs: 2, subtitles: 1 }
+			}
+		];
+		const saved = {
+			setup_id: 'a',
+			source_id: 'source',
+			index: 0,
+			corrected_text: 'Bonsoir',
+			corrected_fields: null,
+			reviewed: false
+		};
+		const [now] = corrected(views, { ...saved, segments: [line('Bonsoir')] });
+		expect(now.segments).toEqual([line('Bonsoir')]);
+		expect(now.times_lost).toBeUndefined();
+		// Those of a model's transcript are its own, whatever its text is corrected to.
+		expect(corrected(views, saved)[0].segments).toBe(views[0].segments);
 	});
 });
 
@@ -213,6 +258,45 @@ describe('changes made one after another', () => {
 		expect(await review.mark(setup, 0, true)).toBe(true);
 		expect(app.reviewed).toBe(true);
 		expect(review.error).toBeNull();
+	});
+});
+
+describe('what is said once a correction is kept', () => {
+	const setup = { id: 'a' } as Setup;
+
+	async function opened(imported: boolean) {
+		Object.assign(app, { ai: 'One.\n\nTwo.', text: null, said: [], subtitles: imported ? 2 : 0 });
+		const review = new Review('job', 'source');
+		const source = { id: 'source', ...(imported ? { imported: {} } : {}) };
+		review.job = { sources: [source], setups: [] } as unknown as Job;
+		await review.refresh();
+		const keep = (text: string) => review.save({ setup, index: 0, text, reviewed: false });
+		return keep;
+	}
+
+	it('is that the result files follow, but for an imported transcript, which has none', async () => {
+		const keep = await opened(false);
+		await keep('One.\n\nTwo, corrected.');
+		expect(app.said).toEqual([en.review.saved]);
+		const keepImported = await opened(true);
+		await keepImported('One.\n\nTwo, corrected.');
+		expect(app.said).toEqual([en.transcripts.saved]);
+	});
+
+	it('is that the times of its subtitles were just lost, which can be undone', async () => {
+		const keep = await opened(true);
+		const { saved, timesJustLost } = en.transcripts;
+		await keep('One.\n\nTwo!');
+		await keep('One. Two!');
+		expect(app.said).toEqual([saved, timesJustLost]);
+		app.undo?.();
+		await vi.waitFor(() => expect(app.said).toHaveLength(3));
+		expect(app.text).toBe('One.\n\nTwo!');
+		// Lost already, they are not said to be lost again: the note above the text says it.
+		await keep('One. Two!');
+		await keep('One. Two?');
+		expect(app.said.slice(2)).toEqual([saved, timesJustLost, saved]);
+		expect(app.undo).toBeNull();
 	});
 });
 

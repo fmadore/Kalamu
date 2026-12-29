@@ -21,6 +21,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { shownLabel } from '#lib/importedWords.js';
 	import {
 		DEFAULT_FILTER,
 		grouped,
@@ -304,8 +305,11 @@
 										checked={c.included}
 										onchange={(e) => setAside(c.key, e.currentTarget.checked)}
 									/>
-									<span>{q.resultChoice(c.setup_label, c.job_name, c.documents)}</span>
-									<span class="muted">{m.task[c.task]}</span>
+									<span>
+										{q.resultChoice(shownLabel(c.setup_label, m), c.job_name, c.documents)}
+									</span>
+									<!-- An imported transcript's label already says what it is. -->
+									{#if c.model}<span class="muted">{m.task[c.task]}</span>{/if}
 								</label>
 							</li>
 						{/each}

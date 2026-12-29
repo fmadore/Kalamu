@@ -6,6 +6,7 @@ import {
 	cutOffNotes,
 	cutOffText,
 	enginePages,
+	lineAt,
 	otherLettersNotes,
 	pieceCost,
 	pieceLabel,
@@ -13,6 +14,7 @@ import {
 	pieceNumber,
 	resultWarningNotes,
 	resultWarningText,
+	timesLostNotes,
 	typedPages
 } from './pieces.js';
 
@@ -156,5 +158,34 @@ describe('quality warnings on an answer', () => {
 			'Lettres d’un autre alphabet\u00a0: cyrillique dans «\u00a0dáлары\u00a0» et arabe dans «\u00a0ت\u00a0» et «\u00a0۲\u00a0». Vérifiez ces mots sur la source.',
 			'Lettres d’un autre alphabet\u00a0: «\u00a0ⲁⲃ\u00a0», «\u00a0ⲅ\u00a0» et 3 autres. Vérifiez ces mots sur la source.'
 		]);
+	});
+});
+
+describe('the lines of an imported transcript', () => {
+	const line = (start_ms: number, end_ms: number) => ({
+		start_ms,
+		end_ms,
+		speaker: null,
+		text: ''
+	});
+
+	it('finds the line of a moment: the one that begins then, else the last begun', () => {
+		// The third begins before the second ends, as two speakers do.
+		const lines = [line(400, 4_200), line(4_600, 9_800), line(9_000, 14_900)];
+		expect(lineAt(lines, 4_600)).toBe(1);
+		expect(lineAt(lines, 9_000)).toBe(2);
+		expect(lineAt(lines, 9_500)).toBe(2);
+		expect(lineAt(lines, 4_400)).toBe(0);
+		expect(lineAt(lines, 100)).toBe(-1);
+		expect(lineAt([], 100)).toBe(-1);
+	});
+
+	it('says of which reading the times were lost, and with how many paragraphs', () => {
+		const lost = { setup_id: 'b', times_lost: { paragraphs: 9, subtitles: 10 } };
+		const pieces = [{ setup_id: 'a' }, lost] as PieceView[];
+		const [note, ...others] = timesLostNotes(['a', 'b'], pieces, en);
+		expect(others).toEqual([]);
+		expect(note.setups).toEqual([1]);
+		expect(note.text).toContain('9 paragraphs for 10 subtitles');
 	});
 });

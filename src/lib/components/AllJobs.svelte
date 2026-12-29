@@ -25,9 +25,8 @@
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { focusRow, Selection } from '#lib/selection.svelte.js';
 	import { forget, go } from '#lib/nav.svelte.js';
-	import type { Mode } from '#lib/newJob.js';
 	import { forgetJobs } from '#lib/progress.svelte.js';
-	import { shownTask } from '#lib/shownTask.js';
+	import { shownTask, type Shown } from '#lib/shownTask.js';
 	import { app, refreshJobs, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
@@ -42,7 +41,7 @@
 	const VIEW_KEY = 'kalamu.jobs.view';
 	const left = recall(VIEW_KEY, readJobListView, DEFAULT_JOB_LIST_VIEW);
 	let query = $state('');
-	let task = $state<Mode | ''>(left.task);
+	let task = $state<Shown | ''>(left.task);
 	let status = $state<StatusFilter>(left.status);
 	let sort = $state<JobSort>(left.sort);
 	$effect(() => keep(VIEW_KEY, { task, status, sort }));

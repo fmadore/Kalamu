@@ -47,10 +47,13 @@ export function witnessesOf(
 	return out;
 }
 
-/** Who reads what a siglum names: the first set-up's model under a correction, the text
- * corrected, or another set-up. */
+/** Who reads what a siglum names: the first set-up's model under a correction (an imported
+ * transcript's own words, which no model wrote), the text corrected, or another set-up. */
 export function witnessName(s: string, setups: Setup[], m: Messages): string {
-	if (s === siglum(0)) return m.review.modelText(setups[0]?.label ?? '');
+	if (s === siglum(0)) {
+		const lead = setups[0];
+		return lead?.model === '' ? m.transcripts.asImported : m.review.modelText(lead?.label ?? '');
+	}
 	if (s === m.review.originalSiglum) return m.review.original;
 	return setups[s.charCodeAt(0) - 97]?.label ?? s;
 }

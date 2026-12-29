@@ -22,6 +22,7 @@ import { decisionJob } from './mockDecisions.js';
 import { EVIDENCE_JOB, evidenceJob } from './mockEvidence.js';
 import { INTERVIEW_JOB, interviewJob } from './mockInterview.js';
 import { report, TRANSLATION_JOB } from './mockTranslated.js';
+import { IMPORTED_JOB, IMPORTED_SOURCE } from './mockImported.js';
 import { RUN_ID, WORKFLOW_ID } from './mockWorkflows.js';
 
 /** Whether the window shows files being dragged over it (`?dragging`), which only the desktop
@@ -77,6 +78,10 @@ export function mockView(): View | null {
 			return { name: 'review', jobId: BIBLIOGRAPHY_JOB, sourceId: chapterSource.id };
 		case 'review-translation':
 			return { name: 'review', jobId: TRANSLATION_JOB, sourceId: report.id };
+		case 'review-imported':
+			return { name: 'review', jobId: IMPORTED_JOB, sourceId: IMPORTED_SOURCE };
+		case 'jobs-imported':
+			return { name: 'jobs', jobId: IMPORTED_JOB };
 		case 'jobs-translation':
 			return { name: 'jobs', jobId: TRANSLATION_JOB };
 		case 'jobs-references':

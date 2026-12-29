@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countsBySource, recounted, warningText } from './fileNotes.js';
+import { countsBySource, doubtText, recounted, warningText } from './fileNotes.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import { en, fr } from './i18n/index.js';
@@ -91,5 +91,21 @@ describe('new job form', () => {
 		expect(warningText(counted.warnings[0], en)).toContain('sent in 3 pieces');
 		// Another file's count leaves it as it was.
 		expect(recounted(file, of('other'))).toBe(file);
+	});
+});
+
+describe('the recording an imported transcript is paired with', () => {
+	it('says where each ends when their lengths do not go together', () => {
+		const recording = { path: '/a.mp3', file_name: 'a.mp3', duration_ms: 21_000 };
+		expect(doubtText(recording, en)).toBeNull();
+		const lengths = { recording_ms: 21_000, subtitles_ms: 38_000 };
+		for (const kind of ['ends_before', 'goes_on'] as const) {
+			const said = doubtText({ ...recording, doubt: { kind, ...lengths } }, en);
+			expect(said).toContain('00:00:21');
+			expect(said).toContain('00:00:38');
+		}
+		expect(doubtText({ ...recording, doubt: { kind: 'unmeasured' } }, fr)).toBe(
+			fr.transcripts.doubts.unmeasured
+		);
 	});
 });

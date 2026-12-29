@@ -16,6 +16,13 @@ describe('what a YouTube video is listed as', () => {
 		expect(shownTask({ task: 'analysis' })).toBe('analysis');
 	});
 
+	it('is not a transcription when no model made it', () => {
+		expect(shownTask({ task: 'audio_transcription', imported: true })).toBe('imported');
+		expect(shownReading('audio_transcription', 'captions')).toBe('imported');
+		// Its text may well be given to a model.
+		expect(shownReading('translation', 'captions')).toBe('translation');
+	});
+
 	it('is its transcript among a document’s readings, an analysis keeping its name', () => {
 		const shown = (task: Task) => shownReading(task, 'youtube');
 		expect(shown('audio_transcription')).toBe('youtube');

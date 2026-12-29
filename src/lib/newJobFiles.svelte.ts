@@ -25,6 +25,7 @@ import { JobPages, withPagesOffered } from './newJobPages.svelte.js';
 import { JobPhotos } from './newJobPhotos.svelte.js';
 import { JobSides, pagedSources, saySideways } from './newJobSides.svelte.js';
 import { app } from './state.svelte.js';
+import { Subtitles } from './subtitles.svelte.js';
 import { api } from './tauri.js';
 import { splitLinks } from './youtube.js';
 
@@ -56,6 +57,8 @@ export class JobFiles {
 	typedLinks = $state('');
 	/** What the last files added gave that the task does not read, and where else it goes. */
 	setAside = $state<SetAside | null>(null);
+	/** The subtitle files among them, which no task reads: transcripts to import (#674). */
+	readonly subtitles = new Subtitles();
 	/** Several images: each a document of its own, or the pages of one document (#52). */
 	grouping = $state<Grouping>('separate');
 	/** The document the engine made of the images, in the order the researcher left. */
@@ -125,6 +128,7 @@ export class JobFiles {
 		this.docName = kept?.docName ?? '';
 		this.byHand = kept?.byHand ?? false;
 		this.setAside = kept?.setAside ?? null;
+		this.subtitles.aside = kept?.subtitles ?? [];
 		this.typedLinks = kept?.typedLinks ?? '';
 		for (const addition of kept?.adding ?? []) void this.#take(addition);
 
@@ -221,11 +225,27 @@ export class JobFiles {
 		this.suggest(doc.source.file_name);
 	}
 
+	/** Adds sources there is nothing to look at in: text frozen from a job's corrected results,
+	 * or an item's pages cut out of its document. */
+	addRead(sources: SourceFile[]) {
+		const [first] = this.#list(
+			sources.map((source) => ({
+				path: source.path,
+				source,
+				warnings: [],
+				error: null,
+				pieces: null
+			}))
+		);
+		if (first) this.suggest(nameOfFile(first, this.#side.frozen));
+	}
+
 	/** Adds files, and those in folders, once they are read. */
 	async add(paths: string[]): Promise<void> {
 		if (paths.length === 0) return;
 		this.#side.error(null);
 		this.setAside = null;
+		this.subtitles.aside = [];
 		const expanded = api.expandPaths(paths, this.#side.task());
 		await this.#take({ paths, expanded, inspected: null });
 	}
@@ -259,6 +279,8 @@ export class JobFiles {
 
 	async #takeFiles(addition: Extract<Addition, { paths: string[] }>): Promise<InspectedFile[]> {
 		const expanded = await addition.expanded;
+		this.subtitles.take(addition.paths, expanded);
+		if (this.subtitles.importing) return [];
 		// Videos are added by their link: recordings and videos dropped here are offered to
 		// Transcribe audio, which reads them.
 		if (this.#side.mode() === 'youtube') {

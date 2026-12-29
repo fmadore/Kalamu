@@ -18,7 +18,7 @@
 	import type { Action } from '#lib/action.svelte.js';
 	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
+	import { isTranscript, selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
 	import { forgetDocuments, go } from '#lib/nav.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
@@ -57,6 +57,8 @@
 
 	const chosenTags = $derived(tagsOf(chosen));
 	const paths = $derived(selectionPaths(chosen));
+	/** Why a selection of imported transcripts alone gives a job no file. */
+	const noFiles = $derived(chosen.every(isTranscript) ? m.transcripts.useItsText : undefined);
 	const ids = () => chosen.map((r) => r.document.id);
 	const project = $derived({ id: projectId, name: projectName, collectionId });
 
@@ -204,13 +206,20 @@
 				{m.screening.setAside}
 			</button>
 		{/if}
-		<button type="button" class="btn primary sm" disabled={paths.length === 0} onclick={newJob}>
+		<button
+			type="button"
+			class="btn primary sm"
+			disabled={paths.length === 0}
+			title={noFiles}
+			onclick={newJob}
+		>
 			<Icon name="plus" size={14} />{m.projects.newJobWith}
 		</button>
 		<button
 			type="button"
 			class="btn sm"
 			disabled={paths.length === 0}
+			title={noFiles}
 			onclick={() => go({ name: 'workflows', paths, project })}
 		>
 			<Icon name="workflow" size={14} />{m.projects.workflowWith}

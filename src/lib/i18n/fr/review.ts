@@ -241,6 +241,7 @@ export const review: Messages['review'] = {
 	pages: 'Pages',
 	differences: (n: number) => (n <= 1 ? `${n} différence` : `${n} différences`),
 	noDifferences: 'Les modèles concordent',
+	noneChanged: 'Aucun mot changé',
 	previousDifference: 'Différence précédente',
 	nextDifference: 'Différence suivante',
 	differenceOf: (n: number, total: number) => `${n} sur ${total}`,
