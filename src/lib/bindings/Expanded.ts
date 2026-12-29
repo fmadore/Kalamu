@@ -14,4 +14,9 @@ paths: Array<string>,
  * folder with nothing the task reads inside. Files of another kind inside a folder are not
  * listed: a folder of scans often holds a stray file or two.
  */
-refused: Array<Refused>, };
+refused: Array<Refused>, 
+/**
+ * The subtitle files among them and inside the folders, in order: transcripts to import,
+ * whatever the task.
+ */
+captions?: Array<string>, };

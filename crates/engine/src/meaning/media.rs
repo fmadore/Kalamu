@@ -93,7 +93,12 @@ fn parts_for_document(
         start_ms: None,
         end_ms: None,
     };
-    if matches!(source.kind, InputKind::Text | InputKind::YouTube) {
+    // A transcript imported from a subtitle file is searched by its text; the recording paired
+    // with it is never sent for the search.
+    if matches!(
+        source.kind,
+        InputKind::Text | InputKind::YouTube | InputKind::Captions
+    ) {
         return (Vec::new(), 0);
     }
     if source.is_page_set() {
@@ -132,7 +137,7 @@ fn parts_for_document(
             };
             stretches(doc_index, MediaKind::Video, source.duration_ms, window_ms)
         }
-        InputKind::Text | InputKind::YouTube => Vec::new(),
+        InputKind::Text | InputKind::YouTube | InputKind::Captions => Vec::new(),
     };
     (parts, 0)
 }
@@ -591,6 +596,7 @@ mod tests {
                 origin_sha256: None,
                 origin_path: None,
                 chosen_pages: Vec::new(),
+                imported: None,
                 read_as: None,
             },
             tags: Vec::new(),

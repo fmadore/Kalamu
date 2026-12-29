@@ -80,6 +80,8 @@ impl Exporter for JsonExporter {
                 part
             })
             .collect();
+        // No model read an imported transcript.
+        let by_model = doc.provenance.imported.is_none();
         let mut value = json!({
             "schema": SCHEMA,
             "schema_version": SCHEMA_VERSION,
@@ -91,9 +93,9 @@ impl Exporter for JsonExporter {
             },
             "setup": {
                 "label": doc.setup.label,
-                "provider": doc.setup.provider,
-                "model": doc.setup.model,
-                "prompt": doc.setup.prompt.preset_name,
+                "provider": by_model.then_some(&doc.setup.provider),
+                "model": by_model.then_some(&doc.setup.model),
+                "prompt": by_model.then_some(&doc.setup.prompt.preset_name),
             },
             "parts": parts,
             "provenance": doc.provenance,

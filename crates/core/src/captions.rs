@@ -11,9 +11,12 @@
 //! - [`names`] finds the speakers a file names in the words themselves;
 //! - [`lines`] sets the cues out as a transcript's parts, and keeps their times when the
 //!   researcher corrects them;
-//! - [`told`] gathers what the researcher is told.
+//! - [`told`] gathers what the researcher is told;
+//! - [`imported`] is what is kept of a file once it is imported, and of the recording the
+//!   researcher pairs with it.
 
 mod file;
+mod imported;
 pub mod lines;
 mod names;
 mod times;
@@ -25,9 +28,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::LanguageCode;
 use crate::text_reading::{self, TextReading};
-use crate::{LanguageCode, Timestamp};
 use file::File;
+pub use imported::{CaptionCount, ImportedCaptions, ImportedTranscript, RecordingDoubt};
 use told::Notes;
 
 /// The faults listed of a refused file, the first ones; the rest are counted.
@@ -225,6 +229,25 @@ pub struct CaptionsRefused {
     pub count: u32,
 }
 
+impl CaptionFault {
+    /// Which subtitle it is about, and on which line of the file; `None` when there is none.
+    pub fn at(&self) -> Option<(u32, u32)> {
+        match self {
+            Self::NoCues => None,
+            Self::Times { number, line, .. }
+            | Self::EndsBefore { number, line, .. }
+            | Self::NoTimes { number, line, .. } => Some((*number, *line)),
+        }
+    }
+}
+
+impl CaptionsRefused {
+    /// Where the first fault is ([`CaptionFault::at`]).
+    pub fn at(&self) -> Option<(u32, u32)> {
+        self.faults.first()?.at()
+    }
+}
+
 /// A name the file gives a speaker, and how many cues it opens.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
@@ -257,40 +280,6 @@ pub struct CaptionsPreview {
     /// researcher says so.
     pub names: Vec<NameFound>,
     pub notes: Vec<CaptionNote>,
-}
-
-/// How a transcript came from a subtitle file, for its provenance: written once, when it is
-/// imported.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ImportedCaptions {
-    pub format: CaptionFormat,
-    pub imported_at: Timestamp,
-    pub cues: u32,
-    #[ts(type = "number")]
-    pub start_ms: u64,
-    #[ts(type = "number")]
-    pub end_ms: u64,
-    /// The language the file says it is in, or the researcher.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub language: Option<LanguageCode>,
-    /// The names the researcher had read as speakers, that the file writes among the words.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(optional, as = "Option<Vec<String>>")]
-    pub names_read_as_speakers: Vec<String>,
-    /// What the file has and the transcript does not, and what was found odd in it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(optional, as = "Option<Vec<CaptionCount>>")]
-    pub notes: Vec<CaptionCount>,
-}
-
-/// A [`CaptionNote`] as it is kept: its matter and how often.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct CaptionCount {
-    pub about: CaptionMatter,
-    pub count: u32,
 }
 
 /// The subtitles these bytes hold. The file's first words say which of the two formats it is
@@ -419,34 +408,6 @@ impl Captions {
         }
         self.notes = notes.0;
         self
-    }
-
-    /// What its provenance keeps of it. `names` are those [`Captions::with_speakers`] was given
-    /// and `language` the researcher's word on it, before the file's.
-    pub fn imported(
-        &self,
-        at: Timestamp,
-        names: &[String],
-        language: Option<LanguageCode>,
-    ) -> ImportedCaptions {
-        let (start_ms, end_ms) = self.span();
-        ImportedCaptions {
-            format: self.format,
-            imported_at: at,
-            cues: self.cues.len() as u32,
-            start_ms,
-            end_ms,
-            language: language.or_else(|| self.language.clone()),
-            names_read_as_speakers: names.to_vec(),
-            notes: self
-                .notes
-                .iter()
-                .map(|n| CaptionCount {
-                    about: n.about,
-                    count: n.count,
-                })
-                .collect(),
-        }
     }
 }
 

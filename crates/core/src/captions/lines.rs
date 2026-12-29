@@ -4,6 +4,9 @@
 
 use std::collections::HashSet;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use super::Cue;
 use crate::result::CueMark;
 use crate::{PieceRef, Segment, speakers};
@@ -127,14 +130,26 @@ pub fn are_cues(lines: &[Segment]) -> bool {
     lines.first().is_some_and(|line| line.cue.is_some())
 }
 
+/// How many paragraphs a correction has for how many subtitles, when they are not the same: its
+/// words no longer say which stands where, and the subtitles' times are lost to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TimesLost {
+    pub paragraphs: u32,
+    pub subtitles: u32,
+}
+
 /// The cues with the researcher's correction: the corrected text's paragraphs in place of their
 /// words, each with its cue's times and its name before a colon as the speaker. A correction
-/// that no longer has one paragraph per cue gives how many it has instead, and its times are
-/// lost: which paragraph would go where is not for Kalamu to guess.
-pub fn as_corrected(lines: &[Segment], corrected: &str) -> Result<Vec<Segment>, usize> {
+/// that no longer has one paragraph per cue has lost their times: which paragraph would go
+/// where is not for Kalamu to guess.
+pub fn as_corrected(lines: &[Segment], corrected: &str) -> Result<Vec<Segment>, TimesLost> {
     let paragraphs = paragraphs(corrected);
     if paragraphs.len() != lines.len() {
-        return Err(paragraphs.len());
+        return Err(TimesLost {
+            paragraphs: paragraphs.len() as u32,
+            subtitles: lines.len() as u32,
+        });
     }
     let known: HashSet<&str> = lines.iter().filter_map(|l| l.speaker.as_deref()).collect();
     Ok(lines

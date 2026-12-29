@@ -1,4 +1,4 @@
-use super::lines::{as_corrected, parts, text};
+use super::lines::{TimesLost, as_corrected, parts, text};
 use super::*;
 
 fn of(text: &str) -> Captions {
@@ -443,7 +443,13 @@ Oumar : Oui.\r\n\r\nAwa: Oui.\n\nEt ensuite : rien.\n";
 
     // Two paragraphs made one: the times are lost, and said to be.
     let joined = part.text.replacen("\n\n", "\n", 1);
-    assert_eq!(as_corrected(&part.lines, &joined), Err(4));
+    assert_eq!(
+        as_corrected(&part.lines, &joined),
+        Err(TimesLost {
+            paragraphs: 4,
+            subtitles: 5
+        })
+    );
 }
 
 #[test]

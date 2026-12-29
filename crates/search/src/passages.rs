@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use kalamu_core::analysis::answer_text;
+use kalamu_core::captions::lines as cue_lines;
 use kalamu_core::contents::TITLE;
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::list_items::by_hand;
@@ -201,21 +202,24 @@ impl Search {
         let parts = if job.task.yields_text() {
             let names = stored.speakers.of(piece.setup_id, piece.source_id);
             let corrected = correction.and_then(|c| c.text.as_deref());
-            // A correction replaces the text; the model's timings no longer match it.
+            let text = text_as_left(corrected, &result.output.text, names);
+            let lines = rename_segments(&result.output.segments, names);
+            // A correction replaces the text; the model's timings no longer match it, but those
+            // of imported subtitles do while it keeps their paragraphs.
             let lines = match corrected {
+                None => lines,
+                Some(_) if cue_lines::are_cues(&lines) => {
+                    cue_lines::as_corrected(&lines, &text).unwrap_or_default()
+                }
                 Some(_) => Vec::new(),
-                None => rename_segments(&result.output.segments, names)
-                    .into_iter()
-                    .map(|s| (s.start_ms, s.text))
-                    .collect(),
             };
             vec![PassagePart {
                 field: None,
                 entry: None,
                 entry_number: None,
                 reason: false,
-                text: text_as_left(corrected, &result.output.text, names),
-                lines,
+                text,
+                lines: lines.into_iter().map(|s| (s.start_ms, s.text)).collect(),
                 by_hand: Vec::new(),
             }]
         } else {

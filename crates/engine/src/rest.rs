@@ -29,6 +29,7 @@ impl Engine {
     /// The set-up `setup` of the job `sample`, as it was frozen.
     fn sample_setup(&self, sample: JobId, setup: SetupId) -> Result<(Job, Setup), EngineError> {
         let job = self.store.job(sample)?;
+        crate::imported::read_by_a_model(&job)?;
         let found = job
             .setups
             .iter()

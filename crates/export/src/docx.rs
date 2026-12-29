@@ -28,15 +28,9 @@ impl Exporter for DocxExporter {
         let heading = |run: Run| run.bold().size(24);
         let mut docx = Docx::new()
             .add_paragraph(said(&doc.source.file_name, |run| run.bold().size(32)))
-            .add_paragraph(said(
-                &format!(
-                    "{} · {} · prompt: {}",
-                    doc.provenance.read_by(),
-                    doc.setup.model,
-                    doc.setup.prompt.preset_name
-                ),
-                |run| run.italic().size(18).color("666666"),
-            ));
+            .add_paragraph(said(&crate::made(doc), |run| {
+                run.italic().size(18).color("666666")
+            }));
         if doc.task == Task::Contents {
             let fields = crate::contents::fields(doc);
             for entry in crate::contents::list(doc) {

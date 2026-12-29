@@ -342,6 +342,24 @@ impl JobStore for SqliteStore {
         jobs::rename_job(self, id, name)
     }
 
+    fn create_finished_job(
+        &self,
+        job: &Job,
+        pieces: &[PieceState],
+        results: &[StoredResult],
+    ) -> Result<(), StoreError> {
+        jobs::create_finished_job(self, job, pieces, results)
+    }
+
+    fn set_recording(
+        &self,
+        job: JobId,
+        source: SourceId,
+        recording: Option<&kalamu_core::SourceFile>,
+    ) -> Result<(), StoreError> {
+        jobs::set_recording(self, job, source, recording)
+    }
+
     fn set_job_output(&self, id: JobId, output: &OutputSettings) -> Result<(), StoreError> {
         jobs::set_job_output(self, id, output)
     }

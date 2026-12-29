@@ -3,8 +3,8 @@
 //! file a researcher goes on encoding in Oxygen, FairCopy or TEI Publisher.
 //!
 //! - The header says what the source is, in the researcher's own description of it, who read
-//!   it (the provider and model), what was corrected and reviewed, and how the text was
-//!   encoded. A project's description of an interview (who speaks, their consent) stays out.
+//!   it (the provider and model, or the subtitle file it was imported from), what was corrected
+//!   and reviewed, and how the text was encoded. A project's description of an interview (who speaks, their consent) stays out.
 //! - A text read off pages is `<pb/>` at each page, `<p>` at each blank line and `<lb/>` at each
 //!   line's end, the page's image named in `<facsimile>`. Where the engine placed every line
 //!   and the text still reads line for line as it did, each line is a `<zone>` its `<lb/>`
@@ -21,13 +21,12 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use kalamu_core::{
-    ExportDocument, ExportError, ExportFormat, Exporter, InputKind, PieceRef, Segment, Task,
-};
+use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, InputKind, PieceRef, Task};
 
 use crate::emphasis::{Emphasis, emphasised};
 use crate::html_table::{Stretch, stretches};
 use crate::layout::{LaidPage, Layout, esc, esc_content};
+use crate::timeline::{Said, said, timeline};
 
 mod header;
 mod table;
@@ -386,22 +385,25 @@ fn mark(inside: &str) -> Option<String> {
 
 // Speech.
 
-/// The turns with their times, for a transcript and a translation that kept its lines; none for
-/// a text without times.
-fn turns(doc: &ExportDocument) -> Vec<Segment> {
+/// The turns with their times, for a transcript and a translation that kept its lines, a part
+/// whose words have none as one of them; no turn for a text without any time.
+fn turns(doc: &ExportDocument) -> Vec<Said> {
     let timed = doc
         .parts
         .iter()
         .all(|p| !matches!(p.piece, PieceRef::Page { .. }));
-    if timed && matches!(doc.task, Task::AudioTranscription | Task::Translation) {
-        crate::timeline::timeline(doc)
+    if timed
+        && matches!(doc.task, Task::AudioTranscription | Task::Translation)
+        && !timeline(doc).is_empty()
+    {
+        said(doc)
     } else {
         Vec::new()
     }
 }
 
 /// Who speaks, each once, in the order they first do.
-fn speakers(turns: &[Segment]) -> Vec<String> {
+fn speakers(turns: &[Said]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for speaker in turns.iter().filter_map(|t| t.speaker.as_deref()) {
         let speaker = speaker.trim();
@@ -412,8 +414,12 @@ fn speakers(turns: &[Segment]) -> Vec<String> {
     out
 }
 
-fn spoken(x: &mut String, doc: &ExportDocument, turns: &[Segment], speakers: &[String]) {
-    let mut times: Vec<u64> = turns.iter().flat_map(|t| [t.start_ms, t.end_ms]).collect();
+fn spoken(x: &mut String, doc: &ExportDocument, turns: &[Said], speakers: &[String]) {
+    let mut times: Vec<u64> = turns
+        .iter()
+        .filter_map(|t| t.times)
+        .flat_map(|(start, end)| [start, end])
+        .collect();
     times.push(0);
     times.sort_unstable();
     times.dedup();
@@ -443,13 +449,11 @@ fn spoken(x: &mut String, doc: &ExportDocument, turns: &[Segment], speakers: &[S
             .filter(|l| !l.is_empty())
             .map(line_content)
             .collect();
-        let _ = writeln!(
-            x,
-            "      <u{who} start=\"#t{}\" end=\"#t{}\">{}</u>",
-            at(turn.start_ms),
-            at(turn.end_ms),
-            words.join(" ")
-        );
+        let when = turn
+            .times
+            .map(|(start, end)| format!(" start=\"#t{}\" end=\"#t{}\"", at(start), at(end)))
+            .unwrap_or_default();
+        let _ = writeln!(x, "      <u{who}{when}>{}</u>", words.join(" "));
     }
     for part in &doc.parts {
         if let Some(why) = &part.failed {

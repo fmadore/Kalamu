@@ -50,6 +50,7 @@ mod guessed_lines;
 mod handed;
 mod identity;
 mod images;
+mod imported;
 mod in_blocks;
 mod jobs;
 mod kept;

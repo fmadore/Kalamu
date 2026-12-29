@@ -4,7 +4,7 @@
 use kalamu_core::{
     CacheKey, FailureReason, Job, JobContent, JobHead, JobId, JobSources, JobStatus, JobSummary,
     OutputSettings, PieceRef, PieceState, PieceStatus, ProviderId, PrunedResults, SetupId,
-    SourceId, StoreError, StoredResult, Timestamp, UnusedResults,
+    SourceFile, SourceId, StoreError, StoredResult, Timestamp, UnusedResults,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -171,6 +171,7 @@ fn summary_of(row: JobRow) -> Option<JobSummary> {
         models: job.models(),
         youtube: job.reads_youtube(),
         references: job.reads_references(),
+        imported: job.is_imported(),
         workflow,
         id: job.id,
         name: job.name,
@@ -383,8 +384,77 @@ pub(crate) fn set_job_output(
     change_job(store, id, |job| job.output = output.clone())
 }
 
-/// Changes what a job's record says and nothing kept beside it. Its name is kept twice, as a
-/// column and inside the record; both change together.
+pub(crate) fn create_finished_job(
+    store: &SqliteStore,
+    job: &Job,
+    pieces: &[PieceState],
+    results: &[StoredResult],
+) -> Result<(), StoreError> {
+    let mut conn = store.conn();
+    let tx = conn.transaction().map_err(db)?;
+    insert_job(&tx, job)?;
+    for result in results {
+        put_result_on(&tx, result)?;
+    }
+    for piece in pieces {
+        upsert_piece_on(&tx, piece)?;
+    }
+    tx.commit().map_err(db)
+}
+
+pub(crate) fn set_recording(
+    store: &SqliteStore,
+    id: JobId,
+    source: SourceId,
+    recording: Option<&SourceFile>,
+) -> Result<(), StoreError> {
+    let mut conn = store.conn();
+    let tx = conn.transaction().map_err(db)?;
+    let pair = |source: &mut SourceFile| {
+        let imported = source.imported.as_mut()?;
+        imported.recording = recording.cloned().map(Box::new);
+        Some(())
+    };
+    let mut paired = None;
+    change_job_on(&tx, id, |job| {
+        paired = job
+            .sources
+            .iter_mut()
+            .find(|s| s.id == source)
+            .and_then(pair);
+    })?;
+    paired.ok_or(StoreError::NotFound)?;
+    // The documents tied to that file hold it too: what a project file carries, and what is
+    // looked for once files have moved, is read from them.
+    let documents: Vec<(String, String)> = {
+        let mut stmt = tx
+            .prepare(
+                "SELECT DISTINCT d.id, d.source FROM documents d
+                 JOIN document_links l ON l.document_id = d.id
+                 WHERE l.job_id = ?1 AND l.source_id = ?2",
+            )
+            .map_err(db)?;
+        stmt.query_map(params![id.to_string(), source.to_string()], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .map_err(db)?
+        .collect::<Result<_, _>>()
+        .map_err(db)?
+    };
+    for (document, data) in documents {
+        let mut held: SourceFile = serde_json::from_str(&data).map_err(corrupt)?;
+        if pair(&mut held).is_some() {
+            tx.execute(
+                "UPDATE documents SET source = ?1 WHERE id = ?2",
+                params![to_json(&held)?, document],
+            )
+            .map_err(db)?;
+        }
+    }
+    tx.commit().map_err(db)
+}
+
+/// Changes what a job's record says and nothing kept beside it.
 fn change_job(
     store: &SqliteStore,
     id: JobId,
@@ -392,6 +462,17 @@ fn change_job(
 ) -> Result<(), StoreError> {
     let mut conn = store.conn();
     let tx = conn.transaction().map_err(db)?;
+    change_job_on(&tx, id, change)?;
+    tx.commit().map_err(db)
+}
+
+/// [`change_job`] within a transaction. A job's name is kept twice, as a column and inside the
+/// record; both change together.
+fn change_job_on(
+    tx: &Connection,
+    id: JobId,
+    change: impl FnOnce(&mut Job),
+) -> Result<(), StoreError> {
     let data: Option<String> = tx
         .query_row(
             "SELECT data FROM jobs WHERE id = ?1",
@@ -407,7 +488,7 @@ fn change_job(
         params![job.name, to_json(&job)?, id.to_string()],
     )
     .map_err(db)?;
-    tx.commit().map_err(db)
+    Ok(())
 }
 
 /// Deletes jobs, with everything that cascades from them, in one transaction: all of them, or
@@ -697,26 +778,29 @@ pub(crate) fn prune_results(store: &SqliteStore) -> Result<PrunedResults, StoreE
 }
 
 pub(crate) fn put_result(store: &SqliteStore, result: &StoredResult) -> Result<(), StoreError> {
-    store
-        .conn()
-        .execute(
-            "INSERT OR IGNORE INTO results
-                (cache_key, provider, model, output, cost_usd, duration_ms, created_at,
-                 request, truncated, read_on)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            params![
-                result.cache_key,
-                result.provider.as_str(),
-                result.model,
-                to_json(&result.output)?,
-                result.cost_usd,
-                i64::try_from(result.duration_ms).unwrap_or(i64::MAX),
-                result.created_at.0,
-                to_json(&result.request)?,
-                result.output.truncated,
-                result.read_on.as_ref().map(to_json).transpose()?,
-            ],
-        )
-        .map_err(db)?;
+    put_result_on(&store.conn(), result)
+}
+
+/// Stores a result on `conn`, which may be a transaction's.
+fn put_result_on(conn: &Connection, result: &StoredResult) -> Result<(), StoreError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO results
+            (cache_key, provider, model, output, cost_usd, duration_ms, created_at,
+             request, truncated, read_on)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            result.cache_key,
+            result.provider.as_str(),
+            result.model,
+            to_json(&result.output)?,
+            result.cost_usd,
+            i64::try_from(result.duration_ms).unwrap_or(i64::MAX),
+            result.created_at.0,
+            to_json(&result.request)?,
+            result.output.truncated,
+            result.read_on.as_ref().map(to_json).transpose()?,
+        ],
+    )
+    .map_err(db)?;
     Ok(())
 }

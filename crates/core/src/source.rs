@@ -18,13 +18,16 @@ pub enum InputKind {
     /// A YouTube video added by its link: no file, read by the provider from its address.
     #[serde(rename = "youtube")]
     YouTube,
+    /// A subtitle file (SRT, WebVTT): a transcript made elsewhere, imported as it stands
+    /// ([`crate::captions`]). No model reads it, so no task takes one.
+    Captions,
 }
 
 impl InputKind {
     /// The file extensions of each kind of file, lowercase: the one table [`Self::from_path`]
     /// reads, and the one the interface's file pickers are given (`coreLists.json`), so a file
     /// is offered exactly when it is read. A YouTube video has no file, so none.
-    pub const EXTENSIONS: [(InputKind, &'static [&'static str]); 5] = [
+    pub const EXTENSIONS: [(InputKind, &'static [&'static str]); 6] = [
         (Self::Pdf, &["pdf"]),
         (
             Self::Image,
@@ -47,6 +50,7 @@ impl InputKind {
         ),
         // What `kalamu-media`'s text source opens: a spreadsheet (`.xlsx`) is not read.
         (Self::Text, &["txt", "md", "docx", "odt", "csv"]),
+        (Self::Captions, &["srt", "vtt"]),
     ];
 
     /// The extensions of files of this kind.
@@ -55,6 +59,12 @@ impl InputKind {
             .iter()
             .find(|(kind, _)| *kind == self)
             .map_or(&[], |(_, extensions)| *extensions)
+    }
+
+    /// Whether files of this kind are imported as they stand rather than read by a task: what a
+    /// job is offered, or a project, leaves them to the import.
+    pub fn is_imported(self) -> bool {
+        self == Self::Captions
     }
 
     pub fn from_path(path: &Path) -> Option<Self> {
@@ -91,7 +101,8 @@ pub struct SourceFile {
     pub kind: InputKind,
     /// Pages in a PDF or multi-page TIFF, once known.
     pub page_count: Option<u32>,
-    /// Length of an audio or video file, once known.
+    /// Length of an audio or video file, once known; of a subtitle file, when its last subtitle
+    /// ends.
     #[ts(type = "number | null")]
     pub duration_ms: Option<u64>,
     /// Split open double-page spreads into two pages before processing.
@@ -153,6 +164,11 @@ pub struct SourceFile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<crate::PageRange>>")]
     pub chosen_pages: Vec<crate::PageRange>,
+    /// For a subtitle file imported as a transcript (#674), how it was read and the recording
+    /// the researcher paired with it. `None` for every other source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub imported: Option<Box<crate::ImportedTranscript>>,
 }
 
 impl SourceFile {
@@ -170,6 +186,12 @@ impl SourceFile {
             .map(|d| d.original_path.as_str())
             .or(self.origin_path.as_deref())
             .unwrap_or(&self.path)
+    }
+
+    /// The recording the researcher paired with this subtitle file: what its transcript's review
+    /// plays. Never sent, and no part of what the transcript is.
+    pub fn recording(&self) -> Option<&SourceFile> {
+        self.imported.as_ref()?.recording.as_deref()
     }
 
     /// Of `read` pages of this source (all of them, a sample's first ones, a spread's halves),

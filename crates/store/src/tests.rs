@@ -15,6 +15,7 @@ mod fixtures;
 mod forgotten;
 mod full;
 mod handoffs;
+mod imported;
 mod left_as_written;
 mod light;
 mod meaning;
@@ -64,6 +65,7 @@ fn job() -> Job {
             origin_sha256: None,
             origin_path: None,
             chosen_pages: Vec::new(),
+            imported: None,
             read_as: None,
         }],
         setups: vec![Setup {

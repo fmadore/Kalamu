@@ -93,10 +93,12 @@ pub struct DocumentRow {
 impl DocumentRow {
     /// The file a new job reads for this document when it is chosen on the *Projects* page (its
     /// *New job with these* and *Run a workflow*): its original, where it was added.
-    /// None when the file is no longer there, or for a YouTube video, which has no file. The
+    /// None when the file is no longer there, for a YouTube video, which has no file, and for a
+    /// subtitle file, which no task reads: its transcript is read from its result. The
     /// interface's `selectionPaths` (`src/lib/projects.ts`) says the same for its selection bar.
     pub fn file_for_new_job(&self) -> Option<&str> {
-        (!self.missing && self.document.source.kind != kalamu_core::InputKind::YouTube)
+        let kind = self.document.source.kind;
+        (!self.missing && kind != kalamu_core::InputKind::YouTube && !kind.is_imported())
             .then_some(self.document.source.path.as_str())
     }
 }

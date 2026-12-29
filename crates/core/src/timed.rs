@@ -11,10 +11,11 @@ pub fn timed_lines(text: &str) -> Vec<Segment> {
     out
 }
 
-/// Closes each segment at the next one's start when the model gave no end.
+/// Closes each segment at the next one's start when the model gave no end. A subtitle a file
+/// gave keeps the times written there, none too short.
 pub fn close_ends(segments: &mut [Segment]) {
     for i in 0..segments.len() {
-        if segments[i].end_ms <= segments[i].start_ms {
+        if segments[i].cue.is_none() && segments[i].end_ms <= segments[i].start_ms {
             let next = segments.get(i + 1).map(|s| s.start_ms);
             segments[i].end_ms = next
                 .filter(|&n| n > segments[i].start_ms)
@@ -42,11 +43,12 @@ pub fn is_visual_note(text: &str) -> bool {
 }
 
 /// The spoken lines of a timeline, its visual notes left out, each closed where the next spoken
-/// line begins: what subtitles show, since the viewer sees the picture for themselves.
+/// line begins: what subtitles show, since the viewer sees the picture for themselves. A line
+/// that was a file's subtitle stays, whatever it says.
 pub fn spoken(segments: &[Segment]) -> Vec<Segment> {
     let mut out: Vec<Segment> = segments
         .iter()
-        .filter(|s| !is_visual_note(&s.text))
+        .filter(|s| s.cue.is_some() || !is_visual_note(&s.text))
         .cloned()
         .collect();
     close_ends(&mut out);

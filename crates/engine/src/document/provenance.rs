@@ -4,8 +4,8 @@
 use std::collections::BTreeSet;
 
 use kalamu_core::provenance::{
-    GeneratorInfo, ProvenanceDerived, ProvenanceDocument, ProvenanceMerge, ProvenancePage,
-    ProvenancePrompt, ProvenanceRefused, ProvenanceSource,
+    GeneratorInfo, ProvenanceDerived, ProvenanceDocument, ProvenanceImported, ProvenanceMerge,
+    ProvenancePage, ProvenancePrompt, ProvenanceRefused, ProvenanceSource,
 };
 use kalamu_core::speakers::renamed_labels;
 use kalamu_core::{
@@ -141,7 +141,11 @@ impl Engine {
             listed_by_hand,
             cited,
         } = told;
-        let (engine, server) = self.where_read(&setup.provider);
+        let imported = source.imported.as_deref();
+        let (engine, server) = match imported {
+            Some(_) => ("imported", None),
+            None => self.where_read(&setup.provider),
+        };
         let online = source.kind == InputKind::YouTube;
         let preprocessing = done_to(job, source, self.sends_text(job, setup), states);
         let provenance = Provenance {
@@ -181,6 +185,7 @@ impl Engine {
             },
             documents: self.source_documents(job, source),
             engine: engine.into(),
+            imported: imported.map(ProvenanceImported::of),
             provider: setup.provider.clone(),
             server,
             model: setup.model.clone(),
@@ -188,7 +193,10 @@ impl Engine {
             read_on: kalamu_core::ProvenanceReadOn::grouped(read_on),
             request,
             timing: kalamu_core::ProvenanceTiming::of(&timings),
-            prompt: ProvenancePrompt::from_snapshot(&setup.prompt),
+            prompt: match imported {
+                Some(_) => ProvenancePrompt::default(),
+                None => ProvenancePrompt::from_snapshot(&setup.prompt),
+            },
             merge: setup
                 .merge
                 .as_ref()

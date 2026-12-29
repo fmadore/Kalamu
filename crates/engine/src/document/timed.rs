@@ -89,7 +89,7 @@ pub(super) fn absolute(
             end_ms: end_ms.max(start_ms),
             speaker: s.speaker.clone(),
             text,
-            cue: None,
+            cue: s.cue.clone(),
         });
     }
     out

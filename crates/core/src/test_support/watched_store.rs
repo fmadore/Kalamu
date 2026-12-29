@@ -9,7 +9,7 @@ use crate::{
     DrawnRegion, FrozenReference, Job, JobContent, JobHold, JobId, JobLimits, JobProgress,
     JobSources, JobStatus, JobStore, JobSummary, OutdatedFiles, OutputSettings, PassageProposal,
     PieceState, PreparedPage, ProviderId, PrunedResults, ReadingEffect, RegionReading, RunId,
-    SetupId, Snapshot, SourceId, SpeakerNames, SpendingLine, StepProgress, StoreError,
+    SetupId, Snapshot, SourceFile, SourceId, SpeakerNames, SpendingLine, StepProgress, StoreError,
     StoredResult, Task, UnitId, UnreadableJob, WorkflowRun,
 };
 
@@ -61,6 +61,8 @@ passed_on! {
     fn set_job_status(id: JobId, status: JobStatus) -> ();
     fn rename_job(id: JobId, name: &str) -> ();
     fn set_job_output(id: JobId, output: &OutputSettings) -> ();
+    fn create_finished_job(job: &Job, pieces: &[PieceState], results: &[StoredResult]) -> ();
+    fn set_recording(job: JobId, source: SourceId, recording: Option<&SourceFile>) -> ();
     fn delete_job(id: JobId) -> ();
     fn delete_jobs(ids: &[JobId]) -> ();
     fn mark_running_as_interrupted() -> Vec<JobId>;

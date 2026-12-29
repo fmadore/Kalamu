@@ -79,6 +79,7 @@ impl Engine {
         request: &CompareRequest,
     ) -> Result<(Job, Vec<SourceFile>), EngineError> {
         let earlier = self.store.job(request.job)?;
+        crate::imported::read_by_a_model(&earlier)?;
         let sources: Vec<SourceFile> = match &request.sources {
             None => earlier.sources.clone(),
             Some(ids) => {

@@ -118,7 +118,8 @@ pub use bibliography::{
 };
 pub use captions::{
     CaptionCount, CaptionFault, CaptionFormat, CaptionMatter, CaptionNote, Captions,
-    CaptionsPreview, CaptionsRefused, Cue, CueAt, ImportedCaptions, NameFound,
+    CaptionsPreview, CaptionsRefused, Cue, CueAt, ImportedCaptions, ImportedTranscript, NameFound,
+    RecordingDoubt,
 };
 pub use consent::Consents;
 pub use decision::{
@@ -164,7 +165,7 @@ pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
-pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
+pub use ordered::{OwnFile, PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
 pub use page_ranges::{PageRange, PagesRead};
 pub use page_sample::PageSample;

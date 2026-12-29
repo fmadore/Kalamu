@@ -248,6 +248,11 @@ pub struct JobSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub references: bool,
+    /// It holds a transcript imported from a subtitle file: it is listed as *Imported
+    /// transcript*, with no model.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub imported: bool,
     pub setup_count: u32,
     pub pieces_total: u32,
     pub pieces_finished: u32,
@@ -453,6 +458,13 @@ impl Job {
         !self.sources.is_empty() && self.sources.iter().all(|s| s.kind == InputKind::YouTube)
     }
 
+    /// Whether it holds a transcript imported from a subtitle file (#674) rather than what a
+    /// model read: it is finished as it is made, and nothing of it is ever sent to be read
+    /// again.
+    pub fn is_imported(&self) -> bool {
+        self.sources.iter().any(|s| s.kind == InputKind::Captions)
+    }
+
     /// Whether every one of its set-ups reads the works a publication cites (#664).
     pub fn reads_references(&self) -> bool {
         let of = |setup: &Setup| {
@@ -462,14 +474,14 @@ impl Job {
         !self.setups.is_empty() && self.setups.iter().all(of)
     }
 
-    /// The models its set-ups call, each once, in set-up order.
+    /// The models its set-ups call, each once, in set-up order: none for an imported transcript.
     pub fn models(&self) -> Vec<String> {
         let mut models: Vec<String> = Vec::new();
         let called = self
             .setups
             .iter()
             .flat_map(|s| std::iter::once(&s.model).chain(s.merge.as_ref().map(|m| &m.model)));
-        for model in called {
+        for model in called.filter(|m| !m.is_empty()) {
             if !models.contains(model) {
                 models.push(model.clone());
             }

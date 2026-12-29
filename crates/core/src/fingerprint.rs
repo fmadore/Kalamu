@@ -4,7 +4,9 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::{LanguageChoice, PIPELINE_VERSION, PieceRef, PromptSnapshot, Setup, Step, Task};
+use crate::{
+    JobId, LanguageChoice, PIPELINE_VERSION, PieceRef, PromptSnapshot, Setup, SourceId, Step, Task,
+};
 
 /// SHA-256 over the source content, the piece, the set-up and the job's languages.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -151,6 +153,18 @@ impl CacheKey {
             "user_prompt": setup.prompt.user_prompt,
             "options": setup.options,
             "schema": setup.prompt.schema,
+        });
+        Self(sha256_hex(material.to_string().as_bytes()))
+    }
+
+    /// The key of one part of a transcript imported from a file (#674): its job's own. The same
+    /// file imported again is read again, so no job is given what another, or a project file,
+    /// says the file holds.
+    pub fn imported(job: JobId, source: SourceId, piece: &PieceRef) -> Self {
+        let material = serde_json::json!({
+            "imported": job,
+            "source": source,
+            "piece": piece.descriptor(),
         });
         Self(sha256_hex(material.to_string().as_bytes()))
     }

@@ -16,7 +16,7 @@ use crate::ffmpeg::{Ffmpeg, Probe};
 use crate::image_source::Shape;
 use crate::pdf::PdfSource;
 use crate::text_source::{TextSource, extension};
-use crate::{MediaError, audio, checks, hash_file, modified_ms, wav};
+use crate::{MediaError, audio, checks, hash_file, modified_ms};
 
 /// A file read whole that is heavier than this waits for the one before it: several of them held
 /// at once would fill a small computer's memory.
@@ -150,16 +150,12 @@ fn look_at(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<(SourceFile, Seen), M
         InputKind::Audio | InputKind::Video => {
             let sha256 = hash_file(path)?;
             let probe = audio::probe(path, ffmpeg);
-            // A length FFmpeg does not give (none found, or a file whose container does not say
-            // it) is left unknown, never zero, so that a recording is never priced as lasting no
-            // time; a WAV file's header gives its own.
-            duration_ms = probe.as_ref().map(|p| p.duration_ms).filter(|&ms| ms > 0);
-            if kind == InputKind::Audio {
-                duration_ms = duration_ms.or_else(|| wav::duration_ms(path));
-            }
+            duration_ms = audio::length(path, probe.as_ref());
             (sha256, Seen::Recording(probe))
         }
-        InputKind::YouTube => (hash_file(path)?, Seen::Nothing),
+        // Neither is read by a task: a video from YouTube has no file, and a subtitle file is
+        // opened to be imported (`captions`).
+        InputKind::YouTube | InputKind::Captions => (hash_file(path)?, Seen::Nothing),
     };
     let source = SourceFile {
         id: SourceId::new(),
@@ -184,6 +180,7 @@ fn look_at(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<(SourceFile, Seen), M
         origin_sha256: None,
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as,
     };
     Ok((source, seen))

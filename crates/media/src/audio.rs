@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use kalamu_core::{InputKind, PieceRef, PreparedInput, SourceFile, StopSignal, WarningKind};
 
 use crate::ffmpeg::{Ffmpeg, Probe};
-use crate::{MediaError, Unprepared};
+use crate::{MediaError, Unprepared, wav};
 
 /// Default length of a piece: what iwac-ai-pipelines found works for Gemini, and short
 /// enough that a failed or interrupted piece costs little to redo.
@@ -306,6 +306,24 @@ impl AudioSource {
 /// Length and streams, for a source being added.
 pub fn probe(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Option<Probe> {
     ffmpeg?.probe(path).ok()
+}
+
+/// How long the recording at `path` lasts, as it was probed. A length FFmpeg does not give (none
+/// found, or a file whose container does not say it) is left unknown, never zero, so that a
+/// recording is never priced as lasting no time; a WAV file's header gives its own.
+pub(crate) fn length(path: &Path, probe: Option<&Probe>) -> Option<u64> {
+    let probed = probe.map(|p| p.duration_ms).filter(|&ms| ms > 0);
+    probed.or_else(|| wav::duration_ms(path))
+}
+
+/// How long the recording at `path` lasts, when that can be told, without reading it whole for
+/// its fingerprint as adding it does.
+pub fn recording_length(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<Option<u64>, MediaError> {
+    std::fs::metadata(path).map_err(|e| MediaError::Read {
+        path: path.display().to_string(),
+        message: e.to_string(),
+    })?;
+    Ok(length(path, probe(path, ffmpeg).as_ref()))
 }
 
 /// Checks on a recording before a job: no FFmpeg to read it, no sound track, very quiet, very

@@ -138,6 +138,7 @@ impl SourceFile {
             origin_sha256: None,
             origin_path: None,
             chosen_pages: Vec::new(),
+            imported: None,
             read_as: None,
         };
         source.settle_pages();
@@ -208,16 +209,22 @@ impl SourceFile {
         (self.sha256.as_str(), piece.clone())
     }
 
-    /// The files on this PC the source reads: its pages' for a document of pages, its own
-    /// otherwise, none for a YouTube video.
-    pub fn files(&self) -> Vec<&str> {
+    /// The researcher's files the source is made of: its pages' for a document of pages, its own
+    /// otherwise, with the recording paired with a subtitle file; none for a YouTube video.
+    pub fn own_files(&self) -> Vec<OwnFile<'_>> {
         if self.is_page_set() {
-            self.pages.iter().map(|p| p.path.as_str()).collect()
-        } else if self.kind == InputKind::YouTube {
-            Vec::new()
-        } else {
-            vec![self.path.as_str()]
+            return self.pages.iter().map(OwnFile::of_page).collect();
         }
+        if self.kind == InputKind::YouTube {
+            return Vec::new();
+        }
+        let own = std::iter::once(self).chain(self.recording());
+        own.map(OwnFile::of).collect()
+    }
+
+    /// Where [`SourceFile::own_files`] are.
+    pub fn files(&self) -> Vec<&str> {
+        self.own_files().into_iter().map(|file| file.path).collect()
     }
 
     /// The file a piece is read from: a page's own file in a document of pages, the source's
@@ -238,6 +245,38 @@ impl SourceFile {
     /// pages' name), so its dots are not an extension.
     pub fn names_itself(&self) -> bool {
         self.kind == InputKind::YouTube || self.is_page_set()
+    }
+}
+
+/// One of the files a source is made of ([`SourceFile::own_files`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OwnFile<'a> {
+    pub path: &'a str,
+    pub file_name: &'a str,
+    pub sha256: &'a str,
+    pub size_bytes: u64,
+    pub modified_ms: Option<i64>,
+}
+
+impl<'a> OwnFile<'a> {
+    fn of(source: &'a SourceFile) -> Self {
+        Self {
+            path: &source.path,
+            file_name: &source.file_name,
+            sha256: &source.sha256,
+            size_bytes: source.size_bytes,
+            modified_ms: source.modified_ms,
+        }
+    }
+
+    fn of_page(page: &'a PageFile) -> Self {
+        Self {
+            path: &page.path,
+            file_name: &page.file_name,
+            sha256: &page.sha256,
+            size_bytes: page.size_bytes,
+            modified_ms: page.modified_ms,
+        }
     }
 }
 

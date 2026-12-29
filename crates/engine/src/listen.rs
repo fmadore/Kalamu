@@ -52,6 +52,14 @@ impl Engine {
             .iter()
             .find(|s| s.id == source_id)
             .ok_or(EngineError::Store(StoreError::NotFound))?;
+        // An imported transcript is heard on the recording paired with it, whose clock its
+        // times are on.
+        let source = match &source.imported {
+            Some(_) => source
+                .recording()
+                .ok_or_else(|| EngineError::NoRecording(source.file_name.clone()))?,
+            None => source,
+        };
         let piece = self
             .store
             .source_pieces(job_id, setup_id, source_id)?

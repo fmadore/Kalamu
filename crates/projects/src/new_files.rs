@@ -10,7 +10,7 @@ use kalamu_core::new_files::{
     FolderFile, HeldFile, NewFile, ProjectFolder, ReadLike, name_of, same_place,
 };
 use kalamu_core::{
-    Document, DocumentId, InputKind, JobHead, JobId, JobStatus, ProjectError, ProjectId,
+    Document, DocumentId, InputKind, JobHead, JobId, JobStatus, OwnFile, ProjectError, ProjectId,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -33,48 +33,28 @@ pub enum FolderAsk {
     Stop,
 }
 
-/// The files a document is made of: its pages', or its own; for a text Kalamu made, the
-/// original it was made from too.
+/// The files a document is made of ([`kalamu_core::SourceFile::own_files`]); for a text Kalamu
+/// made, the original it was made from too.
 fn files_of(document: &Document) -> Vec<HeldFile> {
     let source = &document.source;
-    let held = |path: &str, file_name: &str, sha256: &str, size_bytes, modified_ms| HeldFile {
-        path: path.to_string(),
-        file_name: file_name.to_string(),
-        sha256: sha256.to_string(),
-        size_bytes,
-        modified_ms,
+    let held = |file: OwnFile<'_>| HeldFile {
+        path: file.path.to_string(),
+        file_name: file.file_name.to_string(),
+        sha256: file.sha256.to_string(),
+        size_bytes: file.size_bytes,
+        modified_ms: file.modified_ms,
         added_at: document.created_at,
     };
-    if source.is_page_set() {
-        let pages = source.pages.iter();
-        return pages
-            .map(|p| {
-                held(
-                    &p.path,
-                    &p.file_name,
-                    &p.sha256,
-                    p.size_bytes,
-                    p.modified_ms,
-                )
-            })
-            .collect();
-    }
-    let mut files: Vec<HeldFile> = source
-        .files()
-        .into_iter()
-        .map(|path| {
-            held(
-                path,
-                &source.file_name,
-                &source.sha256,
-                source.size_bytes,
-                source.modified_ms,
-            )
-        })
-        .collect();
+    let mut files: Vec<HeldFile> = source.own_files().into_iter().map(held).collect();
     let original = source.original_path();
-    if !files.is_empty() && original != source.path {
-        files.push(held(original, &name_of(original), "", 0, None));
+    if !source.is_page_set() && !files.is_empty() && original != source.path {
+        files.push(held(OwnFile {
+            path: original,
+            file_name: &name_of(original),
+            sha256: "",
+            size_bytes: 0,
+            modified_ms: None,
+        }));
     }
     files
 }

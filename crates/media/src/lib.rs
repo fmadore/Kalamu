@@ -11,6 +11,7 @@ mod at_once;
 mod audio;
 mod audio_format;
 pub mod bundled;
+pub mod captions;
 mod checks;
 mod expand;
 mod ffmpeg;
@@ -47,7 +48,9 @@ use thiserror::Error;
 
 pub use added::{inspect, inspect_all};
 pub use at_once::{parallel, workers};
-pub use audio::{AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan};
+pub use audio::{
+    AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan, recording_length,
+};
 pub use expand::{Expanded, Refused, expand, is_a_programs, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
@@ -109,6 +112,9 @@ pub enum MediaError {
     /// A region of a page that cannot be cut; [`RegionRefusal::code`] names which.
     #[error(transparent)]
     Region(#[from] RegionRefusal),
+    /// A subtitle file that cannot be read, and where.
+    #[error(transparent)]
+    Captions(#[from] kalamu_core::CaptionsRefused),
 }
 
 /// How the text of a file is read ([`kalamu_core::text_reading`]); `None` for a file of a kind
@@ -121,7 +127,11 @@ pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
             text.reading().ok().or_else(|| text.reading_once_read())
         }
         InputKind::Pdf => Some(TextReading::PdfByPlace),
-        InputKind::Image | InputKind::Audio | InputKind::Video | InputKind::YouTube => None,
+        InputKind::Image
+        | InputKind::Audio
+        | InputKind::Video
+        | InputKind::YouTube
+        | InputKind::Captions => None,
     }
 }
 

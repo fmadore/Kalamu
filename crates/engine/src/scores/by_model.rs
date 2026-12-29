@@ -469,7 +469,8 @@ impl Engine {
         let mut shared: HashMap<(DocumentId, Task, String, Wanted), Shared> = HashMap::new();
         for (id, read) in by_job {
             let mut job = match self.store.job(id) {
-                Ok(job) if TASKS.contains(&job.task) => job,
+                // No model read an imported transcript.
+                Ok(job) if TASKS.contains(&job.task) && !job.is_imported() => job,
                 Ok(_) | Err(StoreError::NotFound) => continue,
                 Err(e) => return Err(e.into()),
             };

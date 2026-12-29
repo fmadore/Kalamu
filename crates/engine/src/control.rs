@@ -300,8 +300,10 @@ impl Engine {
     /// send (skipping set-ups whose answers are already wholly cached, #497), and those of the
     /// steps of its workflow run that may start when it ends. Consent is asked for each before a
     /// job is started, resumed or retried, as before one is created.
+    /// Refused for a transcript imported from a file, which has nothing to start.
     pub fn providers_ahead(&self, id: JobId) -> Result<Vec<ProviderId>, EngineError> {
         let job = self.store.job(id)?;
+        crate::imported::read_by_a_model(&job)?;
         let pieces = self.store.pieces(id)?;
         let mut out: Vec<ProviderId> = Vec::new();
         for setup in &job.setups {

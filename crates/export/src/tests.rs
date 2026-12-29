@@ -15,6 +15,7 @@ use super::*;
 
 mod cited;
 mod decisions;
+mod imported;
 mod labels;
 mod own_server;
 mod page_xml;
@@ -51,6 +52,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_sha256: None,
         origin_path: None,
         chosen_pages: Vec::new(),
+        imported: None,
         read_as: None,
     }
 }
@@ -108,6 +110,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
             pages: kalamu_core::provenance::ProvenancePage::of(&source.pages),
         },
         documents: vec![],
+        imported: None,
         engine: "cloud".into(),
         provider: setup.provider.clone(),
         server: None,

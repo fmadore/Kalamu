@@ -152,6 +152,10 @@ fn set_against<'a>(files: &'a [Met], look: &LookIn, shared: &Looking<'_>) -> Fil
         let (Some(kind), Some(text)) = (InputKind::from_path(&path), path.to_str()) else {
             continue;
         };
+        // A subtitle file is imported by the researcher, not read by a job a folder starts.
+        if kind.is_imported() {
+            continue;
+        }
         if known.holds_place(text) {
             out.held += 1;
             continue;

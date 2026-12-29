@@ -84,6 +84,8 @@ impl OpenSource {
             )?)),
             InputKind::Text => Ok(Self::Text(TextSource::of_job(source)?)),
             InputKind::YouTube => Ok(Self::YouTube(source.path.clone())),
+            // Imported as it stands (`captions`), never prepared for a model.
+            InputKind::Captions => Err(MediaError::UnsupportedKind),
         }
     }
 

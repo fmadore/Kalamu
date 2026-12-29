@@ -18,7 +18,12 @@ youtube?: boolean,
  * It reads the works its publications cite: it is listed as *Extract bibliographic
  * references* rather than as the analysis it is to the engine.
  */
-references?: boolean, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
+references?: boolean, 
+/**
+ * It holds a transcript imported from a subtitle file: it is listed as *Imported
+ * transcript*, with no model.
+ */
+imported?: boolean, setup_count: number, pieces_total: number, pieces_finished: number, pieces_failed: number, 
 /**
  * Finished pieces whose answer stopped at the model's output limit.
  */

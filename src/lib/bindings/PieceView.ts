@@ -10,6 +10,7 @@ import type { Segment } from "./Segment";
 import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
 import type { SpeakerRole } from "./SpeakerRole";
+import type { TimesLost } from "./TimesLost";
 import type { TranslationDoubt } from "./TranslationDoubt";
 
 /**
@@ -29,9 +30,14 @@ ai_text: string | null,
  */
 corrected_text: string | null, reviewed: boolean, model_version: string | null, cost_usd: number | null, 
 /**
- * Timed lines of a transcription, relative to the start of the piece.
+ * Timed lines of a transcription, relative to the start of the piece: as the model gave
+ * them, or, for subtitles imported from a file, with the researcher's words.
  */
 segments: Array<Segment>, 
+/**
+ * Set when the correction of imported subtitles has lost their times.
+ */
+times_lost?: TimesLost, 
 /**
  * An analysis's answers from the model, never edited.
  */

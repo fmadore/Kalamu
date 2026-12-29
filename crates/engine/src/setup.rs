@@ -108,6 +108,7 @@ impl Engine {
     /// pipeline, are its own.
     pub fn pipeline_of(&self, job: JobId) -> Result<kalamu_prompts::Pipeline, EngineError> {
         let job = self.job(job)?;
+        crate::imported::read_by_a_model(&job)?;
         let setups = job.setups.iter();
         Ok(kalamu_prompts::Pipeline {
             id: String::new(),

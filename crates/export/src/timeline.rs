@@ -2,7 +2,7 @@
 //! cues.
 
 use kalamu_core::timed::{close_ends, segments_from_text, spoken};
-use kalamu_core::{ExportDocument, PieceRef, Segment};
+use kalamu_core::{ExportDocument, ExportPart, PieceRef, Segment};
 
 use crate::breaks::{Piece, pieces, room};
 
@@ -20,21 +20,65 @@ const MIN_CUE_MS: u64 = 1_000;
 /// without timed segments are read for `[hh:mm:ss]` markers, as written by the interview
 /// prompts.
 pub fn timeline(doc: &ExportDocument) -> Vec<Segment> {
-    let mut out = open_timeline(doc);
+    let mut out: Vec<Segment> = open_timeline(doc).into_iter().flatten().collect();
     close_ends(&mut out);
+    out
+}
+
+/// Words of the document and when they are said, as a table or a TEI file sets them out: each
+/// segment of [`timeline`], and a part whose words have no times of their own whole, within the
+/// part's.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Said {
+    /// None for words that no time is known of: a passage of a text.
+    pub times: Option<(u64, u64)>,
+    pub speaker: Option<String>,
+    pub text: String,
+}
+
+/// Every word of the document in its order, none left out for want of a time.
+pub(crate) fn said(doc: &ExportDocument) -> Vec<Said> {
+    let parts = open_timeline(doc);
+    let counts: Vec<usize> = parts.iter().map(Vec::len).collect();
+    let mut timed: Vec<Segment> = parts.into_iter().flatten().collect();
+    close_ends(&mut timed);
+    let mut timed = timed.into_iter();
+    let mut out = Vec::new();
+    for (part, count) in doc.parts.iter().zip(counts) {
+        out.extend(timed.by_ref().take(count).map(|s| Said {
+            times: Some((s.start_ms, s.end_ms)),
+            speaker: s.speaker,
+            text: s.text,
+        }));
+        if count == 0 && part.failed.is_none() && !part.text.trim().is_empty() {
+            out.push(Said {
+                times: match part.piece {
+                    PieceRef::Segment {
+                        start_ms, end_ms, ..
+                    } => Some((start_ms, end_ms)),
+                    PieceRef::Page { .. }
+                    | PieceRef::Whole
+                    | PieceRef::Passage { .. }
+                    | PieceRef::Turns { .. } => None,
+                },
+                speaker: None,
+                text: part.text.trim().to_string(),
+            });
+        }
+    }
     out
 }
 
 /// [`timeline`] without a video's visual notes, each spoken line running on to the next: what
 /// subtitles show (`kalamu_core::timed::spoken`).
 pub fn spoken_timeline(doc: &ExportDocument) -> Vec<Segment> {
-    spoken(&open_timeline(doc))
+    let lines: Vec<Segment> = open_timeline(doc).into_iter().flatten().collect();
+    spoken(&lines)
 }
 
-/// The document's segments on the recording's clock, the ends the model gave none still open.
-fn open_timeline(doc: &ExportDocument) -> Vec<Segment> {
-    let mut out = Vec::new();
-    for part in &doc.parts {
+/// Each part's segments on the recording's clock, the ends the model gave none still open.
+fn open_timeline(doc: &ExportDocument) -> Vec<Vec<Segment>> {
+    let of = |part: &ExportPart| {
         let offset = match part.piece {
             PieceRef::Segment { start_ms, .. } => start_ms,
             PieceRef::Page { .. }
@@ -42,17 +86,17 @@ fn open_timeline(doc: &ExportDocument) -> Vec<Segment> {
             | PieceRef::Passage { .. }
             | PieceRef::Turns { .. } => 0,
         };
-        if part.segments.is_empty() {
-            out.extend(segments_from_text(&part.text, offset));
-        } else {
-            out.extend(part.segments.iter().cloned());
+        match part.segments.is_empty() {
+            true => segments_from_text(&part.text, offset),
+            false => part.segments.clone(),
         }
-    }
-    out
+    };
+    doc.parts.iter().map(of).collect()
 }
 
 /// A subtitle cue: when it shows, who speaks, its words, and whether it opens its line, where
-/// a subtitle file that names the speakers writes the name.
+/// a subtitle file that names the speakers writes the name; and what the file it came from
+/// calls it, when it came from one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cue {
     pub start_ms: u64,
@@ -60,9 +104,11 @@ pub struct Cue {
     pub speaker: Option<String>,
     pub text: String,
     pub opens_line: bool,
+    pub id: Option<String>,
 }
 
-/// Subtitle cues, the same in every subtitle format: a long line is cut at word boundaries, or
+/// Subtitle cues, the same in every subtitle format: a subtitle imported from a file as the file
+/// has it, its times and its line breaks its own; of any other line, a long line is cut at word boundaries, or
 /// between the characters of a script that writes no space ([`crate::breaks`]), into
 /// cues of even length, the speaker's name taking its room in the first where names are written
 /// (`speaker_labels`), so no cue is a sliver of a word or two; a line too short to show each cue
@@ -71,6 +117,17 @@ pub struct Cue {
 pub fn cues(segments: &[Segment], speaker_labels: bool) -> Vec<Cue> {
     let mut out = Vec::new();
     for seg in segments {
+        if let Some(mark) = &seg.cue {
+            out.push(Cue {
+                start_ms: seg.start_ms,
+                end_ms: seg.end_ms,
+                speaker: seg.speaker.clone(),
+                text: seg.text.clone(),
+                opens_line: true,
+                id: mark.id.clone(),
+            });
+            continue;
+        }
         let words = pieces(&seg.text, MAX_CUE_CHARS);
         if words.is_empty() {
             continue;
@@ -104,6 +161,7 @@ pub fn cues(segments: &[Segment], speaker_labels: bool) -> Vec<Cue> {
                 speaker: seg.speaker.clone(),
                 text: chunk,
                 opens_line: i == 0,
+                id: None,
             });
         }
     }

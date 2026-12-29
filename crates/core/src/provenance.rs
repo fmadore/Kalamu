@@ -28,8 +28,16 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub documents: Vec<ProvenanceDocument>,
     /// Where the pages were read: `cloud` (a company's service), `offline` (an engine inside
-    /// Kalamu) or `own` (a server of the researcher's own, named in `server`).
+    /// Kalamu) or `own` (a server of the researcher's own, named in `server`); or `imported`,
+    /// for a transcript no model read, which has no provider, model nor prompt but says in
+    /// `imported` how it came.
     pub engine: String,
+    /// The transcript was imported from a subtitle file (#674): how the file was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub imported: Option<ProvenanceImported>,
+    #[serde(default = "nobody", skip_serializing_if = "is_nobody")]
+    #[ts(optional, as = "Option<ProviderId>")]
     pub provider: ProviderId,
     /// For a server of the researcher's own, its name and address as they stand when these
     /// files are written; [`Provenance::read_on`] gives them as they stood when each piece
@@ -38,6 +46,8 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub server: Option<ServerRecord>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(optional, as = "Option<String>")]
     pub model: String,
     /// The versions the provider reported, when they differ from `model`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -63,6 +73,8 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub timing: Option<crate::ProvenanceTiming>,
+    #[serde(default, skip_serializing_if = "ProvenancePrompt::is_none")]
+    #[ts(optional, as = "Option<ProvenancePrompt>")]
     pub prompt: ProvenancePrompt,
     /// For a table of contents, the model and prompt that combined the pages' readings; the
     /// fields above are those that read each page.
@@ -92,7 +104,8 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<u32>,
     /// Passages of a translated transcript whose correction no longer has one paragraph per
-    /// line of the transcript: their times could not be kept, so no subtitles are written.
+    /// line of the transcript, and parts of an imported one whose correction no longer has one
+    /// per subtitle: their times could not be kept, so no subtitles are written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lines_changed: Vec<u32>,
     /// Fixes applied to working copies before processing (`split_spread`, `rotate`…).
@@ -184,6 +197,52 @@ impl Provenance {
             .or_else(|| self.read_on.iter().find_map(|on| on.server.as_ref()))
             .map_or(self.provider.as_str(), |server| server.name.as_str())
     }
+}
+
+/// No provider: a transcript was imported ([`Provenance::imported`]).
+fn nobody() -> ProviderId {
+    ProviderId::new("")
+}
+
+fn is_nobody(provider: &ProviderId) -> bool {
+    provider.as_str().is_empty()
+}
+
+/// Where an imported transcript came from: its subtitle file is the record's `source`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceImported {
+    pub captions: crate::ImportedCaptions,
+    /// The recording the researcher paired with it, by its name and content: they said it is the
+    /// one transcribed, which Kalamu has not checked but for its length.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub recording: Option<ProvenanceRecording>,
+}
+
+impl ProvenanceImported {
+    pub fn of(imported: &crate::ImportedTranscript) -> Self {
+        let recording = imported.recording.as_deref();
+        Self {
+            captions: imported.captions.clone(),
+            recording: recording.map(|r| ProvenanceRecording {
+                file_name: r.file_name.clone(),
+                sha256: r.sha256.clone(),
+                duration_ms: r.duration_ms,
+            }),
+        }
+    }
+}
+
+/// The recording paired with an imported transcript.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceRecording {
+    pub file_name: String,
+    pub sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub duration_ms: Option<u64>,
 }
 
 /// A file a job wrote, as it was written.
@@ -670,7 +729,7 @@ pub struct ProvenanceDerived {
     pub unit: Option<crate::FrozenUnit>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ProvenancePrompt {
     pub preset_id: Option<String>,
@@ -686,6 +745,12 @@ pub struct ProvenancePrompt {
 }
 
 impl ProvenancePrompt {
+    /// Whether nothing was asked of any model: every prompt recorded has its SHA-256, an empty
+    /// one too.
+    pub fn is_none(&self) -> bool {
+        self.sha256.is_empty()
+    }
+
     pub fn from_snapshot(prompt: &crate::PromptSnapshot) -> Self {
         Self {
             preset_id: prompt.preset_id.clone(),
