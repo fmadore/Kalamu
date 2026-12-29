@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { panStep, rovingStop, rovingTarget, scrollsItself } from './keys.js';
+import { isTab, panStep, rovingStop, rovingTarget, scrollsItself } from './keys.js';
+
+describe('the Tab key', () => {
+	it('is known by its name, or by its place alone, as Shift+Tab is in WebKit on Linux', () => {
+		expect(isTab({ key: 'Tab', code: 'Tab' })).toBe(true);
+		expect(isTab({ key: 'Unidentified', code: 'Tab' })).toBe(true);
+		expect(isTab({ key: 'Unidentified', code: 'F13' })).toBe(false);
+	});
+});
 
 describe('marks sharing one tab stop', () => {
 	const order = [3, 5, 8, 13];

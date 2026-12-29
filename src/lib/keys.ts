@@ -3,6 +3,13 @@
 // field or pane it was pressed in rather than to the window's shortcuts.
 
 import type { Attachment } from 'svelte/attachments';
+import { system } from './platform.js';
+
+/** Whether a key is Tab, with Shift or alone: WebKit on Linux gives Shift+Tab no name, and says
+ * only which key it is. */
+export function isTab(e: Pick<KeyboardEvent, 'key' | 'code'>): boolean {
+	return e.key === 'Tab' || e.code === 'Tab';
+}
 
 /** The place a key moves to among marks that share one tab stop, in the order they stand:
  * the next or previous with → and ←, the first or last with Home and End; null for any other
@@ -90,6 +97,33 @@ if (typeof document !== 'undefined') {
 						)
 					: null;
 			pressed = control ? { control, at: performance.now() } : null;
+		},
+		true
+	);
+}
+
+/** What the pointer last landed on, until Tab is pressed. */
+let landed: Element | null = null;
+// After a click, WebKit looks back for the Tab key from what the pointer landed on, the words
+// inside a button, not from the button: Shift+Tab finds the button itself, and stays there
+// however often it is pressed. Given the focus anew, the control is where it looks back from. A
+// field needs none of it, and would lose what is selected in it.
+if (typeof document !== 'undefined' && system !== 'windows') {
+	document.addEventListener(
+		'pointerdown',
+		(e) => (landed = e.target instanceof Element ? e.target : null),
+		true
+	);
+	document.addEventListener(
+		'keydown',
+		(e) => {
+			if (!isTab(e)) return;
+			const now = document.activeElement;
+			const inside = landed && now !== document.body && now?.contains(landed);
+			landed = null;
+			if (!inside || !e.shiftKey || !(now instanceof HTMLElement) || now.matches(FIELDS)) return;
+			now.blur();
+			now.focus({ preventScroll: true });
 		},
 		true
 	);

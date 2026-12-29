@@ -5,7 +5,7 @@
 // are found by their accessible names, as a screen reader finds them.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openView, primary, tabTo } from './helpers.js';
+import { openView, pressTo, primary, tabTo } from './helpers.js';
 
 // WebKit opens the dev server's pages slowly while other workers start.
 test.describe.configure({ timeout: 60_000 });
@@ -527,4 +527,11 @@ test('a newer release is told at the sidebar’s foot until hidden from the keyb
 	await openView(page, 'jobs&release');
 	await expect(sidebar.getByRole('button', { name: /^Settings/ })).toBeVisible();
 	await expect(sidebar.getByText(/is available\./)).toHaveCount(0);
+});
+
+test('after a click, Shift+Tab goes on to what stands before', async ({ page }) => {
+	const main = await openView(page, 'new');
+	const task = (name: RegExp) => main.getByRole('button', { name });
+	await task(/^Read a YouTube video/).click();
+	await pressTo(page, task(/^Transcribe audio/), 'Shift+Tab', 3);
 });

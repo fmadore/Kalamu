@@ -14,7 +14,7 @@
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import { modelSummary } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { giveFocusBack } from '#lib/keys.js';
+	import { giveFocusBack, isTab } from '#lib/keys.js';
 	import { findModels } from '#lib/modelSearch.js';
 	import { tierOf, type ModelGroup } from '#lib/tiers.js';
 
@@ -192,7 +192,7 @@
 				active = keyOf(start);
 				reveal(active, true);
 			}
-		} else if (e.key === 'Tab') {
+		} else if (isTab(e)) {
 			popup?.hidePopover();
 		}
 	}
