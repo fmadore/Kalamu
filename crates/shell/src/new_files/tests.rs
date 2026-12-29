@@ -1,6 +1,8 @@
 //! A project's folders on a real disk, looked in again and again as the researcher works: what
 //! came is said once, until it is added or left out.
 
+use std::cell::Cell;
+
 use kalamu_core::{InputKind, ProjectId, SourceFile, SourceId};
 use kalamu_projects::FolderAsk;
 use kalamu_store::SqliteStore;
@@ -11,6 +13,8 @@ struct Place {
     dir: tempfile::TempDir,
     looker: Looker,
     project: ProjectId,
+    /// How many files were written here.
+    written: Cell<usize>,
 }
 
 impl Place {
@@ -29,6 +33,7 @@ impl Place {
             dir,
             looker,
             project,
+            written: Cell::new(0),
         }
     }
 
@@ -40,8 +45,11 @@ impl Place {
     fn put(&self, name: &str) -> PathBuf {
         let path = self.at(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        // Of a length of its own, as files are.
-        std::fs::write(&path, format!("{name} {}", "x".repeat(name.len() * 7))).unwrap();
+        // Each of a length of its own, as files are: two of one length, written in the same
+        // instant, are taken for one file that was moved.
+        self.written.set(self.written.get() + 1);
+        let length = 100 * self.written.get();
+        std::fs::write(&path, format!("{name:x<length$}")).unwrap();
         path
     }
 
