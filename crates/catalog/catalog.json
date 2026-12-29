@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-29",
-  "revision": 41,
+  "revision": 42,
   "latest_version": "2.3.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -3575,9 +3575,9 @@
       "provider": "local-llm",
       "id": "afrique-qwen-8b",
       "name": "AfriqueQwen 8B",
-      "description": "Qwen 3 8B, trained further by McGill NLP on twenty African languages (Q4_K_M, CC BY 4.0). Reads texts only, no page images. In Kalamu’s trial it translated better than Gemma 4 E4B from Yoruba and Zulu, but gave 5 of 18 texts back empty or untranslated. Check a sample. Needs about 10 GB of free memory.",
-      "summary": "Offline, for texts only: Yoruba, Zulu and other African languages. 5.0 GB.",
-      "good_for": "translations from Yoruba, Zulu and other African languages, on a computer with 16 GB of memory.",
+      "description": "Qwen 3 8B, trained further by McGill NLP on twenty African languages (Q4_K_M, CC BY 4.0). Reads texts only, no page images. In Kalamu’s trials Sunflower 9B translated these languages better: keep this one for Tigrinya, which Sunflower 9B does not know. It gave 5 of 18 texts back empty or untranslated. Check a sample. Needs about 10 GB of free memory.",
+      "summary": "Offline, for texts only: Tigrinya, which Sunflower 9B does not know. 5.0 GB.",
+      "good_for": "translations from Tigrinya, on a computer with 16 GB of memory.",
       "licence": {
         "name": "CC BY 4.0",
         "page": "https://huggingface.co/McGill-NLP/AfriqueQwen-8B"
@@ -3605,9 +3605,52 @@
       },
       "translations": {
         "fr": {
-          "description": "Qwen 3 8B, entraîné par McGill NLP sur vingt langues africaines (Q4_K_M, CC BY 4.0). Lit seulement des textes, pas d’images de pages. Dans l’essai de Kalamu, il traduisait mieux que Gemma 4 E4B depuis le yoruba et le zoulou, mais a rendu 5 textes sur 18 vides ou non traduits. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
-          "summary": "Hors ligne, textes seulement : yoruba, zoulou et autres langues africaines. 5,0 Go.",
-          "good_for": "les traductions du yoruba, du zoulou et d’autres langues africaines, avec 16 Go de mémoire."
+          "description": "Qwen 3 8B, entraîné par McGill NLP sur vingt langues africaines (Q4_K_M, CC BY 4.0). Lit seulement des textes, pas d’images de pages. Dans les essais de Kalamu, Sunflower 9B traduisait mieux ces langues : gardez celui-ci pour le tigrigna, que Sunflower 9B ne connaît pas. Il a rendu 5 textes sur 18 vides ou non traduits. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
+          "summary": "Hors ligne, textes seulement : le tigrigna, que Sunflower 9B ne connaît pas. 5,0 Go.",
+          "good_for": "les traductions du tigrigna, avec 16 Go de mémoire."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "sunflower-9b",
+      "name": "Sunflower 9B",
+      "description": "Qwen 3.5 9B, trained further by Sunbird AI to translate between English and 67 African languages (Q4_K_M, Apache 2.0). For translations only, of texts and not of page images. In Kalamu’s trial it translated 26 short stories from 13 of these languages, each closer to the original than Gemma 4 E4B’s. It was not taught Mooré, Dioula or Fon. Check a sample. Needs about 10 GB of free memory.",
+      "summary": "Offline, translations only: 67 African languages, from Yoruba to Zulu. 5.7 GB.",
+      "good_for": "translations from Hausa, Yoruba, Swahili, Wolof and 63 other African languages, on a computer with 16 GB of memory.",
+      "licence": {
+        "name": "Apache 2.0",
+        "page": "https://huggingface.co/Sunbird/Sunflower-Qwen3.5-9B-GGUF"
+      },
+      "tasks": [
+        "analysis"
+      ],
+      "only_for": [
+        "translation"
+      ],
+      "inputs": [
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_memory_gb": 16,
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Qwen 3.5 9B, entraîné par Sunbird AI à traduire entre l’anglais et 67 langues africaines (Q4_K_M, Apache 2.0). Pour les traductions seulement, de textes et non d’images de pages. Dans l’essai de Kalamu, il a traduit 26 courts récits de 13 de ces langues, chacun plus près de l’original que Gemma 4 E4B. Il n’a appris ni le mooré, ni le dioula, ni le fon. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
+          "summary": "Hors ligne, traductions seulement : 67 langues africaines, du yoruba au zoulou. 5,7 Go.",
+          "good_for": "les traductions du haoussa, du yoruba, du swahili, du wolof et de 63 autres langues africaines, avec 16 Go de mémoire."
         }
       }
     },

@@ -125,10 +125,15 @@ pub fn document_text(input: &PreparedInput) -> String {
 
 /// A plain-text document wrapped with its name, for providers that take text parts.
 pub fn tagged_document(input: &PreparedInput) -> String {
+    tagged(Some(&input.file_name), &document_text(input))
+}
+
+/// A document's text, or a part of it, wrapped with the document's name unless it was said before.
+pub fn tagged(name: Option<&str>, text: &str) -> String {
+    let name = name.map(|name| format!(" name=\"{}\"", name.replace('"', "'")));
     format!(
-        "<document name=\"{}\">\n{}\n</document>",
-        input.file_name.replace('"', "'"),
-        document_text(input)
+        "<document{}>\n{text}\n</document>",
+        name.unwrap_or_default()
     )
 }
 

@@ -48,7 +48,8 @@ offered.
 
 - **AfriqueQwen 8B is offered under *Choose a larger language model*, never as the default**, for
   what it does best: translating from Yoruba, Zulu and other African languages. Its description says
-  that it reads texts only, and how many came back empty or untranslated.
+  that it reads texts only, and how many came back empty or untranslated. *Since 29 December,
+  for Tigrinya alone: [Sunflower 9B](2026-12-29-sunflower-9b-offline.md) translates the others better.*
 - **Kalamu says so when it happens**, whatever the model
   ([decision](2026-12-26-a-translation-that-comes-back-empty.md)), and the guide says how to name the
   language. The ready-made prompt stays as it is: a translation does not ask what language its text is

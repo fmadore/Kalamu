@@ -66,9 +66,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   question (*Which of these speak of my question?*), or analysing an interview transcript into
   themes and verified quotations linked back to the speaker and timestamp (*Analyse this
   interview*). Offline, Google's small language models (Gemma 4 E4B and E2B) can analyse texts and
-  photographed pages, build tables of contents, correct text and translate locally, and McGill NLP's
-  AfriqueQwen 8B texts in African languages; they are weaker than cloud models and slower on a CPU,
-  so check their output carefully.
+  photographed pages, build tables of contents, correct text and translate locally, and Sunbird
+  AI's Sunflower 9B translates texts from and into 67 African languages; they are weaker than cloud
+  models and slower on a CPU, so check their output carefully.
 - **Sort thousands of files with a quick decision**: ask each picture, PDF page or text your own
   closed questions (*Is this page handwritten?*, *What kind of document is it?*, *How legible is
   it?*) and Google's Gemini Decision 2 answers each with a probability, for a fraction of what

@@ -79,9 +79,11 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
   model has never run on a graphics card. Now it did if `provenance.json`, beside the text, gives
   `vulkan`, `opencl` or `metal` as its `device`, and not `cpu`. Download **GigaAM Multilingual v2**
   (828 MB) too, and transcribe `interview.wav`, in English. Then **Omnilingual ASR 1B** (1.0 GB), with
-  the same recording: its text has no capitals and no full stops, and its lines follow the pauses. On a computer with 16 GB of memory, also
-  download **AfriqueQwen 8B** (5.0 GB), under **Choose a larger language model**, and translate a text
-  in Yoruba or Swahili.
+  the same recording: its text has no capitals and no full stops, and its lines follow the pauses. On a
+  computer with 16 GB of memory, also download **Sunflower 9B** (5.7 GB), under **Choose a larger
+  language model**, and translate a text of several paragraphs in Yoruba or Swahili, then a subtitle
+  file: every paragraph and every line comes back in its place. New job offers this model for
+  **Translate a text** only.
 - [ ] **11. An Arabic word in a searchable PDF** (nothing to pay). Read the Arabic PDF with
   *Tesseract*, as **Searchable PDF**. Open the result in Edge, or in Preview on the Mac, and look for
   a word, typed as usual. It is found, and marked where it stands.

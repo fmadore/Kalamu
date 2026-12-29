@@ -31,16 +31,9 @@ pub(super) fn server_arguments(
     .arguments()
 }
 
-/// Request body for `POST /v1/chat/completions` with strict JSON schema output and greedy
-/// decoding (`temperature: 0`).
-pub(super) fn chat_body(
-    model: &str,
-    system: &str,
-    user: &str,
-    image: Option<(&[u8], &str)>,
-    schema: &Value,
-    max_tokens: u32,
-) -> Result<Vec<u8>, ProviderError> {
+/// The messages of a request that is asked once: a text's, or a page image's before what is asked
+/// of it.
+pub(super) fn messages(system: &str, user: &str, image: Option<(&[u8], &str)>) -> Value {
     let user_content = match image {
         None => Value::String(user.to_owned()),
         Some((bytes, mime)) => {
@@ -58,26 +51,41 @@ pub(super) fn chat_body(
             ])
         }
     };
-    chat::streamed(json!({
+    json!([
+        { "role": "system", "content": system },
+        { "role": "user", "content": user_content }
+    ])
+}
+
+/// Request body for `POST /v1/chat/completions` with greedy decoding (`temperature: 0`), its
+/// answer held to `schema`'s fields; with none, the answer is plain text (`plain.rs`).
+pub(super) fn chat_body(
+    model: &str,
+    messages: Value,
+    schema: Option<&Value>,
+    max_tokens: u32,
+) -> Result<Vec<u8>, ProviderError> {
+    let mut body = json!({
         "model": model,
-        "messages": [
-            { "role": "system", "content": system },
-            { "role": "user", "content": user_content }
-        ],
+        "messages": messages,
         "temperature": 0,
         "max_tokens": max_tokens,
-        "response_format": {
+    });
+    if let Some(schema) = schema {
+        body["response_format"] = json!({
             "type": "json_schema",
             "json_schema": {
                 "name": "analysis",
                 "strict": true,
                 "schema": schema,
             }
-        }
-    }))
+        });
+    }
+    chat::streamed(body)
 }
 
-/// A parsed completion from `llama-server`.
+/// A parsed completion from `llama-server`, as the model wrote it.
+#[derive(Debug, Default)]
 pub(super) struct ChatAnswer {
     pub text: String,
     pub usage: Usage,
@@ -97,11 +105,11 @@ pub(super) fn is_context_overflow(status: u16, body: &[u8]) -> bool {
         || text.contains("n_ctx")
 }
 
-/// Reads the JSON answer and token counts from `POST /v1/chat/completions`.
+/// Reads the answer and token counts from `POST /v1/chat/completions`.
 pub(super) fn parse_reply(reply: &Reply, limit: u32) -> Result<ChatAnswer, RunError> {
     let completion = chat::parse_reply(reply, limit, "offline language model")?;
     Ok(ChatAnswer {
-        text: answer(&completion.content).to_owned(),
+        text: completion.content,
         usage: Usage {
             input_tokens: completion.prompt_tokens.unwrap_or(0),
             output_tokens: completion.completion_tokens.unwrap_or(0),
@@ -127,6 +135,11 @@ mod tests {
     use crate::llm::models::{RECIPES, recipe};
     use crate::llm::tests::summary;
     use kalamu_core::{FieldValue, ProcessOutput, structured};
+
+    /// What a text's request answers in, in these tests.
+    fn fields() -> Value {
+        structured::schema(&summary())
+    }
 
     #[test]
     fn server_arguments_configure_warm_loopback_multimodal_server() {
@@ -170,8 +183,10 @@ mod tests {
 
     #[test]
     fn chat_body_supports_text_and_multimodal_page_images() {
-        let schema = structured::schema(&summary());
-        let text_bytes = chat_body("gemma-4-12b", "Sys", "User text", None, &schema, 2048).unwrap();
+        let schema = fields();
+        let schema = Some(&schema);
+        let text = messages("Sys", "User text", None);
+        let text_bytes = chat_body("gemma-4-12b", text.clone(), schema, 2048).unwrap();
         let text_json: Value = serde_json::from_slice(&text_bytes).unwrap();
         assert_eq!(text_json["temperature"], 0);
         assert_eq!(text_json["max_tokens"], 2048);
@@ -180,15 +195,8 @@ mod tests {
         assert_eq!(text_json["response_format"]["type"], "json_schema");
         assert_eq!(text_json["response_format"]["json_schema"]["strict"], true);
 
-        let img_bytes = chat_body(
-            "gemma-4-26b",
-            "Sys",
-            "Read page",
-            Some((b"pngbytes", "image/png")),
-            &schema,
-            2048,
-        )
-        .unwrap();
+        let page = messages("Sys", "Read page", Some((b"pngbytes", "image/png")));
+        let img_bytes = chat_body("gemma-4-26b", page, schema, 2048).unwrap();
         let img_json: Value = serde_json::from_slice(&img_bytes).unwrap();
         let parts = img_json["messages"][1]["content"].as_array().unwrap();
         assert_eq!(parts[0]["type"], "image_url");
@@ -198,6 +206,12 @@ mod tests {
         );
         assert_eq!(parts[1]["type"], "text");
         assert_eq!(parts[1]["text"], "Read page");
+
+        // Asked for no field, the answer is plain text: nothing holds it to a form.
+        let plain = chat_body("sunflower-9b", text, None, 2048).unwrap();
+        let plain: Value = serde_json::from_slice(&plain).unwrap();
+        assert!(plain.get("response_format").is_none(), "{plain}");
+        assert_eq!(plain["messages"], text_json["messages"]);
     }
 
     #[test]
@@ -214,7 +228,7 @@ mod tests {
         assert_eq!(parsed.usage.output_tokens, 15);
         let output = structured::finish(
             ProcessOutput {
-                text: parsed.text,
+                text: answer(&parsed.text).to_owned(),
                 usage: parsed.usage,
                 ..ProcessOutput::default()
             },

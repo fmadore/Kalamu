@@ -1,15 +1,16 @@
 //! Offline language models on this computer, for analyses, tables of contents, corrections and
 //! translations: a curated, RAM-tiered ladder of vision-language models (Gemma 4 E2B, E4B, 12B,
 //! 26B-A4B, 31B dense and Qwen 4 35B-A3B under Apache 2.0, plus Mistral 5 Nano 95B-A7B under the
-//! Mistral 5 Ecosystem Open-Weight License) that read texts and page images, and one for African
-//! languages that reads texts only (AfriqueQwen 8B, CC BY 4.0). They answer in structured JSON
-//! fields, with nothing sent anywhere and no key (#543).
+//! Mistral 5 Ecosystem Open-Weight License) that read texts and page images, and two for African
+//! languages that read texts only (Sunflower 9B, Apache 2.0, and AfriqueQwen 8B, CC BY 4.0). They
+//! answer in structured JSON fields, with nothing sent anywhere and no key (#543).
 //!
 //! They run warm inside Kalamu's loopback `llama-server` (`llama_server/`), shared with the OCR
 //! and embedding engines through [`LlamaHost`] so one run uses the computer at a time. The server
 //! loads a model and its multimodal projector once per job, answers both texts and page images
 //! over `POST /v1/chat/completions` with strict JSON schema decoding and greedy sampling
-//! (`temperature: 0`), unloads after [`IDLE_UNLOAD`] (3 minutes) of inactivity or when its model
+//! (`temperature: 0`; a translation is asked in plain text of a model that needs it, `plain.rs`),
+//! unloads after [`IDLE_UNLOAD`] (3 minutes) of inactivity or when its model
 //! is removed in Settings, and falls back to the processor if Vulkan fails.
 //!
 //! The same provider also answers quick decisions on this computer with a decision model run in
@@ -18,6 +19,8 @@
 
 mod command;
 mod models;
+mod plain;
+mod reading;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,21 +31,21 @@ use kalamu_core::{
     ProviderId, RequestSetting, Task, Tuning, structured,
 };
 
-use serde_json::Value;
-
 use crate::cpu::{self, threads};
 use crate::decide::{self, Decider};
 use crate::device::Placement;
 use crate::host::{LlamaHost, Work, fingerprint};
-use crate::llama::{RunError, SILENCE, page_image};
+use crate::llama::{RunError, SILENCE};
 use crate::llama_server::{
     Server, Wanted, Warm, off_the_runtime, same_device, take_turn, version_of,
 };
 use crate::models::{ModelFile, ModelManager};
 
-use command::{chat_body, is_context_overflow, parse_reply, server_arguments};
+use command::{is_context_overflow, parse_reply, server_arguments};
 pub use models::{LICENCE_NAME, LICENCE_URL, LLM, LLM_MODELS, has_non_free_licence};
 use models::{RECIPES, Recipe, recipe};
+use reading::Reading;
+pub use reading::{CHARS_PER_WORD, MAX_CHARS};
 
 pub const LLM_ID: &str = "local-llm";
 
@@ -63,15 +66,8 @@ fn output_limit(tuning: &Tuning) -> u32 {
         .map_or(MAX_TOKENS, |n| n.clamp(MIN_TOKENS, MAX_TOKENS))
 }
 
-/// The most characters of text sent: what fits in the 32K context beside the answer and the
-/// instructions at about three characters a token. The catalogue's `max_input_tokens` for these
-/// models is this at four characters a token, so a text this long is refused before its job
-/// starts (an engine test holds the two together).
-pub const MAX_CHARS: usize = 66_000;
-/// Characters taken for one word in the sentence a researcher reads, as the catalogue takes it.
-pub const CHARS_PER_WORD: usize = 6;
-
 const ENGINE_LABEL: &str = "offline language model's engine";
+const ENGINE_NAME: &str = "The offline language model";
 
 /// A request whose text passed the model's context: its own fault, with the server sound.
 struct TooLong;
@@ -150,121 +146,16 @@ impl Inner {
     fn placement(&self, recipe: &Recipe, wait: bool) -> Placement {
         self.host.server_placement(recipe.graphics, wait)
     }
+
+    fn find(&self, model: &str) -> Result<(&'static ModelFile, &'static Recipe), ProviderError> {
+        self.models.find(model).zip(recipe(model)).ok_or_else(|| {
+            ProviderError::Unsupported(format!("Unknown offline language model {model}"))
+        })
+    }
 }
 
 fn ensure_cpu() -> Result<(), ProviderError> {
     cpu::ensure("offline language models", "use a cloud model")
-}
-
-fn find(model: &str) -> Result<(&'static ModelFile, &'static Recipe), ProviderError> {
-    LLM_MODELS
-        .iter()
-        .find(|m| m.id == model)
-        .zip(recipe(model))
-        .ok_or_else(|| {
-            ProviderError::Unsupported(format!("Unknown offline language model {model}"))
-        })
-}
-
-/// What one request reads.
-enum Reading {
-    Text {
-        system: String,
-        user: String,
-    },
-    /// A page image as it was given: sized for the model when the request is made, on the
-    /// blocking thread ([`Reading::body`]).
-    Page {
-        system: String,
-        user: String,
-        bytes: std::sync::Arc<[u8]>,
-        mime: String,
-        /// The longest side the model reads, in pixels.
-        max_side: u32,
-    },
-}
-
-impl Reading {
-    /// What `request` reads, refused at once when the model does not read it or it is too long.
-    fn of(request: &ProcessRequest<'_>, recipe: &Recipe) -> Result<Self, ProviderError> {
-        let system = request.prompt.to_owned();
-        let input = request.input;
-        if input.mime == "text/plain" {
-            let text = structured::document_text(input);
-            let chars = text.chars().count();
-            if chars > MAX_CHARS {
-                return Err(too_long(chars));
-            }
-            let user = format!(
-                "{}\n\n{}",
-                structured::tagged_document(input),
-                request.user_prompt
-            );
-            Ok(Self::Text { system, user })
-        } else if input.mime.starts_with("image/") {
-            let Some(pages) = recipe.pages else {
-                return Err(ProviderError::Unsupported(format!(
-                    "{} reads texts, not page images",
-                    recipe.model
-                )));
-            };
-            Ok(Self::Page {
-                system,
-                user: request.user_prompt.to_owned(),
-                bytes: input.bytes.clone(),
-                mime: input.mime.clone(),
-                max_side: pages.max_side,
-            })
-        } else {
-            Err(ProviderError::Unsupported(format!(
-                "Offline language models read texts and page images, not {}",
-                input.mime
-            )))
-        }
-    }
-}
-
-impl Reading {
-    /// The request's body. A page is decoded and resized here to what the model reads: run on
-    /// a blocking thread.
-    fn body(&self, recipe: &Recipe, schema: &Value, limit: u32) -> Result<Vec<u8>, ProviderError> {
-        match self {
-            Self::Text { system, user } => {
-                chat_body(recipe.model, system, user, None, schema, limit)
-            }
-            Self::Page {
-                system,
-                user,
-                bytes,
-                mime,
-                max_side,
-            } => {
-                let (image, extension) = page_image(bytes, mime, *max_side)?;
-                let mime = if extension == "png" {
-                    "image/png"
-                } else {
-                    "image/jpeg"
-                };
-                chat_body(
-                    recipe.model,
-                    system,
-                    user,
-                    Some((image.as_slice(), mime)),
-                    schema,
-                    limit,
-                )
-            }
-        }
-    }
-}
-
-fn too_long(chars: usize) -> ProviderError {
-    ProviderError::InvalidRequest(format!(
-        "This text is too long for the offline language models: about {} words, where they read \
-         at most about {} at once. Split it into shorter documents, or choose a cloud model.",
-        chars / CHARS_PER_WORD,
-        MAX_CHARS / CHARS_PER_WORD
-    ))
 }
 
 #[async_trait]
@@ -288,7 +179,7 @@ impl Provider for LocalLlm {
             ));
         }
         ensure_cpu()?;
-        let (file, _) = find(model)?;
+        let (file, _) = self.inner.find(model)?;
         if self.inner.models.is_ready(file) {
             Ok(())
         } else {
@@ -312,7 +203,8 @@ impl Provider for LocalLlm {
                 .as_ref()
                 .map_or_else(Vec::new, |d| d.request_settings(model));
         }
-        let (Task::Analysis, Ok((file, recipe))) = (task.request_task(), find(model)) else {
+        let (Task::Analysis, Ok((file, recipe))) = (task.request_task(), self.inner.find(model))
+        else {
             return Vec::new();
         };
         let mut settings = vec![
@@ -332,6 +224,9 @@ impl Provider for LocalLlm {
             settings.push(RequestSetting::new("encoder_file", encoder.file));
             settings.push(RequestSetting::new("encoder_sha256", encoder.sha256));
         }
+        if task == Task::Translation && recipe.plain_translations {
+            settings.push(RequestSetting::new("answer_format", "plain text, in parts"));
+        }
         settings
     }
 
@@ -346,7 +241,7 @@ impl Provider for LocalLlm {
                 .map_or_else(Vec::new, |d| d.sent_settings(request));
         }
         let mut settings = self.request_settings(request.task, request.model, request.tuning);
-        if let (false, Ok((_, recipe))) = (settings.is_empty(), find(request.model)) {
+        if let (false, Ok((_, recipe))) = (settings.is_empty(), self.inner.find(request.model)) {
             if let (true, Some(pages)) = (request.input.mime.starts_with("image/"), recipe.pages) {
                 settings.push(RequestSetting::new("image_max_side", pages.max_side));
                 settings.push(RequestSetting::new("image_max_tokens", pages.max_tokens));
@@ -378,17 +273,20 @@ impl Provider for LocalLlm {
             .analysis
             .ok_or_else(|| ProviderError::InvalidRequest("an analysis needs fields".into()))?;
         ensure_cpu()?;
-        let (model, recipe) = find(request.model)?;
-        let reading = Reading::of(&request, recipe)?;
+        let (model, recipe) = self.inner.find(request.model)?;
+        let reading = Reading::of(&request, fields, recipe)?;
         let schema_value = structured::schema(fields);
         let limit = output_limit(request.tuning);
         self.inner.warm.keep_swept();
         let inner = self.inner.clone();
         let stop = request.stop.clone();
-        let (answer, version) = off_the_runtime("The offline language model", move || {
+        let sent = request.input.bytes.clone();
+        let (said, reading, version) = off_the_runtime(ENGINE_NAME, move || {
             // Before the turn: a page is made smaller here, while the request before is answered.
-            let body = reading.body(recipe, &schema_value, limit)?;
-            drop(reading);
+            let first = reading.body(&[], recipe, &schema_value, limit)?;
+            let first = first.ok_or_else(|| {
+                ProviderError::InvalidRequest("There is no text here for the model to read".into())
+            })?;
             // Where `sent_settings` said, just before, that this request would run. Asked here,
             // off the runtime's workers: it may wait for the graphics builds to list their
             // devices.
@@ -400,7 +298,7 @@ impl Provider for LocalLlm {
                 &placement,
                 "Offline language models moved to another device; the request is sent again there",
             )?;
-            let req_fp = fingerprint(&[recipe.model.as_bytes(), &body]);
+            let req_fp = fingerprint(&[recipe.model.as_bytes(), &first, &sent]);
             let leases = inner.models.verified_leases(model)?;
             let (program, mut command) = inner
                 .host
@@ -436,14 +334,22 @@ impl Provider for LocalLlm {
                     Ok((server, ()))
                 },
                 |server, ()| {
-                    let reply = server.chat(&body, &stop, SILENCE)?;
-                    if is_context_overflow(reply.status, &reply.body) {
-                        // The server is sound, and kept: the request was too long for it.
-                        return Ok(Err(TooLong));
+                    let mut said = Vec::new();
+                    let mut next = Some(first);
+                    while let Some(body) = next {
+                        let reply = server.chat(&body, &stop, SILENCE)?;
+                        if is_context_overflow(reply.status, &reply.body) {
+                            // The server is sound, and kept: the request was too long for it.
+                            return Ok(Err(TooLong));
+                        }
+                        // An answer that cannot be read: the server is ended, so the next
+                        // attempt starts clean.
+                        said.push(parse_reply(&reply, limit)?);
+                        next = reading
+                            .body(&said, recipe, &schema_value, limit)
+                            .map_err(|e| RunError::Failed(e.to_string()))?;
                     }
-                    // An answer that cannot be read: the server is ended, so the next attempt
-                    // starts clean.
-                    parse_reply(&reply, limit).map(Ok)
+                    Ok(Ok(said))
                 },
             );
             let asked = match asked {
@@ -463,27 +369,21 @@ impl Provider for LocalLlm {
                             .into(),
                     ));
                 }
-                Ok(Ok(answer)) => Ok(answer),
+                Ok(Ok(said)) => Ok(said),
                 Err(e) => Err(e),
             };
             // A failure on the graphics processor sends the request back to the engine, which
             // runs it again on the processor (`device::verdict`).
-            let answer = inner
+            let said = inner
                 .host
                 .settle(&placement, req_fp, asked, Work::Request)?;
-            Ok((answer, inner.host.version().to_owned()))
+            Ok((said, reading, inner.host.version().to_owned()))
         })
         .await?;
-        // Greedy decoding writes the same again: an answer cut short is not worth retrying.
-        if answer.truncated {
-            return Err(ProviderError::Other(format!(
-                "The answer ran past the offline model's limit of {limit} tokens; ask for \
-                 fewer or shorter fields, or choose a cloud model"
-            )));
-        }
+        let (text, usage) = reading.answered(&said, limit)?;
         let output = ProcessOutput {
-            text: answer.text,
-            usage: answer.usage,
+            text,
+            usage,
             model_version: Some(version_of(model, &version)),
             ..ProcessOutput::default()
         };
@@ -506,7 +406,7 @@ impl Provider for LocalLlm {
         if let Some(id) = self.decider.as_ref().and_then(|d| d.identity(model)) {
             return Some(id);
         }
-        let (file, recipe) = find(model).ok()?;
+        let (file, recipe) = self.inner.find(model).ok()?;
         Some(ModelIdentity {
             digest: Some(format!("sha256:{}", file.sha256)),
             quantisation: Some(recipe.quantisation.to_owned()),

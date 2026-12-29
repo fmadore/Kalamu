@@ -160,7 +160,9 @@ function findStatus(list: OfflineModel[], id: string): OfflineModel | undefined 
 }
 
 function isDownloadableTaskModel(mod: ModelInfo, task: Task): boolean {
-	return mod.tasks.includes(task) && !mod.retired && !mod.successor;
+	const kept = mod.only_for ?? [];
+	const does = mod.tasks.includes(task) && (kept.length === 0 || kept.includes(task));
+	return does && !mod.retired && !mod.successor;
 }
 
 function modelSpeed(id: string, offline: OfflineStatus): SuggestedSpeed | null {

@@ -22,6 +22,9 @@ const MISTRAL_5_NANO: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B
 /// Qwen 3 8B's base model trained further on twenty African languages. McGill NLP publishes no
 /// GGUF of its own.
 const AFRIQUE_QWEN_8B: &str = "https://huggingface.co/mradermacher/AfriqueQwen-8B-GGUF/resolve/3355a3d3572dcba20c18d1edba49f51e4042c7b9";
+/// Sunbird AI's own GGUF of its Sunflower 9B (`Sunbird/Sunflower-Qwen3.5-9B`, Apache 2.0):
+/// Qwen 3.5 9B trained further to translate between English and sixty-seven African languages.
+const SUNFLOWER_9B: &str = "https://huggingface.co/Sunbird/Sunflower-Qwen3.5-9B-GGUF/resolve/1232dc2c0a6a2a0ac443fd1b5c4fa35560c67634";
 
 /// The non-free licence carried by Mistral 5 Nano (`NemoChonk-Nano-95B-A7B-Preview`), as the
 /// download names it.
@@ -30,8 +33,8 @@ pub const LICENCE_NAME: &str = "Mistral 5 Ecosystem Open-Weight License";
 pub const LICENCE_URL: &str = "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b/LICENSE.md";
 
 /// Whether `id` is an offline language model published under the non-free Mistral 5 Ecosystem
-/// Open-Weight License (currently `mistral-5-nano`; Gemma 4 and Qwen 4 are under Apache 2.0,
-/// AfriqueQwen 8B under CC BY 4.0).
+/// Open-Weight License (currently `mistral-5-nano`; Gemma 4, Qwen 4 and Sunflower 9B are under
+/// Apache 2.0, AfriqueQwen 8B under CC BY 4.0).
 pub fn has_non_free_licence(id: &str) -> bool {
     id == "mistral-5-nano"
 }
@@ -115,7 +118,7 @@ static MISTRAL_5_NANO_ENCODER: ModelFile = ModelFile {
 
 /// The curated offline language models, each paired with its multimodal projector but for one that
 /// reads texts only. `id` matches the model id in `crates/catalog/catalog.json`.
-pub static LLM_MODELS: [ModelFile; 8] = [
+pub static LLM_MODELS: [ModelFile; 9] = [
     ModelFile {
         id: "gemma-4-e4b",
         file: "gemma-4-E4B_q4_0-it.gguf",
@@ -152,6 +155,16 @@ pub static LLM_MODELS: [ModelFile; 8] = [
         bytes: 5_027_784_608,
         sha256: "cde2428c9a9b8167022597f0875df76e5a7501c1a406e2793ec0fe757d6b18fb",
         source: AFRIQUE_QWEN_8B,
+        languages: &[],
+        pair: None,
+        memory: Some(MemoryRequirement::new(10.0, 16, true)),
+    },
+    ModelFile {
+        id: "sunflower-9b",
+        file: "sunflower-qwen3.5-9b-q4_k_m.gguf",
+        bytes: 5_681_010_912,
+        sha256: "d5e6ce1bc9c030a284d08901234e20bd39ae4353407bf9233c2154a10a2bc798",
+        source: SUNFLOWER_9B,
         languages: &[],
         pair: None,
         memory: Some(MemoryRequirement::new(10.0, 16, true)),
@@ -217,6 +230,8 @@ pub(super) struct Recipe {
     pub context_tokens: u32,
     /// How a page image is given to it; none for a model that reads texts only.
     pub pages: Option<Pages>,
+    /// Its translations are asked for in plain text, not in a JSON field (`plain.rs`).
+    pub plain_translations: bool,
     /// Graphics backends this model may run on via `llama-server` (`--fit on`).
     pub graphics: &'static [Backend],
 }
@@ -239,13 +254,14 @@ const PAGES: Option<Pages> = Some(Pages {
     max_side: 1536,
 });
 
-pub(super) const RECIPES: [Recipe; 8] = [
+pub(super) const RECIPES: [Recipe; 9] = [
     Recipe {
         model: "gemma-4-e4b",
         quantisation: "Q4_0 (QAT)",
         parameters: "E4B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -254,6 +270,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "E2B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -262,6 +279,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "12B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -270,6 +288,16 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "8B",
         context_tokens: CONTEXT,
         pages: None,
+        plain_translations: false,
+        graphics: &[Backend::Vulkan],
+    },
+    Recipe {
+        model: "sunflower-9b",
+        quantisation: "Q4_K_M",
+        parameters: "9B",
+        context_tokens: CONTEXT,
+        pages: None,
+        plain_translations: true,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -278,6 +306,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "26B-A4B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -286,6 +315,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "31B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -294,6 +324,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "35B-A3B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
     Recipe {
@@ -302,6 +333,7 @@ pub(super) const RECIPES: [Recipe; 8] = [
         parameters: "95B-A7B",
         context_tokens: CONTEXT,
         pages: PAGES,
+        plain_translations: false,
         graphics: &[Backend::Vulkan],
     },
 ];

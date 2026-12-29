@@ -167,9 +167,11 @@ async fn the_decision_model_is_one_of_the_offline_models_with_its_licence_named(
     );
     assert!(kalamu_offline::llm_has_non_free_licence("mistral-5-nano"));
     assert!(!kalamu_offline::llm_has_non_free_licence("qwen-4-35b-a3b"));
-    let afrique = kalamu_shell::offline::manager(&offline, "afrique-qwen-8b");
-    assert!(afrique.find("afrique-qwen-8b").is_some());
-    assert!(!kalamu_offline::llm_has_non_free_licence("afrique-qwen-8b"));
+    for id in ["afrique-qwen-8b", "sunflower-9b"] {
+        let models = kalamu_shell::offline::manager(&offline, id);
+        assert!(models.find(id).is_some());
+        assert!(!kalamu_offline::llm_has_non_free_licence(id));
+    }
     // The list says it with the others.
     assert_eq!(
         offline::dispatch(&f.shell(), None, OUT).await.unwrap(),

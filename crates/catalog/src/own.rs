@@ -517,6 +517,7 @@ impl OwnModel {
             good_for: None,
             licence: None,
             tasks,
+            only_for: Vec::new(),
             inputs,
             inputs_by_task,
             languages: LanguageSupport::Any("any".into()),

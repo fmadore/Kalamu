@@ -20,6 +20,9 @@ pub fn timed_lines(text: &str) -> Vec<Segment> {
     out
 }
 
+/// A silence this long, in a recording whose transcript has no full stop, ends what was said.
+pub const PAUSE_MS: u64 = 1_000;
+
 /// Closes each segment at the next one's start when the model gave no end. A subtitle a file
 /// gave keeps the times written there, none too short.
 pub fn close_ends(segments: &mut [Segment]) {

@@ -164,14 +164,43 @@ fn passages_never_split_a_line_and_stay_short() {
 #[test]
 fn a_passage_is_sent_as_numbered_lines_without_times_or_speakers() {
     let lines = interview();
+    // A blank line where another person speaks, whose name is not said.
     assert_eq!(
         units(&lines, 1..3),
+        "[2] Merci d'être venu.\n\n[3] C'est un plaisir."
+    );
+    let mut one = lines.clone();
+    one[2].speaker = Some("Chercheur".into());
+    one[2].start_ms = one[1].end_ms + PAUSE_MS;
+    assert_eq!(
+        units(&one, 1..3),
         "[2] Merci d'être venu.\n[3] C'est un plaisir."
     );
     assert_eq!(
         source_text(&lines, 0..2),
         "[00:00:02] Imam: Bismillah. Nous commençons.\n\n[00:00:07] Chercheur: Merci d'être venu."
     );
+}
+
+/// Omnilingual ASR writes no full stop: where the speaker pauses says what is said of which.
+#[test]
+fn a_transcript_without_full_stops_has_a_blank_line_at_each_pause() {
+    let said = |start_ms, end_ms, text: &str| line(start_ms, end_ms, None, text);
+    let lines = [
+        said(0, 4_000, "a cikin wannan na'urar"),
+        said(4_600, 6_000, "sufuri mai sauyawa"),
+        said(7_000, 9_000, "kowa na da alaƙa da juna"),
+        said(9_100, 9_100, "tare da tallafawa"),
+    ];
+    assert_eq!(
+        units(&lines, 0..4),
+        "[1] a cikin wannan na'urar\n[2] sufuri mai sauyawa\n\n\
+         [3] kowa na da alaƙa da juna\n[4] tare da tallafawa"
+    );
+    // One that has them is not cut where its speaker hesitates.
+    let mut stops = lines.clone();
+    stops[3].text.push('.');
+    assert!(!units(&stops, 0..4).contains("\n\n"));
 }
 
 #[test]

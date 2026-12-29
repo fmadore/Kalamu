@@ -388,6 +388,7 @@ mod tests {
             "gemma-4-26b",
             "gemma-4-31b",
             "afrique-qwen-8b",
+            "sunflower-9b",
             "qwen-4-35b-a3b",
             "mistral-5-nano",
             "lightonocr-3-1b",

@@ -126,6 +126,7 @@ impl From<DecisionEntry> for DecisionModel {
             good_for: e.good_for,
             licence: e.licence,
             tasks: vec![Task::QuickDecision],
+            only_for: Vec::new(),
             inputs: e.inputs,
             inputs_by_task: Default::default(),
             languages: LanguageSupport::Any("any".into()),

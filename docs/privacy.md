@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 29 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 30 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -24,7 +24,7 @@ using whichever mode you choose for each job:
   and small OCR vision models
   (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite, Historic German Handwriting 1B, Nuqta OCR 0.8B, Urdu
   Nastaliq OCR 2B) for reading page images, language models (Gemma 4 E4B,
-  E2B, 12B, 26B A4B, 31B, AfriqueQwen 8B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of
+  E2B, 12B, 26B A4B, 31B, Sunflower 9B, AfriqueQwen 8B, Qwen 4 35B A3B, and Mistral 5 Nano) for analyses, tables of
   contents, corrections and translations, decision models (d1-2B, d1-Omni-2B, and Nemotron 3.5 Decision 8B) for quick
   decisions, and EmbeddingGemma 2 for search by meaning.
 
@@ -873,7 +873,7 @@ Besides the provider the user chooses, the app connects to:
   `HeOCR/heocr-tess-oldprint-r8b`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf`, `google/gemma-4-E2B-it-qat-q4_0-gguf`,
   `google/gemma-4-12B-it-qat-q4_0-gguf`, `google/gemma-4-26B-A4B-it-qat-q4_0-gguf` and
-  `google/gemma-4-31B-it-qat-q4_0-gguf`, `mradermacher/AfriqueQwen-8B-GGUF`,
+  `google/gemma-4-31B-it-qat-q4_0-gguf`, `Sunbird/Sunflower-Qwen3.5-9B-GGUF`, `mradermacher/AfriqueQwen-8B-GGUF`,
   `bartowski/Qwen4-35B-A3B-GGUF`, and `ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF` (Mistral 5
   Nano, under the non-free Mistral 5 Ecosystem Open-Weight License, whose terms Settings states
   before you download);
@@ -989,6 +989,10 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **30 December 2026**: adds Sunflower 9B, an offline language model that translates from
+  and into African languages, downloaded when the user asks from a pinned repository on Hugging Face
+  (`Sunbird/Sunflower-Qwen3.5-9B-GGUF`) and verified by size and SHA-256. It reads texts on the computer,
+  and nothing is sent off it.
 - **29 December 2026 (Gemini Transcribe 1)**: a recording without speaker labels is sent about 12 minutes at
   a time, as one with them is, rather than an hour, so few segments still go through the Gemini API Files
   service.

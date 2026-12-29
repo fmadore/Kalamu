@@ -338,6 +338,14 @@ pub struct ModelInfo {
     #[ts(optional)]
     pub licence: Option<ModelLicence>,
     pub tasks: Vec<Task>,
+    /// The only tasks it is offered for, when it should not be given all that `tasks` stands
+    /// for: a correction, a translation and a table of contents are made of analyses
+    /// ([`Task::request_task`]), and a model trained to translate does only one of the four well.
+    /// Empty, every one of them. Written here and not in `tasks`, where a release that does not
+    /// know one of the names would refuse the whole list. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Task>>")]
+    pub only_for: Vec<Task>,
     /// MIME types the model reads, for any of its tasks.
     pub inputs: Vec<String>,
     /// The MIME types it reads for a task, where not all of `inputs`: written for a model of a
@@ -510,10 +518,21 @@ fn yes() -> bool {
 }
 
 impl ModelInfo {
-    /// Whether the model can do a task: it is listed for the task providers see, and reads the
-    /// task's input.
+    /// Whether the model can do a task: it is listed for the task providers see, is not kept
+    /// for others, and reads the task's input.
     pub fn does(&self, task: Task) -> bool {
-        self.tasks.contains(&task.request_task()) && task.reads(self.inputs_for(task))
+        self.tasks.contains(&task.request_task())
+            && (self.only_for.is_empty() || self.only_for.contains(&task))
+            && task.reads(self.inputs_for(task))
+    }
+
+    /// The tasks it is listed for, as a researcher reads them: those it is kept for, when it is.
+    pub fn listed_tasks(&self) -> &[Task] {
+        if self.only_for.is_empty() {
+            &self.tasks
+        } else {
+            &self.only_for
+        }
     }
 
     /// The MIME types it reads for a task, or for the task it is made of

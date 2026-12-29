@@ -86,7 +86,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Languages of Africa',
-				'Recordings in Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many others written down by Omnilingual ASR, as a draft to correct; pages read by Soma-1X Lite, trained for ten of them; and texts translated by AfriqueQwen 8B, trained for twenty: all on your computer.',
+				'Recordings in Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many others written down by Omnilingual ASR, as a draft to correct; pages read by Soma-1X Lite, trained for ten of them; and texts translated by Sunflower 9B, trained for 67: all on your computer.',
 				guide('offline', 'recordings-in-african-languages')
 			],
 			[

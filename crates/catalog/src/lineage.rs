@@ -65,7 +65,7 @@ impl Catalog {
 mod tests {
     use kalamu_core::{ProviderId, Task};
 
-    use crate::{BUNDLED, Catalog, CatalogError};
+    use crate::{BUNDLED, Catalog, CatalogError, ModelInfo};
 
     /// Every model id the bundled catalogue has listed since successors were introduced. A model
     /// is never taken out: an id here must keep resolving, through its entry or an alias, so that
@@ -137,6 +137,7 @@ mod tests {
         ("local-llm", "qwen-4-35b-a3b"),
         ("local-llm", "mistral-5-nano"),
         ("local-llm", "afrique-qwen-8b"),
+        ("local-llm", "sunflower-9b"),
     ];
 
     fn id(provider: &str) -> ProviderId {
@@ -176,8 +177,12 @@ mod tests {
                 );
                 // Its line ends in a model still offered, which does all it was chosen for.
                 let replacement = catalog.replacement(model);
+                let as_much = |r: &ModelInfo| {
+                    let asked = Task::ALL.into_iter().filter(|t| model.does(*t));
+                    asked.into_iter().all(|t| r.does(t))
+                };
                 assert!(
-                    replacement.is_some_and(|r| model.tasks.iter().all(|t| r.tasks.contains(t))),
+                    replacement.is_some_and(as_much),
                     "{}'s line loops, ends in no model offered, or loses a task",
                     model.id
                 );

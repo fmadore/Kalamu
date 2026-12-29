@@ -24,6 +24,7 @@ fn a_new_model_file_is_a_decision_about_the_model_id() {
             ("gemma-4-12b", "93567e57"),
             ("gemma-4-12b-encoder", "cb018338"),
             ("afrique-qwen-8b", "cde2428c"),
+            ("sunflower-9b", "d5e6ce1b"),
             ("gemma-4-26b", "3eca3b8f"),
             ("gemma-4-26b-encoder", "a359953a"),
             ("gemma-4-31b", "179cfb99"),
@@ -169,9 +170,12 @@ fn a_text_is_sent_whole_after_its_name_and_a_long_one_is_refused() {
         file_name: "lettre.txt".into(),
     };
     let recipe = recipe("gemma-4-e4b").unwrap();
-    let Reading::Text { system, user } =
-        Reading::of(&request(&input, &fields, &options, &tuning, &stop), recipe).unwrap()
-    else {
+    let Reading::Text { system, user } = Reading::of(
+        &request(&input, &fields, &options, &tuning, &stop),
+        &fields,
+        recipe,
+    )
+    .unwrap() else {
         panic!("a text reads as a text");
     };
     assert_eq!(system, "You analyse historical documents.");
@@ -183,9 +187,11 @@ fn a_text_is_sent_whole_after_its_name_and_a_long_one_is_refused() {
         bytes: "mot ".repeat(MAX_CHARS / 4 + 1).into_bytes().into(),
         ..input
     };
-    let Err(ProviderError::InvalidRequest(message)) =
-        Reading::of(&request(&long, &fields, &options, &tuning, &stop), recipe)
-    else {
+    let Err(ProviderError::InvalidRequest(message)) = Reading::of(
+        &request(&long, &fields, &options, &tuning, &stop),
+        &fields,
+        recipe,
+    ) else {
         panic!("a long text is refused");
     };
     assert!(message.contains("too long"), "{message}");
@@ -204,13 +210,22 @@ fn a_model_for_texts_is_not_given_a_page() {
     };
     let of = |model: &str| {
         let recipe = recipe(model).unwrap();
-        Reading::of(&request(&page, &fields, &options, &tuning, &stop), recipe)
+        Reading::of(
+            &request(&page, &fields, &options, &tuning, &stop),
+            &fields,
+            recipe,
+        )
     };
     assert!(matches!(of("gemma-4-e4b"), Ok(Reading::Page { .. })));
-    let Err(ProviderError::Unsupported(message)) = of("afrique-qwen-8b") else {
-        panic!("a page is refused");
-    };
-    assert_eq!(message, "afrique-qwen-8b reads texts, not page images");
+    for texts_only in ["afrique-qwen-8b", "sunflower-9b"] {
+        let Err(ProviderError::Unsupported(message)) = of(texts_only) else {
+            panic!("a page is refused");
+        };
+        assert_eq!(
+            message,
+            format!("{texts_only} reads texts, not page images")
+        );
+    }
 }
 
 #[test]

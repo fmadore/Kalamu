@@ -919,13 +919,23 @@ fn contents_and_corrections_take_the_analysis_models_that_read_their_input() {
     let corrections = ids(Task::TextCorrection);
     assert!(corrections.iter().any(|m| m.starts_with("deepseek")));
     assert!(!corrections.iter().any(|m| m.starts_with("voxtral")));
-    // A translation takes the same models as a correction: analysis models that read text.
-    assert_eq!(ids(Task::Translation), corrections);
-    assert!(
-        catalog
-            .merge_models()
-            .iter()
-            .any(|m| m.id.starts_with("deepseek"))
+    // A translation takes the same models as a correction, analysis models that read text, and
+    // one that is kept for it.
+    let mut translations = ids(Task::Translation);
+    translations.retain(|id| id != "sunflower-9b");
+    assert_eq!(translations, corrections);
+    let merges = catalog.merge_models();
+    assert!(merges.iter().any(|m| m.id.starts_with("deepseek")));
+    assert!(merges.iter().all(|m| m.id != "sunflower-9b"));
+    let sunflower = catalog.model(&ProviderId::new("local-llm"), "sunflower-9b");
+    let sunflower = sunflower.unwrap_or_else(|| panic!("no Sunflower"));
+    let does: Vec<Task> = Task::ALL
+        .into_iter()
+        .filter(|t| sunflower.does(*t))
+        .collect();
+    assert_eq!(
+        (does.as_slice(), sunflower.listed_tasks()),
+        (&[Task::Translation][..], &does[..])
     );
     assert_eq!(
         catalog

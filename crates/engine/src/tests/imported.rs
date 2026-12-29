@@ -424,7 +424,7 @@ async fn a_translation_of_an_imported_transcript_keeps_each_subtitle() {
     assert_eq!(sent.len(), 1);
     assert_eq!(
         sent[0].0,
-        "[1] Où êtes-vous né ? أين ولدت؟\n[2] À Gao. في غاو.\n[3] Oui.\n[4] Oui.\n[5] Et ensuite ?"
+        "[1] Où êtes-vous né ? أين ولدت؟\n\n[2] À Gao. في غاو.\n\n[3] Oui.\n\n[4] Oui.\n\n[5] Et ensuite ?"
     );
     let srt =
         exported(&t.engine, &translated, ExportFormat::Srt).unwrap_or_else(|e| panic!("{e:?}"));
