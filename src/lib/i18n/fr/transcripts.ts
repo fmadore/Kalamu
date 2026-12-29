@@ -157,8 +157,14 @@ export const transcripts: Messages['transcripts'] = {
 		'Donnez aux locuteurs les noms que vous voulez. Ils remplacent ceux du fichier ici et dans chaque fichier écrit ; votre fichier de sous-titres n’est pas modifié.',
 	saved: 'Enregistré.',
 	namesSaved: 'Noms enregistrés.',
+	editLinesHint:
+		'Chaque paragraphe est une ligne de la transcription et garde son minutage. Laissez une ligne vide entre eux, et aucune à l’intérieur.',
 	timesJustLost:
-		'Enregistré, mais le minutage de ces sous-titres est perdu. La note au-dessus du texte dit pourquoi.',
+		'Enregistré, mais le minutage de ses lignes est perdu. La note au-dessus du texte dit pourquoi.',
 	timesLost: (paragraphs: number, subtitles: number) =>
-		`Cette partie a ${paragraphs === 1 ? '1 paragraphe' : `${paragraphs} paragraphes`} pour ${subtitles === 1 ? '1 sous-titre' : `${subtitles} sous-titres`} : le minutage de ses paroles est perdu, et elle ne peut pas être écrite en sous-titres. Laissez une ligne vide entre les sous-titres, et aucune à l’intérieur d’un sous-titre.`
+		`Cette partie a ${paragraphs === 1 ? '1 paragraphe' : `${paragraphs} paragraphes`} pour ${subtitles === 1 ? '1 sous-titre' : `${subtitles} sous-titres`} : le minutage de ses paroles est perdu, et elle ne peut pas être écrite en sous-titres. Laissez une ligne vide entre les sous-titres, et aucune à l’intérieur d’un sous-titre.`,
+	linesLost: (paragraphs: number, lines: number) =>
+		`Cette partie a ${paragraphs === 1 ? '1 paragraphe' : `${paragraphs} paragraphes`} pour ${lines === 1 ? '1 ligne' : `${lines} lignes`} de la transcription : le minutage de ses paroles est perdu, et elle ne peut pas être écrite en sous-titres. Laissez une ligne vide entre les lignes, et aucune à l’intérieur d’une ligne.`,
+	writtenAnew:
+		'Il reste trop peu de mots du modèle dans cette partie pour savoir quand les autres sont dits : son minutage est perdu, et elle ne peut pas être écrite en sous-titres. Commencez chaque paragraphe par son heure, comptée depuis le début de la partie, comme dans [00:01:30].'
 };

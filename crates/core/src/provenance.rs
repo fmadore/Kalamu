@@ -104,8 +104,9 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<u32>,
     /// Passages of a translated transcript whose correction no longer has one paragraph per
-    /// line of the transcript, and parts of an imported one whose correction no longer has one
-    /// per subtitle: their times could not be kept, so no subtitles are written.
+    /// line of the transcript, parts of an imported one whose correction no longer has one per
+    /// subtitle, and parts of a model's written anew: their times could not be kept, so no
+    /// subtitles are written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lines_changed: Vec<u32>,
     /// Fixes applied to working copies before processing (`split_spread`, `rotate`…).

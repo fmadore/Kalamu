@@ -1022,6 +1022,14 @@ fn a_translation_without_times_or_whose_correction_changed_its_lines_has_no_subt
     // Its other formats are written all the same, the corrected text as left.
     let txt = String::from_utf8(run(ExportFormat::Txt, &joined)).unwrap_or_default();
     assert!(txt.contains("madrasa. It opened in 1962."), "{txt}");
+    // A model's transcript written anew: nothing in it says when, and how to say it is told.
+    joined.task = Task::AudioTranscription;
+    let message = refusal(&joined, ExportFormat::Srt);
+    assert!(
+        message.contains("the text of parts 1, 2 was written anew")
+            && message.contains("counted from the start of the part, as in [00:01:30]"),
+        "{message}"
+    );
 }
 
 #[test]

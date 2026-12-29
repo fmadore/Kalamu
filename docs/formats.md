@@ -531,6 +531,10 @@ translation of the line it times, under that line's speaker. Each part of its JS
 paragraph per line, whose times were therefore lost; no subtitles are written while it lists
 any. A translation of any other text has no subtitles.
 
+A corrected transcript's `segments`, cues and rows are the model's lines with the corrected words on
+them. Its `lines_changed` lists the parts written anew, too few of whose words are the model's to tell
+which line the others are in: they have their text and no times, and no subtitles are written either.
+
 ## Subtitles and spreadsheets
 
 - **`.srt` / `.vtt`**: cues of at most 84 characters (42 of Chinese or Japanese, each as wide as

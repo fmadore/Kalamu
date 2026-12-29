@@ -597,7 +597,11 @@
 		<CorrectionEditor
 			label={target.label}
 			siglum={setups.length > 1 ? siglum(setups.indexOf(target)) : null}
-			hint={imported ? m.transcripts.editHint : undefined}
+			hint={imported
+				? m.transcripts.editHint
+				: job?.task === 'translation' && kept?.segments.length
+					? m.transcripts.editLinesHint
+					: undefined}
 			revert={imported ? m.transcripts.backToImported : undefined}
 			onsave={() => editing && save(target, editing.text, true)}
 			ondiscard={() => (editing = null)}

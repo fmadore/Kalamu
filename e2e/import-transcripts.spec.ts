@@ -242,7 +242,7 @@ test('a correction keeps each subtitle’s times, and says when it loses them', 
 
 	const lost = 'This part has 9 paragraphs for 10 subtitles, so the times of its words are lost';
 	await correct((text) => text.replace('\n\n', '\n'));
-	const toast = page.locator('.toast').filter({ hasText: 'the times of these subtitles are lost' });
+	const toast = page.locator('.toast').filter({ hasText: 'the times of its lines are lost' });
 	await expect(main).toContainText(lost);
 	await toast.getByRole('button', { name: 'Undo' }).click();
 	await expect(main).not.toContainText(lost);

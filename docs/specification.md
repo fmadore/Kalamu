@@ -1162,6 +1162,13 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   AAC, WAV, Ogg, Opus, FLAC, WebM, MP4); other formats are converted once and the copy kept. When a model labelled speakers, the researcher can give each
   label a name ("Speaker 2" → "Imam Ouédraogo"); names replace the labels in the review and in
   every file, and the model's own output keeps its labels.
+- **A corrected transcript keeps its times.** Where a model gives its lines apart from its text, the
+  researcher's words are laid back on them, so every file, the translation, an interview's turns and the
+  search have the times and speakers of the lines under the words as corrected. A sentence added between
+  two lines has the silence there, and a paragraph begun inside a line its share of the line's time. Times
+  the researcher writes in the text are the ones kept. A part written anew, fewer than a quarter of its
+  words being the model's, loses its times: the review says so and offers *Undo*, and its subtitles are
+  refused with the reason ([decision](decisions/2026-12-29-a-corrected-transcript-keeps-its-times.md)).
 - **Tables of contents**: the scan beside the entries, with the strip of pages below;
   clicking an entry shows its first page, turning the page brings its entries into view,
   marked, and what the first step read on that page is shown below. Entries can be corrected,

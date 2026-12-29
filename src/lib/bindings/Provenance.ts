@@ -118,8 +118,9 @@ cut_by_filter?: Array<number>,
 failed?: Array<number>, 
 /**
  * Passages of a translated transcript whose correction no longer has one paragraph per
- * line of the transcript, and parts of an imported one whose correction no longer has one
- * per subtitle: their times could not be kept, so no subtitles are written.
+ * line of the transcript, parts of an imported one whose correction no longer has one per
+ * subtitle, and parts of a model's written anew: their times could not be kept, so no
+ * subtitles are written.
  */
 lines_changed?: Array<number>, 
 /**

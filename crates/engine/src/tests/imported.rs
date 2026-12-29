@@ -2,7 +2,7 @@
 //! corrected, exported and sent on like any other, but never run; and the recording it was made
 //! of, paired with it then or later.
 
-use kalamu_core::captions::lines::TimesLost;
+use kalamu_core::timed::TimesLost;
 use kalamu_core::{
     CaptionMatter, Correction, InputKind, JobSummary, LanguageChoice, LanguageCode, RecordingDoubt,
 };
@@ -377,9 +377,9 @@ fn a_correction_keeps_the_subtitles_times_while_it_keeps_their_paragraphs() {
         0,
         "Fatou: Où êtes-vous née ? À Gao.\n\nOui.\n\nOui.",
     );
-    let lost = TimesLost {
+    let lost = TimesLost::Paragraphs {
         paragraphs: 3,
-        subtitles: 4,
+        lines: 4,
     };
     assert_eq!(shown.times_lost, Some(lost));
     assert_eq!(shown.segments.map(|lines| lines.len()), Some(4));

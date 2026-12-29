@@ -169,9 +169,19 @@ export const transcripts = {
 	/** After a correction, or names, kept: an imported transcript has no result files to follow. */
 	saved: 'Saved.',
 	namesSaved: 'Names saved.',
-	/** When a correction just made them so, over what `timesLost` says above the text. */
-	timesJustLost:
-		'Saved, but the times of these subtitles are lost. The note above the text says why.',
+	/** Over a translated transcript being corrected, whose lines keep their times the same way. */
+	editLinesHint:
+		'Each paragraph is one line of the transcript and keeps its times. Leave an empty line between them, and none inside one.',
+	/** When a correction just lost the times of a part's lines, over what the note above the text
+	 * says of it: one of the three below. */
+	timesJustLost: 'Saved, but the times of its lines are lost. The note above the text says why.',
+	/** Imported subtitles. */
 	timesLost: (paragraphs: number, subtitles: number) =>
-		`This part has ${paragraphs === 1 ? '1 paragraph' : `${paragraphs} paragraphs`} for ${subtitles === 1 ? '1 subtitle' : `${subtitles} subtitles`}, so the times of its words are lost: it cannot be written as subtitles. Leave one empty line between the subtitles, and none inside one.`
+		`This part has ${paragraphs === 1 ? '1 paragraph' : `${paragraphs} paragraphs`} for ${subtitles === 1 ? '1 subtitle' : `${subtitles} subtitles`}, so the times of its words are lost: it cannot be written as subtitles. Leave one empty line between the subtitles, and none inside one.`,
+	/** A translated transcript. */
+	linesLost: (paragraphs: number, lines: number) =>
+		`This part has ${paragraphs === 1 ? '1 paragraph' : `${paragraphs} paragraphs`} for ${lines === 1 ? '1 line' : `${lines} lines`} of the transcript, so the times of its words are lost: it cannot be written as subtitles. Leave one empty line between the lines, and none inside one.`,
+	/** A model's transcript. */
+	writtenAnew:
+		'Too few of the model’s words are left in this part to tell when the others are said, so its times are lost: it cannot be written as subtitles. Begin each paragraph with its time, counted from the start of the part, as in [00:01:30].'
 };

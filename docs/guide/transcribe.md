@@ -67,6 +67,20 @@ returned no text, or gave times that do not fit the recording, the review says s
 transcript, which is left as the model wrote it. An answer caught repeating itself is refused and
 asked for again.
 
+## Correct a transcript
+
+Press **Correct** and change the words. Each line keeps its times and its speaker, so the subtitles, the
+tables and a translation all follow your text.
+
+- **A sentence the model missed** goes where it is said, on a line of its own. Begin it with the
+  speaker’s name and a colon.
+- **To cut a line in two**, leave an empty line inside it.
+- **Listen again to a long passage you typed anew.** Its times are shared out evenly over your words, so
+  they are close rather than exact.
+- **When little is left of what the model wrote in a part**, nothing says when your words are heard. The
+  review tells you so above the text, and that part cannot be written as subtitles. Choose **Undo**, or
+  begin each paragraph with its time, counted from the start of the part, as in `[00:01:30]`.
+
 ## In another language
 
 There are three ways to get a transcript in a language other than the one spoken:

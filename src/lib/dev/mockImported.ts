@@ -320,7 +320,9 @@ function saved(held: Imported, c: Correction): unknown {
 	const read = cuesOf(file?.path ?? INTERVIEW, names);
 	const paragraphs = (c.text ?? piece.ai_text ?? '').split(/\n{2,}/);
 	const lost = paragraphs.length !== read.length;
-	piece.times_lost = lost ? { paragraphs: paragraphs.length, subtitles: read.length } : undefined;
+	piece.times_lost = lost
+		? { kind: 'paragraphs', paragraphs: paragraphs.length, lines: read.length }
+		: undefined;
 	piece.segments = read.map(({ number, id, start_ms, end_ms, speaker, text }, i) => {
 		const now = /^([^:\n]{1,40}): ([\s\S]*)$/.exec(lost ? '' : paragraphs[i]);
 		return {

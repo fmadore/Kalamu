@@ -35,6 +35,9 @@ entry true in the pull request that changes its crate.
   (`snapshot/forgiving.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
+- A transcript's timed lines (`timed`): read from a text that writes its times, joined at a cut, and as a
+  correction leaves them (`timed/left.rs`), the researcher's words laid back on a model's lines
+  (`timed/laid.rs`).
 - Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
   order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored

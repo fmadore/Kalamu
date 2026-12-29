@@ -10,11 +10,11 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use kalamu_core::analysis::answer_text;
-use kalamu_core::captions::lines as cue_lines;
 use kalamu_core::contents::TITLE;
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::list_items::by_hand;
 use kalamu_core::speakers::{rename_segments, text_as_left};
+use kalamu_core::timed::lines_left;
 use kalamu_core::{
     FieldAnswer, FieldValue, Job, JobReading, Passage, PassageKey, PassagePart, PieceRef,
     PieceState, SetupId, SourceId, SpeakerIndex, Task,
@@ -27,8 +27,9 @@ use crate::{Search, SearchError};
 /// made again at the next search. 3: every mark that is not a letter, a digit or a space set
 /// between spaces, for words of two letters. 4: the names a researcher listed by hand marked
 /// in their answer, so that a match in one is said to be theirs. 5: its words counted. 6: the
-/// tags of a table no words. 7: a letter found however it is drawn.
-const VERSION: u32 = 7;
+/// tags of a table no words. 7: a letter found however it is drawn. 8: a corrected transcript's
+/// lines with their times.
+const VERSION: u32 = 8;
 
 /// How many passages are indexed together, between which a newer search can stop this one and
 /// the review can use the store.
@@ -204,15 +205,8 @@ impl Search {
             let corrected = correction.and_then(|c| c.text.as_deref());
             let text = text_as_left(corrected, &result.output.text, names);
             let lines = rename_segments(&result.output.segments, names);
-            // A correction replaces the text; the model's timings no longer match it, but those
-            // of imported subtitles do while it keeps their paragraphs.
-            let lines = match corrected {
-                None => lines,
-                Some(_) if cue_lines::are_cues(&lines) => {
-                    cue_lines::as_corrected(&lines, &text).unwrap_or_default()
-                }
-                Some(_) => Vec::new(),
-            };
+            let lines = lines_left(job.task, &lines, &text, corrected.is_some());
+            let lines = lines.unwrap_or_default();
             vec![PassagePart {
                 field: None,
                 entry: None,

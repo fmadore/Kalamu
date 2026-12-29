@@ -30,12 +30,12 @@ ai_text: string | null,
  */
 corrected_text: string | null, reviewed: boolean, model_version: string | null, cost_usd: number | null, 
 /**
- * Timed lines of a transcription, relative to the start of the piece: as the model gave
- * them, or, for subtitles imported from a file, with the researcher's words.
+ * The timed lines of a transcript or of its translation, relative to the start of the piece,
+ * with the researcher's words; as they were made when the correction has lost their times.
  */
 segments: Array<Segment>, 
 /**
- * Set when the correction of imported subtitles has lost their times.
+ * Why the correction's lines have no times any more.
  */
 times_lost?: TimesLost, 
 /**

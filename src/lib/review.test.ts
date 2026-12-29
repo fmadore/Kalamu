@@ -33,7 +33,8 @@ const answers = (cell: string): FieldAnswer[] => [
 const lost = (text: string | null) => {
 	const paragraphs = (text ?? '').split('\n\n').length;
 	const { subtitles } = app;
-	return !subtitles || paragraphs === subtitles ? {} : { times_lost: { paragraphs, subtitles } };
+	if (!subtitles || paragraphs === subtitles) return {};
+	return { times_lost: { kind: 'paragraphs', paragraphs, lines: subtitles } };
 };
 vi.mock('./tauri.js', () => {
 	const moment = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -184,13 +185,13 @@ describe('a correction saved', () => {
 		});
 	});
 
-	it('gives the lines of imported subtitles as they now read, their times lost or not', () => {
+	it('gives the lines of a transcript as they now read, their times lost or not', () => {
 		const line = (text: string) => ({ start_ms: 0, end_ms: 900, speaker: null, text });
 		const views = [
 			{
 				...view('a', 0),
 				segments: [line('Bonjour')],
-				times_lost: { paragraphs: 2, subtitles: 1 }
+				times_lost: { kind: 'paragraphs' as const, paragraphs: 2, lines: 1 }
 			}
 		];
 		const saved = {
@@ -204,7 +205,7 @@ describe('a correction saved', () => {
 		const [now] = corrected(views, { ...saved, segments: [line('Bonsoir')] });
 		expect(now.segments).toEqual([line('Bonsoir')]);
 		expect(now.times_lost).toBeUndefined();
-		// Those of a model's transcript are its own, whatever its text is corrected to.
+		// Any other task has no lines, and none come back.
 		expect(corrected(views, saved)[0].segments).toBe(views[0].segments);
 	});
 });

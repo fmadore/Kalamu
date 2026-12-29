@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { en, fr } from './i18n/index.js';
 import type { PieceView } from './bindings/PieceView.js';
+import type { Segment } from './bindings/Segment.js';
+import type { TimesLost } from './bindings/TimesLost.js';
 import {
 	clock,
 	cutOffNotes,
@@ -181,11 +183,18 @@ describe('the lines of an imported transcript', () => {
 	});
 
 	it('says of which reading the times were lost, and with how many paragraphs', () => {
-		const lost = { setup_id: 'b', times_lost: { paragraphs: 9, subtitles: 10 } };
-		const pieces = [{ setup_id: 'a' }, lost] as PieceView[];
-		const [note, ...others] = timesLostNotes(['a', 'b'], pieces, en);
-		expect(others).toEqual([]);
-		expect(note.setups).toEqual([1]);
-		expect(note.text).toContain('9 paragraphs for 10 subtitles');
+		const line = { start_ms: 0, end_ms: 900, speaker: null, text: 'Bonjour.' };
+		const paragraphs = { kind: 'paragraphs', paragraphs: 9, lines: 10 } as const;
+		const said = (times_lost: TimesLost, segments: Segment[]) => {
+			const pieces = [{ setup_id: 'a' }, { setup_id: 'b', times_lost, segments }] as PieceView[];
+			const [note, ...others] = timesLostNotes(['a', 'b'], pieces, en);
+			expect(others).toEqual([]);
+			expect(note.setups).toEqual([1]);
+			return note.text;
+		};
+		const cue = { number: 1 };
+		expect(said(paragraphs, [{ ...line, cue }])).toContain('9 paragraphs for 10 subtitles');
+		expect(said(paragraphs, [line])).toContain('9 paragraphs for 10 lines of the transcript');
+		expect(said({ kind: 'rewritten' }, [line])).toBe(en.transcripts.writtenAnew);
 	});
 });

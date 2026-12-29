@@ -3,10 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use kalamu_core::captions::lines::{self as cue_lines, TimesLost};
 use kalamu_core::list_items::{add_items, holds_item, rename_item, same_item, split_items};
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
-use kalamu_core::timed::timed_lines;
+use kalamu_core::timed::{TimesLost, close_ends, lines_left};
 use kalamu_core::{
     Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, OtherLetters, PieceRef,
     PieceState, PieceStatus, ResultWarning, RowEdit, Segment, SetupId, SourceId, StoredResult,
@@ -40,10 +39,10 @@ pub struct PieceView {
     pub reviewed: bool,
     pub model_version: Option<String>,
     pub cost_usd: Option<f64>,
-    /// Timed lines of a transcription, relative to the start of the piece: as the model gave
-    /// them, or, for subtitles imported from a file, with the researcher's words.
+    /// The timed lines of a transcript or of its translation, relative to the start of the piece,
+    /// with the researcher's words; as they were made when the correction has lost their times.
     pub segments: Vec<Segment>,
-    /// Set when the correction of imported subtitles has lost their times.
+    /// Why the correction's lines have no times any more.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub times_lost: Option<TimesLost>,
@@ -151,29 +150,23 @@ pub struct ListedAdded {
 /// A piece's timed lines, and what a correction lost of their times.
 type Timed = (Vec<Segment>, Option<TimesLost>);
 
-/// A piece's timed lines as the review plays them, their speakers named as in `names`. A model's
-/// stay as it gave them, whatever was corrected; imported subtitles hold the researcher's words
-/// as long as the correction keeps their times.
+/// A piece's timed lines as the review plays them, their speakers named as in `names`: with the
+/// researcher's words, or, where the correction has lost their times, as they were made, which
+/// is still where to listen.
 fn timed(
     task: Task,
     result: &StoredResult,
     corrected: Option<&str>,
     names: &BTreeMap<String, String>,
 ) -> Timed {
-    // Models that write `[hh:mm:ss]` into their text (Gemini, the interview prompts) give their
-    // timed lines that way.
-    if result.output.segments.is_empty() && task == Task::AudioTranscription {
-        let text = rename_text(&result.output.text, names);
-        return (timed_lines(&text), None);
-    }
     let lines = rename_segments(&result.output.segments, names);
-    let imported = task == Task::AudioTranscription && cue_lines::are_cues(&lines);
-    match corrected.filter(|_| imported) {
-        Some(text) => match cue_lines::as_corrected(&lines, text) {
-            Ok(left) => (left, None),
-            Err(lost) => (lines, Some(lost)),
-        },
-        None => (lines, None),
+    let text = text_as_left(corrected, &result.output.text, names);
+    match lines_left(task, &lines, &text, corrected.is_some()) {
+        Ok(mut left) => {
+            close_ends(&mut left);
+            (left, None)
+        }
+        Err(lost) => (lines, Some(lost)),
     }
 }
 
@@ -310,7 +303,7 @@ impl Engine {
         let names = speakers.of(kept.setup_id, kept.source_id);
         let still = self.left_to_check(&kept, names)?;
         let corrected_text = kept.text.as_deref().map(|t| rename_text(t, names));
-        let timed = self.subtitles_left(&kept, corrected_text.as_deref(), names)?;
+        let timed = self.timed_as_left(&kept, corrected_text.as_deref(), names)?;
         let (segments, times_lost) = timed.unzip();
         Ok(PieceCorrected {
             setup_id: kept.setup_id,
@@ -326,16 +319,16 @@ impl Engine {
         })
     }
 
-    /// An imported transcript's lines as the correction just `kept` leaves them; none for a
-    /// model's, which no correction changes.
-    fn subtitles_left(
+    /// The timed lines of a transcript, or of its translation, as the correction just `kept`
+    /// leaves them; none for any other task, which has no lines.
+    fn timed_as_left(
         &self,
         kept: &Correction,
         corrected: Option<&str>,
         names: &BTreeMap<String, String>,
     ) -> Result<Option<Timed>, EngineError> {
         let job = self.store.job(kept.job_id)?;
-        if !job.is_imported() {
+        if !matches!(job.task, Task::AudioTranscription | Task::Translation) {
             return Ok(None);
         }
         let pieces = self

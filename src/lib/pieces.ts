@@ -204,17 +204,22 @@ export function otherLettersNotes(
 	return notes;
 }
 
-/** The set-ups, by their place, whose correction has lost the times of imported subtitles (#674):
- * its paragraphs are not as many as they are. */
+/** The set-ups, by their place, whose correction has lost the times of its lines (#674): imported
+ * subtitles and a translated transcript no longer have one paragraph for each, and a model's
+ * transcript was written anew. */
 export function timesLostNotes(
 	setups: readonly SetupId[],
 	current: readonly PieceView[],
 	m: Messages
 ): { text: string; setups: number[] }[] {
 	return setups.flatMap((id, i) => {
-		const lost = current.find((v) => v.setup_id === id)?.times_lost;
+		const view = current.find((v) => v.setup_id === id);
+		const lost = view?.times_lost;
 		if (!lost) return [];
-		return [{ text: m.transcripts.timesLost(lost.paragraphs, lost.subtitles), setups: [i] }];
+		const { timesLost, linesLost, writtenAnew } = m.transcripts;
+		if (lost.kind === 'rewritten') return [{ text: writtenAnew, setups: [i] }];
+		const say = view.segments.some((s) => s.cue) ? timesLost : linesLost;
+		return [{ text: say(lost.paragraphs, lost.lines), setups: [i] }];
 	});
 }
 

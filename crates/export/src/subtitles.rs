@@ -22,13 +22,13 @@ fn refused(message: String) -> ExportError {
 /// picture, and the line before runs on to the next words. A transcript's come from its
 /// segments or the times its text holds. A translation's are the lines of the transcript it
 /// translated, each with the time and speaker of the line it translates (`kalamu_core::aligned`):
-/// a translation of any other text has none. A correction that joined or split those lines, or
-/// the subtitles a transcript was imported with, has lost their times, which is said rather than
-/// written with times that no longer fit.
+/// a translation of any other text has none. A correction that has lost the times of its lines
+/// (`kalamu_core::timed::as_left`) is said to have, rather than written with times that no longer
+/// fit or left out.
 fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
     let changed = &doc.provenance.lines_changed;
     if !changed.is_empty() {
-        return Err(refused(times_lost(doc.task, changed)));
+        return Err(refused(times_lost(doc, changed)));
     }
     if doc.task != Task::Translation {
         return Ok(spoken_timeline(doc));
@@ -51,18 +51,25 @@ fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
 }
 
 /// Why the document's parts `changed`, numbered from 1, keep it from being written as subtitles.
-fn times_lost(task: Task, changed: &[u32]) -> String {
+fn times_lost(doc: &ExportDocument, changed: &[u32]) -> String {
     let which: Vec<String> = changed.iter().map(u32::to_string).collect();
     let which = which.join(", ");
-    let (part, line, each) = match task {
+    let one = changed.len() == 1;
+    let s = if one { "" } else { "s" };
+    let (part, line, each) = match doc.task {
         Task::Translation => ("passage", "line of the transcript", "line"),
-        _ => ("part", "subtitle", "subtitle"),
+        _ if doc.provenance.imported.is_some() => ("part", "subtitle", "subtitle"),
+        _ => {
+            let their = if one { "its" } else { "their" };
+            return format!(
+                "the text of part{s} {which} was written anew: too few of the model's words are \
+                 left to tell when the others are said, so {their} times are lost; begin each \
+                 paragraph with its time, counted from the start of the part, as in [00:01:30], \
+                 to write subtitles"
+            );
+        }
     };
-    let (s, has) = if changed.len() == 1 {
-        ("", "has")
-    } else {
-        ("s", "have")
-    };
+    let has = if one { "has" } else { "have" };
     format!(
         "the correction of {part}{s} {which} no longer {has} one paragraph per {line}, so the \
          times of its {each}s are lost; correct it back to one paragraph per {each} to write \

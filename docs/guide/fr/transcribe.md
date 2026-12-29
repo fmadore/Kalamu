@@ -71,6 +71,21 @@ et n’en rend aucun, s’il ne rend aucun texte, ou si ses horodatages ne corre
 l’enregistrement, la relecture le signale au-dessus de la transcription, laissée telle que le modèle
 l’a écrite. Une réponse qui se répète en boucle est refusée et demandée de nouveau.
 
+## Corriger une transcription {#corriger-une-transcription}
+
+Cliquez sur **Corriger** et changez les mots. Chaque ligne garde son horodatage et son locuteur : les
+sous-titres, les tableaux et la traduction suivent donc votre texte.
+
+- **Une phrase que le modèle a manquée** se tape à l’endroit où elle est dite, seule sur sa ligne.
+  Commencez-la par le nom du locuteur et deux points.
+- **Pour couper une ligne en deux**, laissez une ligne vide à l’intérieur.
+- **Réécoutez un long passage que vous avez retapé.** Ses heures sont réparties également sur vos mots :
+  elles sont proches, mais pas exactes.
+- **Quand il reste peu de ce que le modèle a écrit dans une partie**, rien ne dit quand vos mots sont
+  prononcés. La relecture vous le signale au-dessus du texte, et cette partie ne peut pas devenir des
+  sous-titres. Choisissez **Annuler**, ou commencez chaque paragraphe par son heure, comptée depuis le
+  début de la partie, comme dans `[00:01:30]`.
+
 ## Dans une autre langue
 
 Il y a trois façons d’obtenir une transcription dans une autre langue que celle qui est parlée :

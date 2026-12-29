@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What the text of one page or part is warned of, above it, by reason: an answer that stopped
-	// before its end, a quality warning (#466), words in letters of another alphabet (#607), subtitles
-	// whose times a correction lost (#674). With several set-ups each note names those it is about by
+	// before its end, a quality warning (#466), words in letters of another alphabet (#607), lines whose
+	// times a correction lost (#674). With several set-ups each note names those it is about by
 	// their letters.
 	import { siglum } from '#lib/apparatus.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';

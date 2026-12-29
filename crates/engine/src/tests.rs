@@ -30,6 +30,7 @@ mod compare_with;
 mod compared;
 mod consent;
 mod contents;
+mod corrected_lines;
 mod costs;
 mod cut_off;
 mod cuts;

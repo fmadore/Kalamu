@@ -1,9 +1,8 @@
 //! The parts of the document exporters read, one per piece: its text as the researcher left
 //! it, its lines' times, its regions; and the part that stands for a piece that failed.
 
-use kalamu_core::captions::lines as cue_lines;
 use kalamu_core::speakers::{rename_segments, text_as_left};
-use kalamu_core::{ExportPart, PieceRef, PieceState, SourceFile, StoredResult, Task};
+use kalamu_core::{ExportPart, PieceRef, PieceState, SourceFile, StoredResult};
 
 use super::timed::{absolute, overlaps_previous, trailing_text};
 use super::{Read, Told};
@@ -137,9 +136,6 @@ impl Engine {
             &result.output.text,
             speaker_names,
         );
-        // A correction replaces the text; the model's timings no longer match it. The lines of
-        // a translated transcript, and an imported one's subtitles, keep theirs while the
-        // correction keeps one paragraph per line; otherwise its times are lost, and said to be.
         let previous_audio = previous.and_then(|p: &ExportPart| match p.piece {
             PieceRef::Segment { end_ms, .. } => Some((end_ms, trailing_text(p))),
             PieceRef::Page { .. }
@@ -152,22 +148,18 @@ impl Engine {
             None => (None, ""),
         };
         let lines = rename_segments(&result.output.segments, speaker_names);
-        let segments = match &corrected_text {
-            None => absolute(&state.piece, &lines, previous_end, previous_text),
-            Some(corrected) => {
-                let kept = if job.task == Task::Translation && !lines.is_empty() {
-                    kalamu_core::aligned::as_corrected(&lines, corrected).ok()
-                } else if cue_lines::are_cues(&lines) {
-                    let left = cue_lines::as_corrected(&lines, &text).ok();
-                    left.map(|lines| absolute(&state.piece, &lines, None, ""))
-                } else {
-                    Some(Vec::new())
-                };
-                kept.unwrap_or_else(|| {
+        // A correction's lines keep their times under the researcher's words, all of them, the
+        // ones a part repeats at a cut included. Where they cannot, the times are lost, and
+        // said to be.
+        let segments = match corrected_text.is_some() {
+            false => absolute(&state.piece, &lines, previous_end, previous_text),
+            true => match kalamu_core::timed::as_left(job.task, &lines, &text) {
+                Ok(left) => absolute(&state.piece, &left, None, ""),
+                Err(_) => {
                     lines_changed.push(number);
                     Vec::new()
-                })
-            }
+                }
+            },
         };
         if corrected_text.is_none()
             && overlaps_previous(&state.piece, previous_end)
