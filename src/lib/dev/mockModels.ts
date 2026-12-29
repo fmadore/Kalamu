@@ -38,7 +38,7 @@ function model(
 		provider,
 		model: name,
 		preset_id: 'text_extraction.newspaper',
-		prompt: 'Newspaper',
+		prompt: 'Newspaper or magazine',
 		prompt_since: null,
 		asked_with: PLAIN,
 		checked,

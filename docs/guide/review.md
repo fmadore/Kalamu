@@ -96,6 +96,9 @@ From a terminal, `kalamu-cli compare` does the same: see [Comparing models](comm
 After a few months, the pages you corrected are spread over many jobs. **Models**, in the project's side panel, sets every model that read them in one table: how many pages you checked, how much it got wrong, and what a page cost you. There is a table for each
 task, and a line for each prompt and set of options, since the same model asked otherwise reads otherwise. Nothing is sent, and it costs nothing.
 
+![The models that read a project, each with the pages checked, the errors made on them, what a page cost and how it compares on the same pages](images/en/models.png)
+*One model may be ahead on the pages both read, and cost more for each.*
+
 - The sentence at the top answers the question: which of two models made fewer errors **on the pages both read**. Rates over different pages do not compare: one model may have had the clean typescripts, and the other the stained letters. **Compare with** sets
   the others beside the model you choose, on the pages they share with it.
 - **Ahead** marks a model that no other did better than, on ten pages or more that both read. **Few pages** marks one with fewer than ten checked: a single page hard to read then weighs heavily.

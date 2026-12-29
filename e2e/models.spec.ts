@@ -20,7 +20,7 @@ test('the models are opened from the project, and say which made fewer errors', 
 	await expect(row('Claude Sonnet 5.6')).toContainText('Ahead');
 	await expect(row('Claude Sonnet 5.6')).toContainText('1.2% against 2.9%');
 	// A tenth of a cent is not nothing, and an engine on this computer is.
-	await expect(row('Newspaper · Running text').first()).toContainText('$0.0021');
+	await expect(row('Newspaper or magazine · Running text').first()).toContainText('$0.0021');
 	await expect(row('Tesseract 5')).toContainText('Nothing to pay');
 	await expect(row('Thinking: High')).toContainText('Few pages');
 
@@ -31,7 +31,9 @@ test('the models are opened from the project, and say which made fewer errors', 
 		scans.getByRole('columnheader', { name: 'Same pages as Gemini Helium (Thinking: High)' })
 	).toBeVisible();
 	await expect(row('Tesseract 5')).toContainText('No page in common');
-	await expect(row('Newspaper · Running text').first()).toContainText('1.7% against 0.9%');
+	await expect(row('Newspaper or magazine · Running text').first()).toContainText(
+		'1.7% against 0.9%'
+	);
 
 	const spoken = main.getByRole('region', { name: 'Transcribe audio' });
 	await expect(spoken).toContainText(

@@ -104,6 +104,9 @@ au-dessus des deux textes :
 | **Le glossaire donne « madrasa » pour « médersa », que la traduction n’emploie pas** | Le modèle a choisi un autre mot |
 | **La page fait 48 % de la longueur habituelle ici** | Une partie manque, ou figure deux fois |
 
+![Deux passages à relire au-dessus d’une page et de sa traduction, avec 1957 marqué dans l’original et, à côté, la phrase qui donne 1975](../images/fr/translation.png)
+*Le rapport dit 1957, et la traduction 1975.*
+
 Choisissez un passage pour le voir marqué dans les deux textes. Si la traduction est fausse, appuyez sur
 **Corriger** : la liste suit ce que vous changez. Si elle est juste, appuyez sur **C’est juste** : le
 passage quitte la liste, et n’y revient que si son texte change. **Suite : Page 12** va à la page suivante

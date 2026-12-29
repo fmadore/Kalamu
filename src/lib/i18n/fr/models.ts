@@ -37,7 +37,7 @@ export const models: Messages['models'] = {
 		characters: 'Caractères erronés',
 		words: 'Mots erronés',
 		cost: (hour) => (hour ? 'Coût d’une heure' : 'Coût d’une page'),
-		used: 'Dernier emploi',
+		used: 'Dernière utilisation',
 		beside: (model, parts) => `Mêmes ${parts ? 'parties' : 'pages'} que ${model}`
 	},
 	ahead: 'En tête',

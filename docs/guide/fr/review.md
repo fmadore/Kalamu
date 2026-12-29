@@ -96,6 +96,9 @@ Depuis un terminal, `kalamu-cli compare` fait la même chose : voyez [Comparer 
 Au bout de quelques mois, les pages que vous avez corrigées sont réparties entre de nombreux traitements. **Modèles**, dans le panneau latéral du projet, réunit dans un seul tableau tous les modèles qui les ont lues : combien de pages vous avez vérifiées, ce que chacun y a mal lu, et ce que
 lui a coûté une page. Il y a un tableau par tâche, et une ligne par prompt et par jeu d’options, car un même modèle à qui l’on demande autre chose lit autrement. Rien n’est envoyé, et cela ne coûte rien.
 
+![Les modèles qui ont lu un projet, chacun avec les pages vérifiées, ses erreurs, le coût d’une page et sa comparaison sur les mêmes pages](../images/fr/models.png)
+*Un modèle peut faire moins d’erreurs sur les pages communes, et coûter plus cher par page.*
+
 - La phrase du haut répond à la question : lequel de deux modèles a fait le moins d’erreurs **sur les pages que les deux ont lues**. Des taux relevés sur des pages différentes ne se comparent pas : l’un a pu avoir les textes dactylographiés bien nets, et l’autre les lettres tachées.
   **Comparer avec** place les autres à côté du modèle de votre choix, sur les pages qu’ils ont en commun.
 - **En tête** signale un modèle qu’aucun autre n’a dépassé, sur dix pages ou plus que les deux ont lues. **Peu de pages** en signale un dont moins de dix ont été vérifiées : une seule page difficile à lire y pèse lourd.

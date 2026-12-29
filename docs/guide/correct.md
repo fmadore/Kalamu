@@ -101,6 +101,9 @@ again over the two texts:
 | **The glossary has “madrasa” for “médersa”, which the translation does not use** | The model chose another word |
 | **The page is 48% as long as usual here** | A part is missing, or said twice |
 
+![Two passages to read again over a page and its translation, with 1957 marked in the original and the sentence that has 1975 marked beside it](images/en/translation.png)
+*The report says 1957, and the translation 1975.*
+
 Choose a passage to see it marked in both texts. If the translation is wrong, press **Correct**: the list
 follows what you change. If it is right, press **It is right**: the passage leaves the list, and comes back
 only if its text changes. **Next: Page 12** goes to the next page that has something, and a page you mark
