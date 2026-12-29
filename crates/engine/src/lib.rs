@@ -121,7 +121,9 @@ pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
 pub use given::Given;
 pub use handed::{ModelMissing, ResultText, prepared_as};
-pub use imported::{CaptionsFile, CaptionsFound, CaptionsImport, CaptionsLook, RecordingLook};
+pub use imported::{
+    CaptionsFile, CaptionsFound, CaptionsImport, CaptionsLook, PairedRecording, RecordingLook,
+};
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};

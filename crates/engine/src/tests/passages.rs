@@ -526,3 +526,64 @@ async fn a_passage_too_short_too_long_or_of_an_analysis_is_refused_before_it_is_
     ));
     assert_eq!(s.calls(), 0);
 }
+
+/// A transcript that came from a subtitle file is no model's (#674), and a passage of it is
+/// corrected all the same: the words change, the subtitles keep their times, and the provenance
+/// says which model proposed them.
+#[tokio::test]
+async fn a_passage_of_an_imported_transcript_is_corrected_and_keeps_its_times() {
+    let s = setting().await;
+    let file = s._dir.path().join("entretien.srt");
+    let srt = "1\n00:00:01,000 --> 00:00:04,000\nDeux cents fideles.\n\n\
+               2\n00:00:04,000 --> 00:00:06,000\nDevant la mosquée.\n\n";
+    std::fs::write(&file, srt).unwrap_or_else(|e| panic!("{e}"));
+    let job = s
+        .engine
+        .import_captions(CaptionsImport {
+            name: String::new(),
+            files: vec![CaptionsFile {
+                path: file.display().to_string(),
+                speakers: Vec::new(),
+                recording: None,
+            }],
+            languages: None,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (setup_id, source_id) = (job.setups[0].id, job.sources[0].id);
+    let ask = PassageAsk {
+        job_id: job.id,
+        setup_id,
+        source_id,
+        before: String::new(),
+        passage: "Deux cents fideles.".into(),
+        after: "\n\nDevant la mosquée.".into(),
+        at: 0,
+        ..s.ask("p1")
+    };
+    let proposal = s
+        .engine
+        .ask_passage(ask)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(proposal.answer.as_deref(), Some("Deux cents fidèles."));
+    s.engine
+        .accept_passage("p1", "Deux cents fidèles.".into())
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let views = s
+        .engine
+        .source_pieces(job.id, source_id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(views[0].times_lost, None);
+    let first = &views[0].segments[0];
+    assert_eq!(first.text, "Deux cents fidèles.");
+    assert_eq!((first.start_ms, first.end_ms), (1_000, 4_000));
+    let doc = s
+        .engine
+        .export_document(&job, setup_id, source_id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(doc.provenance.engine, "imported");
+    let proposed = &doc.provenance.passages;
+    assert_eq!(proposed.len(), 1);
+    assert_eq!(proposed[0].model, "corrector-model");
+}

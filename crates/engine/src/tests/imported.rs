@@ -516,6 +516,29 @@ fn a_recording_is_paired_later_and_heard_at_the_subtitles_times() {
     );
 }
 
+/// Exported in its own format into its own folder, a transcript never takes its file's place.
+#[test]
+fn the_subtitle_file_is_never_replaced_by_its_own_export() {
+    let t = subtitles();
+    let job = interview(&t);
+    let own = t.folder().join("entretien.kalamu.srt");
+    // A second time it asks, as for any file already there, and its own is what it replaces.
+    for (replace, files, there) in [
+        (false, vec![own.clone()], vec![]),
+        (false, vec![], vec![own.clone()]),
+        (true, vec![own.clone()], vec![]),
+    ] {
+        let done = t
+            .engine
+            .export_to(job.id, ExportFormat::Srt, t.folder(), None, replace)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((done.files, done.there), (files, there));
+    }
+    let read = |name: &str| std::fs::read_to_string(t.folder().join(name)).unwrap_or_default();
+    assert_eq!(read("entretien.srt"), SRT);
+    assert!(read("entretien.kalamu.srt").contains("Fatou: Et ensuite ?"));
+}
+
 /// The transcript, its correction and its recording go to a colleague in a project file, and
 /// open there as they were left.
 #[test]

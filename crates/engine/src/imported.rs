@@ -79,6 +79,14 @@ impl RecordingLook {
     }
 }
 
+/// An imported transcript of a job with the recording it is paired with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct PairedRecording {
+    pub source_id: SourceId,
+    pub recording: RecordingLook,
+}
+
 /// Subtitle files to import, as one job.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[ts(export)]
@@ -275,6 +283,19 @@ impl Engine {
         self.store.set_recording(job, source, recording.as_ref())?;
         let ends = imported.captions.end_ms;
         Ok(recording.map(|recording| RecordingLook::of(&recording, ends)))
+    }
+
+    /// The job's imported transcripts that are paired with a recording, each with its own;
+    /// none for a job that a model read.
+    pub fn paired_recordings(&self, job: JobId) -> Result<Vec<PairedRecording>, EngineError> {
+        let job = self.store.job(job)?;
+        let paired = job.sources.iter().filter_map(|source| {
+            Some(PairedRecording {
+                source_id: source.id,
+                recording: RecordingLook::paired_with(source)?,
+            })
+        });
+        Ok(paired.collect())
     }
 
     /// The recording at `path`, with its fingerprint, for an imported transcript.
