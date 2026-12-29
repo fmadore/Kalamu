@@ -129,6 +129,30 @@ fn to_samples(centiseconds: f32) -> usize {
     (centiseconds.max(0.0) * SAMPLES_PER_CENTISECOND).round() as usize
 }
 
+/// `ranges` of the speech heard in `len` samples, in order, each widened by [`MARGIN`], those that
+/// then touch merged.
+pub(super) fn widened(ranges: &[Range<usize>], len: usize) -> Vec<Range<usize>> {
+    let mut merged: Vec<Range<usize>> = Vec::new();
+    let mut sorted = ranges.to_vec();
+    sorted.sort_by_key(|r| r.start);
+    for range in sorted {
+        // An empty or inverted range is no speech: widening it would make one.
+        if range.start >= range.end {
+            continue;
+        }
+        let start = range.start.saturating_sub(MARGIN).min(len);
+        let end = range.end.saturating_add(MARGIN).min(len);
+        if start >= end {
+            continue;
+        }
+        match merged.last_mut() {
+            Some(last) if start <= last.end => last.end = last.end.max(end),
+            _ => merged.push(start..end),
+        }
+    }
+    merged
+}
+
 /// A window's speech, joined, and where each part of it came from.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Speech {
@@ -149,24 +173,7 @@ impl Speech {
     /// The stretches of `samples` in `ranges`, each widened by [`MARGIN`], those that then touch
     /// merged, joined with [`GAP`] of silence between them. `None` when there is no speech.
     pub fn join(samples: &[f32], ranges: &[Range<usize>]) -> Option<Self> {
-        let mut merged: Vec<Range<usize>> = Vec::new();
-        let mut sorted = ranges.to_vec();
-        sorted.sort_by_key(|r| r.start);
-        for range in sorted {
-            // An empty or inverted range is no speech: widening it would make one.
-            if range.start >= range.end {
-                continue;
-            }
-            let start = range.start.saturating_sub(MARGIN).min(samples.len());
-            let end = range.end.saturating_add(MARGIN).min(samples.len());
-            if start >= end {
-                continue;
-            }
-            match merged.last_mut() {
-                Some(last) if start <= last.end => last.end = last.end.max(end),
-                _ => merged.push(start..end),
-            }
-        }
+        let merged = widened(ranges, samples.len());
         if merged.is_empty() {
             return None;
         }

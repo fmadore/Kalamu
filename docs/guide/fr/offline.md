@@ -16,7 +16,8 @@ Avec un modèle hors ligne, rien n’est envoyé et rien n’est payé. Il ne fa
 | Pour | Commencez par | Et si cela ne suffit pas |
 | --- | --- | --- |
 | Les enregistrements | **Whisper Large v3 Turbo**, dans la plupart des langues | **Cohere Transcribe 2** ou **GigaAM**, dans [leurs langues](#les-langues-des-modèles-de-transcription) |
-| Savoir qui parle | **Identification des locuteurs**, à côté de l’un des trois | Un modèle en ligne |
+| Les enregistrements en langues africaines, comme le mooré, le dioula, le haoussa, le yoruba ou le wolof | **Omnilingual ASR 1B**, pour [un brouillon à corriger](#les-enregistrements-en-langues-africaines) | Un modèle en ligne |
+| Savoir qui parle | **Identification des locuteurs**, à côté de l’un ou l’autre | Un modèle en ligne |
 | L’imprimé net | **Tesseract**, avec les données de [chaque langue](#les-langues-de-tesseract) | **LightOnOCR-3 1B** |
 | L’imprimé abîmé, les colonnes, les tableaux, les formulaires | **LightOnOCR-3 1B** | **LightOnOCR-3 4B**, sur un ordinateur de 16 Go de mémoire |
 | Le haoussa, le yoruba, le wolof, le swahili et d’autres langues africaines | **Soma-1X Lite** | Un modèle en ligne |
@@ -33,11 +34,35 @@ La [liste des modèles](https://kalamu.frederickmadore.com/guide/fr/models.html#
 
 ### Les langues des modèles de transcription
 
-Whisper couvre la plupart des langues, certaines assez mal. Les deux autres en connaissent moins et les connaissent mieux. Ils refusent dès le départ un traitement dans une autre langue, ne peuvent pas recevoir de liste de noms à orthographier, et ne traduisent pas.
+Whisper couvre la plupart des langues, certaines assez mal. Les trois autres sont là pour les langues qu’il transcrit mal ou pas du tout, ou transcrivent mieux les leurs. Ils refusent dès le départ un traitement dans une autre langue, ne peuvent pas recevoir de liste de noms à orthographier, et ne traduisent pas.
 
 - **Cohere Transcribe 2** : anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen et vietnamien.
 - **GigaAM Multilingual v2** : kazakh, kirghize, ouzbek, tadjik et turkmène, que Whisper transcrit à peine, ainsi qu’azéri, tatar, bachkir, arménien, géorgien, biélorusse, russe, anglais, français, allemand, espagnol, italien, néerlandais, polonais, portugais et
   roumain.
+- **Omnilingual ASR 1B** : les [langues d’Afrique de l’Ouest](#les-enregistrements-en-langues-africaines) qu’aucun autre modèle ne transcrit ici, et presque toutes les autres langues de Kalamu.
+
+### Les enregistrements en langues africaines
+
+**Omnilingual ASR 1B** est le modèle de Meta pour plus de 1 600 langues, un téléchargement de 1,0 Go qui tourne sur le processeur de n’importe quel ordinateur : environ 25 minutes pour une heure de parole, sur quatre cœurs. Parmi celles de la liste de Kalamu :
+
+- **Afrique de l’Ouest** : adja, bambara, baoulé, bariba, dagbani, dendi, dioula, éwé, fon, gourmantchéma, haoussa, igbo, kabiyè, kanouri, kotokoli, krio, mandinka, mina, mooré, peul, pidgin nigérian, sérère, songhaï, soninké, soussou, twi, wolof, yoruba et zarma.
+- **Le reste de l’Afrique** : afrikaans, amharique, bemba, chichewa, kabyle, kikuyu, kinyarwanda, kirundi, lingala, luganda, luo, malgache, oromo, sango, shona, somali, swahili, tigrigna, tswana, xhosa et zoulou.
+
+Son texte est un brouillon à corriger. Il n’a ni majuscules ni ponctuation, et une nouvelle ligne commence à chaque pause ou quand une autre personne parle. Voici les mots qui avaient une erreur, souvent d’une seule lettre, dans les essais de Kalamu :
+
+| Mots avec une erreur | Langues |
+| --- | --- |
+| Un sur huit | Swahili |
+| D’un sur quatre à un sur trois | Haoussa, shona, wolof |
+| Deux sur cinq | Dioula, igbo, lingala, malgache, twi, yoruba |
+| Un sur deux | Amharique, éwé, peul |
+| Deux sur trois, ou plus | Bambara, baoulé, dagbani, fon, zarma |
+
+Le mooré, comme les autres langues absentes de ce tableau, n’a pas été essayé.
+
+- **Nommez la langue** dans Nouveau traitement. Kalamu ne garde alors que les lettres avec lesquelles elle s’écrit. Pour une langue que Kalamu ne liste pas, laissez-la détecter.
+- **Commencez par quelques minutes** de votre enregistrement, corrigées par quelqu’un qui parle la langue. Quand la moitié des mots sont faux, taper le texte peut aller plus vite que le corriger.
+- **Corrigez d’abord les noms.** Le modèle n’en connaît aucun, et il ne prend pas de liste de noms à orthographier.
 
 ### Les langues de Tesseract
 
@@ -49,7 +74,7 @@ Chaque langue est un téléchargement à part, de 3 à 15 Mo :
 - **Asie de l’Est et du Sud-Est** : chinois, japonais, coréen, indonésien et malais.
 - **Afrique** : afrikaans, amharique, swahili et yoruba.
 
-Tesseract n’a pas de données pour le bambara, le dioula, l’éwé, le fon, le haoussa, l’igbo, le lingala, le malgache, le mooré, le peul, le somali, le turkmène, le twi, le wolof, le xhosa et le zoulou. Kalamu les lit avec un seul téléchargement de 100 Mo, fait pour toutes les langues écrites en lettres latines.
+Les autres langues africaines de la liste qui s’écrivent en lettres latines, comme le bambara, le dioula, l’éwé, le fon, le haoussa, l’igbo, le lingala, le mooré, le peul, le somali, le twi, le wolof et le zoulou, n’ont pas de données à elles, pas plus que le turkmène. Kalamu les lit avec un seul téléchargement de 100 Mo, fait pour toutes les langues écrites en lettres latines.
 
 ## Des modèles pour une seule écriture {#des-modeles-pour-une-seule-ecriture}
 
@@ -118,7 +143,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
 - **Sur un Mac avec une puce Apple**, les modèles utilisent le processeur graphique et donnent le meilleur d’eux-mêmes.
 - **Sous Windows et Linux**, Whisper, les modèles OCR et les modèles de langue utilisent une carte graphique s’il y en a une d’utilisable. Sinon, ils tournent sur le processeur, parfois très lentement. Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour
   Intel et AMD, celui de NVIDIA pour ses cartes.
-- **Partout**, Tesseract, Cohere Transcribe 2, GigaAM et Identification des locuteurs tournent sur le processeur. Tesseract est rapide sur n’importe quel ordinateur, et Cohere Transcribe 2 Nano y est en général plus rapide que Whisper.
+- **Partout**, Tesseract, Cohere Transcribe 2, GigaAM, Omnilingual ASR et Identification des locuteurs tournent sur le processeur. Tesseract est rapide sur n’importe quel ordinateur, et Cohere Transcribe 2 Nano y est en général plus rapide que Whisper.
 
 Essayez d’abord un enregistrement ou trois pages. Laissez ensuite tourner le long traitement : il peut [continuer en arrière-plan](around.md#laisser-tourner-un-long-traitement), et être mis en pause. **Mettre en pause** laisse finir la page en cours, ce qui peut prendre une minute ou
 deux sur un ordinateur lent. **Arrêter maintenant** l’interrompt aussitôt, et cette page est relue à la reprise.

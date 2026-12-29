@@ -9,6 +9,20 @@ export const locale: Messages['locale'] = { name: 'Français', tag: 'fr' };
 export const languageNames: Messages['languageNames'] = {
 	kea: 'capverdien',
 	rup: 'aroumain',
+	kdh: 'kotokoli (tem)',
+	kbp: 'kabiyè',
+	gej: 'mina (gen)',
+	ajg: 'adja',
+	bba: 'bariba',
+	ddn: 'dendi',
+	gux: 'gourmantchéma',
+	bci: 'baoulé',
+	ses: 'songhaï (koyraboro senni)',
+	mnk: 'mandinka',
+	dag: 'dagbani',
+	lg: 'luganda',
+	luo: 'luo',
+	rn: 'kirundi',
 	'he-x-oldprint': 'hébreu (imprimés anciens)'
 } as Record<string, string>;
 

@@ -102,6 +102,10 @@ export const interviews = {
 					[
 						'gigaam-multilingual-v2',
 						'The languages of Central Asia and the Caucasus, and Russian. 828 MB.'
+					],
+					[
+						'omnilingual-asr-1b',
+						'Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many other languages: a draft to correct, without punctuation. 1.0 GB.'
 					]
 				]
 			},

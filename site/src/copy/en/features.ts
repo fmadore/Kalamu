@@ -86,8 +86,8 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Languages of Africa',
-				'Pages read by Soma-1X Lite, trained for ten of them, Hausa, Yoruba, Wolof and Swahili included, and texts translated by AfriqueQwen 8B, trained for twenty: both on your computer.',
-				guide('extract-text', 'choose-a-model-for-your-pages')
+				'Recordings in Mooré, Dioula, Fon, Hausa, Yoruba, Wolof and many others written down by Omnilingual ASR, as a draft to correct; pages read by Soma-1X Lite, trained for ten of them; and texts translated by AfriqueQwen 8B, trained for twenty: all on your computer.',
+				guide('offline', 'recordings-in-african-languages')
 			],
 			[
 				'Languages of Central Asia',

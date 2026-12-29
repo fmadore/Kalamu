@@ -12,9 +12,10 @@ description: Transcrire entretiens et vidéos avec locuteurs et horodatage, en l
 **Transcrire un enregistrement** prend les enregistrements et les fichiers vidéo de votre ordinateur
 (MP3, M4A, WAV, MP4, MOV, WebM, MKV, AVI, MPEG) et rend le texte avec les locuteurs et
 l’horodatage. Les silences et la musique sont sautés. Le travail se fait en ligne, ou sur votre
-ordinateur avec **Whisper**, **Cohere Transcribe 2** ou **GigaAM** ; téléchargez aussi
-**Identification des locuteurs**, et tous trois sauront distinguer qui parle.
-[Travailler hors ligne](offline.md#ce-qui-fonctionne-hors-ligne) dit quelles langues connaît chacun.
+ordinateur avec **Whisper**, **Cohere Transcribe 2**, **GigaAM** ou, pour les langues d’Afrique de
+l’Ouest, **Omnilingual ASR** ; téléchargez aussi **Identification des locuteurs**, et tous les quatre
+sauront distinguer qui parle.
+[Travailler hors ligne](offline.md#les-langues-des-modèles-de-transcription) dit quelles langues connaît chacun.
 
 Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter. Sous
 **Locuteurs**, au bas de la transcription, donnez à chacun son vrai nom, une seule fois pour tout

@@ -334,11 +334,11 @@ fn smoke_audio() -> Vec<f32> {
 
 fn smoke_job() -> Job {
     Job {
+        language: std::env::var("WHISPER_SMOKE_LANGUAGE").ok(),
         terms: std::env::var("WHISPER_SMOKE_NAMES")
             .map(|names| names.split(',').map(str::to_owned).collect())
             .unwrap_or_default(),
         translate: std::env::var("WHISPER_SMOKE_TRANSLATE").is_ok(),
-        ..Job::default()
     }
 }
 

@@ -116,6 +116,7 @@ export function readinessOf(
 		whisper: carries('whisper'),
 		'cohere-transcribe': carries('cohere'),
 		gigaam: carries('gigaam'),
+		omnilingual: carries('omnilingual'),
 		'local-ocr': carries('ocr'),
 		'local-llm': carries('language')
 	};

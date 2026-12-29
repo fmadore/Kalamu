@@ -1,4 +1,4 @@
-//! Aligning diarised speaker turns with timed ASR segments (Whisper or Cohere Transcribe 2),
+//! Aligning diarised speaker turns with timed ASR segments (a speech engine's lines or words),
 //! numbering speakers in order of first appearance (`Speaker 1`, `Speaker 2`, …), and joining
 //! consecutive clauses from the same speaker into readable turns, once the loops inside each
 //! one's words are folded (`transcription/`).
@@ -6,6 +6,8 @@
 use std::collections::HashMap;
 
 use kalamu_core::Segment;
+
+use crate::transcription::text::append;
 
 /// One diarised speech turn on the piece's clock, before alignment with ASR text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,7 +102,7 @@ pub(crate) fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
             && seg.start_ms.saturating_sub(last.end_ms) <= MAX_PAUSE_MS
             && seg.end_ms.saturating_sub(last.start_ms) <= MAX_TURN_MS
         {
-            last.text = format!("{} {}", last.text, seg.text).trim().to_string();
+            append(&mut last.text, seg.text.trim());
             last.end_ms = last.end_ms.max(seg.end_ms);
             continue;
         }
@@ -187,6 +189,19 @@ mod tests {
         assert_eq!(out[1].text, "Très bien, merci.");
         assert_eq!(out[2].speaker.as_deref(), Some("Speaker 1"));
         assert_eq!(out[2].text, "Parfait.");
+    }
+
+    #[test]
+    fn what_one_voice_says_in_a_script_without_spaces_is_joined_without() {
+        let lines = vec![
+            seg(0, 900, "我们好"),
+            seg(1_000, 1_900, "谢谢"),
+            seg(2_000, 2_900, "OK"),
+        ];
+        assert_eq!(
+            said(&kept(lines, &[turn(0, 3_000, 0)])),
+            [(0, 2_900, Some("Speaker 1"), "我们好谢谢 OK")]
+        );
     }
 
     #[test]

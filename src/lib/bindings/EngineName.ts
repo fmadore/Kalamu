@@ -3,4 +3,4 @@
 /**
  * One engine inside Kalamu, whose files are downloaded apart.
  */
-export type EngineName = "whisper" | "cohere" | "gigaam" | "diarisation" | "tesseract" | "ocr" | "language" | "decision" | "embedding";
+export type EngineName = "whisper" | "cohere" | "gigaam" | "omnilingual" | "diarisation" | "tesseract" | "ocr" | "language" | "decision" | "embedding";

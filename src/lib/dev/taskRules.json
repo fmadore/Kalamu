@@ -1930,6 +1930,12 @@
         "model": "gigaam-multilingual-v2",
         "recommended": false,
         "provider_default": true
+      },
+      {
+        "provider": "omnilingual",
+        "model": "omnilingual-asr-1b",
+        "recommended": false,
+        "provider_default": true
       }
     ],
     "merge_models": [],

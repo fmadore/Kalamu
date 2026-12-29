@@ -463,6 +463,22 @@ export function installMock(): void {
 								}))
 						},
 						{
+							name: 'omnilingual',
+							task: 'audio_transcription',
+							available: true,
+							models: catalog.models
+								.filter((mod) => mod.provider === 'omnilingual')
+								.map((mod) => ({
+									id: mod.id,
+									bytes: 1_032_330_069,
+									installed: installedOffline(false),
+									downloading: false,
+									downloaded_bytes: 0,
+									in_use: false,
+									languages: []
+								}))
+						},
+						{
 							name: 'diarisation',
 							task: null,
 							available: true,

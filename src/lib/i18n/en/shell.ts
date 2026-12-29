@@ -7,6 +7,9 @@ export const locale = { name: 'English', tag: 'en' };
 export const languageNames = {
 	kea: 'Kabuverdianu',
 	rup: 'Aromanian',
+	lg: 'Luganda',
+	rn: 'Kirundi',
+	ses: 'Songhay (Koyraboro Senni)',
 	'he-x-oldprint': 'Hebrew (older print)'
 } as Record<string, string>;
 

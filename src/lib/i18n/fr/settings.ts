@@ -208,9 +208,16 @@ export const settings: Messages['settings'] = {
 				'gigaam audio parole transcription enregistrement entretien asie centrale caucase kazakh kirghize ouzbek tadjik turkmène azéri russe',
 			cpu: speechCpu
 		},
+		omnilingual: {
+			title: 'Transcription avec Omnilingual ASR',
+			hint: 'Tourne sur le processeur. Créé par Meta pour plus de 1 600 langues, il transcrit le mooré, le dioula, le fon, le peul, le haoussa, le yoruba, le wolof, le swahili et bien d’autres langues africaines que Whisper transcrit à peine. Il n’écrit ni ponctuation ni majuscules, et ne sait pas prendre une liste de vocabulaire ni traduire en anglais : son texte est un brouillon à corriger.',
+			keywords:
+				'omnilingual meta audio parole transcription enregistrement entretien langues africaines afrique de l’ouest mooré dioula fon peul haoussa yoruba wolof swahili bambara éwé',
+			cpu: speechCpu
+		},
 		diarisation: {
 			title: 'Identification des locuteurs',
-			hint: 'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper, Cohere Transcribe 2 ou GigaAM. Ils tournent sur le processeur.',
+			hint: 'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec n’importe lequel des modèles de transcription ci-dessus. Ils tournent sur le processeur.',
 			keywords: 'locuteurs diarisation identification entretien qui parle pyannote'
 		},
 		tesseract: {
@@ -349,13 +356,14 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) et {llama} (MIT). Les licences complètes se trouvent dans le dossier des licences installé avec l’application. Chaque modèle que vous téléchargez a sa propre licence, indiquée à côté de lui dans Modèles hors ligne.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), {transcribe} (MIT), {rten} (MIT), {tesseract} (Apache 2.0), {leptonica} (BSD), {hayro} (MIT) et {llama} (MIT). Les licences complètes se trouvent dans le dossier des licences installé avec l’application. Chaque modèle que vous téléchargez a sa propre licence, indiquée à côté de lui dans Modèles hors ligne.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
 		transcribe: 'transcribe.cpp',
+		rten: 'RTen',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

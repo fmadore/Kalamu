@@ -76,8 +76,8 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Langues d’Afrique',
-				'Les pages lues par Soma-1X Lite, entraîné pour dix d’entre elles, dont le haoussa, le yoruba, le wolof et le swahili, et les textes traduits par AfriqueQwen 8B, entraîné pour vingt : les deux sur votre ordinateur.',
-				guide('extract-text', 'choisir-un-modèle-pour-vos-pages')
+				'Les enregistrements en mooré, dioula, fon, haoussa, yoruba, wolof et bien d’autres, transcrits par Omnilingual ASR comme brouillon à corriger ; les pages lues par Soma-1X Lite, entraîné pour dix de ces langues ; et les textes traduits par AfriqueQwen 8B, entraîné pour vingt : le tout sur votre ordinateur.',
+				guide('offline', 'les-enregistrements-en-langues-africaines')
 			],
 			[
 				'Langues d’Asie centrale',

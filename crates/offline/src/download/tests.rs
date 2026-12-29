@@ -149,6 +149,8 @@ fn production_downloads_are_pinned_https() {
         .iter()
         .chain([&VAD])
         .chain(crate::FAMILIES.iter().flat_map(|f| f.set.files))
+        .chain(&crate::OMNILINGUAL_MODELS)
+        .chain(crate::OMNILINGUAL_MODELS.iter().filter_map(|m| m.pair))
         .chain(&crate::diarize::DIARISATION_MODELS)
         .chain([&crate::diarize::SEGMENTATION_MODEL])
         .chain(TESSDATA.files)

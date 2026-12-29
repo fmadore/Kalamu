@@ -1,11 +1,12 @@
-//! Offline engines: Whisper, Cohere Transcribe 2 and GigaAM Multilingual for transcription, Tesseract and small OCR
-//! vision models for text extraction, small language models for analyses, tables of contents and
-//! corrections, and an embedding model for the search by meaning ([`LocalEmbedder`], behind
-//! core's `Embedder`). They implement the same [`kalamu_core::Provider`] trait as the cloud
-//! providers, so the engine treats them alike; they need no key, and their models and language
-//! data are downloaded from the app. The OCR and language models run in llama.cpp's programs,
-//! which they share ([`LlamaHost`]), and so does the decision model for quick decisions, in
-//! llama.cpp's server, through the language models' provider ([`LocalLlm::with_decisions`]).
+//! Offline engines: Whisper, Cohere Transcribe 2, GigaAM Multilingual and Omnilingual ASR for
+//! transcription, Tesseract and small OCR vision models for text extraction, small language models
+//! for analyses, tables of contents and corrections, and an embedding model for the search by
+//! meaning ([`LocalEmbedder`], behind core's `Embedder`). They implement the same
+//! [`kalamu_core::Provider`] trait as the cloud providers, so the engine treats them alike; they
+//! need no key, and their models and language data are downloaded from the app. The OCR and language
+//! models run in llama.cpp's programs, which they share ([`LlamaHost`]), and so does the decision
+//! model for quick decisions, in llama.cpp's server, through the language models' provider
+//! ([`LocalLlm::with_decisions`]).
 
 mod cpu;
 mod decide;
@@ -21,6 +22,7 @@ mod llama;
 mod llama_server;
 mod llm;
 mod models;
+mod omnilingual;
 mod speech_helper;
 // Shared word for word with `helpers/whisper-vulkan` and `helpers/transcribe-helper`.
 #[allow(dead_code, reason = "the helpers' half of the shared file")]
@@ -30,7 +32,7 @@ use kalamu_speech_protocol as speech_protocol;
 mod tessdata;
 mod tesseract;
 mod transcribe_cpp;
-// What Whisper and the models of transcribe.cpp share.
+// What the speech engines share.
 mod transcription;
 mod vision;
 mod whisper;
@@ -62,12 +64,17 @@ pub use llm::{
     has_non_free_licence as llm_has_non_free_licence,
 };
 pub use models::{MODELS, ModelFile, ModelManager, ModelSet, ModelStatus, VAD, WHISPER, find};
+pub use omnilingual::{
+    OMNILINGUAL, OMNILINGUAL_FOLDER, OMNILINGUAL_ID, OMNILINGUAL_LANGUAGES, OMNILINGUAL_MODELS,
+    Omnilingual,
+};
 pub use tessdata::{TESSDATA, for_language as tessdata_for_language};
 pub use tesseract::{MODEL as TESSERACT_MODEL, TESSERACT_ID, Tesseract};
 pub use transcribe_cpp::{
     COHERE, COHERE_FAMILY, COHERE_ID, FAMILIES, Family, GIGAAM, GIGAAM_FAMILY, GIGAAM_ID,
     TranscribeCpp,
 };
+pub use transcription::SpeechEngine;
 pub use vision::{VISION, VISION_ID, VISION_MODELS, Vision};
 pub use whisper::{PROVIDER_ID, Whisper};
 

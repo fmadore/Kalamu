@@ -112,6 +112,10 @@ export const interviews: typeof en = french({
 					[
 						'gigaam-multilingual-v2',
 						'Les langues d’Asie centrale et du Caucase, et le russe. 828 Mo.'
+					],
+					[
+						'omnilingual-asr-1b',
+						'Le mooré, le dioula, le fon, le haoussa, le yoruba, le wolof et bien d’autres langues : un brouillon à corriger, sans ponctuation. 1,0 Go.'
 					]
 				]
 			},

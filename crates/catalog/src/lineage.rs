@@ -120,6 +120,7 @@ mod tests {
         ("cohere-transcribe", "cohere-transcribe-2-nano"),
         ("cohere-transcribe", "cohere-transcribe-2"),
         ("gigaam", "gigaam-multilingual-v2"),
+        ("omnilingual", "omnilingual-asr-1b"),
         ("tesseract", "tesseract-5"),
         ("local-ocr", "lightonocr-3-1b"),
         ("local-ocr", "lightonocr-3-4b"),

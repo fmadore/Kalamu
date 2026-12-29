@@ -13,6 +13,7 @@ pub enum EngineName {
     Whisper,
     Cohere,
     Gigaam,
+    Omnilingual,
     /// Who speaks when, for every speech engine.
     Diarisation,
     Tesseract,
@@ -33,6 +34,7 @@ impl EngineName {
             Self::Whisper => "whisper",
             Self::Cohere => "cohere",
             Self::Gigaam => "gigaam",
+            Self::Omnilingual => "omnilingual",
             Self::Diarisation => "diarisation",
             Self::Tesseract => "tesseract",
             Self::Ocr => "ocr",
@@ -45,7 +47,9 @@ impl EngineName {
     /// The task its models are listed under; none for those that run no job of their own.
     pub const fn task(self) -> Option<Task> {
         match self {
-            Self::Whisper | Self::Cohere | Self::Gigaam => Some(Task::AudioTranscription),
+            Self::Whisper | Self::Cohere | Self::Gigaam | Self::Omnilingual => {
+                Some(Task::AudioTranscription)
+            }
             Self::Tesseract | Self::Ocr => Some(Task::TextExtraction),
             Self::Language => Some(Task::Analysis),
             Self::Decision => Some(Task::QuickDecision),

@@ -2179,6 +2179,16 @@ workbook by default. The same table gives the same workbook, byte for byte
   under the same rules as Cohere Transcribe 2 but in windows of twenty seconds, for twenty-one languages Whisper reads badly or not
   at all among them: Kazakh, Kyrgyz, Uzbek, Tajik, Turkmen, Azerbaijani, Tatar, Bashkir, Armenian
   and Georgian ([decision](decisions/2026-12-23-central-asian-languages.md)).
+- **Audio transcription with Omnilingual ASR 1B** (Meta, Apache 2.0; 1.0 GB, int8), on the processor,
+  inside the app, through RTen, a runtime for such models written in Rust
+  ([decision](decisions/2026-12-29-omnilingual-asr-for-african-speech.md)). For the languages of West Africa that no
+  other engine here reads (Mooré, Dioula, Fon, Fula, Zarma, Baoulé, Kabiyè and others), and most others of
+  the list. It is not told the language: with one chosen, only the letters that language is written with are
+  kept, and with it left to detect, every language it knows is written, those Kalamu does not list
+  included. It hears one passage of talk at a time, about twenty seconds at most with its silences, cut where
+  nobody speaks for longest; a silence of three seconds or more is left out. It
+  writes neither capitals nor punctuation, so a line ends at a pause or where another voice begins. No
+  vocabulary list, no translation. Provenance records its device (`cpu`), VAD and runtime.
 - **Offline speaker diarisation** (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`,
   33 MB together, downloaded once from Hugging Face in Settings › Offline models and verified
   against their pinned SHA-256 digests), shared by the offline speech models

@@ -222,13 +222,16 @@ entry true in the pull request that changes its crate.
 ## `offline`
 
 - Whisper (`whisper/`: short-window language reuse `language.rs`, its prompt `prompt.rs`, its
-  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`) and the
+  place on a graphics processor `graphics.rs`, a window decoded `transcribe.rs`), the
   models transcribe.cpp runs (`transcribe_cpp/`: Cohere Transcribe 2 and GigaAM Multilingual, each a
-  `Family` in `models.rs` and a provider of its own), and what the two speech engines share, written once
+  `Family` in `models.rs` and a provider of its own) and Omnilingual ASR (`omnilingual/`: its network
+  run in the app by RTen `network.rs`, the words read in its scores `decode.rs`, the lines they make
+  `lines.rs`), and what the three speech engines share, written once
   (`transcription/`: the one-at-a-time slot that keeps a model loaded `slot.rs`, windows
-  `audio.rs`, Silero VAD `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
+  `audio.rs`, passages of talk `talk.rs`, Silero VAD, which is given quiet passages made louder,
+  `vad.rs`, text clean-up `text.rs`, a window's steps `window.rs`, a
   piece's checks, its lines finished — speakers, then loops, then turns — and output).
-- Neither engine imports from the other.
+- No engine imports from another. `SpeechEngine` is what the shells know of those beside Whisper.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.
 - Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the

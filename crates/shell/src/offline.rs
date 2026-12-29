@@ -31,7 +31,7 @@ pub fn engines(offline: &Offline) -> Vec<Engine<'_>> {
         offline
             .transcribers
             .iter()
-            .map(|t| engine(t.family().engine, t.models(), t.available())),
+            .map(|t| engine(t.engine(), t.models(), t.available())),
     );
     engines.extend([
         engine(EngineName::Diarisation, offline.diarizer.models(), true),
@@ -116,7 +116,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let offline = crate::providers::offline(data.path(), &[], false, None);
         let engines = engines(&offline);
-        assert_eq!(engines.len(), 9);
+        assert_eq!(engines.len(), 10);
         for engine in engines {
             let folder = engine.models.dir().strip_prefix(data.path()).unwrap();
             assert_eq!(
