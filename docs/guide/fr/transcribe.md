@@ -55,22 +55,24 @@ avec chaque partie de l’enregistrement.
 ## Longs enregistrements
 
 Un long enregistrement est coupé aux pauses, envoyé en parties, puis réuni en une seule
-transcription. Nouveau traitement compte les parties avant le lancement (*Coupé aux pauses en 3
-segments d’environ 60 min*).
+transcription. Nouveau traitement compte les parties avant le lancement (*Coupé aux pauses en 4
+segments d’environ 12 min*).
 
-- Une partie dure 20 minutes au plus, ou moins quand un modèle en prend moins : 12 minutes avec
-  Gemini Transcribe 1, qui n’identifie les locuteurs que sur 15 minutes au plus.
+- Une partie dure 20 minutes au plus, ou moins quand un modèle le demande : 12 minutes avec Gemini
+  Transcribe 1, qui n’identifie les locuteurs que sur 15 minutes au plus et peut laisser de côté des
+  minutes entières d’une partie plus longue.
 - **Les locuteurs peuvent changer de nom d’une partie à l’autre.** La personne appelée *Speaker 1*
   au début peut devenir *Speaker 2* plus loin. Donner les vrais noms dans la relecture règle la
   question.
-- Avec **Identifier les locuteurs** décoché, Gemini Transcribe 1 reçoit une heure à la fois : il y a
-  moins de raccords, au même prix. Les segments de plus de 15 minutes passent par l’API Fichiers de
-  Google et sont supprimés dès la réponse reçue.
 
 Kalamu vous prévient quand une réponse paraît fautive. Si un modèle devait identifier les locuteurs
 et n’en rend aucun, s’il ne rend aucun texte, ou si ses horodatages ne correspondent pas à
 l’enregistrement, la relecture le signale au-dessus de la transcription, laissée telle que le modèle
 l’a écrite. Une réponse qui se répète en boucle est refusée et demandée de nouveau.
+
+Il vous dit aussi où une transcription n’a aucun mot pendant une minute ou plus, quel que soit le
+modèle. L’enregistrement est peut-être silencieux à cet endroit, ou le modèle a laissé de côté ce qui
+s’y dit : appuyez sur la ligne d’avant, et écoutez.
 
 ## Corriger une transcription {#corriger-une-transcription}
 

@@ -6,6 +6,7 @@ use kalamu_core::{JobId, RunStatus, StepState};
 use kalamu_engine::RunView;
 use serde_json::json;
 
+use crate::jobs::not_whole;
 use crate::output::{short, usd};
 
 /// Each step's number, name, state and job, for a JSON line.
@@ -40,13 +41,19 @@ pub(super) fn describe(view: &RunView) -> Vec<String> {
     let mut seen: HashSet<JobId> = HashSet::new();
     for (i, (s, step)) in view.steps.iter().zip(&view.run.steps).enumerate() {
         let job = match &s.job {
-            Some(j) if seen.insert(j.id) => format!(
-                ", job {} ({} of {} pieces, {})",
-                short(j.id),
-                j.pieces_finished,
-                j.pieces_total,
-                usd(j.cost_usd)
-            ),
+            Some(j) if seen.insert(j.id) => {
+                let not_whole = match j.pieces_failed + j.pieces_truncated {
+                    0 => String::new(),
+                    _ => format!(", {}", not_whole(j)),
+                };
+                format!(
+                    ", job {} ({} of {} pieces{not_whole}, {})",
+                    short(j.id),
+                    j.pieces_finished,
+                    j.pieces_total,
+                    usd(j.cost_usd)
+                )
+            }
             _ => String::new(),
         };
         let error = step

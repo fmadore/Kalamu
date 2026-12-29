@@ -6,6 +6,7 @@ import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
 import type { TimesLost } from "./TimesLost";
 import type { TranslationDoubt } from "./TranslationDoubt";
+import type { Wordless } from "./Wordless";
 
 /**
  * What a correction just saved changes of its piece's [`PieceView`], for the review to put in
@@ -28,6 +29,10 @@ other_letters?: Array<OtherLetters>,
  * [`PieceView::translation_doubts`] as they now are.
  */
 translation_doubts?: Array<TranslationDoubt>, 
+/**
+ * [`PieceView::wordless`] as they now are.
+ */
+wordless?: Array<Wordless>, 
 /**
  * [`PieceView::segments`] as they now are, where a correction changes them.
  */

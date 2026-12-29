@@ -3,13 +3,14 @@
 //! and the note the job's preview shows; and all of them in turn, for an engine whose windows ask
 //! nothing more ([`by_windows`]) or that hears one passage of talk at a time ([`by_talk`]).
 
+use kalamu_core::timed::append;
 use kalamu_core::{ProviderError, Segment, StopSignal};
 
 use crate::speech_protocol::RawSegment;
 
 use super::audio::windows;
 use super::talk::talk;
-use super::text::{append, strip_replacement};
+use super::text::strip_replacement;
 use super::vad::{Speech, Vad};
 use super::{LINE_CHARS, SAMPLE_RATE};
 

@@ -392,6 +392,13 @@ function longAudioPiece(): PieceView {
 	};
 }
 
+/** With `?silent`, the second part of the recording has three minutes without a word (#687): where
+ * they begin and end, from the start of the part. */
+export const SILENT =
+	typeof location !== 'undefined' && new URLSearchParams(location.search).has('silent')
+		? { from_ms: 62_000, to_ms: 250_000 }
+		: null;
+
 const shortAudioPieces = (): PieceView[] =>
 	[0, 1].map((index) => ({
 		setup_id: audioSetup.id,
@@ -421,7 +428,8 @@ const shortAudioPieces = (): PieceView[] =>
 		speakers: ['Speaker 1', 'Speaker 2'],
 		speaker_names: { ...speakerNames },
 		source_text: null,
-		truncated: false
+		truncated: false,
+		...(SILENT && index === 1 ? { wordless: [SILENT] } : {})
 	}));
 
 /** A YouTube video transcribed by Gemini, its times written into the text as Gemini does. */

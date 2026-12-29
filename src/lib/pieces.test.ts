@@ -17,7 +17,8 @@ import {
 	resultWarningNotes,
 	resultWarningText,
 	timesLostNotes,
-	typedPages
+	typedPages,
+	wordlessNotes
 } from './pieces.js';
 
 describe('the names of pieces', () => {
@@ -126,6 +127,38 @@ describe('quality warnings on an answer', () => {
 		expect(resultWarningText('empty_transcript', fr)).toContain('aucun texte');
 		expect(resultWarningText('bad_timestamps', fr)).toContain('repères temporels');
 		expect(resultWarningText('untranslated', fr)).toContain('mot pour mot');
+	});
+
+	it('says when a transcript has no words, in the recording, by set-up, in both languages', () => {
+		const piece = { kind: 'segment' as const, index: 3, start_ms: 2_400_000, end_ms: 3_120_000 };
+		const silent = [{ from_ms: 62_000, to_ms: 250_000 }];
+		const minutes = (n: number) =>
+			Array.from({ length: n }, (_, i) => ({ from_ms: i * 120_000, to_ms: i * 120_000 + 60_000 }));
+		const views = [
+			view('a', { piece, wordless: silent }),
+			view('b', { piece, wordless: [...silent, { from_ms: 600_000, to_ms: 720_000 }] }),
+			view('c', { piece, wordless: silent }),
+			view('d', { piece }),
+			view('e', { piece: { kind: 'whole' }, wordless: minutes(8) })
+		];
+		const said = (m: typeof en) => wordlessNotes(['a', 'b', 'c', 'd', 'e'], views, m);
+		expect(said(en)).toEqual([
+			{
+				text: 'No words from 00:41:02 to 00:44:10. The recording may be silent there, or the model left out what is said: listen to check.',
+				setups: [0, 2]
+			},
+			{
+				text: 'No words from 00:41:02 to 00:44:10 and from 00:50:00 to 00:52:00. The recording may be silent there, or the model left out what is said: listen to check.',
+				setups: [1]
+			},
+			{
+				text: 'No words from 00:00:00 to 00:01:00, from 00:02:00 to 00:03:00, from 00:04:00 to 00:05:00, from 00:06:00 to 00:07:00, from 00:08:00 to 00:09:00, and 3 more times. The recording may be silent there, or the model left out what is said: listen to check.',
+				setups: [4]
+			}
+		]);
+		expect(said(fr)[1].text).toBe(
+			'Aucun mot de 00:41:02 à 00:44:10 et de 00:50:00 à 00:52:00. L’enregistrement est peut-être silencieux à cet endroit, ou le modèle a laissé de côté ce qui s’y dit : écoutez pour vérifier.'
+		);
 	});
 
 	it('names the words in letters of another alphabet, by set-up, in both languages', () => {

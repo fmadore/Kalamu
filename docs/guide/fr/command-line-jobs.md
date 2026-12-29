@@ -490,10 +490,12 @@ kalamu-cli retry 3f2a91c0
 - `status <JOB>` donne d’un traitement son identifiant complet, sa tâche, son état, ses pages ou parties,
   son coût et son plafond, ses modèles et ses fichiers. Les noms de fichiers et les libellés de
   modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`. Il nomme aussi les pages à
-  vérifier : une transcription sans ses locuteurs ou aux temps étranges, une traduction revenue telle
-  quelle ou qui a des [passages à relire](#traduction-et-original), et des mots en
+  vérifier : une réponse tronquée, une transcription sans ses locuteurs, aux temps étranges ou avec des
+  minutes sans paroles, une traduction revenue telle quelle ou qui a des
+  [passages à relire](#traduction-et-original), et des mots en
   [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
-  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement. Pour un traitement issu des
+  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement, et comptent ce qui a été
+  tronqué après ce qui a échoué (*4 of 4 pieces done, 0 failed, 1 cut off*). Pour un traitement issu des
   [documents gardés](command-line-projects.md#continuer) d’un projet, il nomme la sélection.
 - `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
   repart là où il s’est arrêté. Ce qui a été lu vient de ce que Kalamu a gardé, et n’est jamais

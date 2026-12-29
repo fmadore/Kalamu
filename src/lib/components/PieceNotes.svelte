@@ -1,8 +1,8 @@
 <script lang="ts">
 	// What the text of one page or part is warned of, above it, by reason: an answer that stopped
-	// before its end, a quality warning (#466), words in letters of another alphabet (#607), lines whose
-	// times a correction lost (#674). With several set-ups each note names those it is about by
-	// their letters.
+	// before its end, a quality warning (#466), minutes of a transcript without a word (#687), words in
+	// letters of another alphabet (#607), lines whose times a correction lost (#674). With several
+	// set-ups each note names those it is about by their letters.
 	import { siglum } from '#lib/apparatus.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
@@ -11,7 +11,8 @@
 		cutOffNotes,
 		otherLettersNotes,
 		resultWarningNotes,
-		timesLostNotes
+		timesLostNotes,
+		wordlessNotes
 	} from '#lib/pieces.js';
 
 	let {
@@ -25,12 +26,13 @@
 	const m = messages();
 
 	const notes = $derived(
-		[cutOffNotes, resultWarningNotes, otherLettersNotes, timesLostNotes].flatMap((of) =>
-			of(
-				setups.map((s) => s.id),
-				views,
-				m
-			)
+		[cutOffNotes, resultWarningNotes, wordlessNotes, otherLettersNotes, timesLostNotes].flatMap(
+			(of) =>
+				of(
+					setups.map((s) => s.id),
+					views,
+					m
+				)
 		)
 	);
 </script>

@@ -12,6 +12,7 @@ import type { SourceId } from "./SourceId";
 import type { SpeakerRole } from "./SpeakerRole";
 import type { TimesLost } from "./TimesLost";
 import type { TranslationDoubt } from "./TranslationDoubt";
+import type { Wordless } from "./Wordless";
 
 /**
  * One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -81,6 +82,11 @@ warnings?: Array<ResultWarning>,
  * The words of its text, as the researcher left it, in letters of another alphabet (#607).
  */
 other_letters?: Array<OtherLetters>, 
+/**
+ * Where its transcript, as the researcher left it, says nothing for a minute or more, from
+ * the start of the piece (#687); none once it is marked reviewed.
+ */
+wordless?: Array<Wordless>, 
 /**
  * Where its translation, as the researcher left it, is worth reading against `source_text`
  * (#679); none once it is marked reviewed.

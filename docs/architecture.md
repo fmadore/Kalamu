@@ -37,7 +37,7 @@ entry true in the pull request that changes its crate.
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - A transcript's timed lines (`timed`): read from a text that writes its times, joined at a cut, and as a
   correction leaves them (`timed/left.rs`), the researcher's words laid back on a model's lines
-  (`timed/laid.rs`).
+  (`timed/laid.rs`), and where they say nothing for a minute or more (`timed/wordless.rs`).
 - A subtitle file read as such lines (`captions`): cut into its subtitles (`captions/file.rs`), their times, words
   and voices read, the names written among the words found (`captions/names.rs`), what the researcher is told
   (`captions/told.rs`), the parts and the corrected paragraphs that keep a subtitle's times
@@ -210,7 +210,8 @@ entry true in the pull request that changes its crate.
 - What the two Chat Completions speakers (Mistral's chat, `own`) share, written once
   (`chat_completions.rs`).
 - What every provider's requests share (`http/`: the client, sending and streaming, with
-  `errors.rs` for what a failure means) and diarised segments joined into turns (`turns.rs`).
+  `errors.rs` for what a failure means), diarised segments joined into turns (`turns.rs`), and what
+  one voice says on end cut into lines by the times of its words (`turns/lines.rs`).
 - A YouTube video's title, asked of YouTube's oEmbed (`youtube.rs`).
 - A quick decision asked of Google's Decisions API, its answer read as probabilities alone
   (`gemini/decide.rs`), and of a server of the researcher's own through System One

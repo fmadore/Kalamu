@@ -71,6 +71,7 @@ describe('the review queue', () => {
 			'failed',
 			'not_read',
 			'truncated',
+			'wordless',
 			'passages',
 			'references',
 			'translation',
@@ -108,6 +109,17 @@ describe('the review queue', () => {
 		expect(reasonText({ kind: 'truncated', reason: 'repetition' }, en)).toContain(
 			'repeating itself'
 		);
+		const silent = (stretches: number): Signal => ({
+			kind: 'wordless',
+			stretches,
+			longest_ms: 188_000,
+			from_ms: 2_462_000
+		});
+		expect(reasonText(silent(1), en)).toBe('No words from 00:41:02 to 00:44:10');
+		expect(reasonText(silent(3), en)).toBe(
+			'No words in 3 places, the longest from 00:41:02 to 00:44:10'
+		);
+		expect(reasonText(silent(1), fr)).toBe('Aucun mot de 00:41:02 à 00:44:10');
 		expect(reasonText({ kind: 'passages', left_out: 2, unsure: 1 }, en)).toBe(
 			'No passage shows 2 answers; 1 passage stands in several places'
 		);

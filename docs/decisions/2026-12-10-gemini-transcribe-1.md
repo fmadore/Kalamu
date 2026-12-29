@@ -57,6 +57,10 @@ confirmed.
 
 ## Amendment, 10 December: an hour at a time without speakers
 
+*Undone on 29 December: the model leaves minutes out of a long recording
+([decision](2026-12-29-minutes-a-model-leaves-out.md)). The second limit stays in the catalogue, at 15
+minutes for this model.*
+
 A transcript without speakers was cut as finely as one with them, though Google reads hours of
 it in one request. Kalamu now sends it an hour at a time:
 

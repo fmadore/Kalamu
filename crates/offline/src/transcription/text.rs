@@ -4,7 +4,7 @@
 //! lines are joined into sentences.
 
 use kalamu_core::Segment;
-use kalamu_core::timed::unspaced;
+use kalamu_core::timed::{ends_sentence, unspaced};
 
 use crate::diarize::{MAX_PAUSE_MS, MAX_TURN_MS};
 
@@ -21,21 +21,6 @@ const LOOP_LINES: usize = 3;
 pub(crate) fn bare(word: &str) -> String {
     word.trim_matches(|c: char| !c.is_alphanumeric())
         .to_lowercase()
-}
-
-/// Adds `next` to `text`, a space between them unless one of the two has it already, or both are of
-/// a script written without.
-pub(crate) fn append(text: &mut String, next: &str) {
-    let apart = match (text.chars().next_back(), next.chars().next()) {
-        (Some(last), Some(first)) => {
-            !last.is_whitespace() && !first.is_whitespace() && !(unspaced(last) && unspaced(first))
-        }
-        _ => false,
-    };
-    if apart {
-        text.push(' ');
-    }
-    text.push_str(next);
 }
 
 /// Strip U+FFFD replacement characters left when a Whisper token cuts inside a multi-byte
@@ -195,9 +180,7 @@ pub(crate) fn sentences(segments: &[Segment]) -> String {
             out.push(' ');
         }
         out.push_str(text);
-        let end =
-            text.trim_end_matches(|c: char| c.is_whitespace() || "\"'»”’)]」』】》".contains(c));
-        if end.ends_with(['.', '?', '!', '…', '。', '？', '！', '؟']) {
+        if ends_sentence(text) {
             out.push('\n');
         }
     }
@@ -222,20 +205,6 @@ mod tests {
     /// `lines` cleaned, then without their loops.
     fn without_loops(lines: Vec<Segment>) -> Vec<Segment> {
         without_repeated_lines(&cleaned(lines))
-    }
-
-    #[test]
-    fn a_space_comes_between_two_texts_that_need_one() {
-        let joined = |parts: &[&str]| {
-            let mut text = String::new();
-            for part in parts {
-                append(&mut text, part);
-            }
-            text
-        };
-        assert_eq!(joined(&["ina", "zuwa", " gobe ", "to"]), "ina zuwa gobe to");
-        assert_eq!(joined(&["我们", "好", "ok", "谢"]), "我们好 ok 谢");
-        assert_eq!(joined(&["", "", "ina", ""]), "ina");
     }
 
     #[test]

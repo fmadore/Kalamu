@@ -8,7 +8,7 @@ use kalamu_core::{Correction, PieceRef, PieceState, Segment, SpeakerNames, Store
 use super::subtitles::{Subtitles, subtitle, subtitles};
 use super::*;
 
-type Line<'a> = (u64, u64, &'a str, &'a str);
+pub(super) type Line<'a> = (u64, u64, &'a str, &'a str);
 
 const FIRST: [Line<'_>; 3] = [
     (1_000, 3_400, "Speaker 1", "Bonjour, vous êtes né où"),
@@ -24,60 +24,68 @@ const SECOND: [Line<'_>; 2] = [
 async fn interview(t: &Subtitles) -> Job {
     let job = t.transcript().await;
     for (index, lines) in [&FIRST[..], &SECOND[..]].into_iter().enumerate() {
-        let index = index as u32;
-        let key = format!("{}-{index}", job.id);
-        let segments: Vec<Segment> = lines
-            .iter()
-            .map(|&(start_ms, end_ms, speaker, text)| Segment {
-                start_ms,
-                end_ms,
-                speaker: Some(speaker.into()),
-                text: text.into(),
-                cue: None,
-            })
-            .collect();
         let text: Vec<&str> = lines.iter().map(|line| line.3).collect();
-        let result = StoredResult {
-            cache_key: key.clone(),
-            provider: ProviderId::new("fake"),
-            model: "fake-model".into(),
-            read_on: None,
-            output: ProcessOutput {
-                text: text.join("\n"),
-                segments,
-                ..ProcessOutput::default()
-            },
-            cost_usd: None,
-            created_at: Timestamp::now(),
-            request: Vec::new(),
-            duration_ms: 0,
+        let answer = ProcessOutput {
+            text: text.join("\n"),
+            segments: segments(lines),
+            ..ProcessOutput::default()
         };
-        let piece = PieceState {
-            job_id: job.id,
-            setup_id: job.setups[0].id,
-            source_id: job.sources[0].id,
-            index,
-            piece: PieceRef::Segment {
-                index,
-                start_ms: u64::from(index) * 600_000,
-                end_ms: u64::from(index + 1) * 600_000,
-            },
-            status: PieceStatus::Done,
-            cache_key: Some(key),
-            error: None,
-            reason: None,
-            attempts: 1,
-            updated_at: Timestamp::now(),
-            alone: false,
-        };
-        let store = &t.engine.store;
-        store.put_result(&result).unwrap_or_else(|e| panic!("{e}"));
-        store.upsert_piece(&piece).unwrap_or_else(|e| panic!("{e}"));
+        part_read(t, &job, index as u32, answer);
     }
     job
 }
 
-fn correction(job: &Job, index: u32, text: &str) -> Correction {
+pub(super) fn segments(lines: &[Line<'_>]) -> Vec<Segment> {
+    lines
+        .iter()
+        .map(|&(start_ms, end_ms, speaker, text)| Segment {
+            start_ms,
+            end_ms,
+            speaker: Some(speaker.into()),
+            text: text.into(),
+            cue: None,
+        })
+        .collect()
+}
+
+/// Ten minutes of the recording, the part `index` of it, read as `output`.
+pub(super) fn part_read(t: &Subtitles, job: &Job, index: u32, output: ProcessOutput) {
+    let key = format!("{}-{index}", job.id);
+    let result = StoredResult {
+        cache_key: key.clone(),
+        provider: ProviderId::new("fake"),
+        model: "fake-model".into(),
+        read_on: None,
+        output,
+        cost_usd: None,
+        created_at: Timestamp::now(),
+        request: Vec::new(),
+        duration_ms: 0,
+    };
+    let piece = PieceState {
+        job_id: job.id,
+        setup_id: job.setups[0].id,
+        source_id: job.sources[0].id,
+        index,
+        piece: PieceRef::Segment {
+            index,
+            start_ms: u64::from(index) * 600_000,
+            end_ms: u64::from(index + 1) * 600_000,
+        },
+        status: PieceStatus::Done,
+        cache_key: Some(key),
+        error: None,
+        reason: None,
+        attempts: 1,
+        updated_at: Timestamp::now(),
+        alone: false,
+    };
+    let store = &t.engine.store;
+    store.put_result(&result).unwrap_or_else(|e| panic!("{e}"));
+    store.upsert_piece(&piece).unwrap_or_else(|e| panic!("{e}"));
+}
+
+pub(super) fn correction(job: &Job, index: u32, text: &str) -> Correction {
     Correction {
         job_id: job.id,
         setup_id: job.setups[0].id,

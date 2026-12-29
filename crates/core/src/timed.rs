@@ -1,11 +1,14 @@
 //! A transcript's timed lines: read from the `[hh:mm:ss]` markers a model writes into its text,
 //! joined where two parts of a recording overlap, and as the researcher's correction leaves them
-//! (`left`). A shared reading of stored results, used by the review, the search and the exports.
+//! (`left`); and where they say nothing for a long while (`wordless`). A shared reading of stored
+//! results, used by the review, the search and the exports.
 
 mod laid;
 mod left;
+mod wordless;
 
 pub use left::{TimesLost, as_left, lines_left};
+pub use wordless::{WORDLESS_MS, Wordless, wordless};
 
 use crate::Segment;
 
@@ -121,6 +124,30 @@ fn split_speaker(rest: &str) -> (Option<String>, &str) {
         }
     }
     (None, rest)
+}
+
+/// Whether `text` ends with a sentence: a full stop or another such mark, whatever quotation mark
+/// or bracket closes after it.
+pub fn ends_sentence(text: &str) -> bool {
+    text.trim_end_matches(|c: char| "\"'»”’)]」』】》".contains(c) || c.is_whitespace())
+        .ends_with(['.', '?', '!', '…', '。', '？', '！', '؟', '।', '።', '፧'])
+}
+
+/// Adds `next` to `text`, a space between them unless one of the two has it already, or both are of
+/// a script written without: its letters, or its full-width marks (`，`, `？`), which hold theirs.
+pub fn append(text: &mut String, next: &str) {
+    let close =
+        |c: char| unspaced(c) || (('\u{FF01}'..='\u{FF65}').contains(&c) && !c.is_alphanumeric());
+    let apart = match (text.chars().next_back(), next.chars().next()) {
+        (Some(last), Some(first)) => {
+            !last.is_whitespace() && !first.is_whitespace() && !(close(last) && close(first))
+        }
+        _ => false,
+    };
+    if apart {
+        text.push(' ');
+    }
+    text.push_str(next);
 }
 
 /// Scripts written without spaces between words, where the only boundaries to compare on are
@@ -258,6 +285,32 @@ mod tests {
         assert_eq!(segs[0].text, "Oui. continued");
         assert_eq!(segs[1].start_ms, 71_000);
         assert_eq!(segs[1].speaker, None);
+    }
+
+    #[test]
+    fn a_space_comes_between_two_texts_that_need_one() {
+        let joined = |parts: &[&str]| {
+            let mut text = String::new();
+            for part in parts {
+                append(&mut text, part);
+            }
+            text
+        };
+        assert_eq!(joined(&["ina", "zuwa", " gobe ", "to"]), "ina zuwa gobe to");
+        assert_eq!(joined(&["我们", "好", "ok", "谢"]), "我们好 ok 谢");
+        assert_eq!(joined(&["你好，", "请坐", "！", "ok"]), "你好，请坐！ ok");
+        assert_eq!(joined(&["", "", "ina", ""]), "ina");
+    }
+
+    #[test]
+    fn a_sentence_ends_whatever_closes_after_it() {
+        for ended in ["Oui.", "« Oui. »", "(Oui !) ", "谢谢。", "شكراً؟", "ሰላም።"]
+        {
+            assert!(ends_sentence(ended), "{ended}");
+        }
+        for open in ["", "Oui,", "« Oui »", "Oui. Et"] {
+            assert!(!ends_sentence(open), "{open}");
+        }
     }
 
     #[test]

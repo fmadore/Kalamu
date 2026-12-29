@@ -35,6 +35,7 @@ export const queue = {
 		failed: 'Failed',
 		not_read: 'Not read',
 		truncated: 'Cut off',
+		wordless: 'Minutes without words',
 		passages: 'Passages to check',
 		references: 'References to check',
 		translation: 'Translation to check',
@@ -63,6 +64,11 @@ export const queue = {
 		truncatedFilter: 'Stopped by the provider’s filter: the end may be missing',
 		truncatedOther: 'Stopped early by the provider: the end may be missing',
 		truncatedRepetition: 'Stopped for repeating itself: nothing of the answer was kept',
+		/** A transcript that says nothing for a minute or more, once or several times. */
+		wordless: (stretches: number, from: string, to: string) =>
+			stretches === 1
+				? `No words from ${from} to ${to}`
+				: `No words in ${stretches} places, the longest from ${from} to ${to}`,
 		/** An analysis that quotes its text: answers set apart, and passages found twice. */
 		leftOut: (n: number) =>
 			n === 1 ? 'No passage shows 1 answer' : `No passage shows ${n} answers`,

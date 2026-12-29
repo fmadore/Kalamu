@@ -1,18 +1,21 @@
-//! What a finished piece is warned of: what was noticed on the model's answer as it came (#466),
-//! a translation that gives back the text it was made from, the words of its text in letters of
-//! another alphabet (#607), and where a translation is worth reading against its original (#679).
-//! The review shows them above the text, and `kalamu-cli` prints them.
+//! What a finished piece is warned of: an answer that stopped before its end, what was noticed on
+//! it as it came (#466), a translation that gives back the text it was made from, the words of its
+//! text in letters of another alphabet (#607), where a transcript says nothing for a long while
+//! (#687), and where a translation is worth reading against its original (#679). The review shows
+//! them above the text, and `kalamu-cli` prints them.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use kalamu_core::alphabets::other_letters;
 use kalamu_core::speakers::rename_text;
+use kalamu_core::timed::{Wordless, wordless};
 use kalamu_core::{
-    Correction, Job, JobId, JobReading, OtherLetters, PieceRef, ResultWarning, SetupId, SourceId,
-    StoredResult, Task, TranslationDoubt, aligned, correction,
+    Correction, CutReason, Job, JobId, JobReading, OtherLetters, PieceRef, ResultWarning, Segment,
+    SetupId, SourceFile, SourceId, StoredResult, Task, TranslationDoubt, aligned, correction,
 };
 
+use crate::review::timed;
 use crate::translated::Left;
 use crate::{Engine, EngineError};
 
@@ -29,8 +32,13 @@ pub struct PieceWarning {
 /// What it says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Warned {
+    /// The model's answer stopped before its end, for this reason.
+    CutOff(CutReason),
     /// Noticed on the model's answer.
     Answer(ResultWarning),
+    /// Where its transcript, as the researcher left it, says nothing for a minute or more, from
+    /// the start of the piece.
+    Wordless(Vec<Wordless>),
     /// Read in the text as the researcher left it.
     OtherLetters(Vec<OtherLetters>),
     /// Where a translation, as the researcher left it, is worth reading against its original:
@@ -84,7 +92,13 @@ impl Engine {
                 };
                 let correction = reading.correction(state);
                 let answer = noticed(&job, result, before.of(&state.piece).as_deref());
-                let mut warned: Vec<Warned> = answer.into_iter().map(Warned::Answer).collect();
+                let cut = result.output.truncated.then_some(result.output.cut_reason);
+                let mut warned: Vec<Warned> = cut.into_iter().map(Warned::CutOff).collect();
+                warned.extend(answer.into_iter().map(Warned::Answer));
+                if !correction.is_some_and(|c| c.reviewed) {
+                    let silent = left_wordless(&job, source, &state.piece, result, correction);
+                    warned.extend((!silent.is_empty()).then_some(Warned::Wordless(silent)));
+                }
                 let letters = to_check(&job, correction, Some(&result.output.text));
                 warned.extend((!letters.is_empty()).then_some(Warned::OtherLetters(letters)));
                 let doubts = doubts.remove(&(state.setup_id, state.index));
@@ -174,6 +188,52 @@ pub(crate) fn noticed(
         }
     }
     noticed
+}
+
+/// Where a transcript's `lines`, as the researcher left them, say nothing for a minute or more,
+/// from the start of its piece ([`wordless`]): the recording is silent there, or the model left
+/// out what is said. Not told of subtitles a file gave, which no model wrote, nor of a `result`
+/// already told to have odd times.
+pub(crate) fn unsaid(
+    job: &Job,
+    source: Option<&SourceFile>,
+    piece: &PieceRef,
+    result: &StoredResult,
+    lines: &[Segment],
+) -> Vec<Wordless> {
+    let odd = &result.output.warnings;
+    if job.task != Task::AudioTranscription
+        || job.is_imported()
+        || odd.contains(&ResultWarning::BadTimestamps)
+    {
+        return Vec::new();
+    }
+    let length_ms = match piece {
+        PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => Some(end_ms.saturating_sub(*start_ms)),
+        _ => source.and_then(|s| s.duration_ms),
+    };
+    wordless(lines, length_ms)
+}
+
+/// [`unsaid`] of a piece as its `correction` leaves it; nothing once that has lost the times of
+/// its lines.
+pub(crate) fn left_wordless(
+    job: &Job,
+    source: Option<&SourceFile>,
+    piece: &PieceRef,
+    result: &StoredResult,
+    correction: Option<&Correction>,
+) -> Vec<Wordless> {
+    if job.task != Task::AudioTranscription {
+        return Vec::new();
+    }
+    let corrected = correction.and_then(|c| c.text.as_deref());
+    match timed(job.task, result, corrected, &BTreeMap::new()) {
+        (lines, None) => unsaid(job, source, piece, result, &lines),
+        (_, Some(_)) => Vec::new(),
+    }
 }
 
 /// The words of a piece in letters of an alphabet that the job's languages do not use

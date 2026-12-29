@@ -84,6 +84,7 @@ export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[
 					reviewed: saved.reviewed,
 					other_letters: saved.other_letters,
 					translation_doubts: saved.translation_doubts,
+					wordless: saved.wordless,
 					// Only a transcript and its translation have timed lines.
 					segments: saved.segments ?? view.segments,
 					times_lost: saved.times_lost

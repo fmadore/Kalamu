@@ -20,6 +20,7 @@
       "failed": 0,
       "not_read": 0,
       "truncated": 0,
+      "wordless": 0,
       "passages": 0,
       "references": 0,
       "translation": 0,

@@ -173,6 +173,37 @@ export function resultWarningNotes(
 	});
 }
 
+/** Stretches without words named one by one, before the others are only counted. */
+const STRETCHES_NAMED = 5;
+
+/** The set-ups, by their place, whose transcript of this piece says nothing for a minute or more
+ * (#687), with when, in the recording: a silence of it, or speech the model left out. */
+export function wordlessNotes(
+	setups: readonly SetupId[],
+	current: readonly PieceView[],
+	m: Messages
+): { text: string; setups: number[] }[] {
+	const list = new Intl.ListFormat(m.locale.tag, { type: 'conjunction' });
+	const notes: { text: string; setups: number[] }[] = [];
+	setups.forEach((id, i) => {
+		const view = current.find((v) => v.setup_id === id);
+		const stretches = view?.wordless ?? [];
+		if (!view || stretches.length === 0) return;
+		const begins = view.piece.kind === 'segment' ? Number(view.piece.start_ms) : 0;
+		const named = stretches
+			.slice(0, STRETCHES_NAMED)
+			.map((s) => m.review.fromTo(clock(begins + s.from_ms), clock(begins + s.to_ms)));
+		const more = stretches.length - named.length;
+		const text = m.review.wordless(
+			list.format(more > 0 ? [...named, m.review.moreStretches(more)] : named)
+		);
+		const same = notes.find((note) => note.text === text);
+		if (same) same.setups.push(i);
+		else notes.push({ text, setups: [i] });
+	});
+	return notes;
+}
+
 /** `Cyrillic in “dáлары”`, each word kept apart from the sentence, whose order an Arabic one would
  * turn round. */
 function lettersText(found: OtherLetters, m: Messages, list: Intl.ListFormat): string {

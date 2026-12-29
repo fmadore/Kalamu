@@ -1026,15 +1026,21 @@ together, so that a researcher knows what is sent and what comes back:
   fields; one row of answers per document, as in the CSV export.
 - **Transcribe audio**: a recording cut at pauses into pieces of at most 20 minutes (four
   fifths of a model's limit when it is shorter), each transcribed, joined with timestamps;
-  speaker labels may differ between pieces. A model that reaches further when no speakers are
-  asked (`max_audio_minutes_without_speakers`, Gemini Transcribe 1) is sent pieces of four
-  fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus;
-  pieces over 15 minutes (or 15 MB) go to Gemini Transcribe 1 through Google's Files API and are
-  deleted immediately after the answer returns. Cloud and own-server transcriptions run output
+  speaker labels may differ between pieces. A model may be sent longer pieces when no speakers are
+  asked (`max_audio_minutes_without_speakers`) and the pieces are written in Opus; none is today,
+  since Gemini Transcribe 1 leaves minutes out of a long one and is sent 12 minutes either way
+  ([decision](decisions/2026-12-29-minutes-a-model-leaves-out.md),
+  [#687](https://github.com/fmadore/Kalamu/issues/687)). A piece over 15 minutes (or 15 MB) goes to it
+  through Google's Files API and is deleted immediately after the answer returns. What one voice says
+  on end is cut into lines of 30 seconds at most by the times of its words, where the model gives them.
+  Cloud and own-server transcriptions run output
   quality checks without altering the model's text: answers stuck in a repetition loop fail as
   retryable rather than being stored, malformed Mistral answers missing text fail as retryable,
   and missing speaker labels when speakers were requested, empty transcripts or out-of-range
-  timestamps attach quality warnings shown in the review view and by `kalamu-cli`.
+  timestamps attach quality warnings shown in the review view and by `kalamu-cli`. A transcript with
+  no words for a minute or more, whatever the model, says from when to when in the review, in *To check*
+  and in `kalamu-cli`: the recording is silent there, or the model left out what is said, which only
+  listening tells.
   New job's diagram and its note on a recording of more than two hours count the pieces at the
   length the set-ups chosen will be cut at, which the estimate gives (`recording_pieces`).
 - **Read a YouTube video**: only the link leaves the PC; Gemini watches the whole video, sound
@@ -1629,7 +1635,8 @@ analysed, compared. A **project** keeps it together
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).
   Pieces that failed or are not read yet come first, apart from the answers; an answer is
-  listed when it was cut off at the model's limit, when it cites its text and left answers no
+  listed when it was cut off at the model's limit, when a transcript has no words for a minute or
+  more, when it cites its text and left answers no
   passage shows, or passages that stand in several places, which the researcher has not put back
   or confirmed, when it holds references to check, when a translation has passages to read against
   its original, when another set-up of its job read it

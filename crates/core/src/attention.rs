@@ -102,6 +102,17 @@ pub enum Signal {
     /// The answer stopped before its end, at the model's output limit or for the reason the
     /// provider gave: the end may be missing.
     Truncated { reason: CutReason },
+    /// A transcript that says nothing for a minute or more, once or several times
+    /// ([`crate::timed::wordless`]): the recording is silent there, or the model left speech
+    /// out. `longest_ms` is how long the longest lasts, and `from_ms` where it begins, from the
+    /// start of the recording.
+    Wordless {
+        stretches: u32,
+        #[ts(type = "number")]
+        longest_ms: u64,
+        #[ts(type = "number")]
+        from_ms: u64,
+    },
     /// An analysis that cites its text, with something for the researcher to settle
     /// ([`crate::analysis::cited::unsettled`]): answers set apart since no passage shows them,
     /// and entries whose passage stands in several places of the text.
@@ -141,10 +152,11 @@ pub enum Signal {
 impl Signal {
     /// Every kind of signal, as serialised, in the order the queue lists its reasons: the
     /// interface reads them from `src/lib/coreLists.json` rather than keeping its own copy.
-    pub const KINDS: [&'static str; 9] = [
+    pub const KINDS: [&'static str; 10] = [
         "failed",
         "not_read",
         "truncated",
+        "wordless",
         "passages",
         "references",
         "translation",
@@ -240,6 +252,8 @@ pub struct ReasonCounts {
     pub not_read: u32,
     pub truncated: u32,
     #[serde(default)]
+    pub wordless: u32,
+    #[serde(default)]
     pub passages: u32,
     #[serde(default)]
     pub references: u32,
@@ -256,6 +270,7 @@ impl ReasonCounts {
             Signal::Failed { .. } => &mut self.failed,
             Signal::NotRead => &mut self.not_read,
             Signal::Truncated { .. } => &mut self.truncated,
+            Signal::Wordless { .. } => &mut self.wordless,
             Signal::Passages { .. } => &mut self.passages,
             Signal::References { .. } => &mut self.references,
             Signal::Translation { .. } => &mut self.translation,
@@ -307,6 +322,11 @@ mod tests {
             Signal::NotRead,
             Signal::Truncated {
                 reason: CutReason::Limit,
+            },
+            Signal::Wordless {
+                stretches: 1,
+                longest_ms: 60_000,
+                from_ms: 0,
             },
             Signal::Passages {
                 left_out: 1,

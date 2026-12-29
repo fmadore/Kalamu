@@ -2,9 +2,9 @@
 //! what tells one thing said from the next is a pause, or another voice.
 
 use kalamu_core::Segment;
+use kalamu_core::timed::append;
 
 use crate::transcription::LINE_CHARS;
-use crate::transcription::text::append;
 
 /// A silence this long, in the recording, ends a line.
 const PAUSE_MS: u64 = 1_000;

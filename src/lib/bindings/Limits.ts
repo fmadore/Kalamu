@@ -2,12 +2,13 @@
 
 export type Limits = { max_request_mb: number | null, max_pages: number | null, max_audio_minutes: number | null, 
 /**
- * The most audio one request may hold when no speakers are asked, where the provider
- * documents a longer reach without them than `max_audio_minutes` (Gemini Transcribe 1: 15
- * minutes with speakers, hours without). A recording transcribed without speakers is then
- * cut in pieces of four fifths of it, past the usual twenty minutes, as long as the
+ * The most audio one request may hold when no speakers are asked, where a model reads
+ * further without them than `max_audio_minutes`. A recording transcribed without speakers
+ * is then cut in pieces of four fifths of it, past the usual twenty minutes, as long as the
  * pieces are written in Opus and stay well within `max_request_mb`. `None` for most: the
- * one limit holds either way.
+ * one limit holds either way. No model has a longer reach today: Gemini Transcribe 1, of
+ * which Google says it reads eight hours without speakers, left passages out of a piece of
+ * 46 minutes without a word of it (#687), and is held to the 15 it reads with them.
  */
 max_audio_minutes_without_speakers?: number, 
 /**

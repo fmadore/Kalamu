@@ -9,7 +9,7 @@ import lists from './coreLists.json';
 import { failureText } from './errors.js';
 import type { Messages } from './i18n/index.js';
 import { fieldLabel, listNames } from './i18n/index.js';
-import { pieceLabel } from './pieces.js';
+import { clock, pieceLabel } from './pieces.js';
 import type { View } from './state.svelte.js';
 
 export type Reason = Signal['kind'];
@@ -19,7 +19,14 @@ export const REASONS = lists.queue_reasons as Reason[];
 
 /** The reasons that ask for a look at an answer Kalamu has, in amber: neither a failure nor two
  * readings that differ. */
-export const TO_LOOK_AT: Reason[] = ['truncated', 'passages', 'references', 'translation', 'stale'];
+export const TO_LOOK_AT: Reason[] = [
+	'truncated',
+	'wordless',
+	'passages',
+	'references',
+	'translation',
+	'stale'
+];
 
 /** The reasons shown, and whether items already reviewed stay in view. */
 export interface QueueFilter {
@@ -111,6 +118,12 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 				case 'limit':
 					return d.truncated;
 			}
+		case 'wordless':
+			return d.wordless(
+				signal.stretches,
+				clock(signal.from_ms),
+				clock(signal.from_ms + signal.longest_ms)
+			);
 		case 'passages':
 			return [
 				signal.left_out > 0 && d.leftOut(signal.left_out),

@@ -53,20 +53,20 @@ part of the recording.
 ## Long recordings
 
 A long recording is cut at pauses, sent in parts, and joined again into one transcript. New job
-counts the parts before you start (*Cut at pauses into 3 pieces of about 60 min*).
+counts the parts before you start (*Cut at pauses into 4 pieces of about 12 min*).
 
-- Parts last up to 20 minutes, or less where a model takes less: 12 minutes with Gemini Transcribe
-  1, which labels speakers in no more than 15.
+- Parts last up to 20 minutes, or less where a model needs it: 12 minutes with Gemini Transcribe 1,
+  which labels speakers in no more than 15 and can leave minutes out of a longer part.
 - **Speakers' labels may differ from one part to the next.** The person called *Speaker 1* at the
   start may be *Speaker 2* later on. Giving real names in the review settles it.
-- With **Label speakers** off, Gemini Transcribe 1 is sent an hour at a time, so there are fewer
-  seams, at the same price. Pieces over 15 minutes go through Google's Files API and are deleted as
-  soon as the answer returns.
 
 Kalamu tells you when an answer looks wrong. If a model was asked for speakers and returned none,
 returned no text, or gave times that do not fit the recording, the review says so above the
 transcript, which is left as the model wrote it. An answer caught repeating itself is refused and
 asked for again.
+
+It also says where a transcript has no words for a minute or more, with any model. The recording may
+be silent there, or the model may have left out what is said: press the line before, and listen.
 
 ## Correct a transcript
 

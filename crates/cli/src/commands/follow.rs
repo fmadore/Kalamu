@@ -9,7 +9,7 @@ use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::exit::{CliError, Code};
-use crate::jobs::{status_words, summary};
+use crate::jobs::{not_whole, status_words, summary};
 use crate::output::{Out, short, usd};
 use crate::shell::Shell;
 
@@ -236,12 +236,12 @@ pub(crate) async fn follow(
     let summary = summary(engine, job.id)?;
     out.say(
         format!(
-            "Job {} {}: {} of {} pieces done, {} failed, cost {}",
+            "Job {} {}: {} of {} pieces done, {}, cost {}",
             short(job.id),
             status_words(summary.status, summary.hold.as_ref()),
             summary.pieces_finished,
             summary.pieces_total,
-            summary.pieces_failed,
+            not_whole(&summary),
             usd(summary.cost_usd)
         ),
         json!({ "event": "job_finished", "job": summary }),

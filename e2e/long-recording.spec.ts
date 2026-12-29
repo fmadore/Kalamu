@@ -1,6 +1,7 @@
 // A long recording's note and New job's diagram count its pieces with the models chosen, as the
 // engine will cut it, against the sample data (`?mock`): recordings of 42 minutes and two hours
-// and a half, Gemini Transcribe 1 sent 12 minutes at a time with speakers and an hour without.
+// and a half, sent 20 minutes at a time, or 12 to Gemini Transcribe 1, with speakers or without
+// (#687).
 
 import { expect, test } from '@playwright/test';
 import { openView } from './helpers.js';
@@ -16,21 +17,30 @@ test('a long recording’s pieces are counted with the model chosen, speakers or
 		.getByRole('combobox', { name: 'Provider' })
 		.first()
 		.selectOption({ label: 'Google Gemini' });
-	await main.getByRole('combobox', { name: 'Model' }).click();
-	await page.getByRole('option', { name: /^Gemini Transcribe 1/ }).click();
+	const choose = async (model: RegExp) => {
+		await main.getByRole('combobox', { name: 'Model' }).click();
+		await page.getByRole('option', { name: model }).click();
+	};
+	const cut = async (long: number, short: string) => {
+		await expect(main).toContainText(
+			`Long recording (2 h 30 min): it will be sent in ${long} pieces, cut at pauses.`
+		);
+		await expect(main).toContainText(`Cut at pauses into ${short}`);
+	};
 
-	// With speakers, Google's 15 minutes: pieces of 12.
+	await choose(/^Gemini Helium/);
 	const speakers = main.getByRole('checkbox', { name: 'Label speakers' });
-	await expect(speakers).toBeChecked();
-	await expect(main).toContainText(
-		'Long recording (2 h 30 min): it will be sent in 13 pieces, cut at pauses.'
-	);
-	await expect(main).toContainText('Cut at pauses into 4 pieces of about 12 min');
-
-	// Without them, an hour at a time: the long one in three, the first whole.
 	await speakers.uncheck();
-	await expect(main).toContainText(
-		'Long recording (2 h 30 min): it will be sent in 3 pieces, cut at pauses.'
-	);
-	await expect(main).toContainText('Short enough to send whole: one piece');
+	await cut(8, '2 pieces of about 20 min');
+
+	await choose(/^Gemini Transcribe 1/);
+	await expect(speakers).not.toBeChecked();
+	await cut(13, '4 pieces of about 12 min');
+
+	await choose(/^Gemini Helium/);
+	await cut(8, '2 pieces of about 20 min');
+	await speakers.check();
+	await choose(/^Gemini Transcribe 1/);
+	await expect(speakers).toBeChecked();
+	await cut(13, '4 pieces of about 12 min');
 });
