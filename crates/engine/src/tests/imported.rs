@@ -331,6 +331,13 @@ async fn an_imported_transcript_is_never_run() {
         }])
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(scores.tasks.is_empty(), "{scores:?}");
+    // Nor is what the researcher changed of it a model's errors.
+    correct(&f.engine, &job, 1, "Fatou: Et après ?");
+    let own = f
+        .engine
+        .job_scores(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(own.total.is_empty() && own.sources.is_empty(), "{own:?}");
 }
 
 #[test]

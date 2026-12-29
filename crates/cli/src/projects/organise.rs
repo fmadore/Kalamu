@@ -243,6 +243,9 @@ pub fn add(
             folder.path
         )));
     }
+    for path in found.captions.iter().filter(|p| given.contains(*p)) {
+        crate::commands::say_subtitles(path, out);
+    }
     // One of no kind it reads is asked for too: the answer says why it cannot be.
     let refused_files = found.refused.into_iter().map(|r| r.path);
     let paths: Vec<String> = found.paths.into_iter().chain(refused_files).collect();

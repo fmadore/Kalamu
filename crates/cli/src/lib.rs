@@ -41,6 +41,7 @@ mod starts;
 mod storage;
 #[cfg(test)]
 mod tests;
+mod transcripts;
 mod translations;
 mod units;
 mod warnings;
@@ -283,6 +284,9 @@ enum Command {
     /// nothing seems to translate, a number or a term of the glossary that is not there): listed,
     /// said to be right, or written as a report. Nothing is sent.
     Translation(translations::TranslationArgs),
+    /// Subtitle files (.srt, .vtt) as timed transcripts: looked at, imported as a finished job,
+    /// or one paired with the recording it was made of. No model is asked, and nothing is sent.
+    Transcripts(transcripts::TranscriptsArgs),
     /// What a library's IIIF manifest address holds: a volume's pages and description, or a
     /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
     Library(library::LibraryArgs),
@@ -446,7 +450,11 @@ fn side_effects(command: &Command) -> ipc::Changed {
         profiles: matches!(command, Command::Profiles { action: Some(_) }),
         questions: matches!(command, Command::Questions { action: Some(_) }),
         kept: matches!(command, Command::Projects(asked) if asked.changes_kept()),
-        jobs: matches!(command, Command::Rename { .. } | Command::Delete(_)),
+        jobs: match command {
+            Command::Rename { .. } | Command::Delete(_) => true,
+            Command::Transcripts(asked) => asked.changes_jobs(),
+            _ => false,
+        },
         projects: matches!(command, Command::Projects(asked) if asked.changes_list()),
     }
 }
@@ -527,6 +535,7 @@ async fn dispatch_with_shell(
         Command::Units(asked) => units::dispatch(shell, asked, out),
         Command::References(asked) => bibliographies::dispatch(shell, *asked, out),
         Command::Translation(asked) => translations::dispatch(shell, asked, out),
+        Command::Transcripts(asked) => transcripts::dispatch(shell, asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
     }
 }

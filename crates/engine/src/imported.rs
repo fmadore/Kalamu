@@ -60,6 +60,25 @@ pub struct RecordingLook {
     pub doubt: Option<RecordingDoubt>,
 }
 
+impl RecordingLook {
+    /// The recording an imported transcript is paired with, as [`Engine::look_at_recording`]
+    /// shows one.
+    pub fn paired_with(transcript: &SourceFile) -> Option<Self> {
+        let imported = transcript.imported.as_ref()?;
+        let recording = imported.recording.as_ref()?;
+        Some(Self::of(recording, imported.captions.end_ms))
+    }
+
+    fn of(recording: &SourceFile, subtitles_ms: u64) -> Self {
+        Self {
+            path: recording.path.clone(),
+            file_name: recording.file_name.clone(),
+            duration_ms: recording.duration_ms,
+            doubt: RecordingDoubt::of(recording.duration_ms, subtitles_ms),
+        }
+    }
+}
+
 /// Subtitle files to import, as one job.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[ts(export)]
@@ -254,12 +273,8 @@ impl Engine {
         };
         let recording = recording.map(|path| self.recording(path)).transpose()?;
         self.store.set_recording(job, source, recording.as_ref())?;
-        Ok(recording.map(|recording| RecordingLook {
-            doubt: RecordingDoubt::of(recording.duration_ms, imported.captions.end_ms),
-            path: recording.path,
-            file_name: recording.file_name,
-            duration_ms: recording.duration_ms,
-        }))
+        let ends = imported.captions.end_ms;
+        Ok(recording.map(|recording| RecordingLook::of(&recording, ends)))
     }
 
     /// The recording at `path`, with its fingerprint, for an imported transcript.

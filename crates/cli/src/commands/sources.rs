@@ -1,9 +1,10 @@
 //! What a job reads: files, folders and YouTube links read as New job reads them, or a finished
 //! job's text frozen.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use kalamu_core::{InputWarning, SourceFile, Task, WarningKind};
+use kalamu_core::{InputKind, InputWarning, SourceFile, Task, WarningKind};
 use kalamu_engine::{Engine, EngineError};
 use kalamu_prompts::Pipeline;
 use serde_json::json;
@@ -218,12 +219,17 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
         }
         named.push(path);
     }
+    let given: HashSet<String> = named.iter().cloned().collect();
     let expanded = kalamu_media::expand(named, Some(task));
     if let Some(path) = expanded.paths.iter().find(|p| lost_its_name(p)) {
         return Err(CliError::Usage(crate::name_not_utf8(path)));
     }
     for refused in &expanded.refused {
         set_aside(refused, task, out);
+    }
+    // Those met in a folder are what they were beside: a recording's own subtitles, most often.
+    for path in expanded.captions.iter().filter(|p| given.contains(*p)) {
+        say_subtitles(path, out);
     }
     found.extend(expanded.paths);
     Ok(found)
@@ -287,6 +293,21 @@ pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
     out.say(
         format!("{file}: warning, {kind}{about}"),
         json!({ "event": "warning", "file": file, "warning": warning }),
+    );
+}
+
+/// A subtitle file named where files to read are: it is imported, not read.
+pub(crate) fn say_subtitles(path: &str, out: Out) {
+    let file = file_name(path);
+    out.say(
+        format!("{file}: set aside, a subtitle file: `kalamu-cli transcripts import` imports it"),
+        json!({
+            "event": "set_aside",
+            "path": path,
+            "file": file,
+            "folder": false,
+            "kind": InputKind::Captions,
+        }),
     );
 }
 

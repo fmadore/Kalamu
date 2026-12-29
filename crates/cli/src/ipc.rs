@@ -92,7 +92,7 @@ pub struct Changed {
     /// Which projects are kept on this computer, or their names: Settings says which one holds
     /// a copy back from the second place, and a copy goes there once none does.
     pub kept: bool,
-    /// Jobs renamed or deleted, which no progress event says.
+    /// Jobs renamed, deleted or imported, which no progress event says.
     pub jobs: bool,
     /// The list of projects: one made, renamed, archived, kept on this computer or deleted.
     pub projects: bool,

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile, Task};
-use kalamu_engine::{Engine, Unplaced};
+use kalamu_engine::{Engine, RecordingLook, Unplaced};
 use kalamu_projects::Projects;
 use serde_json::json;
 
@@ -87,7 +87,8 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
         usd(summary.cost_usd),
         usd(ceiling)
     ));
-    for setup in &job.setups {
+    // No model read an imported transcript: where it came from is said beside its file.
+    for setup in job.setups.iter().filter(|_| !job.is_imported()) {
         out.note(format!(
             "  model     {} ({}, {})",
             setup.label,
@@ -109,6 +110,17 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     }
     for source in &job.sources {
         out.note(format!("  file      {}", source.file_name));
+        if let Some(imported) = &source.imported {
+            out.note(format!(
+                "            imported from {} subtitles on {}",
+                imported.captions.format.name(),
+                imported.captions.imported_at.utc_date()
+            ));
+        }
+        if let Some(recording) = RecordingLook::paired_with(source) {
+            let words = crate::transcripts::recording_words(&recording);
+            out.note(format!("            recording {words}"));
+        }
     }
     for warning in &warnings {
         out.note(format!("  warning   {}", warning.line));

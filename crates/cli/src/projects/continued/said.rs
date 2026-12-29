@@ -269,7 +269,11 @@ fn reading(from: &InputFrom) -> String {
             job_name,
             model,
             ..
-        } => format!("“{job_name}” ({model}, job {})", short(job_id)),
+        } => {
+            // An imported transcript was read by no model.
+            let by = if model.is_empty() { "imported" } else { model };
+            format!("“{job_name}” ({by}, job {})", short(job_id))
+        }
         InputFrom::File => "its own file".into(),
     }
 }

@@ -116,8 +116,8 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
     let start = StartRun {
         name: asked.name.unwrap_or_default(),
         sources,
-        project: chosen.as_ref().map(|c| c.project),
-        collection: chosen.as_ref().and_then(|c| c.collection),
+        project: chosen.as_ref().map(|c| c.place.project),
+        collection: chosen.as_ref().and_then(|c| c.place.collection),
         workflow,
     };
     // A project kept on this computer first: its refusal says more than the consent's.
