@@ -665,7 +665,7 @@ export const warning: Messages['warning'] = {
 	has_text_layer: (n: number) =>
 		`Ce PDF contient déjà du texte sur ${n} des premières pages. L’extraction n’est peut-être pas nécessaire, ou le texte existant peut servir de point de comparaison.`,
 	unreadable_text_layer: (pages: string) =>
-		`Couche de texte illisible (page ${pages}) : mauvais encodage, OCR défectueux ou lettres tracées comme des formes. Corriger ou traduire ce texte coûterait pour un résultat inutilisable — utilisez plutôt Extraire le texte.`,
+		`Couche de texte illisible (page ${pages}) : mauvais encodage, mots collés, OCR défectueux ou lettres tracées comme des formes. Corriger ou traduire ce texte coûterait pour un résultat inutilisable — utilisez plutôt Extraire le texte.`,
 	useExtractText: 'Extraire le texte',
 	not_utf8:
 		'Ce texte n’est pas enregistré en UTF-8. Kalamu le lit en Windows-1252, comme d’anciens programmes Windows enregistrent les langues d’Europe occidentale. Pour une autre langue, enregistrez-le en UTF-8 et ajoutez-le de nouveau.',

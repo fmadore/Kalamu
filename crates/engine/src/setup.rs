@@ -93,10 +93,12 @@ pub struct ImageDocument {
 }
 
 /// How the text `source` is read, found now for a document added to its project before Kalamu
-/// kept it, so that new work reads it in full, and an answer made from a text read otherwise is
-/// not given for this one.
+/// kept it, and for the pages of an item cut from a PDF ([`Engine::unit_sources`]), so that new
+/// work reads it in full, and an answer made from a text read otherwise is not given for this
+/// one. A text Kalamu wrote is read as it wrote it.
 pub(crate) fn settle_reading(source: &mut SourceFile) {
-    if source.read_as.is_none() && source.derived_from.is_none() {
+    let written = source.derived_from.is_some() && source.kind != InputKind::Pdf;
+    if source.read_as.is_none() && !written {
         source.read_as = kalamu_media::text_reading(source.kind, source.path.as_ref());
     }
 }

@@ -205,6 +205,72 @@ async fn a_pdf_s_text_is_sent_with_its_words_apart_and_a_job_made_before_goes_on
         assert_eq!(t.run(job).await, JobStatus::Completed);
     }
     assert_eq!(t.reader.inputs(), sent);
+
+    // Written again once the provider is gone, as a researcher's server may be, the records say
+    // the same of each.
+    t.engine.set_providers(Vec::new());
+    for (job, steps) in [
+        (&now, serde_json::json!(["pdf_text_by_place"])),
+        (&earlier, serde_json::Value::Null),
+    ] {
+        let document = t
+            .engine
+            .export_document(job, job.setups[0].id, job.sources[0].id)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let provenance = serde_json::to_value(&document.provenance).unwrap_or_default();
+        assert_eq!(provenance["preprocessing"], steps);
+    }
+}
+
+/// A correction paused or cut short, then taken up by a Kalamu that reads the PDF better: the
+/// pages done stay done, the others are read as those were, and each is still shown beside the
+/// text it was made from.
+#[tokio::test]
+async fn a_correction_of_a_pdf_begun_before_ends_in_the_text_it_began_with() {
+    let t = two();
+    let pages = [
+        "Le Hajj de 1957",
+        "La fatwa de Dakar",
+        "Les imams de Kayes",
+        "Une medersa",
+    ];
+    let glued = pages.map(|page| page.replace(' ', ""));
+    let source = t.file("bulletin.pdf", &kalamu_media::sample_pdf_of_words(&pages));
+    let earlier = made_before(&t, &source);
+    *t.reader.interrupt.lock().unwrap_or_else(|p| p.into_inner()) = Some("Lesimams");
+    assert_eq!(t.run(earlier.id).await, JobStatus::Paused);
+    let done = t.engine.store.pieces(earlier.id).unwrap_or_default();
+    assert!((1..4).contains(&count(&done, PieceStatus::Done)));
+
+    assert_eq!(t.run(earlier.id).await, JobStatus::Completed);
+    // Each page once, but for the one that was stopped.
+    let mut sent = t.reader.inputs();
+    sent.sort();
+    let mut once = [&glued[..], &glued[2..3]].concat();
+    once.sort();
+    assert_eq!(sent, once);
+
+    let shown = |job: &Job| -> Vec<(Option<String>, Option<String>)> {
+        t.engine
+            .source_pieces(job.id, job.sources[0].id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .into_iter()
+            .map(|page| (page.source_text, page.ai_text))
+            .collect()
+    };
+    let beside = |read: &[String]| -> Vec<(Option<String>, Option<String>)> {
+        read.iter()
+            .map(|text| (Some(text.clone()), Some(format!("Corrigé: {text}"))))
+            .collect()
+    };
+    assert_eq!(shown(&earlier), beside(&glued));
+
+    // A new correction of the same file reads all of it anew, and the earlier one stays as it was.
+    let now = correction(&t, source);
+    assert_eq!(t.run(now.id).await, JobStatus::Completed);
+    assert_eq!(t.reader.calls(), sent.len() + pages.len());
+    assert_eq!(shown(&now), beside(&pages.map(String::from)));
+    assert_eq!(shown(&earlier), beside(&glued));
 }
 
 /// How the text of a PDF is read says nothing of its pages: what a model answered from them is

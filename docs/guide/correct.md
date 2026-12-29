@@ -30,8 +30,9 @@ prompts are ready:
 | **OCR correction keeping the layout** | Text whose lines must not move, for ALTO XML, PAGE XML and a searchable PDF |
 
 Some PDFs hold text that looks right on screen and is nonsense underneath, because of a wrong
-encoding, garbled OCR, or letters drawn as shapes. Kalamu checks the first pages on your computer
-before anything is sent, names the pages it cannot read, and offers **Extract text** instead.
+encoding, words run together, garbled OCR, or letters drawn as shapes. Kalamu checks the first pages
+on your computer before anything is sent, names the pages it cannot read, and offers **Extract text**
+instead.
 
 ### Let the model see the page
 

@@ -30,9 +30,9 @@ non toute la page. Trois prompts sont prêts :
 | **Correction OCR en gardant la mise en page** | Un texte dont les lignes ne doivent pas bouger, pour l’ALTO XML, le PAGE XML et un PDF interrogeable |
 
 Certains PDF contiennent un texte qui paraît juste à l’écran et n’a aucun sens en dessous : mauvais
-encodage, OCR défectueux, ou lettres tracées comme des formes. Kalamu vérifie les premières pages sur
-votre ordinateur avant tout envoi, nomme celles qu’il ne peut pas lire et propose **Extraire le
-texte** à la place.
+encodage, mots collés, OCR défectueux, ou lettres tracées comme des formes. Kalamu vérifie les
+premières pages sur votre ordinateur avant tout envoi, nomme celles qu’il ne peut pas lire et propose
+**Extraire le texte** à la place.
 
 ### Laisser le modèle voir la page
 

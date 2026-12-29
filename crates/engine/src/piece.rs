@@ -220,10 +220,12 @@ impl Engine {
     }
 
     /// Whether a set-up's model is sent the text of a page rather than the page: a correction or
-    /// a translation, or a model that reads text alone.
+    /// a translation, its provider gone or not, or a model that reads text alone.
     pub(crate) fn sends_text(&self, job: &Job, setup: &Setup) -> bool {
-        self.accepted(job, setup.step())
-            .is_ok_and(|accepted| accepted == ["text/plain"])
+        job.task.rewrites_text()
+            || self
+                .accepted(job, setup.step())
+                .is_ok_and(|accepted| accepted == ["text/plain"])
     }
 
     /// A piece whose answer the cache serves ([`Engine::served`], which gave `state` its key):

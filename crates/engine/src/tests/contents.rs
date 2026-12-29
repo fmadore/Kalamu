@@ -21,6 +21,8 @@ struct Structured {
     failing: Mutex<Vec<u32>>,
     /// Where a combining call waits for the test, when it is to.
     combining: Mutex<Option<Arc<tokio::sync::Semaphore>>>,
+    /// Stopped once, as by a pause, when it is sent these words.
+    interrupt: Mutex<Option<&'static str>>,
 }
 
 impl Structured {
@@ -31,6 +33,7 @@ impl Structured {
             inputs: Mutex::new(Vec::new()),
             failing: Mutex::new(Vec::new()),
             combining: Mutex::new(None),
+            interrupt: Mutex::new(None),
         })
     }
 
@@ -108,6 +111,13 @@ impl Provider for Structured {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push(read.clone());
+        {
+            let mut interrupt = self.interrupt.lock().unwrap_or_else(|p| p.into_inner());
+            if interrupt.is_some_and(|words| read.contains(words)) {
+                *interrupt = None;
+                return Err(ProviderError::Interrupted);
+            }
+        }
         let schema = request
             .analysis
             .unwrap_or_else(|| panic!("both tasks answer in fields"));
