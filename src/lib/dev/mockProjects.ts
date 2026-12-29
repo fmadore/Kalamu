@@ -363,6 +363,7 @@ const emptyQueue: QueueView = {
 				truncated: 0,
 				passages: 0,
 				references: 0,
+				translation: 0,
 				disagrees: 0,
 				stale: 0,
 				not_reviewed: 0

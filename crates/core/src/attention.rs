@@ -110,6 +110,16 @@ pub enum Signal {
     /// unsure of them, or what it read does not hold together
     /// ([`crate::bibliography::CitedReference::to_check`]).
     References { to_check: u32 },
+    /// A translation to read against its original at some places ([`crate::translated`]):
+    /// paragraphs that nothing seems to translate, numbers and terms of the glossary that it does
+    /// not hold, and its length, in percent of what is usual, where it is far from it. Those the
+    /// researcher found right are not counted.
+    Translation {
+        paragraphs: u32,
+        numbers: u32,
+        terms: u32,
+        length: Option<u32>,
+    },
     /// Other set-ups of the same job read it differently: their labels, how many words
     /// differ from the one that differs most (texts), and the fields answered differently
     /// (analyses and tables of contents). Prose fields are not compared, since two models
@@ -131,12 +141,13 @@ pub enum Signal {
 impl Signal {
     /// Every kind of signal, as serialised, in the order the queue lists its reasons: the
     /// interface reads them from `src/lib/coreLists.json` rather than keeping its own copy.
-    pub const KINDS: [&'static str; 8] = [
+    pub const KINDS: [&'static str; 9] = [
         "failed",
         "not_read",
         "truncated",
         "passages",
         "references",
+        "translation",
         "disagrees",
         "stale",
         "not_reviewed",
@@ -232,6 +243,8 @@ pub struct ReasonCounts {
     pub passages: u32,
     #[serde(default)]
     pub references: u32,
+    #[serde(default)]
+    pub translation: u32,
     pub disagrees: u32,
     pub stale: u32,
     pub not_reviewed: u32,
@@ -245,6 +258,7 @@ impl ReasonCounts {
             Signal::Truncated { .. } => &mut self.truncated,
             Signal::Passages { .. } => &mut self.passages,
             Signal::References { .. } => &mut self.references,
+            Signal::Translation { .. } => &mut self.translation,
             Signal::Disagrees { .. } => &mut self.disagrees,
             Signal::Stale { .. } => &mut self.stale,
             Signal::NotReviewed => &mut self.not_reviewed,
@@ -299,6 +313,12 @@ mod tests {
                 unsure: 0,
             },
             Signal::References { to_check: 1 },
+            Signal::Translation {
+                paragraphs: 1,
+                numbers: 0,
+                terms: 0,
+                length: None,
+            },
             Signal::Disagrees {
                 with: Vec::new(),
                 words: 0,

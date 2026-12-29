@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use kalamu_core::{PageHalf, TextReading};
 use lopdf::{Dictionary, Document, Object, ObjectId};
@@ -31,6 +32,8 @@ pub struct PdfSource {
     path: Option<std::path::PathBuf>,
     /// Opened for a job made before Kalamu read a text from where its letters stand.
     as_before: bool,
+    /// [`Self::sampled_texts`], once asked.
+    sampled: OnceLock<Vec<String>>,
 }
 
 impl PdfSource {
@@ -39,7 +42,12 @@ impl PdfSource {
             path: path.display().to_string(),
             message: e.to_string(),
         })?;
-        let mut pdf = Self::from_bytes(&bytes)?;
+        Self::named(&bytes, path)
+    }
+
+    /// The PDF whose file, at `path`, holds `bytes`.
+    pub(crate) fn named(bytes: &[u8], path: &Path) -> Result<Self, MediaError> {
+        let mut pdf = Self::from_bytes(bytes)?;
         pdf.path = Some(path.to_path_buf());
         Ok(pdf)
     }
@@ -70,6 +78,7 @@ impl PdfSource {
             pages,
             path: None,
             as_before: false,
+            sampled: OnceLock::new(),
         })
     }
 
@@ -185,19 +194,27 @@ impl PdfSource {
     /// The text a page, or a spread's half, holds, as the job the file is opened for reads it:
     /// the only one that is sent.
     pub fn page_text(&self, number: u32, half: Option<PageHalf>) -> Result<String, MediaError> {
-        if self.as_before {
-            return self.page_text_as_before(number);
-        }
-        let mut texts = self.texts(&[(number, half)])?;
+        let mut texts = self.page_texts(&[(number, half)])?;
         Ok(texts.pop().unwrap_or_default())
     }
 
+    /// [`Self::page_text`] of several, the file gone through once for all of them.
+    pub fn page_texts(&self, pages: &[(u32, Option<PageHalf>)]) -> Result<Vec<String>, MediaError> {
+        if self.as_before {
+            let pages = pages.iter();
+            return pages.map(|(n, _)| self.page_text_as_before(*n)).collect();
+        }
+        self.texts(pages)
+    }
+
     /// The text of the first pages, as many as the input checks look at.
-    pub(crate) fn sampled_texts(&self) -> Vec<String> {
-        let sampled = self.page_count().min(crate::checks::SAMPLE);
-        let pages: Vec<_> = (1..=sampled).map(|number| (number, None)).collect();
-        self.texts(&pages)
-            .unwrap_or_else(|_| vec![String::new(); pages.len()])
+    pub(crate) fn sampled_texts(&self) -> &[String] {
+        self.sampled.get_or_init(|| {
+            let sampled = self.page_count().min(crate::checks::SAMPLE);
+            let pages: Vec<_> = (1..=sampled).map(|number| (number, None)).collect();
+            self.texts(&pages)
+                .unwrap_or_else(|_| vec![String::new(); pages.len()])
+        })
     }
 
     /// The text of each of these pages, or halves of spreads, in the order given: line by line,

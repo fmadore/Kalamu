@@ -491,7 +491,7 @@ kalamu-cli retry 3f2a91c0
   son coût et son plafond, ses modèles et ses fichiers. Les noms de fichiers et les libellés de
   modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`. Il nomme aussi les pages à
   vérifier : une transcription sans ses locuteurs ou aux temps étranges, une traduction revenue telle
-  quelle, et des mots en
+  quelle ou qui a des [passages à relire](#traduction-et-original), et des mots en
   [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
   `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement. Pour un traitement issu des
   [documents gardés](command-line-projects.md#continuer) d’un projet, il nomme la sélection.
@@ -791,6 +791,29 @@ kalamu-cli references 4c7e12aa export ouvrages.bib
 - `export <FILE>` correspond à **Exporter…** sur la page du traitement. La terminaison du fichier choisit le
   format : `.bib`, `.ris`, `.json` (CSL JSON), ou `.xlsx` pour le tableau seul. Le tableau est écrit à côté des
   autres, en `.xlsx` et en `.csv`. Un tableau à vous sous ce nom est gardé, et le nouveau numéroté.
+
+## Une traduction et son original (`translation`) {#traduction-et-original}
+
+`translation <JOB>` liste, page par page, [les passages d’une traduction à
+relire](correct.md#passages-a-relire), chacun avec l’original, la traduction et une clé. Il compare les
+deux textes sur cet ordinateur : rien n’est envoyé.
+
+```bash
+kalamu-cli translation 8d21c5f0
+kalamu-cli translation 8d21c5f0 --source rapport-1957.docx
+kalamu-cli translation 8d21c5f0 check 4be1a07c 91d3f2aa
+kalamu-cli translation 8d21c5f0 export passages.json
+```
+
+- `check <KEY>…` correspond à **C’est juste**, par les clés listées ou leurs premiers caractères : le
+  passage quitte la liste jusqu’à ce que son texte change. `uncheck <KEY>…` correspond à **À revoir**. Une
+  clé que le traitement n’a pas est refusée (code `8`), et rien ne change.
+- `--all` liste aussi les autres pages, avec ce que vous avez jugé juste et ce qui est sur les pages
+  marquées comme relues. `--source <FILE>` s’en tient à un fichier du traitement, et `--setup <SETUP>`
+  désigne le modèle quand il en a comparé plusieurs.
+- `export <FILE>` correspond à **Enregistrer le rapport…** sur la page du traitement : un fichier `.json`
+  avec toutes les pages comparées, et les passages en classeur Excel et en CSV à côté. Un tableau à vous
+  sous ce nom est gardé, et le nouveau numéroté.
 
 ## Pour les logiciels d’analyse qualitative (`qda`) {#qda}
 

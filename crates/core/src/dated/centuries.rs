@@ -4,6 +4,7 @@
 
 use super::words::{AND, CENTURY, ORDINALS, TO};
 use super::{DateKind, Dated, Reader, years};
+use crate::figures::roman;
 
 /// Passed over before the second of two joined centuries: an article, and a word that keeps to a
 /// part of it, since the whole of it is read.
@@ -58,7 +59,7 @@ impl Reader {
     fn century(&self, at: usize) -> Option<i32> {
         let n = match self.number(at) {
             Some((n, digits)) => i32::try_from(n).ok().filter(|_| digits <= 2)?,
-            None => roman(self.word(at)?)?,
+            None => numbered(self.word(at)?)?,
         };
         (1..=21).contains(&n).then_some(n)
     }
@@ -86,18 +87,8 @@ impl Reader {
     }
 }
 
-fn roman(word: &str) -> Option<i32> {
-    // The ending of `XIXe` is part of the word.
-    let word = word
-        .strip_suffix("eme")
-        .or(word.strip_suffix('e'))
-        .unwrap_or(word);
-    let numerals = [
-        "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv",
-        "xv", "xvi", "xvii", "xviii", "xix", "xx", "xxi",
-    ];
-    (1..)
-        .zip(numerals)
-        .find(|(_, r)| *r == word)
-        .map(|(n, _)| n)
+/// The number of a century in Roman figures, whose ending (`XIXe`) is part of the word.
+fn numbered(word: &str) -> Option<i32> {
+    let ending = word.strip_suffix("eme").or(word.strip_suffix('e'));
+    roman(ending.unwrap_or(word)).and_then(|n| n.try_into().ok())
 }

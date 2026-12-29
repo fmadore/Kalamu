@@ -145,3 +145,63 @@ fn a_document_s_page_is_told_its_project_s_collections_and_tags() {
     assert_eq!(page.project.tags, ["dakar", "Pilgrimage"]);
     assert_eq!(page.document.tags, ["dakar"]);
 }
+
+/// The jobs that read a project's documents, narrowed by a collection, a tag or both.
+#[test]
+fn the_jobs_of_some_documents_are_those_that_read_them() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap();
+    let files = ["a.pdf", "b.pdf", "c.pdf"].map(|name| f.file(name, name));
+    let job = f.job(Task::TextExtraction, files.to_vec());
+    f.projects.link_job(p.id, job.id, None).unwrap();
+    let again = f.job(Task::TextExtraction, files[..1].to_vec());
+    f.projects.link_job(p.id, again.id, None).unwrap();
+    let view = f.projects.view(p.id).unwrap();
+    let document = |name: &str| {
+        let mut documents = view.documents.iter().map(|d| &d.document);
+        documents.find(|d| d.title == name).unwrap().id
+    };
+    let letters = f.projects.create_collection(p.id, "Letters").unwrap();
+    let kept = [document("a"), document("b")];
+    f.projects
+        .add_to_collection(p.id, letters.id, &kept)
+        .unwrap();
+    f.projects
+        .tag_documents(p.id, &[document("a"), document("c")], "1957")
+        .unwrap();
+
+    let read = |collection, tag| {
+        let links = f.projects.links_in(p.id, collection, tag).unwrap();
+        let mut read: Vec<(&str, bool)> = links
+            .iter()
+            .map(|link| {
+                let of = view
+                    .documents
+                    .iter()
+                    .find(|d| d.document.id == link.document_id);
+                (of.unwrap().document.title.as_str(), link.job_id == again.id)
+            })
+            .collect();
+        read.sort_unstable();
+        read
+    };
+    let (a, b, c) = (("a", false), ("b", false), ("c", false));
+    let twice = ("a", true);
+    assert_eq!(read(None, None), [a, twice, b, c]);
+    assert_eq!(read(Some(letters.id), None), [a, twice, b]);
+    assert_eq!(read(None, Some("1957")), [a, twice, c]);
+    assert_eq!(read(Some(letters.id), Some("1957")), [a, twice]);
+    assert_eq!(read(None, Some("1958")), []);
+    // Another project's collection, or no project, is not one.
+    let elsewhere = f.projects.create("Elsewhere", "").unwrap();
+    assert!(
+        f.projects
+            .links_in(elsewhere.id, Some(letters.id), None)
+            .is_err()
+    );
+    assert!(
+        f.projects
+            .links_in(kalamu_core::ProjectId::new(), None, None)
+            .is_err()
+    );
+}

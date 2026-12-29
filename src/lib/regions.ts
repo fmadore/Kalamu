@@ -1,13 +1,11 @@
 // Where a page's text sits, drawn over the scan in the text review (#84). The boxes come from
 // the app (`page_regions`) in fractions of the page as read, worked out in Rust
 // (crates/core/src/regions.rs); here they are only turned with the reader's quarter turns, drawn
-// at the granularity that suits the zoom, and their places in the text marked through the
-// browser's own highlights (`::highlight(region)` in app.css), as a search's words are.
+// at the granularity that suits the zoom. Their places in the text are marked as a search's words
+// are (`found.ts`, `::highlight(region)` in app.css).
 
 import type { PageRegions } from './bindings/PageRegions.js';
 import type { ShownRegion } from './bindings/ShownRegion.js';
-import type { TextSpan } from './bindings/TextSpan.js';
-import { located, supported } from './found.js';
 import type { Rotation } from './pdf.js';
 
 /** A granularity the app gives regions at. */
@@ -64,19 +62,4 @@ export function levelFor(zoom: number, page: PageRegions): Level {
  * back to the page. */
 export function regionAt(list: ShownRegion[], offset: number): number {
 	return list.findIndex((r) => r.span !== null && r.span.start <= offset && offset <= r.span.end);
-}
-
-/** Takes the mark off. */
-export function clearPlace(): void {
-	if (supported()) CSS.highlights.delete('region');
-}
-
-/** Marks `span` of the text of the `blocks` under `root`, each block read as a line of its own,
- * as the place of the region chosen, and returns where it stands; none marks nothing. */
-export function markPlace(root: ParentNode, blocks: string, span: TextSpan | null): Range | null {
-	clearPlace();
-	if (!span || !supported()) return null;
-	const range = located(root, blocks).range(span.start, span.end);
-	if (range) CSS.highlights.set('region', new Highlight(range));
-	return range;
 }

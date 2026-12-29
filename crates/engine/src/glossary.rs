@@ -3,7 +3,7 @@
 //! then carry, however it is sent: at once, in a batch, or on its own after a batch refused it. A
 //! page that holds none is sent, keyed and recorded as if there were no glossary.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kalamu_core::glossary::{Found, Glossary};
@@ -51,19 +51,20 @@ impl Engine {
         }
         let opened = opened.clone();
         let found = tokio::task::spawn_blocking(move || {
-            let mut texts: HashMap<String, Option<String>> = HashMap::new();
+            let mut seen = HashSet::new();
+            let read = asked.iter().flat_map(|(_, _, pieces)| pieces);
+            let read: Vec<&PieceRef> = read.filter(|piece| seen.insert(*piece)).collect();
+            let texts = match &lines {
+                Some(lines) => read.iter().map(|p| lines.source_text(p)).collect(),
+                None => opened.texts_of(&read),
+            };
+            let texts: HashMap<&PieceRef, Option<String>> = read.into_iter().zip(texts).collect();
             let mut found = HashMap::new();
-            for (setup, glossary, pieces) in asked {
+            for (setup, glossary, pieces) in &asked {
                 for piece in pieces {
-                    let at = piece.descriptor();
-                    let text = texts.entry(at.clone()).or_insert_with(|| {
-                        lines
-                            .as_ref()
-                            .and_then(|l| l.source_text(&piece))
-                            .or_else(|| opened.text_of(&piece).ok())
-                    });
-                    if let Some(terms) = text.as_deref().and_then(|t| glossary.found(t)) {
-                        found.insert((setup, at), terms);
+                    let text = texts.get(piece).and_then(|text| text.as_deref());
+                    if let Some(terms) = text.and_then(|text| glossary.found(text)) {
+                        found.insert((*setup, piece.descriptor()), terms);
                     }
                 }
             }

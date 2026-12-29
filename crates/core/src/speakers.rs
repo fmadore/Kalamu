@@ -8,7 +8,11 @@ use std::collections::{BTreeMap, HashMap};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::timed::parse_stamp;
 use crate::{Segment, SetupId, SourceId};
+
+/// How a speaker's label begins as the models and the engines on this computer give it.
+const GIVEN_LABEL: &str = "Speaker ";
 
 /// What role a speaker plays in an interview or discussion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
@@ -115,6 +119,48 @@ pub fn rename_text(text: &str, names: &BTreeMap<String, String>) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The words said in a transcript: each turn without the time and the speaker's label that open
+/// it. What two readings of a recording are compared on, since a time a second apart, or a
+/// speaker the researcher named in one of them alone, is no word misheard. After a time, a label
+/// is what the timed lines take for one ([`crate::timed::segments_from_text`]); on a line without,
+/// it is told from the line's own first words by opening two lines or more, or by being one a
+/// model gives (`Speaker 2`).
+pub fn words_said(text: &str) -> String {
+    let turns: Vec<(bool, &str)> = text
+        .split('\n')
+        .map(|line| match parse_stamp(line.trim_start()) {
+            Some((_, turn)) => (true, turn),
+            None => (false, line),
+        })
+        .collect();
+    let mut opening: HashMap<&str, u32> = HashMap::new();
+    for (_, turn) in &turns {
+        if let Some((from, to)) = label_span(turn) {
+            *opening.entry(&turn[from..to]).or_default() += 1;
+        }
+    }
+    let is_label = |words: &str| {
+        let given = words.get(..GIVEN_LABEL.len());
+        given.is_some_and(|start| start.eq_ignore_ascii_case(GIVEN_LABEL))
+            || opening.get(words).is_some_and(|lines| *lines > 1)
+    };
+    let mut said = String::with_capacity(text.len());
+    for (at, (timed, turn)) in turns.into_iter().enumerate() {
+        if at > 0 {
+            said.push('\n');
+        }
+        let label = label_span(turn).filter(|(from, to)| timed || is_label(&turn[*from..*to]));
+        let parted = label.and_then(|(from, to)| {
+            let (_, words) = turn[to..].split_once(':')?;
+            Some((&turn[..from], words.trim_start()))
+        });
+        let (before, words) = parted.unwrap_or(("", turn));
+        said.push_str(before);
+        said.push_str(words);
+    }
+    said
 }
 
 /// Format speaker roles for inclusion in a transcript analysis request: e.g.
@@ -257,6 +303,29 @@ mod tests {
             rename_text(text, &map),
             "[00:00:01] Imam Traoré: Speaker 1: is me.\nSpeaker 2: Merci.\n\nSpeaker 10: Non."
         );
+    }
+
+    #[test]
+    fn the_words_said_leave_out_each_turn_s_time_and_speaker() {
+        let said = words_said(
+            "[00:00:01] Speaker 1: Qui a fondé l'école ?\n\n[00:00:04] Imam Traoré: [laughter] Mon \
+             père : en 1962.\nIl a dit: oui.\n  [01:07] Speaker 3 : لا\n[00:01:09] [music]",
+        );
+        assert_eq!(
+            said,
+            "Qui a fondé l'école ?\n\n[laughter] Mon père : en 1962.\nIl a dit: oui.\nلا\n[music]"
+        );
+        // Without a time, words before a colon that open one line alone are words.
+        for text in [
+            "Il a dit: oui.\nPuis rien.",
+            "Note bene: rien.",
+            "Bonjour.",
+            "",
+        ] {
+            assert_eq!(words_said(text), text);
+        }
+        assert_eq!(words_said("[music] Speaker 2: Merci."), "[music] Merci.");
+        assert_eq!(words_said("Awa: Oui.\nAwa: Non."), "Oui.\nNon.");
     }
 
     #[test]

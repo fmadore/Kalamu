@@ -15,7 +15,7 @@ use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_setup, find_source};
-use crate::output::{Out, short, usd};
+use crate::output::{Out, percent, short, usd};
 use crate::shell::Shell;
 
 /// The files of a finished job with pages corrected or marked as reviewed: what a comparison
@@ -195,11 +195,6 @@ fn against_lines(against: &MeasuredAgainst) -> Vec<String> {
             }))
             .collect(),
     }
-}
-
-/// A rate as a percentage, or a dash when there is none.
-fn percent(rate: Option<f64>) -> String {
-    rate.map_or_else(|| "–".into(), |r| format!("{:.1}%", r * 100.0))
 }
 
 fn labels(job: &Job) -> HashMap<SetupId, String> {

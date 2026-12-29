@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Which documents a concordance or a check reads: a collection, a tag, the text of another
-	// task, pages reviewed or not.
+	// Which documents are read as a whole: a collection, a tag; and for a concordance or a check,
+	// the text of another task, pages reviewed or not.
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { ReviewFilter } from '#lib/bindings/ReviewFilter.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
@@ -12,12 +12,15 @@
 		scope = $bindable(),
 		collections,
 		tags,
-		onchange
+		documentsOnly = false,
+		onchange = () => {}
 	}: {
 		scope: TextScope;
 		collections: CollectionView[];
 		tags: TagView[];
-		onchange: () => void;
+		/** The collection and the tag alone. */
+		documentsOnly?: boolean;
+		onchange?: () => void;
 	} = $props();
 	const m = messages();
 	const REVIEW: ReviewFilter[] = ['any', 'reviewed', 'not_reviewed'];
@@ -43,19 +46,21 @@
 		</select>
 	</label>
 {/if}
-<label>
-	<span>{m.concordance.text}</span>
-	<select bind:value={scope.task} {onchange}>
-		<option value={null}>{m.concordance.ownText}</option>
-		{#each TEXT_TASKS as t (t)}<option value={t}>{m.task[t]}</option>{/each}
-	</select>
-</label>
-<label>
-	<span>{m.search.review}</span>
-	<select bind:value={scope.review} {onchange}>
-		{#each REVIEW as r (r)}<option value={r}>{m.search.reviewFilter[r]}</option>{/each}
-	</select>
-</label>
+{#if !documentsOnly}
+	<label>
+		<span>{m.concordance.text}</span>
+		<select bind:value={scope.task} {onchange}>
+			<option value={null}>{m.concordance.ownText}</option>
+			{#each TEXT_TASKS as t (t)}<option value={t}>{m.task[t]}</option>{/each}
+		</select>
+	</label>
+	<label>
+		<span>{m.search.review}</span>
+		<select bind:value={scope.review} {onchange}>
+			{#each REVIEW as r (r)}<option value={r}>{m.search.reviewFilter[r]}</option>{/each}
+		</select>
+	</label>
+{/if}
 
 <style>
 	label {

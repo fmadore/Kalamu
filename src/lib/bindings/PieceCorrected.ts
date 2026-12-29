@@ -3,6 +3,7 @@ import type { FieldAnswer } from "./FieldAnswer";
 import type { OtherLetters } from "./OtherLetters";
 import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
+import type { TranslationDoubt } from "./TranslationDoubt";
 
 /**
  * What a correction just saved changes of its piece's [`PieceView`], for the review to put in
@@ -20,4 +21,8 @@ corrected_fields: Array<FieldAnswer> | null, reviewed: boolean,
 /**
  * [`PieceView::other_letters`] as they now are.
  */
-other_letters?: Array<OtherLetters>, };
+other_letters?: Array<OtherLetters>, 
+/**
+ * [`PieceView::translation_doubts`] as they now are.
+ */
+translation_doubts?: Array<TranslationDoubt>, };

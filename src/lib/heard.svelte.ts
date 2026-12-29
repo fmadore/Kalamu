@@ -1,11 +1,11 @@
 // The player's place followed in a recording's transcript, from the text review's set-up: the
 // passage the player is at is marked in the text, drawn again with the text, and kept in view
-// while it plays, unless the researcher has just scrolled the text away (`heard.ts` finds and
-// marks it).
+// while it plays, unless the researcher has just scrolled the text away (`heard.ts` finds it).
 
 import { tick } from 'svelte';
 import { reveal } from './caret.js';
-import { clearHeard, markHeard, placeLines } from './heard.js';
+import { clearSpan, markSpan } from './found.js';
+import { placeLines } from './heard.js';
 import type { TextSide } from './regions.svelte.js';
 
 /** How long after the researcher scrolled the text the player's place is followed again. */
@@ -42,12 +42,12 @@ export function followHeard(side: Listening): void {
 		let gone = false;
 		void tick().then(() => {
 			if (gone) return;
-			const at = markHeard(pane, '.t', span);
+			const at = markSpan('heard', pane, '.t', span);
 			if (at && playing && Date.now() - scrolledAt > PAUSE_MS) reveal(pane, at);
 		});
 		return () => {
 			gone = true;
-			clearHeard();
+			clearSpan('heard');
 		};
 	});
 }

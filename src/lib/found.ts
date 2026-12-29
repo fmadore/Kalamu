@@ -58,6 +58,27 @@ export function located(
 	};
 }
 
+/** Takes the marks of one name off ([`markSpan`]). */
+export function clearSpan(name: string): void {
+	if (supported()) CSS.highlights.delete(name);
+}
+
+/** Marks `span` (UTF-16 offsets) of the text of the `blocks` under `root`, each block read as a
+ * line of its own, under a name of its own (`::highlight(name)` in app.css), and returns where it
+ * stands; none marks nothing. */
+export function markSpan(
+	name: string,
+	root: ParentNode,
+	blocks: string,
+	span: { start: number; end: number } | null
+): Range | null {
+	clearSpan(name);
+	if (!span || !supported()) return null;
+	const range = located(root, blocks).range(span.start, span.end);
+	if (range) CSS.highlights.set(name, new Highlight(range));
+	return range;
+}
+
 /** Marks every place `query` is found in the text of the `blocks` under `root`, each block read
  * as a line of its own, and the `current`-th (from 0) as the one gone to, which it returns. */
 export function markFound(

@@ -41,6 +41,7 @@ mod starts;
 mod storage;
 #[cfg(test)]
 mod tests;
+mod translations;
 mod units;
 mod warnings;
 mod watch;
@@ -278,6 +279,10 @@ enum Command {
     /// The works a job's publications cite: listed with what there is to check, corrected,
     /// left out, joined or split, or written as one BibTeX, RIS or CSL JSON file.
     References(Box<bibliographies::ReferencesArgs>),
+    /// Where a job's translations are worth reading against their originals (a paragraph that
+    /// nothing seems to translate, a number or a term of the glossary that is not there): listed,
+    /// said to be right, or written as a report. Nothing is sent.
+    Translation(translations::TranslationArgs),
     /// What a library's IIIF manifest address holds: a volume's pages and description, or a
     /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
     Library(library::LibraryArgs),
@@ -521,6 +526,7 @@ async fn dispatch_with_shell(
         Command::Qda(asked) => projects::qda::job(shell, asked, out),
         Command::Units(asked) => units::dispatch(shell, asked, out),
         Command::References(asked) => bibliographies::dispatch(shell, *asked, out),
+        Command::Translation(asked) => translations::dispatch(shell, asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
     }
 }

@@ -198,6 +198,12 @@ const SCENES = {
 			await page.locator('#comparison-opened').waitFor();
 		}
 	},
+	'guide/models': { at: 'view=models' },
+	'guide/translation': {
+		at: 'view=review-translation',
+		// A number changed, marked in both texts under the passages to read again.
+		arrange: (page) => page.getByRole('main').getByRole('button', { name: /1957/ }).click()
+	},
 	'guide/references-pages': {
 		at: 'view=new&publications',
 		// The pages of each publication's bibliography, beside its name.

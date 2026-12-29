@@ -33,7 +33,7 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
         let has_alnum = text.chars().filter(|c| c.is_alphanumeric()).count() > 40;
         let non_ws = text.chars().filter(|c| !c.is_whitespace()).count();
         let unreadable = if non_ws >= crate::text_quality::MIN_NON_WS_CHARS {
-            crate::text_quality::is_unreadable_text(&text)
+            crate::text_quality::is_unreadable_text(text)
         } else {
             !has_alnum && pdf.image_dpi(n).is_none() && pdf.has_drawn_text_shapes(n)
         };

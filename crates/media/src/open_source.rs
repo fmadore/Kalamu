@@ -222,6 +222,26 @@ impl OpenSource {
         self.piece_text(piece)
     }
 
+    /// [`Self::text_of`] each of several pieces, none for one without text: a PDF is gone
+    /// through once for all of them.
+    pub fn texts_of(&self, pieces: &[&PieceRef]) -> Vec<Option<String>> {
+        let page = |piece: &&PieceRef| match piece {
+            PieceRef::Page { number, half } => Some((*number, *half)),
+            _ => None,
+        };
+        if let Self::Pdf(pdf) = self
+            && let Some(pages) = pieces.iter().map(page).collect::<Option<Vec<_>>>()
+            && let Ok(texts) = pdf.page_texts(&pages)
+        {
+            let holds = |text: &String| text.chars().any(char::is_alphanumeric);
+            return texts.into_iter().map(|t| Some(t).filter(holds)).collect();
+        }
+        pieces
+            .iter()
+            .map(|piece| self.text_of(piece).ok())
+            .collect()
+    }
+
     /// The text of a page or passage, for a model that reads text only: a PDF page's text
     /// layer, or a text file's page or passage.
     fn piece_text(&self, piece: &PieceRef) -> Result<String, MediaError> {
@@ -570,8 +590,8 @@ impl OpenSource {
             Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
             Self::Text(text) => text.warning().into_iter().collect(),
-            // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
-            // seen before the provider reads it.
+            // A recording is checked with FFmpeg as it is added (`inspect_all`); a YouTube video
+            // is not seen before the provider reads it.
             Self::Audio(_) | Self::Video(_) | Self::YouTube(_) => Vec::new(),
         };
         kinds

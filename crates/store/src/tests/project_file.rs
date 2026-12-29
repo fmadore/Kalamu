@@ -6,12 +6,12 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{
-    ArchivePlaces, Collection, CollectionId, DecidedBy, DerivedFrom, DescriptionField,
-    DictionaryStore, Document, DocumentId, DocumentLink, Entry, EntryId, FilesRemoved, Handoff,
-    HandoffDocument, HandoffId, HandoffInput, HandoffPipeline, HandoffReads, InputFrom, KeptApart,
-    KeptAside, Memo, MemoId, MemoTarget, Outcome, Project, ProjectArchive, ProjectFileError,
-    ProjectFileOpened, ProjectId, ProjectStore, SampleSpec, Snapshot, SpeakerNames, StoredResult,
-    TagDecision,
+    AcceptedDoubt, ArchivePlaces, Collection, CollectionId, DecidedBy, DerivedFrom,
+    DescriptionField, DictionaryStore, Document, DocumentId, DocumentLink, Entry, EntryId,
+    FilesRemoved, Handoff, HandoffDocument, HandoffId, HandoffInput, HandoffPipeline, HandoffReads,
+    InputFrom, KeptApart, KeptAside, Memo, MemoId, MemoTarget, Outcome, Project, ProjectArchive,
+    ProjectFileError, ProjectFileOpened, ProjectId, ProjectStore, SampleSpec, Snapshot,
+    SpeakerNames, StoredResult, TagDecision,
 };
 
 use super::*;
@@ -294,6 +294,17 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             roles: BTreeMap::from([("Speaker 1".into(), kalamu_core::SpeakerRole::Interlocutor)]),
         },
     )?;
+    for (source, key) in [(0, "a year written in words"), (1, SECRET)] {
+        let doubt = AcceptedDoubt {
+            job_id: job.id,
+            setup_id: job.setups[0].id,
+            source_id: job.sources[source].id,
+            index: 0,
+            key: key.into(),
+            accepted_at: Timestamp(8),
+        };
+        store.set_doubt_accepted(&doubt, true)?;
+    }
     store.add_charge(&Charge {
         job_id: job.id,
         setup_id: job.setups[0].id,
@@ -566,6 +577,9 @@ fn a_project_comes_back_whole_on_another_computer() -> Result<(), ProjectFileErr
             .copied(),
         Some(kalamu_core::SpeakerRole::Interlocutor)
     );
+    let accepted = there.accepted_doubts(job.id)?;
+    assert_eq!(accepted.len(), 1);
+    assert_eq!(accepted[0].key, "a year written in words");
     let memos = there.memos(p)?;
     assert_eq!(memos.len(), 1);
     assert_eq!(

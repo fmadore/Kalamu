@@ -79,6 +79,7 @@ mod sides;
 mod snapshot;
 mod spending;
 mod starts;
+mod translated;
 mod units;
 mod warnings;
 mod windows;
@@ -139,7 +140,10 @@ pub use reference::{MeasuredAgainst, ReferenceFrom, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
-pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
+pub use scores::{
+    AskedWith, ComparisonReport, ENOUGH_PAGES, JobScores, ModelScore, ModelScores, OnSamePages,
+    PageComparison, SamePages, SetupScore, SourceScores, TaskScores,
+};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;
@@ -148,6 +152,9 @@ pub use starts::{
     PresetPipelineAsk, ResolvedSetups, ResolvedSetupsAsk, ScreeningAsk, TaskChoicesAsk, Usual,
     WorkflowExample, example_workflow, interview_formats, interview_job, interview_setup,
     preset_pipeline, screening_job, screening_setup, suggested_name,
+};
+pub use translated::{
+    LookedDoubt, LookedPage, PageToLookAt, TranslationChecks, TranslationCounts, TranslationReport,
 };
 pub use units::rules::format_pages;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
@@ -250,6 +257,8 @@ pub struct Engine {
     pub(crate) review: regions::Review,
     /// What the researcher's files say of themselves, once read ([`facts::Facts`]).
     pub(crate) facts: facts::Facts,
+    /// What the translations are worth looking at for, once told ([`translated::Told`]).
+    pub(crate) told: translated::Told,
     /// The frozen texts made again to see whether they changed ([`snapshot::Remade`]).
     pub(crate) remade: snapshot::Remade,
     /// The single calls waited on for the researcher, by kind and id, to stop waiting for
@@ -289,6 +298,7 @@ impl Engine {
             me: me.clone(),
             review: regions::Review::default(),
             facts: facts::Facts::default(),
+            told: translated::Told::default(),
             remade: snapshot::Remade::default(),
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
@@ -443,26 +453,16 @@ impl Engine {
     /// Inspects files for a new job: hash, kind, page count or length, and the input checks.
     pub fn inspect(
         &self,
-        paths: &[impl AsRef<Path>],
+        paths: &[impl AsRef<Path> + Sync],
     ) -> Vec<Result<(SourceFile, Vec<InputWarning>), EngineError>> {
-        let ffmpeg = self.config.ffmpeg.as_ref();
-        paths
-            .iter()
-            .map(|p| {
-                let mut source = kalamu_media::inspect(p.as_ref(), ffmpeg)?;
-                // A photograph prepared before (#53) shows it in New job. The job reads the
-                // database again when it is made, so a failure here only hides it.
-                let _ = self.attach_preparations(&mut source);
-                let warnings = match source.kind {
-                    InputKind::Audio | InputKind::Video => {
-                        kalamu_media::recording_warnings(&source, ffmpeg)
-                    }
-                    _ => OpenSource::open(&source, ffmpeg)
-                        .map(|open| open.warnings(source.id))
-                        .unwrap_or_default(),
-                };
-                Ok((source, warnings))
-            })
+        // A photograph prepared before (#53) shows it in New job. The job reads the database
+        // again when it is made, so a failure here only hides it.
+        let completed = |source: &mut SourceFile| {
+            let _ = self.attach_preparations(source);
+        };
+        kalamu_media::inspect_all(paths, self.config.ffmpeg.as_ref(), completed)
+            .into_iter()
+            .map(|inspected| Ok(inspected?))
             .collect()
     }
 

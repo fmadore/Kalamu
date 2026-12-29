@@ -1,12 +1,13 @@
 //! A project's ties to jobs (a job's files attached as documents, a preferred result, a job
-//! linked or detached) and its review list (the queue, a sample of it, results set aside, the
-//! list exported). Organising only: none of these calls a model or changes a result; a change
+//! linked or detached), its review list (the queue, a sample of it, results set aside, the
+//! list exported) and the table of the models that read it. Organising only: none of these calls a model or changes a result; a change
 //! to what a result's provenance names writes it again (`projects::refresh_provenance`), and a
 //! running job tied to a project kept on this computer is paused if it sends its files elsewhere.
 
 use kalamu_core::{
     CollectionId, DocumentId, JobId, ProjectId, ReviewQueue, SampleSpec, SetupId, SourceId, Task,
 };
+use kalamu_engine::ModelScores;
 use kalamu_projects::{
     AttachChoice, QueueItemKey, QueueSelection, ResultChoice, ResultKey, SourceMatch,
 };
@@ -256,6 +257,55 @@ pub async fn export_review_manifest(
             &manifest.table(),
             &ledger,
         )
+    })
+    .await
+}
+
+/// Which model, prompt and options read the project's documents with the fewest errors, from the
+/// pages the researcher reviewed, for every document or those of a collection, with a tag, or
+/// both: no model is called.
+#[tauri::command]
+pub async fn project_models(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    collection: Option<CollectionId>,
+    tag: Option<String>,
+) -> CmdResult<ModelScores> {
+    model_scores(&state, project, collection, tag).await
+}
+
+/// Writes that table as a workbook at `path` and as CSV beside it.
+#[tauri::command]
+pub async fn export_project_models(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    collection: Option<CollectionId>,
+    tag: Option<String>,
+    path: String,
+) -> CmdResult<Vec<String>> {
+    let table = model_scores(&state, project, collection, tag)
+        .await?
+        .table();
+    let ledger = state.exports.clone();
+    super::off_thread(move || {
+        let path = std::path::Path::new(&path);
+        write_table(path, super::Asked::Workbook, &table, &ledger)
+    })
+    .await
+}
+
+async fn model_scores(
+    state: &AppState,
+    project: ProjectId,
+    collection: Option<CollectionId>,
+    tag: Option<String>,
+) -> CmdResult<ModelScores> {
+    let projects = state.projects.clone();
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let tag = tag.as_deref();
+        kalamu_shell::projects::model_scores(&projects, &engine, project, collection, tag)
+            .map_err(not_read)
     })
     .await
 }

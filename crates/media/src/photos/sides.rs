@@ -10,7 +10,7 @@ use kalamu_core::{SourceFile, StopSignal};
 use super::grey::Grey;
 use super::lines::{Lines, lines};
 use super::measure::{WORK_SIDE, work_copy};
-use super::{parallel, workers};
+use crate::at_once::{parallel, workers};
 use crate::{MediaError, OpenSource, render};
 
 /// Which way the lines run on the pages asked of each source (numbers from 1), as its file

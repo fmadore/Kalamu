@@ -65,10 +65,12 @@ The quickest way to find mistakes is to have two models read the same pages, and
 ### Which model reads your documents best
 
 Correct a few pages, or mark them as reviewed, and Kalamu counts what each model got wrong on them: its **error rate**, by character and by word. It is measured on your documents, not on someone else's test, which makes it a fair reason to choose
-a model for the rest. A mistake that you did not catch is not counted.
+a model for the rest. A mistake that you did not catch is not counted. In a transcript only the words count, not the times or the speakers' names.
 
 Two models may cut one recording at different times. Kalamu never compares different minutes with each other. The review then shows one model's text at a time, and **Show its text**, under **Models**, opens the other's. The error rates count the whole recording
 once you have corrected or reviewed all the parts of one of them.
+
+Each job gives the rates of its own pages. A project gathers them all: see [the models of a project](#the-models-of-a-project).
 
 For an analysis, the job's page has an **Agreement between models** instead. For each field, it says how often the two gave the same answer, with Cohen's kappa for a choice: the agreement left once chance is set aside. A field where they often disagree is one
 to describe better, or to code by hand.
@@ -88,6 +90,25 @@ The scores are measured against your corrections as they stood on the day you st
 You can compare a comparison in its turn. The pages you corrected in it since then count too, and the page names each job your corrections come from, with its date.
 
 From a terminal, `kalamu-cli compare` does the same: see [Comparing models](command-line-jobs.md#comparing-models-compare).
+
+### The models of a project
+
+After a few months, the pages you corrected are spread over many jobs. **Models**, in the project's side panel, sets every model that read them in one table: how many pages you checked, how much it got wrong, and what a page cost you. There is a table for each
+task, and a line for each prompt and set of options, since the same model asked otherwise reads otherwise. Nothing is sent, and it costs nothing.
+
+![The models that read a project, each with the pages checked, the errors made on them, what a page cost and how it compares on the same pages](images/en/models.png)
+*One model may be ahead on the pages both read, and cost more for each.*
+
+- The sentence at the top answers the question: which of two models made fewer errors **on the pages both read**. Rates over different pages do not compare: one model may have had the clean typescripts, and the other the stained letters. **Compare with** sets
+  the others beside the model you choose, on the pages they share with it.
+- **Ahead** marks a model that no other did better than, on ten pages or more that both read. **Few pages** marks one with fewer than ten checked: a single page hard to read then weighs heavily.
+- **Documents** and **Tag** narrow the table to one hand, one language or one newspaper. The model that reads your typescripts best may not be the one for your letters.
+- If the models read different pages, the table says so. **Compare with another model**, on a finished job, has a second one read the pages you already corrected.
+- **Export the table…** writes it as an Excel workbook, with a CSV beside it.
+
+> **A caution.** The text you correct was written by one of the models. If one of its mistakes escapes you, the others are counted wrong for reading that word right. Correct the pages you compare on with care.
+
+Translations are left out: a text has more than one right translation. From a terminal, `kalamu-cli projects models` gives the same table: see [Which model read best](command-line-projects.md#models).
 
 ## Check an analysis
 
@@ -139,5 +160,6 @@ From the keyboard, press **Draw a region** twice to place a box in the middle of
 - **An answer was cut off** at the longest text the model can write. The page says so. Send fewer pages at a time, or take a model that writes longer answers.
 - **A word holds letters of another alphabet**, such as a Cyrillic *а* in a Yoruba word, or a Romanian *ș* for its *ṣ*. It looks right, and no search finds it. The page names such words, in a text read, a transcript or a correction, until you correct them or mark the page as reviewed. Choose the **Language** in New job, so that Kalamu knows which letters to expect: with **Detect automatically**, it names only the words that mix alphabets which look alike.
 - **A translation came back as it was**, word for word. Above the text, the page says so. It is right when the page was already in the language you asked for. When it was not, the page is not translated: [name its language](offline.md#texts-in-african-languages) in the prompt, or try another model.
+- **A translation left a paragraph out, or changed a number.** The passages to read again are listed over the two texts: see [The passages to read again](correct.md#the-passages-to-read-again).
 - **A model wrote something that is not on the page.** Nothing can flag this for you, which is why the review exists. Small offline models do it more often than large online ones.
 - **A model wrote something offensive or dangerous.** **Report a problem**, in the review, tells us about it.

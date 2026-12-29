@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::snapshot::{Turn, turn_text};
+use crate::snapshot::{Spans, Turn};
 
 /// How a cited analysis reads a text too long for its model, settled when the job is created
 /// from the catalogue's limit, so a catalogue refreshed before the job resumes never cuts the
@@ -54,9 +54,10 @@ pub struct TurnTooLong {
 
 /// One turn as the model reads it: `[3] [00:04:12] Awa: what she said`, on one line; `None`
 /// for a turn with no words in the text. `index` counts from 0.
-pub fn numbered_line(text: &str, turn: &Turn, index: usize) -> Option<String> {
+fn numbered_line(text: &Spans<'_>, turn: &Turn, index: usize) -> Option<String> {
     // On one line, its own spaces (no-break ones included) kept within each line.
-    let words = turn_text(text, turn)?
+    let words = text
+        .turn(turn)?
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
@@ -77,22 +78,25 @@ pub fn numbered_line(text: &str, turn: &Turn, index: usize) -> Option<String> {
 pub fn window_text(text: &str, turns: &[Turn], first: u32, last: u32) -> String {
     let from = first.saturating_sub(1) as usize;
     let to = (last as usize).min(turns.len());
+    let spans = Spans::of(text);
     turns
         .iter()
         .enumerate()
         .take(to)
         .skip(from)
-        .filter_map(|(i, turn)| numbered_line(text, turn, i))
+        .filter_map(|(i, turn)| numbered_line(&spans, turn, i))
         .collect::<Vec<_>>()
         .join("\n")
 }
 
 /// Each turn's length as sent, in characters with its line break; 0 for a turn not sent.
 pub fn line_sizes(text: &str, turns: &[Turn]) -> Vec<u32> {
+    let spans = Spans::of(text);
+    let size = |line: String| line.chars().count() as u32 + 1;
     turns
         .iter()
         .enumerate()
-        .map(|(i, turn)| numbered_line(text, turn, i).map_or(0, |l| l.chars().count() as u32 + 1))
+        .map(|(i, turn)| numbered_line(&spans, turn, i).map_or(0, size))
         .collect()
 }
 

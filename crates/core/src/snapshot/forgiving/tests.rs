@@ -219,3 +219,27 @@ fn a_quotation_opening_with_the_texts_own_mark_keeps_it() {
         ["est devenu notre devise"]
     );
 }
+
+#[test]
+fn a_text_is_refused_by_one_word_only_when_it_cannot_hold_the_quotation() {
+    // Each pair is written differently on either side, and still found.
+    for (text, quote) in [
+        ("Il a dit\u{a0}: «\u{a0}oui\u{a0}»", "« oui »"),
+        (
+            "l\u{2019}e\u{301}te\u{301} dernier",
+            "l'\u{e9}t\u{e9} dernier",
+        ),
+        ("la A\u{30a}ngstro\u{308}m", "la \u{c5}ngstr\u{f6}m"),
+        ("la mos[^2]quée de Djenné", "la mosquée de Djenné"),
+        ("fin\u{2026} de la page", "fin... de la page"),
+    ] {
+        let quote = Quote::of(quote);
+        assert!(quote.may_be_in(text), "{text}");
+        assert_eq!(quote.find(text).len(), 1, "{text}");
+    }
+    let quote = Quote::of("la mosquée de Djenné");
+    assert!(!quote.may_be_in("la mosquée de Mopti"));
+    // A quotation of punctuation alone has no word to be told by, and is found nowhere.
+    assert!(Quote::of("« … »").may_be_in("rien"));
+    assert!(Quote::of("« … »").find("« … »").is_empty());
+}

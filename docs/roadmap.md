@@ -93,7 +93,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | Context-aware processing | Next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
 | Quality review queue | Optional versioned field validation rules | [#85](https://github.com/fmadore/Kalamu/issues/85) (closed) |
-| Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a check that a glossary was followed, a page much shorter or longer than its source pointed out, the guide on where small offline models fail (variant readings, verse) | [#167](https://github.com/fmadore/Kalamu/issues/167) (closed) |
+| Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a quotation in translation set beside its source ([#478](https://github.com/fmadore/Kalamu/issues/478)), the guide on where small offline models fail (variant readings, verse) | [#167](https://github.com/fmadore/Kalamu/issues/167) (closed) |
 | Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |
 | Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) (closed) |
 | References from Zotero | Real exports tried; selective overwrite, disambiguating multiple matches, filling shared project metadata | [#217](https://github.com/fmadore/Kalamu/issues/217) |
@@ -108,8 +108,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) (closed) |
 
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
-([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best
-([#588](https://github.com/fmadore/Kalamu/issues/588)) and, now that LibreOffice files are read, EPUB, saved
+([#587](https://github.com/fmadore/Kalamu/issues/587)) and, now that LibreOffice files are read, EPUB, saved
 web pages and RTF ([#590](https://github.com/fmadore/Kalamu/issues/590)).
 
 ### 5. Smaller open items

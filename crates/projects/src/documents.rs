@@ -1,11 +1,11 @@
 //! Documents in a project: added without copies, grouped, tagged, renamed, merged and removed.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use kalamu_core::{
-    CollectionId, Document, DocumentId, DocumentLink, JobId, Memo, MemoTarget, ProjectError,
-    ProjectId, SetupId, SourceFile, Task, Timestamp, same_tag, tag_name,
+    CollectionId, Document, DocumentId, DocumentLink, JobId, Memberships, Memo, MemoTarget,
+    ProjectError, ProjectId, SetupId, SourceFile, Task, Timestamp, same_tag, tag_name,
 };
 
 use crate::{Projects, missing, named};
@@ -115,6 +115,32 @@ impl Projects {
             return Err(ProjectError::Elsewhere("The document".into()));
         }
         Ok(document)
+    }
+
+    /// The jobs that read the project's documents: every one's, or those of the documents in
+    /// `collection`, with `tag`, or both.
+    pub fn links_in(
+        &self,
+        project: ProjectId,
+        collection: Option<CollectionId>,
+        tag: Option<&str>,
+    ) -> Result<Vec<DocumentLink>, ProjectError> {
+        self.store.project(project).map_err(missing)?;
+        let mut links = self.store.links(project)?;
+        if collection.is_none() && tag.is_none() {
+            return Ok(links);
+        }
+        let members = Memberships::new(&self.store.members(project)?);
+        if let Some(collection) = collection {
+            self.collection(project, collection)?;
+        }
+        let mut documents = self.store.documents(project)?;
+        documents.retain(|d| {
+            collection.is_none_or(|c| members.holds(c, d.id)) && tag.is_none_or(|t| d.has_tag(t))
+        });
+        let kept: HashSet<DocumentId> = documents.into_iter().map(|d| d.id).collect();
+        links.retain(|link| kept.contains(&link.document_id));
+        Ok(links)
     }
 
     pub fn rename_document(

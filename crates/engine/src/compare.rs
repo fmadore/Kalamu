@@ -3,8 +3,9 @@
 //! reference length, here summed over every scored page rather than averaged page by page.
 //! What a job is scored against, and how, is [`crate::scores`]'s.
 
+mod edits;
+
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::hash::Hash;
 use std::ops::Range;
 
@@ -14,6 +15,8 @@ use serde::{Deserialize, Serialize};
 use similar::{ChangeTag, DiffTag, DiffableStr, TextDiff};
 use ts_rs::TS;
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
+
+use edits::edits;
 
 /// A stretch of text in the side-by-side view, marked as shared or different.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -148,69 +151,6 @@ fn strs<'a>(words: &'a [Cow<'_, str>]) -> Vec<&'a str> {
     words.iter().map(AsRef::as_ref).collect()
 }
 
-/// Edit distance between `hypothesis` and `reference`: the insertions, deletions and
-/// substitutions that turn one into the other. Counted sixty-four rows at a time (Myers 1999, in
-/// blocks as Hyyrö 2003 gives it), since a whole transcript runs to a hundred thousand
-/// characters and is scored again after each correction.
-fn edits<T: Eq + Hash>(hypothesis: &[T], reference: &[T]) -> usize {
-    let (h, r) = differing(hypothesis, reference);
-    let (down, across) = if h.len() <= r.len() { (h, r) } else { (r, h) };
-    let Some(last) = down.len().checked_sub(1) else {
-        return across.len();
-    };
-    // Where each character or word stands in the shorter text: a bit for each place, kept for
-    // the blocks of sixty-four places that hold it.
-    let mut places: HashMap<&T, Vec<(usize, u64)>> = HashMap::new();
-    for (at, item) in down.iter().enumerate() {
-        let (block, bit) = (at / 64, 1u64 << (at % 64));
-        let places = places.entry(item).or_default();
-        match places.last_mut() {
-            Some((of, bits)) if *of == block => *bits |= bit,
-            _ => places.push((block, bit)),
-        }
-    }
-    // The distance table's current column: whether each row is one more, or one less, than the
-    // row above it.
-    let last_block = last / 64;
-    let mut column = vec![(u64::MAX, 0u64); last_block + 1];
-    let mut distance = down.len();
-    for item in across {
-        let mut found = places.get(item).into_iter().flatten().peekable();
-        // The row above the first is one more at each column.
-        let (mut more_above, mut less_above) = (1u64, 0u64);
-        for (block, (more, less)) in column.iter_mut().enumerate() {
-            let same = found
-                .next_if(|(of, _)| *of == block)
-                .map_or(0, |(_, bits)| *bits);
-            let across_same = same | less_above;
-            let level = same | *less;
-            let kept = ((across_same & *more).wrapping_add(*more) ^ *more) | across_same;
-            let more_across = *less | !(kept | *more);
-            let less_across = *more & kept;
-            if block == last_block {
-                let row = 1u64 << (last % 64);
-                distance += usize::from(more_across & row != 0);
-                distance -= usize::from(less_across & row != 0);
-            }
-            let (shifted_more, shifted_less) =
-                (more_across << 1 | more_above, less_across << 1 | less_above);
-            (more_above, less_above) = (more_across >> 63, less_across >> 63);
-            *more = shifted_less | !(level | shifted_more);
-            *less = shifted_more & level;
-        }
-    }
-    distance
-}
-
-/// Two texts without what they begin and end alike with.
-fn differing<'a, T: PartialEq>(a: &'a [T], b: &'a [T]) -> (&'a [T], &'a [T]) {
-    let alike = a.iter().zip(b).take_while(|(x, y)| x == y).count();
-    let (a, b) = (&a[alike..], &b[alike..]);
-    let alike = a.iter().rev().zip(b.iter().rev());
-    let alike = alike.take_while(|(x, y)| x == y).count();
-    (&a[..a.len() - alike], &b[..b.len() - alike])
-}
-
 /// Edits divided by the reference's length; an empty reference is all wrong unless the
 /// hypothesis is empty too.
 fn rate(edits: usize, length: usize) -> f64 {
@@ -225,26 +165,33 @@ pub fn error_rate<T: Eq + Hash>(hypothesis: &[T], reference: &[T]) -> f64 {
     rate(edits(hypothesis, reference), reference.len())
 }
 
-/// Characters with runs of white space made one space: a line break the model kept or joined
-/// is not a reading error, nor a curly quote for a straight one, nor an accent written apart from
-/// its letter, nor a table's tags, which are no words of the page.
-fn characters(text: &str) -> Vec<char> {
-    words(text).join(" ").chars().collect()
+/// The words two readings are compared by. A line break the model kept or joined is not a reading
+/// error, nor a curly quote for a straight one, nor an accent written apart from its letter, nor
+/// a table's tags, which `text` holds [`blanked`]: they are no words of the page.
+fn words(text: &str) -> Vec<Cow<'_, str>> {
+    text.split_whitespace().map(plain).collect()
 }
 
-fn words(text: &str) -> Vec<String> {
-    let text = blanked(text);
-    let words = text.split_whitespace();
-    words.map(|word| plain(word).into_owned()).collect()
+/// The characters of those words, a space between each two.
+fn characters(words: &[Cow<'_, str>]) -> Vec<char> {
+    let mut characters = Vec::with_capacity(words.iter().map(|word| word.len() + 1).sum());
+    for (at, word) in words.iter().enumerate() {
+        if at > 0 {
+            characters.push(' ');
+        }
+        characters.extend(word.chars());
+    }
+    characters
 }
 
 pub(crate) fn cer(hypothesis: &str, reference: &str) -> f64 {
-    error_rate(&characters(hypothesis), &characters(reference))
+    let (h, r) = (blanked(hypothesis), blanked(reference));
+    error_rate(&characters(&words(&h)), &characters(&words(&r)))
 }
 
 #[cfg(test)]
 pub(crate) fn wer(hypothesis: &str, reference: &str) -> f64 {
-    error_rate(&words(hypothesis), &words(reference))
+    error_rate(&words(&blanked(hypothesis)), &words(&blanked(reference)))
 }
 
 /// Edits and lengths summed over the scored pages, so that the rates are taken over every
@@ -271,12 +218,13 @@ impl Tally {
     /// A stretch of `pages` pages scored as one text: a whole document whose pieces do not line
     /// up with its reference's.
     pub(crate) fn add_pages(&mut self, hypothesis: &str, reference: &str, pages: u32) {
-        let (h, r) = (characters(hypothesis), characters(reference));
-        self.char_edits += edits(&h, &r);
-        self.chars += r.len();
-        let (h, r) = (words(hypothesis), words(reference));
+        let (h, r) = (blanked(hypothesis), blanked(reference));
+        let (h, r) = (words(&h), words(&r));
         self.word_edits += edits(&h, &r);
         self.words += r.len();
+        let (h, r) = (characters(&h), characters(&r));
+        self.char_edits += edits(&h, &r);
+        self.chars += r.len();
         self.pages += pages;
     }
 
@@ -310,52 +258,6 @@ mod tests {
         assert!((wer("le 3 mai 1957", "le 5 mai 1957") - 0.25).abs() < 1e-9);
         assert_eq!(cer("", ""), 0.0);
         assert_eq!(cer("x", ""), 1.0);
-    }
-
-    /// The distance counted cell by cell, as it is defined.
-    fn cell_by_cell<T: PartialEq>(hypothesis: &[T], reference: &[T]) -> usize {
-        let mut above: Vec<usize> = (0..=hypothesis.len()).collect();
-        for (i, r) in reference.iter().enumerate() {
-            let mut row = vec![i + 1];
-            for (j, h) in hypothesis.iter().enumerate() {
-                let turned = above[j] + usize::from(r != h);
-                row.push(turned.min(above[j + 1] + 1).min(row[j] + 1));
-            }
-            above = row;
-        }
-        above[hypothesis.len()]
-    }
-
-    #[test]
-    fn edits_counted_many_rows_at_a_time_are_those_counted_cell_by_cell() {
-        // A small generator of the same letters at every run (xorshift).
-        let mut seed = 0x2545_f491_4f6c_dd1du64;
-        let mut next = |most: u64| {
-            seed ^= seed << 13;
-            seed ^= seed >> 7;
-            seed ^= seed << 17;
-            seed % most
-        };
-        // Lengths on both sides of the blocks of sixty-four.
-        for length in [0, 1, 2, 63, 64, 65, 127, 128, 129, 200] {
-            for letters in [2, 5, 40] {
-                let reference: Vec<u64> = (0..length).map(|_| next(letters)).collect();
-                // A reading with a letter in eight lost, one in eight added, one in eight wrong.
-                let mut read = Vec::new();
-                for &letter in &reference {
-                    match next(8) {
-                        0 => {}
-                        1 => read.extend([letter, next(letters)]),
-                        2 => read.push(next(letters)),
-                        _ => read.push(letter),
-                    }
-                }
-                let other: Vec<u64> = (0..next(150)).map(|_| next(letters)).collect();
-                for (a, b) in [(&read, &reference), (&reference, &read), (&other, &read)] {
-                    assert_eq!(edits(a, b), cell_by_cell(a, b), "{a:?} {b:?}");
-                }
-            }
-        }
     }
 
     #[test]

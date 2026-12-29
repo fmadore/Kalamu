@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::figures::figure;
 use crate::{PageRange, page_ranges};
 
 mod headings;
@@ -297,14 +298,6 @@ fn is_contents(text: &str) -> bool {
     }
     let up = ends.windows(2).filter(|pair| pair[0] <= pair[1]).count();
     ends.len() >= 4 && ends.len() * 2 >= all && up * 10 >= (ends.len() - 1) * 9
-}
-
-fn figure(c: char) -> Option<u32> {
-    match c {
-        '٠'..='٩' => Some(c as u32 - '٠' as u32),
-        '۰'..='۹' => Some(c as u32 - '۰' as u32),
-        c => c.to_digit(10),
-    }
 }
 
 #[cfg(test)]

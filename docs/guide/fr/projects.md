@@ -13,8 +13,8 @@ transcriptions, extractions et analyses qui en ont été faites.
 *Les documents d’un projet, chacun avec ses extractions, ses transcriptions et ses analyses.*
 
 Autour des documents, un projet a ses propres [descriptions](describe-sources.md), sa [recherche](search.md), son
-[dictionnaire](dictionary.md) et ses [thèmes](themes.md). Il s’[enregistre dans un seul fichier](project-files.md), pour l’emporter ou le
-partager.
+[dictionnaire](dictionary.md) et ses [thèmes](themes.md), et il dit [quel modèle le lit le
+mieux](review.md#modeles-d-un-projet). Il s’[enregistre dans un seul fichier](project-files.md), pour l’emporter ou le partager.
 
 ## Documents et collections
 
@@ -255,6 +255,7 @@ motifs :
 | **Tronqué** | La réponse s’est arrêtée trop tôt : la fin manque peut-être |
 | **Passages à vérifier** | Une analyse qui cite son texte a donné des réponses qu’aucun passage n’appuie, ou un passage qui figure à plusieurs endroits ([Vérifier une analyse](review.md#verifier-une-analyse)) |
 | **Références à vérifier** | Une page de bibliographie contient une référence qui mérite un coup d’œil ([Vérifier les références](references.md#verifier-les-references)) |
+| **Traduction à vérifier** | Une page d’une traduction a un passage à relire avec son original ([Les passages à relire](correct.md#passages-a-relire)) |
 | **Les modèles divergent** | Deux modèles ont lu la page différemment |
 | **Source modifiée** | Une analyse a lu un texte que vous avez corrigé depuis |
 | **Non relu** | Personne ne l’a encore marqué comme relu |

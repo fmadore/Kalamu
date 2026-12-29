@@ -210,6 +210,13 @@ pub fn alphabet_of(c: char) -> Option<Alphabet> {
     })
 }
 
+/// The alphabet that most of the letters of `text` are of; none for one without letters.
+pub fn main_alphabet(text: &str) -> Option<Alphabet> {
+    let letters = Letters::of(text);
+    let most = letters.0.iter().max_by_key(|(_, n)| *n);
+    most.map(|(alphabet, _)| *alphabet)
+}
+
 /// How many letters of each alphabet a word or a page holds, in the order they come.
 #[derive(Debug, Default)]
 struct Letters(Vec<(Alphabet, usize)>);
@@ -315,6 +322,25 @@ mod tests {
 
     fn languages(codes: &[&str]) -> Vec<LanguageCode> {
         codes.iter().map(|code| LanguageCode::new(*code)).collect()
+    }
+
+    #[test]
+    fn a_text_is_in_the_alphabet_of_most_of_its_letters() {
+        for (text, alphabet) in [
+            (
+                "Le mot \u{64a}\u{648}\u{645} veut dire jour.",
+                Some(Alphabet::Latin),
+            ),
+            (
+                "قال Bobo-Dioulasso في المدينة القديمة",
+                Some(Alphabet::Arabic),
+            ),
+            ("学校は1957年に開かれた。", Some(Alphabet::Japanese)),
+            ("学校于1957年开办。", Some(Alphabet::Chinese)),
+            ("1957 — 12", None),
+        ] {
+            assert_eq!(main_alphabet(text), alphabet, "{text}");
+        }
     }
 
     /// What is told of `text`, a line for each alphabet.

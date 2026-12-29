@@ -73,6 +73,7 @@ describe('the review queue', () => {
 			'truncated',
 			'passages',
 			'references',
+			'translation',
 			'disagrees',
 			'stale',
 			'not_reviewed'
@@ -115,6 +116,13 @@ describe('the review queue', () => {
 		);
 		expect(reasonText({ kind: 'references', to_check: 1 }, en)).toBe('1 reference to check');
 		expect(reasonText({ kind: 'references', to_check: 4 }, fr)).toBe('4 références à vérifier');
+		const translation = { kind: 'translation' as const, paragraphs: 2, numbers: 1, terms: 0 };
+		expect(reasonText({ ...translation, length: 45 }, en)).toBe(
+			'2 paragraphs that nothing seems to translate; 1 number not in the translation; 45% as long as usual'
+		);
+		expect(reasonText({ ...translation, paragraphs: 0, length: null }, fr)).toBe(
+			'1 nombre absent de la traduction'
+		);
 		expect(reasonText({ kind: 'disagrees', with: ['pro'], words: 1, fields: [] }, en)).toBe(
 			'Reads differently from pro: 1 word'
 		);

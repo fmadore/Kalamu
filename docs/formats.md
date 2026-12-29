@@ -746,6 +746,29 @@ The CSV has one row per document, those that did not go on included, in these co
 
 Yes-or-no columns read `yes` or `no`. Times are in UTC.
 
+## The translation report (`kalamu-translation-report`, version 1)
+
+Written by **Save the report…** on the page of a translation job, and by `kalamu-cli translation <job>
+export`: a JSON file with an Excel workbook and a CSV beside it, where the job's translations are worth
+reading against their originals
+([decision](decisions/2026-12-29-a-translation-looked-at-beside-its-original.md)). It holds the passages
+named, not the whole texts. A page without a line is not vouched for.
+
+The JSON holds `format`, `version`, `app_version`, `checks` (raised when a later Kalamu may tell something
+else of the same translations), `made_at`, `job_id`, `job`, `counts` and `pages`: every page or part
+translated, those with nothing to read again included. Each has its `source_id`, `file`, `setup_id`,
+`setup`, `model`, `index`, `piece`, whether it was `corrected`, `reviewed` and `compared` (not when its
+original cannot be read any more, or has changed since), and its `doubts`. A doubt has its `about`
+(`kind`: `paragraphs` with their `count`; `number`, as `written`, with the numbers the translation has
+`instead`; `term`, as `written`, with the `translation` its glossary asks for; `length`, in `percent` of
+the usual), its `key`, the `original` passage, the `translation` that stands for it (empty where none
+does) and `found_right_at`, when the researcher found it right (`null` until then).
+
+The CSV has one row per doubt and one per page that could not be compared, in these columns: `file`,
+`page`, `set-up`, `model`, `to look at`, `in the original`, `in the translation`, `passage of the
+original`, `passage of the translation`, `found right on`, `page corrected`, `page reviewed`, `key`,
+`Kalamu` and `checks`. Yes-or-no columns read `yes` or nothing. Times are in UTC.
+
 ## The screening table
 
 Written by **Export the whole table** in a project's table of documents, while the table is

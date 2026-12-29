@@ -21,6 +21,7 @@ import { articleSource, BIBLIOGRAPHY_JOB, chapterSource } from './mockBibliograp
 import { decisionJob } from './mockDecisions.js';
 import { EVIDENCE_JOB, evidenceJob } from './mockEvidence.js';
 import { INTERVIEW_JOB, interviewJob } from './mockInterview.js';
+import { report, TRANSLATION_JOB } from './mockTranslated.js';
 import { RUN_ID, WORKFLOW_ID } from './mockWorkflows.js';
 
 /** Whether the window shows files being dragged over it (`?dragging`), which only the desktop
@@ -74,6 +75,10 @@ export function mockView(): View | null {
 			return { name: 'review', jobId: BIBLIOGRAPHY_JOB, sourceId: articleSource.id };
 		case 'review-references-text':
 			return { name: 'review', jobId: BIBLIOGRAPHY_JOB, sourceId: chapterSource.id };
+		case 'review-translation':
+			return { name: 'review', jobId: TRANSLATION_JOB, sourceId: report.id };
+		case 'jobs-translation':
+			return { name: 'jobs', jobId: TRANSLATION_JOB };
 		case 'jobs-references':
 			return { name: 'jobs', jobId: BIBLIOGRAPHY_JOB };
 		case 'review-correction':
@@ -111,6 +116,8 @@ export function mockView(): View | null {
 			return { name: 'projects', projectId: PROJECT_ID, pane: 'map' };
 		case 'matrix':
 			return { name: 'projects', projectId: PROJECT_ID, pane: 'matrix' };
+		case 'models':
+			return { name: 'projects', projectId: PROJECT_ID, pane: 'models' };
 		case 'timeline':
 			return { name: 'projects', projectId: PROJECT_ID, pane: 'timeline' };
 		case 'workflows':

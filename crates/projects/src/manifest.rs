@@ -231,6 +231,7 @@ fn kind(signal: &Signal) -> String {
         Signal::Truncated { .. } => "truncated",
         Signal::Passages { .. } => "passages",
         Signal::References { .. } => "references",
+        Signal::Translation { .. } => "translation",
         Signal::Disagrees { .. } => "disagrees",
         Signal::Stale { .. } => "stale",
         Signal::NotReviewed => "not_reviewed",
@@ -255,6 +256,22 @@ fn detail(signal: &Signal) -> Option<String> {
             "passages: {left_out} answers no passage shows, {unsure} in several places"
         )),
         Signal::References { to_check } => Some(format!("references: {to_check} still to check")),
+        &Signal::Translation {
+            paragraphs,
+            numbers,
+            terms,
+            length,
+        } => {
+            let counted = [
+                (paragraphs, "paragraphs no passage seems to translate"),
+                (numbers, "numbers it does not hold"),
+                (terms, "glossary terms it does not hold"),
+            ];
+            let counted = counted.into_iter().filter(|(n, _)| *n > 0);
+            let mut said: Vec<String> = counted.map(|(n, of)| format!("{n} {of}")).collect();
+            said.extend(length.map(|percent| format!("{percent}% of the usual length")));
+            Some(format!("translation: {}", said.join(", ")))
+        }
         Signal::Disagrees {
             with,
             words,

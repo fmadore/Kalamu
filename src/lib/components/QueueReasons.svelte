@@ -3,7 +3,7 @@
 	// then the pages already reviewed, and the way back to the filter it opens with.
 	import type { Signal } from '#lib/bindings/Signal.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { REASONS, type QueueFilter } from '#lib/queue.js';
+	import { REASONS, TO_LOOK_AT, type QueueFilter } from '#lib/queue.js';
 
 	let {
 		filter = $bindable(),
@@ -44,7 +44,7 @@
 						on: active && n > 0,
 						zero: n === 0,
 						danger: r === 'failed',
-						warn: ['truncated', 'passages', 'references', 'stale'].includes(r),
+						warn: TO_LOOK_AT.includes(r),
 						disagrees: r === 'disagrees'
 					}
 				]}

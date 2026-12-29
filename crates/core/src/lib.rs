@@ -28,6 +28,7 @@ pub mod embedding;
 pub mod entities;
 pub mod event;
 pub mod export;
+pub mod figures;
 pub mod file_names;
 pub mod fingerprint;
 pub mod found;
@@ -90,6 +91,7 @@ pub mod test_support;
 pub mod text_reading;
 pub mod tied;
 pub mod timed;
+pub mod translated;
 pub mod units;
 pub mod version;
 pub mod warning;
@@ -144,7 +146,7 @@ pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
     OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
-pub use job_reading::{JobReading, ResultCounts};
+pub use job_reading::{JobReading, Priced, ResultCounts};
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
@@ -202,6 +204,7 @@ pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, Sear
 pub use setup::{
     INTERVIEW_PRESET, INTERVIEW_PRESETS, KEEP_LAYOUT_PRESET, MergeModel, MergeStep, PromptSnapshot,
     QUASI_IDENTIFIERS_PRESET, SCREENING_PRESET, Setup, SetupOptions, SetupRequest, Step,
+    TRANSLATED_SPEECH_PRESETS, VISUAL_NOTES_PRESET,
 };
 pub use snapshot::{
     Anchor, AnchorError, DerivedFrom, FrozenReference, Snapshot, SnapshotPart, Turn,
@@ -218,6 +221,7 @@ pub use store::{
 pub use task::Task;
 pub use text_reading::TextReading;
 pub use tied::{Pick, TEXT_TASKS, TextOf, TiedResult, TiedResults};
+pub use translated::{AcceptedDoubt, TranslationDoubt, TranslationDoubtAbout};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
 pub use version::Version;
 pub use warning::{InputWarning, WarningKind};

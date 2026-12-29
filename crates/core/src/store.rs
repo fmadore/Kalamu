@@ -335,6 +335,26 @@ pub trait JobStore: Send + Sync {
         }
         Ok(total)
     }
+    /// What the answers of each result of a job were billed ([`crate::Priced`]), a set-up over a
+    /// source; a result none of whose answers has a price is left out. Only costs are read where
+    /// the store can, never the answers.
+    fn result_prices(
+        &self,
+        job: JobId,
+    ) -> Result<std::collections::HashMap<(SetupId, SourceId), crate::Priced>, StoreError> {
+        let mut out = std::collections::HashMap::new();
+        for state in self.pieces(job)? {
+            let (true, Some(key)) = (state.status.is_finished(), state.cache_key) else {
+                continue;
+            };
+            if let Some(cost) = self.cached_result(&CacheKey(key))?.and_then(|r| r.cost_usd) {
+                let priced: &mut crate::Priced =
+                    out.entry((state.setup_id, state.source_id)).or_default();
+                priced.add(&state.piece, cost);
+            }
+        }
+        Ok(out)
+    }
     /// The answers of the analyses stored under `keys` ([`crate::ProcessOutput::fields`]), by
     /// key, read together; a key with nothing stored is left out. Where the store can, the
     /// answers alone are read, not the text, the request or where it was read.
@@ -499,6 +519,23 @@ pub trait JobStore: Send + Sync {
         _job: JobId,
         _source: SourceId,
     ) -> Result<Vec<crate::RegionReading>, StoreError> {
+        Ok(Vec::new())
+    }
+
+    /// Keeps that the researcher found a translation right where it was to be looked at, or, with
+    /// `false`, that they no longer do; deleting its job deletes it. A store that keeps none
+    /// refuses.
+    fn set_doubt_accepted(
+        &self,
+        _doubt: &crate::AcceptedDoubt,
+        _accepted: bool,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no answers to doubts".into(),
+        ))
+    }
+    /// What the researcher found right in a job's translations, by set-up, source and piece.
+    fn accepted_doubts(&self, _job: JobId) -> Result<Vec<crate::AcceptedDoubt>, StoreError> {
         Ok(Vec::new())
     }
 

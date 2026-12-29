@@ -325,6 +325,21 @@ kalamu-cli projects timeline entretiens --collection "Première visite" --tag ma
 
 `--collection` et `--tag` peuvent être répétés, cinq groupes en tout.
 
+### Quel modèle a le mieux lu (`projects models`) {#models}
+
+`projects models` correspond à **Modèles** : tous les modèles qui ont lu les documents du projet, avec
+leurs taux d’erreur sur les pages que vous avez corrigées ou relues, ce qu’a coûté une page, et chacun
+comparé aux autres sur les pages que les deux ont lues
+([Les modèles d’un projet](review.md#modeles-d-un-projet)). Rien n’est envoyé.
+
+```bash
+kalamu-cli projects models entretiens
+kalamu-cli projects models entretiens --collection Lettres --task text_extraction --export modeles.xlsx
+```
+
+`--collection` et `--tag` prennent les documents d’une collection ou d’une étiquette. `--task` ne garde
+qu’un tableau : `text_extraction`, `audio_transcription` ou `text_correction`.
+
 ### Par le sens (`projects meaning`) {#par-le-sens}
 
 `projects meaning` correspond à la préparation et à la recherche de **Chercher par › Sens**

@@ -19,7 +19,8 @@ const BRIDGE = [
 	'src/lib/tauriReading.ts',
 	'src/lib/tauriReferences.ts',
 	'src/lib/tauriServers.ts',
-	'src/lib/tauriStorage.ts'
+	'src/lib/tauriStorage.ts',
+	'src/lib/tauriTranslation.ts'
 ];
 
 /** `COMMANDS` in `command_names.rs`, in its order. */

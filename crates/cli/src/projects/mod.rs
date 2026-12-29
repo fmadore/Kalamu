@@ -4,8 +4,8 @@
 //! deleted; their documents added, renamed, merged and deleted; what is new in their folders;
 //! jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review
-//! list exported; its documents compared by what its analyses answered of them; a saved pipeline
-//! run on the documents kept. Organising never calls a model; the search, the search by meaning
+//! list exported; its documents compared by what its analyses answered of them; the models that
+//! read them compared by their errors; a saved pipeline run on the documents kept. Organising never calls a model; the search, the search by meaning
 //! and the themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
 mod args;
@@ -17,6 +17,7 @@ mod files;
 mod find;
 mod matrix;
 mod meaning;
+mod models;
 mod new_files;
 mod organise;
 pub(crate) mod profiles;
@@ -214,6 +215,7 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Quotation(asked) => reading::quotation(c, asked, out),
         Action::CheckDraft(asked) => reading::check_draft(c, asked, out),
         Action::Timeline(asked) => reading::timeline(c, asked, out),
+        Action::Models(asked) => models::models(c, asked, out),
         Action::PrepareSearch { project } => search::prepare(c, &project, out),
         Action::RebuildSearchIndex => search::rebuild(c, out),
         Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),

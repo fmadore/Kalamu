@@ -18,6 +18,8 @@ mod words;
 use calendars::gregorian;
 use words::*;
 
+use crate::figures::figure;
+
 /// A day of the Gregorian calendar. Ordered as days follow each other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -113,12 +115,7 @@ fn tokens(text: &str) -> Vec<Token> {
         .filter(|c| !is_combining_mark(*c))
         .flat_map(char::to_lowercase)
     {
-        let digit = c.to_digit(10).or(match c {
-            '\u{660}'..='\u{669}' => Some(c as u32 - 0x660),
-            '\u{6F0}'..='\u{6F9}' => Some(c as u32 - 0x6F0),
-            _ => None,
-        });
-        if let Some(d) = digit {
+        if let Some(d) = figure(c) {
             if !word.is_empty() {
                 out.push(Token::Word(std::mem::take(&mut word)));
             }
