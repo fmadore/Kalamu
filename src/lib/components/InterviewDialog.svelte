@@ -311,6 +311,7 @@
 				bind:languages={a.languages}
 				task="analysis"
 				models={[a.model]}
+				choices={a.taskChoices}
 				{ignored}
 			/>
 		</div>

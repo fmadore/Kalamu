@@ -7,9 +7,11 @@
 	import LanguagePicker from './LanguagePicker.svelte';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Task } from '#lib/bindings/Task.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { listNames, messages } from '#lib/i18n/index.js';
 	import {
 		languageLabel,
+		modelsNaming,
 		modelsNeedingTwoLetters,
 		modelsNotDetecting,
 		modelsTakingOne,
@@ -22,12 +24,14 @@
 	import { go } from '#lib/nav.svelte.js';
 	import { missingLanguageData } from '#lib/readiness.js';
 	import { app } from '#lib/state.svelte.js';
+	import { everyOffered } from '#lib/taskChoices.svelte.js';
 
 	let {
 		mode = $bindable(),
 		languages = $bindable(),
 		task,
 		models,
+		choices,
 		ignored
 	}: {
 		mode: 'auto' | 'explicit';
@@ -36,6 +40,8 @@
 		task: Task;
 		/** The chosen models, one per set-up (undefined for one not in the catalogue). */
 		models: (ModelInfo | undefined)[];
+		/** The models that could be chosen instead. */
+		choices: TaskChoices;
 		/** Names of the chosen models that take no language. */
 		ignored: string[];
 	} = $props();
@@ -106,6 +112,12 @@
 				offered={offeredLanguages(catalog, models)}
 				single={answers}
 				unsupported={(code) => modelsWithout(code, models)}
+				notOffered={(code) =>
+					m.newJob.languageNotOffered(
+						languageLabel(catalog, code),
+						listNames(modelsWithout(code, models)),
+						listNames(modelsNaming(code, everyOffered(catalog, choices)), 'disjunction')
+					)}
 			/>
 			{#if missingData.length > 0}
 				<p class="hint warn-text">

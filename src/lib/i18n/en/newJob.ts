@@ -207,6 +207,10 @@ export const newJob = {
 	removeFavourite: (language: string) => `Remove ${language} from favourites`,
 	favouritesHint: 'Star the languages you use most to find them first.',
 	languagesNarrowed: (models: string) => `Only the languages ${models} can read are listed.`,
+	/** A language searched for that the chosen models do not have, and the models that do ('' for
+	 *  none). */
+	languageNotOffered: (language: string, models: string, others: string) =>
+		`${language} is not one of the languages of ${models}. Choose ${others || 'another model'} for it.`,
 	languageUnsupported: (language: string, models: string) =>
 		`${models} cannot use ${language}: remove it or choose another model.`,
 	languageOneOnly: (models: string) =>

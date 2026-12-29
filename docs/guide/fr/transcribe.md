@@ -16,6 +16,8 @@ ordinateur avec **Whisper**, **Cohere Transcribe 2**, **GigaAM** ou, pour les la
 l’Ouest, **Omnilingual ASR** ; téléchargez aussi **Identification des locuteurs**, et tous les quatre
 sauront distinguer qui parle.
 [Travailler hors ligne](offline.md#les-langues-des-modèles-de-transcription) dit quelles langues connaît chacun.
+Cherchez dans Nouveau traitement une langue que le modèle choisi ne connaît pas, et ceux qui la connaissent
+vous sont nommés.
 
 Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter. Sous
 **Locuteurs**, au bas de la transcription, donnez à chacun son vrai nom, une seule fois pour tout
