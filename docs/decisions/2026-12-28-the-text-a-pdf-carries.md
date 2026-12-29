@@ -38,8 +38,14 @@ A model was then paid to repair what the page says well, or to translate nonsens
 - **What Kalamu looks for in a PDF reads the same text**: New job's warnings, the pages of small print, the
   pages of a bibliography.
 - **New job names the pages that still cannot be read.** It looked for characters no text has, and a font that
-  names the wrong letters gives good ones. Two signs are added (`text_quality/words.rs`): letters that only end
-  a word standing inside many of a page's words, and a fifth of its letters in words of more than 30.
+  names the wrong letters gives good ones. It now looks at how words are made too (`text_quality/words.rs`):
+  letters that only end a word standing inside many of them, one word in ten that begins with a vowel sign or
+  holds a code of no character, and a fifth of the page's letters in words of more than 30.
+- **It judges every script by the same rules.** It knew the marks and signs of a few from a list kept by hand,
+  and took what stands between two spaces for a word, so that it called most pages in Chinese, Japanese,
+  Tibetan or Telugu unreadable. It now has them from Unicode (`unicode-script`, which `core` already uses),
+  parts two words at a script's own signs (`፡`, `་`, `。`), and takes what stands between two spaces in Chinese
+  or Thai for a part of a sentence. A row of dots, as in a table of contents, is one sign.
 
 ## What it was tried on
 
@@ -56,14 +62,19 @@ A model was then paid to repair what the page says well, or to translate nonsens
 - A correction begun by Kalamu 2.3.0 and stopped part-way, once by a crash in French, once by a pause in
   Arabic, then taken up by this version: no page done was sent again, and the others were sent as 2.3.0 read
   them.
-- The two new signs, on the first 40 pages of eleven of these files and on two of the examples: they name 64
-  pages, all in the two theses below. They name no page of the Universal Declaration of Human Rights in 532
-  versions, nor of the Quran.
+- New job's check, on text that reads well: no page is named of the Universal Declaration of Human Rights in
+  532 versions, where 213 of 3,938 were, nor of the Quran; three are of 3,455 pages of encyclopedia articles in
+  52 languages, all with code in them, where 918 were.
+- The same check on 214 more PDFs from Zenodo, in 21 languages from Amharic to Telugu: 176 of their 1,399 first
+  pages are named, where 610 were. Letters are lost or wrong in all but six of them, which hold code, formulas
+  or links. On the first 40 pages of eleven of the 27 files above, the new signs name 64, all in the two theses
+  below.
 
 ## Consequences
 
 - A font that names the wrong letters cannot be read this way: two theses of the 27 give 5 and 12 % of known
-  words. New job says so, and *Extract text* reads their pages.
+  words. New job says so, and *Extract text* reads their pages. It cannot say so when the wrong letters still
+  make words that could be, as in a few files in Telugu, Malayalam and Bengali.
 - Lines come in the order the file writes them, as before: columns are not put in order here.
 - hayro cannot read a few fonts, of old kinds or badly described. It shows some of their words, and may show
   them in the wrong letters. Such a page is read as before, unless that has no letter more. New job names it

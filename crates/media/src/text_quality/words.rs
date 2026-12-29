@@ -6,9 +6,10 @@ use std::collections::HashSet;
 
 use kalamu_core::alphabets::Alphabet;
 use kalamu_core::direction::right_to_left;
-use kalamu_core::letters::joined;
+use kalamu_core::letters::{joined, unseen};
+use unicode_script::{Script, UnicodeScript};
 
-use super::family;
+use super::{family, is_corrupt_char};
 
 /// A word of more letters than this is several words. Of the languages the Universal Declaration
 /// of Human Rights is in, and which set their words apart, Greenlandic has the longest: up to about
@@ -27,22 +28,40 @@ pub(crate) fn ends_a_word(c: char) -> bool {
     matches!(c, 'ة' | 'ى' | 'ך' | 'ם' | 'ן' | 'ף' | 'ץ')
 }
 
-/// Whether the words of a page read from the right hold letters that only end a word anywhere
-/// else, one in four of those that have such a letter. A page that reads well has one in twelve at
-/// the most, where a space was forgotten.
+/// Whether `word` begins with an accent or a vowel sign, which only a letter before it can carry.
+fn begins_with_a_mark(word: &str) -> bool {
+    word.starts_with(|c| joined(c) && !unseen(c)) && word.contains(|c| !joined(c))
+}
+
+/// Whether `c` is a code that Unicode has given to no character.
+fn of_no_character(c: char) -> bool {
+    c.script() == Script::Unknown && !is_corrupt_char(c)
+}
+
+/// Whether the words of a page have letters or signs where no word has them:
+/// - for one word in ten, a mark at its beginning or a code of no character. A page that reads
+///   well has one for fifteen at the most, where a sign was mistyped;
+/// - on a page read from the right, a letter that only ends a word anywhere else, in one of four of
+///   those that have such a letter. A page that reads well has one in twelve at the most, where a
+///   space was forgotten.
 pub(super) fn misspelt(text: &str) -> bool {
     // Uyghur, Kazakh and Kurdish, which have `ە` among their vowels, may have `ى` too.
     let vowel = text.contains('ە');
     let (mut all, mut from_the_right) = (0, 0);
+    let mut impossible = text.chars().filter(|c| of_no_character(*c)).count();
     // Each word once: a font may name `ﷺ` by the words it stands for, without their spaces, and
     // a page hold it many times.
     let mut known = HashSet::new();
     for word in words(text) {
         all += 1;
+        impossible += usize::from(begins_with_a_mark(word));
         if right_to_left(word) {
             from_the_right += 1;
             known.insert(word);
         }
+    }
+    if impossible > 2 && impossible * 10 >= all {
+        return true;
     }
     let (mut inside, mut at_the_end) = (0, 0);
     for word in known {
@@ -124,6 +143,27 @@ mod tests {
         assert!(is_unreadable_text(
             &hebrew.chars().rev().collect::<String>()
         ));
+    }
+
+    #[test]
+    fn a_word_begins_with_a_letter() {
+        // Bengali, whose `ি` is drawn before its letter, in a font that names other letters than it
+        // draws, and Gujarati and Tamil in one that gives some of them codes of no character: three
+        // files in open access read so.
+        for page in [
+            "িাাংলার িমাগি একটি নতুন িাাংস্কৃবতক ও ধ্মীয় পবরগিে বতবর হগয়বিল এই পবরবিবতগত মানুগষর মগধ্য \
+             িহি ও মানবিক ধ্মীয় পগের প্রবত আগ্রহ িৃবে পায় এই িামাবিক ও ধ্মীয় পটভূবমই ভবক্ত",
+            "\u{AA9}ાયીલલ્ક્મને \u{AA9}\u{ACA}તાનું અને ધ્રુલદેલીનું રગ્ન કયાલી દેલા મલનંતી કયે છે \
+             \u{AA9}ાયીલલ્ક્મ આ પ્રેભરગ્નને લધાલે છે ચંદ્રગુપ્ત ઘેયામેરા યાજભશે રને ખ\u{ACA}રી નાખે છે",
+            "\u{BA1}\u{BA5}ிழ்ம\u{BA5}ொ\u{BAB}ி \u{BA5}ற்றும் இனக்கி\u{BA6}ப் தன்ணொட்டு ஆய்\u{BAC}ி\u{BA1}ழ் \
+             அநிஞர்கபொல் \u{BA5}\u{BA1}ிப்தேடு மெய்\u{BA6}ப்தடும் அர\u{BA7}\u{BA6}ொண்டு",
+        ] {
+            assert!(is_unreadable_text(page), "{page}");
+        }
+        // The full stop of Hindi, typed as a code that Gujarati leaves free.
+        let typed = "ગુજરાત ભારતના પશ્ચિમ કિનારે આવેલું એક રાજ્ય છે અને તેની રાજધાની ગાંધીનગર છે જ્યારે \
+                     અમદાવાદ સૌથી મોટું શહેર છે\u{AE4} ";
+        assert!(!is_unreadable_text(&typed.repeat(4)));
     }
 
     #[test]

@@ -3070,6 +3070,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "unicode-normalization",
+ "unicode-script",
  "zip 9.10.1",
 ]
 

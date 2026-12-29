@@ -4,11 +4,15 @@
 //! *Extract text* before anything is sent.
 //!
 //! Deliberately script-neutral: Latin, Fraktur (including long-s `ſ` and ligatures), Arabic (with
-//! vowel marks, tatweel and Arabic-Indic numerals), Cyrillic, Greek, Hebrew, Devanagari,
-//! Ethiopic, CJK, and pages of tables and numbers must all pass without warning. What only some
-//! scripts can show is in [`words`]: letters out of their place in a word, and words run together.
+//! vowel marks, tatweel and Arabic-Indic numerals), every other script, and pages of tables and
+//! numbers must all pass without warning. The marks and signs of each are those Unicode gives it,
+//! never a list kept here. What only some scripts can show is in [`words`]: letters out of their
+//! place in a word, and words run together.
 
 use kalamu_core::alphabets::{Alphabet, alphabet_of};
+use kalamu_core::letters::{joined, unseen};
+use kalamu_core::timed::unspaced;
+use unicode_script::{Script, UnicodeScript};
 
 pub(crate) mod words;
 
@@ -29,22 +33,31 @@ pub(crate) fn is_unreadable_text(text: &str) -> bool {
     let mut non_ws = 0usize;
     let mut corrupt = 0usize;
     let mut weird = 0usize;
+    // With their marks, which are more than half of a page in Burmese.
     let mut letters = 0usize;
     let mut digits = 0usize;
+    // The signs of a row after its first one, which say no more than it does.
+    let mut in_rows = 0usize;
+    let mut last = ' ';
 
     for c in text.chars() {
         if c.is_whitespace() {
             continue;
         }
         non_ws += 1;
+        if c == last && is_filler(c) {
+            in_rows += 1;
+            continue;
+        }
+        last = c;
         if is_corrupt_char(c) {
             corrupt += 1;
-        } else if c.is_alphabetic() {
+        } else if c.is_alphabetic() || is_mark(c) {
             letters += 1;
         } else if c.is_numeric() {
             digits += 1;
-        } else if is_combining_mark(c) || is_common_punct(c) {
-            // Normal diacritics, punctuation, currency or table symbols.
+        } else if is_common_punct(c) || is_of_a_script(c) {
+            // Normal punctuation, currency or table symbols.
         } else {
             weird += 1;
         }
@@ -53,19 +66,20 @@ pub(crate) fn is_unreadable_text(text: &str) -> bool {
     if non_ws < MIN_NON_WS_CHARS {
         return false;
     }
+    let shown = non_ws - in_rows;
 
     // 1. Replacement characters, control codes or Private Use Area code points (broken ToUnicode
     //    or custom CID encoding).
-    if corrupt >= 3 && corrupt * 20 >= non_ws {
+    if corrupt >= 3 && corrupt * 20 >= shown {
         return true;
     }
 
     // 2. Flood of unusual symbols (shifted WinAnsi/MacRoman encoding, dingbats, box noise) or
     //    less than 45% letters and digits overall.
-    if (corrupt + weird) * 100 >= non_ws * 15 {
+    if (corrupt + weird) * 100 >= shown * 15 {
         return true;
     }
-    if (letters + digits) * 100 < non_ws * 45 {
+    if (letters + digits) * 100 < shown * 45 {
         return true;
     }
 
@@ -75,16 +89,16 @@ pub(crate) fn is_unreadable_text(text: &str) -> bool {
     let mut garbled_tokens = 0usize;
     let mut single_char_spaced = 0usize;
 
-    for raw in text.split_whitespace() {
+    for raw in text.split(|c: char| c.is_whitespace() || is_of_a_script(c)) {
         let trimmed = trim_edge_punct(raw);
-        if trimmed.is_empty() {
-            // Pure punctuation or table separator (`—`, `|`, `...`).
+        if trimmed.chars().all(is_filler) {
+            // Pure punctuation, table separator or room for an answer (`—`, `|`, `...`, `____`).
             continue;
         }
         if is_numeric_or_code_token(trimmed) {
             continue;
         }
-        if is_clean_word(trimmed) {
+        if is_clean_word(trimmed) || is_clean_phrase(trimmed) {
             clean_words += 1;
             let mut chars = trimmed.chars();
             if let (Some(only), None) = (chars.next(), chars.next())
@@ -112,7 +126,7 @@ pub(crate) fn is_unreadable_text(text: &str) -> bool {
 /// Unicode replacement character, non-whitespace control characters, or Private Use Area code
 /// points emitted when a PDF lacks a valid `/ToUnicode` map.
 fn is_corrupt_char(c: char) -> bool {
-    if c == '\u{FFFD}' {
+    if matches!(c, '\u{FFFD}'..='\u{FFFF}') {
         return true;
     }
     if c.is_control() && !c.is_whitespace() {
@@ -124,29 +138,34 @@ fn is_corrupt_char(c: char) -> bool {
     )
 }
 
-/// Common Unicode combining marks (diacritics, Arabic tashkil, Hebrew niqqud, Indic vowel signs,
-/// Ethiopic and CJK marks) that `char::is_alphabetic` excludes.
-fn is_combining_mark(c: char) -> bool {
+/// An accent or a vowel sign, of any script, or what shows nothing, such as a mark of direction.
+fn is_mark(c: char) -> bool {
+    joined(c) || c == '\u{061C}'
+}
+
+/// Whether `c` is a sign that some scripts have for themselves (`።`, `།`, `、`), or the wide form
+/// that Chinese and Japanese give a common one (`，`). It often stands between two words with no
+/// space beside it.
+fn is_of_a_script(c: char) -> bool {
+    if c.is_alphanumeric() || is_mark(c) {
+        return false;
+    }
+    let scripts = c.script_extension();
+    let of_any = scripts.is_common() || scripts.is_inherited() || scripts.is_empty();
+    // The `·` that Latin has too stands inside a word.
+    matches!(c, '\u{FF01}'..='\u{FF65}') || !of_any && !scripts.contains_script(Script::Latin)
+}
+
+/// A sign set in a row to lead the eye from a title to its page number, to leave room for an answer
+/// or to part two texts.
+fn is_filler(c: char) -> bool {
     matches!(
-        c as u32,
-        0x0300..=0x036F // Combining Diacritical Marks (Latin, Greek, Cyrillic)
-        | 0x0483..=0x0489 // Cyrillic combining
-        | 0x0591..=0x05BD | 0x05BF | 0x05C1..=0x05C2 | 0x05C4..=0x05C5 | 0x05C7 // Hebrew
-        | 0x0610..=0x061A | 0x064B..=0x065F | 0x0670 | 0x06D6..=0x06DC | 0x06DF..=0x06E4 | 0x06E7..=0x06E8 | 0x06EA..=0x06ED // Arabic
-        | 0x0711 | 0x0730..=0x074A // Syriac
-        | 0x07A6..=0x07B0 // Thaana
-        | 0x07EB..=0x07F3 // N'Ko
-        | 0x08D3..=0x08E1 | 0x08E3..=0x08FF // Arabic Extended-A
-        | 0x0900..=0x0903 | 0x093A..=0x094F | 0x0951..=0x0957 | 0x0962..=0x0963 // Devanagari
-        | 0x0E31 | 0x0E34..=0x0E3A | 0x0E47..=0x0E4E // Thai
-        | 0x135D..=0x135F // Ethiopic
-        | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F // Combining extensions
-        | 0x200C..=0x200F | 0x061C // ZWNJ / ZWJ / directional marks (Arabic/Persian)
-        | 0x302A..=0x302F | 0x3099..=0x309A // CJK / Kana marks
+        c,
+        '.' | '…' | '‥' | '⋯' | '·' | '・' | '_' | '-' | '–' | '—' | '*' | '='
     )
 }
 
-/// Standard prose, quotation, table, currency and multilingual punctuation.
+/// Standard prose, quotation, table and currency punctuation, which any script may use.
 fn is_common_punct(c: char) -> bool {
     matches!(
         c,
@@ -194,27 +213,11 @@ fn is_common_punct(c: char) -> bool {
             | '¥'
             | '§'
             | '№'
-            | '،'
-            | '؛'
-            | '؟'
-            | 'ـ'
-            | '۔'
-            | '।'
-            | '。'
-            | '、'
-            | '「'
-            | '」'
-            | '（'
-            | '）'
-            | '【'
-            | '】'
-            | '《'
-            | '》'
     )
 }
 
 fn trim_edge_punct(token: &str) -> &str {
-    token.trim_matches(|c: char| is_common_punct(c))
+    token.trim_matches(|c: char| is_common_punct(c) || unseen(c))
 }
 
 /// A number, date, percentage, currency figure, range or short alphanumeric archival code /
@@ -293,12 +296,16 @@ fn is_cjk_char(c: char) -> bool {
 }
 
 /// A word in any script: ≥ 1 letter, only letters, combining marks and word-internal joiners,
-/// without mixing unrelated major scripts inside the same token.
+/// without the same mark twice on a letter, nor unrelated major scripts inside the same token.
 fn is_clean_word(token: &str) -> bool {
     let mut letters = 0usize;
     let mut alphabet: Option<Alphabet> = None;
+    let mut last = None;
 
     for c in token.chars() {
+        if last.replace(c) == Some(c) && is_mark(c) && !unseen(c) {
+            return false;
+        }
         if c.is_alphabetic() {
             letters += 1;
             let its_own = family(c);
@@ -306,16 +313,31 @@ fn is_clean_word(token: &str) -> bool {
                 return false;
             }
             alphabet = alphabet.or(its_own);
-        } else if is_combining_mark(c)
-            || matches!(c, '\'' | '’' | '-' | '‐' | '‑' | '·' | 'ـ' | '.')
-        {
-            // Word-internal apostrophe, hyphen, tatweel or abbreviation dot.
+        } else if is_mark(c) || matches!(c, '\'' | '’' | '-' | '‐' | '‑' | '·' | '.' | ':') {
+            // Word-internal apostrophe, hyphen, abbreviation dot, or the colon that some languages
+            // write a long vowel with.
         } else {
             return false;
         }
     }
 
     letters > 0
+}
+
+/// A part of a sentence in a script that puts no space between two words, as most of its letters
+/// are: in Chinese or in Thai, its figures, its commas and the names it has in other letters stand
+/// among its words, but no sign that text does not have.
+fn is_clean_phrase(token: &str) -> bool {
+    let (mut letters, mut of_the_script) = (0, 0);
+    for c in token.chars() {
+        if c.is_alphabetic() || is_mark(c) {
+            letters += 1;
+            of_the_script += usize::from(unspaced(c));
+        } else if !c.is_numeric() && !is_common_punct(c) {
+            return false;
+        }
+    }
+    of_the_script * 2 > letters
 }
 
 #[cfg(test)]
@@ -345,6 +367,106 @@ mod tests {
                        erforderlich“, heißt es in der Denkschrift von 1908, „daß die Straßen \
                        und öffentlichen Wege ordentlich unterhalten werden.“";
         assert!(!is_unreadable_text(fraktur));
+    }
+
+    /// Texts in the scripts whose marks, whose signs or whose lack of spaces are their own: from the
+    /// Universal Declaration of Human Rights, but for the Hebrew and the Arabic.
+    const SCRIPTS: [&str; 18] = [
+        // Amharic, with the sign that stands for a space.
+        "የሰው፡ልጅ፡ሁሉ፡ሲወለድ፡ነጻና፡በክብርና፡በመብትም፡እኩልነት፡ያለው፡ነው።፡የተፈጥሮ፡ማስተዋልና፡ሕሊና፡ስላለው",
+        // Bengali, Tamil, Telugu, Kannada, Malayalam and Sinhala.
+        "যেহেতু মানব পরিবারের সকল সদস্যের সমান ও অবিচ্ছেদ্য অধিকারসমূহ এবং সহজাত মর্যাদার স্বীকৃতি",
+        "மனிதக் குடும்பத்தினைச் சேர்ந்த யாவரதும் உள்ளார்ந்த மரியாதையையும், அவர்கள் யாவரதும் சமமான",
+        "మానవకుటంబమునందలి వ్యక్తులందరికిని గల ఆజన్మసిద్ధమైన ప్రతిపత్తిని, అనన్యాక్రాంతములగు",
+        "ಮಾನವ ಕುಟುಂಬದ ಸಮಸ್ತ ಸದಸ್ಯರ ಸಹಜ ಗೌರವವನ್ನೂ ಸಮಾನವೂ ಅನನ್ಯಹಾರ್ಯವೂ ಆದ ಹಕ್ಕುಗಳನ್ನು",
+        "മനുഷ്യ സമുദായത്തിന്റെ ജന്മസിദ്ധമായ അന്തസ്സും സമാവകാശവും ലോകത്തില്‍ സ്വാതന്ത്ര്യം, നീതി",
+        "ලෝකයේ පවත්නා නිදහස, යුක්තිය සහ සාමය යන්නෙහි පදනම මිනිස් පවුලේ සියලු දෙනාගේ ම සහජ ගරුත්වය",
+        // Burmese, Khmer, Lao and Tibetan.
+        "လူခပ်သိမ်း၏ မျိုးရိုးဂုဏ်သိက္ခာနှင့်တကွ လူတိုင်းအညီအမျှခံစားခွင့်ရှိသည့် အခွင့်အရေးများကို၊",
+        "ដោយយល់ឃើញថា ការទទួលស្គាល់សេចក្ដីថ្លៃថ្នូរជាប់ពីកំណើត និងសិទ្ធិស្មើភាពគ្នា និងសិទ្ធិមិនអាច",
+        "ດ້ວຍເຫດວ່າ: ການຮັບຮູ້ກຽດຕິສັກອັນມີປະຈຳຢູ່ຕົວບຸກຄົນໃນວົງສະກຸນຂອງມະນຸດທຸກໆຄົນ ແລະ ການຮັບຮູ້ສິດ",
+        "འགྲོ་བ་མིའི་ཁྱིམ་ཚང་ཁག་གི་ནང་མི་ཡོངས་ལ་རང་བཞིན་ཉིད་ནས་ཡོད་པའི་ཆེ་མཐོངས་དང་འདྲ་མཉམ།",
+        // Chinese with its own signs, then with ours, figures and names; Japanese and Thai.
+        "鉴于对人权的无视和侮蔑已发展为野蛮暴行，这些暴行玷污了人类的良心、已被宣布为最高愿望。",
+        "1948年12月10日,联合国大会在巴黎(Paris)通过了《世界人权宣言》,UNESCO随后发表了各种译本.",
+        "第1条すべての人間は、生れながらにして自由であり、かつ、尊厳と権利とについて平等である。",
+        "ข้อ1:มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักดิ์(dignity)และสิทธิ",
+        // Hebrew, whose hyphen is its own, and Arabic with no space after its comma.
+        "ויאמר אלהים יהי־אור ויהי־אור וירא אלהים את־האור כי־טוב",
+        "القاهرة،تونس،فاس،تمبكتو،سيغو،كانو،أغاديس،نواكشوط،دكار،باماكو",
+        // A Zapotec language, which writes a long vowel with a colon.
+        "Zi'cy na:a dignidaa deree'ch nah x:te:e' ra'ta' bu:unny gax:lyuh nih na:a que'ihty zi:e'd",
+    ];
+
+    #[test]
+    fn each_script_has_its_marks_and_its_signs() {
+        let named = |page: &dyn Fn(&str) -> String| -> Vec<&str> {
+            let texts = SCRIPTS.into_iter();
+            texts.filter(|t| is_unreadable_text(&page(t))).collect()
+        };
+        let page = |text: &str| [text; 12].join("\n");
+        assert_eq!(named(&page), [""; 0]);
+        // One sign in ten that no text has there: each is named.
+        let spoilt = |text: &str| -> String {
+            let page = page(text);
+            let signs = page.chars().enumerate();
+            signs
+                .map(|(n, c)| if n % 10 == 4 { '^' } else { c })
+                .collect()
+        };
+        assert_eq!(named(&spoilt), SCRIPTS);
+    }
+
+    #[test]
+    fn accents_read_as_chinese_characters_warn() {
+        // UTF-8 taken for the encoding of a Chinese system.
+        let french = "Les 茅l猫ves de l'茅cole m茅dicale ont 茅t茅 pr茅sent茅s 脿 la d茅l茅gation du \
+                      minist猫re, o霉 le secr茅taire g茅n茅ral a rappel茅 l'int茅r锚t des 茅tudes.";
+        assert!(is_unreadable_text(french));
+    }
+
+    #[test]
+    fn a_mark_stands_once_on_its_letter() {
+        // Nepali and Odia, as two journals in open access give them.
+        for doubled in [
+            "सुुब्बाा नवरााज मुुन्धुुमवााद धर्मम अर्गाानिक पद्धतिबीीचकोो तुुलनाात्मक अध्ययन सिलसिलाा \
+             अनुुसन्धाान श्रृृङ््खलाा विरााटनगर नेेपााल उद्धरण सााइटेेसन योो लेेख आवश्यक",
+            "ଗବେଷଣାାତ୍ମକ ପତ୍ରିିକାା ପଣ୍ଡୁୁମ୍ ବିିହଙ୍ଗାାବଲୋୋକନ ଅଧ୍ୟାାପକ ମାାନବ ସମ୍ବବଳ ବିିକାାଶ ମହିିଳାା ଉଚ୍ଚ \
+             ମାାଧ୍ୟମିିକ ବିିଦ୍ୟାାଳୟ ଗୋୋବିିନ୍ଦପୁୁର ସାାରାଂଂଶ ଭାାରତର ଏକ ବିିଶିିଷ୍ଟ",
+        ] {
+            assert!(is_unreadable_text(doubled), "{doubled}");
+        }
+    }
+
+    #[test]
+    fn a_page_may_hold_chinese_and_english() {
+        let page = "Individual patient data were rebuilt from the published survival curves, as \
+                    others did before us (Guyot, 2012).\n\
+                    表1中的“k”栏为时间点的编号,共20个。\n\
+                    安慰剂组的数据提取方法相同(见表3)。\n\
+                    治疗组共有120例,对照组共有118例。\n\
+                    随访时间为24个月,中位数为15个月。\n\
+                    各组的事件数见表2,其中包括失访者。\n\
+                    风险比为0.72(95%可信区间0.58-0.89)。\n\
+                    两组患者的年龄与性别构成相似(P=0.35)。\n\
+                    全部分析均使用R软件(3.2版)完成。";
+        assert!(!is_unreadable_text(page));
+    }
+
+    #[test]
+    fn a_row_of_dots_or_a_blank_to_fill_in_is_one_sign() {
+        let dots = ". ".repeat(30);
+        let contents = ["背景", "目的", "論文の構成", "関連研究", "評価方法", "考察"]
+            .map(|title| format!("第1章 {title} {dots}12"));
+        assert!(!is_unreadable_text(&contents.join("\n")));
+        let form = ["Nom", "Prénoms", "Village", "Canton", "Cercle", "Religion"]
+            .map(|asked| format!("{asked} : {} {}", "_".repeat(40), ".".repeat(40)));
+        assert!(!is_unreadable_text(&form.join("\n")));
+        // Dots or question marks where the words were: nothing can be read.
+        for lost in [".", "?"] {
+            let page = [5, 4, 7, 2, 6].map(|long| lost.repeat(long)).join(" ");
+            assert!(is_unreadable_text(&page), "{lost}");
+        }
     }
 
     #[test]
