@@ -117,7 +117,7 @@ async fn a_subtitle_file_is_looked_at_and_a_malformed_one_named_by_its_line() {
         "entretien.srt: 4 subtitle(s) in SRT, 00:00:01 to 00:00:07",
         "  first     00:00:01  Fatou: Où êtes-vous né ? / أين ولدت؟",
         "  names     Fatou (2), Oumar (2): read as speakers",
-        "  note      1 begin before another has ended: each keeps its times (subtitle 3, line 11)",
+        "  note      1 begins before another has ended: both keep their times (subtitle 3, line 11)",
         "  recording entretien.wav, 00:00:01: it may be another one's, as it ends before",
     ] {
         assert!(said.contains(line), "{line}\n{said}");

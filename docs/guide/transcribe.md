@@ -81,6 +81,35 @@ tables and a translation all follow your text.
   review tells you so above the text, and that part cannot be written as subtitles. Choose **Undo**, or
   begin each paragraph with its time, counted from the start of the part, as in `[00:01:30]`.
 
+## Import a transcript you already have
+
+A subtitle file (SRT or WebVTT) from Live Translation, an archive or a colleague already holds a
+transcript with its times. Kalamu takes it as it is: correct it, translate it, analyse it and quote it
+without transcribing the recording again. No model reads the file, nothing is sent and it costs nothing.
+
+1. Choose **Import a transcript…**, in **New job** under **Transcribe audio**, or in a project under
+   **Add**. You can also drop the files on the window.
+2. Check what Kalamu found: the first and last subtitles, who speaks, and anything odd. Under
+   **Speakers**, untick a name that is not one.
+3. If you have the recording, choose **Pair with a recording…**. One with the same name in the same
+   folder is found for you. It stays where it is and is not sent.
+4. Choose **Import the transcript**.
+
+The transcript is then a finished job. On its page, **Use this text in a new job** translates, corrects or
+analyses it. Only the text is sent, never the recording, and you see the cost first.
+
+- **Keep one paragraph for each subtitle when you correct**, with an empty line between them: that is how
+  each keeps its times. If you join or split some, the review says that their times are lost. Choose
+  **Undo**, or put the paragraphs back.
+- **You can pair the recording later**, on the job's page. Until then, the review has no player. Kalamu
+  warns you when a recording is too short or too long for the transcript, and never moves the times to make
+  them fit.
+- **A file with a damaged subtitle is left out.** The window gives its number and its line: put it right in
+  a text editor, then add the file again.
+- **Italics, colours, places on the screen and comments are not kept.** The window says so when a file has
+  some. Your own file is never changed: exported beside it as SRT, the transcript is called
+  `interview.kalamu.srt`.
+
 ## In another language
 
 There are three ways to get a transcript in a language other than the one spoken:

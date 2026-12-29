@@ -133,39 +133,53 @@ pub(crate) fn recording(found: &RecordingLook) -> String {
 
 fn note_line(note: &CaptionNote) -> String {
     let n = note.count;
+    let of = |one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
     let said = match note.about {
-        CaptionMatter::Overlap => {
-            format!("{n} begin before another has ended: each keeps its times")
-        }
-        CaptionMatter::OutOfOrder => {
-            format!("{n} begin before the one above them: the file's order is kept")
-        }
-        CaptionMatter::NoLength => format!("{n} end when they begin"),
-        CaptionMatter::NoWords => format!("{n} have no words, and are left out"),
-        CaptionMatter::EmptyLine => {
-            format!("{n} have words after an empty line, which are kept with them")
-        }
-        CaptionMatter::SeveralVoices => {
-            format!("{n} have several people speaking: their names stay among the words")
-        }
-        CaptionMatter::Formatting => {
-            format!("{n} have italics, colours or the time of each word, which are not kept")
-        }
-        CaptionMatter::Position => {
-            format!("{n} say where they stand on the screen, which is not kept")
-        }
-        CaptionMatter::Comments => {
-            format!("{n} line(s) or comments belong to no subtitle, and are not kept")
-        }
-        CaptionMatter::Styles => format!("{n} style(s) or region(s) are not kept"),
-        CaptionMatter::ShortFraction => {
-            format!(
-                "{n} have a time with one or two digits after the comma, read as tenths or hundredths"
-            )
-        }
-        CaptionMatter::Rolling => format!(
-            "{n} begin with the words the one before ended on, as subtitles made while the \
-             recording plays do: those words are there more than once"
+        CaptionMatter::Overlap => of(
+            "begins before another has ended: both keep their times",
+            "begin before another has ended: each keeps its times",
+        ),
+        CaptionMatter::OutOfOrder => of(
+            "begins before the one above it: the file's order is kept",
+            "begin before the one above them: the file's order is kept",
+        ),
+        CaptionMatter::NoLength => of("ends when it begins", "end when they begin"),
+        CaptionMatter::NoWords => of(
+            "has no words, and is left out",
+            "have no words, and are left out",
+        ),
+        CaptionMatter::EmptyLine => of(
+            "has words after an empty line, which are kept with it",
+            "have words after an empty line, which are kept with them",
+        ),
+        CaptionMatter::SeveralVoices => of(
+            "has several people speaking: their names stay among the words",
+            "have several people speaking: their names stay among the words",
+        ),
+        CaptionMatter::Formatting => of(
+            "has italics, colours or the time of each word, which are not kept",
+            "have italics, colours or the time of each word, which are not kept",
+        ),
+        CaptionMatter::Position => of(
+            "says where it stands on the screen, which is not kept",
+            "say where they stand on the screen, which is not kept",
+        ),
+        CaptionMatter::Comments => of(
+            "comment or line belongs to no subtitle, and is not kept",
+            "comments or lines belong to no subtitle, and are not kept",
+        ),
+        CaptionMatter::Styles => of(
+            "style or region is not kept",
+            "styles or regions are not kept",
+        ),
+        CaptionMatter::ShortFraction => of(
+            "has a time with one or two digits after the comma, read as tenths or hundredths",
+            "have a time with one or two digits after the comma, read as tenths or hundredths",
+        ),
+        CaptionMatter::Rolling => of(
+            "begins with the words the one before ended on: those words are there twice",
+            "begin with the words the one before ended on, as subtitles made while the recording \
+             plays do: those words are there more than once",
         ),
     };
     let at = |cue: &CueAt| format!("subtitle {}, line {}", cue.number, cue.line);

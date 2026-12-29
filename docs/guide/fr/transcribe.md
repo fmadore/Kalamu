@@ -86,6 +86,38 @@ sous-titres, les tableaux et la traduction suivent donc votre texte.
   sous-titres. Choisissez **Annuler**, ou commencez chaque paragraphe par son heure, comptée depuis le
   début de la partie, comme dans `[00:01:30]`.
 
+## Importer une transcription déjà faite {#importer-une-transcription}
+
+Un fichier de sous-titres (SRT ou WebVTT) venu de Live Translation, d’un centre d’archives ou d’un collègue
+contient déjà une transcription et son horodatage. Kalamu le prend tel quel : vous pouvez la corriger, la
+traduire, l’analyser et la citer sans transcrire de nouveau l’enregistrement. Aucun modèle ne lit le
+fichier, rien n’est envoyé et cela ne coûte rien.
+
+1. Choisissez **Importer une transcription…**, dans **Nouveau traitement** sous **Transcrire un
+   enregistrement**, ou dans un projet sous **Ajouter**. Vous pouvez aussi déposer les fichiers sur la
+   fenêtre.
+2. Vérifiez ce que Kalamu a trouvé : les premiers et les derniers sous-titres, qui parle, et ce qui est
+   inhabituel. Sous **Locuteurs**, décochez un nom qui n’en est pas un.
+3. Si vous avez l’enregistrement, choisissez **Associer un enregistrement…**. Celui qui porte le même nom
+   dans le même dossier est trouvé pour vous. Il reste où il est et n’est pas envoyé.
+4. Choisissez **Importer la transcription**.
+
+La transcription est alors un traitement terminé. Sur sa page, **Utiliser ce texte dans un nouveau
+traitement** la traduit, la corrige ou l’analyse. Seul le texte est envoyé, jamais l’enregistrement, et
+vous voyez d’abord ce que cela coûte.
+
+- **Gardez un paragraphe par sous-titre quand vous corrigez**, avec une ligne vide entre eux : c’est ainsi
+  que chacun garde son horodatage. Si vous en réunissez ou en coupez, la relecture signale que leur
+  horodatage est perdu. Choisissez **Annuler**, ou rétablissez les paragraphes.
+- **Vous pouvez associer l’enregistrement plus tard**, sur la page du traitement. D’ici là, la relecture n’a
+  pas de lecteur audio. Kalamu vous prévient quand un enregistrement est trop court ou trop long pour la
+  transcription, et ne déplace jamais l’horodatage pour l’y ajuster.
+- **Un fichier dont un sous-titre est abîmé est laissé de côté.** La fenêtre donne son numéro et sa ligne :
+  corrigez-le dans un éditeur de texte, puis ajoutez de nouveau le fichier.
+- **Les italiques, les couleurs, la place à l’écran et les commentaires ne sont pas gardés.** La fenêtre le
+  signale quand un fichier en contient. Votre fichier n’est jamais modifié : exportée en SRT à côté de lui,
+  la transcription s’appelle `entretien.kalamu.srt`.
+
 ## Dans une autre langue
 
 Il y a trois façons d’obtenir une transcription dans une autre langue que celle qui est parlée :

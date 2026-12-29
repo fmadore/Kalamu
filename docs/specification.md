@@ -87,6 +87,20 @@ spoken is highlighted and kept in view, and clicking a line plays the video from
 whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube
 ([decision](decisions/2026-12-15-youtube-read-the-picture.md)).
 
+**A transcript made elsewhere is imported, not made again.** *Import a transcript…*, in New job and in a
+project, reads subtitle files (SRT, WebVTT) from Live Translation, an archive or a colleague into a finished
+job: no model is asked and nothing is sent. Before importing, the researcher sees of each file its first and
+last subtitles, how many it has and when they begin and end, who speaks, and what is odd in it or will not be
+kept. A subtitle that cannot be read keeps its file out, named with its line. Each subtitle keeps its times, its
+number or name, its line breaks and its speaker, where the file marks one; a name written among the words is a
+speaker's if the researcher says so. The recording it was made of can be paired then or later: it is played in
+the review, stays where it is and is never sent, and one whose length does not fit is doubted. Without one, the
+review opens without a player. From there it is corrected, translated, analysed, quoted, exported and kept in a
+project as any transcript is, except for what only a model's reading has: no retry, no comparison, no error rate.
+A correction keeps the times while it has one paragraph for each subtitle
+([decision](decisions/2026-12-29-subtitle-files-imported-as-transcripts.md),
+[#674](https://github.com/fmadore/Kalamu/issues/674)).
+
 **A volume a library serves through IIIF is read from its manifest's address.** New job (for a
 task that reads documents of pages) and a project offer **Add from a digital library (IIIF)**: the
 researcher pastes a IIIF manifest's address (Presentation 2 or 3), and Kalamu lists the
@@ -2530,7 +2544,8 @@ same engine, never a second way of doing the work:
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
   on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `references <job>`
   (the works its publications cite: listed, those to check alone, corrected, checked, left out, joined or split,
-  and written as one file), `models` (with the
+  and written as one file), `transcripts check|import|pair` (subtitle files looked at, imported as finished
+  jobs, and paired with their recordings), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and

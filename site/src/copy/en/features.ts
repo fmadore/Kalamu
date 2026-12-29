@@ -42,6 +42,11 @@ const parts: FeaturePart[] = [
 				guide('tasks')
 			],
 			[
+				'Transcripts you already have',
+				'Subtitle files (SRT or WebVTT), taken with their times and speakers. The recording can be paired with them, to hear each line, and no model is needed.',
+				guide('transcribe', 'import-a-transcript-you-already-have')
+			],
+			[
 				'Photographs to put right',
 				'Turn a page, crop what lies around it, or cut an open book in two, for one photograph or the whole folder.',
 				guide('prepare-files', 'turning-or-cropping-a-photo')

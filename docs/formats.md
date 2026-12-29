@@ -533,7 +533,8 @@ any. A translation of any other text has no subtitles.
 
 A corrected transcript's `segments`, cues and rows are the model's lines with the corrected words on
 them. Its `lines_changed` lists the parts written anew, too few of whose words are the model's to tell
-which line the others are in: they have their text and no times, and no subtitles are written either.
+which line the others are in: they have their text and no times, and no subtitles are written either. For an
+imported transcript, it lists the parts whose correction no longer has one paragraph per subtitle.
 
 ## Subtitles and spreadsheets
 
@@ -546,6 +547,10 @@ which line the others are in: they have their text and no times, and no subtitle
   flashed on screen. The SRT file names the speaker at the start of each line (`Speaker 1: …`);
   WebVTT uses voice tags (`<v Speaker 1>`) on every cue. Both keep the name's room in the first
   cue, so they show the same cues at the same times.
+- **`.srt` / `.vtt` of an imported transcript** ([#674](https://github.com/fmadore/Kalamu/issues/674)): its
+  cues as the file it came from has them, none cut nor joined, with their times, line breaks, and numbers
+  (SRT, where each was above the one before) or names (WebVTT). What its import left out is not written:
+  [the decision](decisions/2026-12-29-subtitle-files-imported-as-transcripts.md) lists it.
 - **`.csv`**: one row per page (`page, text, corrected, reviewed`, with `page_label` after
   `page` when a page of a document of images has a label) or per segment
   (`start, end, speaker, text`), UTF-8 with a byte-order mark so Excel reads accents correctly.
@@ -581,7 +586,9 @@ which line the others are in: they have their text and no times, and no subtitle
   page was split, or `{ "kind": "segment", "index": i, "start_ms": …, "end_ms": … }`; a long
   text's part not read is `{ "kind": "turns", "number": n, "first": f, "last": l }`.
 - `segments` are `{ "start_ms", "end_ms", "speaker", "text" }`, timed from the start of the
-  recording.
+  recording. A segment of an imported transcript adds `cue`: the subtitle's `number` in its file, counted
+  from 1, and the `id` written there, if any.
+- `setup`'s `provider`, `model` and `prompt` are `null` for an imported transcript, which no model read.
 - `text` is the corrected text when `corrected` is true; the model's own output stays in the
   job database.
 
@@ -593,7 +600,8 @@ Modelled on zmo-ai-pipelines' provenance record:
 | --- | --- |
 | `generator` | `{ "name": "Kalamu", "version": "…" }`, with `"interface": "command line"` when `kalamu-cli` wrote the file (absent when the app did) |
 | `created_at` | Milliseconds since 1970, UTC |
-| `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline` or `own` |
+| `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline`, `own`, or `imported` for a transcript that came from a subtitle file, which has no `provider`, `model` nor `prompt` |
+| `imported` | For a transcript that came from a subtitle file, the `source` of this record. `captions`: its `format` (`srt` or `vtt`), when it was `imported_at`, its `cues`, the first's `start_ms` and the last's `end_ms`, the `language` it says it is in, the `names_read_as_speakers`, and `notes`, what was found odd or not kept, each with its `count`. `recording`: the `file_name`, `sha256` and `duration_ms` of the one the researcher paired with it. Absent otherwise |
 | `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for a document's pseudonymised copy, or a text read from one, `pseudonymised` (`true`) and no `original_path`, since the file then names the original nowhere; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any, typed in New job; a page fetched from a library has its `origin` (the manifest, the canvas, its place, the image's address, when it was fetched and the library's own `label` for the page) |
 | `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out; and `citation_key`, the key of the reference kept from the researcher's library, when it has one. Supplied by the researcher, never by a model. For a pseudonymised copy, `project_id`, `document_id` and `kept_here` alone. Absent for a job tied to no project |
 | `provider`, `model` | As requested |

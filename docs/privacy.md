@@ -44,6 +44,11 @@ are new there. It lists their names, sizes and dates, and reads a file only to t
 it already, or whether Kalamu wrote it. It sends nothing, adds nothing by itself, and stops when you leave
 the project's page. *Stop looking here* ends it for a folder.
 
+**Transcripts you import.** With *Import a transcript…*, Kalamu reads the subtitle files you choose (SRT,
+WebVTT) and looks in the same folder for a recording of the same name. No model reads them and nothing is
+sent. A recording you pair with one stays where it is: Kalamu reads its length, plays it in the review, and
+never sends it, whatever you do later with the transcript.
+
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
 names the provider, explains what will be sent (pages, recordings, or text, including any
@@ -438,7 +443,9 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece (for a
   server of the user's own, with its name and address when the piece was read and what it said
   of the model: its digest, size, version and default temperature, and how long the server took
-  to load the model, read the request and write the answer), the user's
+  to load the model, read the request and write the answer), for a transcript imported from a subtitle
+  file, its words, times and speakers, and the path, name, size, fingerprint and length of the recording
+  the user paired with it, the user's
   corrections and review marks, the passages of a translation the user found right (each known by a
   fingerprint of the passage and its translation, and when), the names and roles given to speakers, the
   regions the user draws over a scan or whose box they change (with the text they give them, never
@@ -980,7 +987,9 @@ given release is the one dated for it in the repository.
 
 - **29 December 2026**: a translation is compared on the computer with the text it was made from, read
   again from its file; the passages the user finds right are kept in the job database and in project files.
-  Nothing of this is sent.
+  A subtitle file can be imported as a transcript, read on the computer and kept in the job database, with
+  the path, name, size, fingerprint and length of the recording the user pairs with it. Nothing of this is
+  sent.
 - **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
   from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
   it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;

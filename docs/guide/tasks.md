@@ -26,6 +26,8 @@ Every job begins in **New job**, with your files and one of these tasks.
 - **A scan you want to analyse.** A model can answer questions about a PDF's pages directly. If the
   print is faded or the page is handwritten, extract the text first and correct it: every answer
   then rests on a reading you have checked.
+- **A transcript you already have.** If it is a subtitle file (`.srt` or `.vtt`),
+  [import it](transcribe.md#import-a-transcript-you-already-have) rather than transcribe the recording again.
 - **A PDF whose text you can select.** That text may be good, or an old machine reading full of
   errors. If it is good, analyse or translate it as it is. If it is bad, **Correct existing text**
   repairs it, and **Extract text** starts again from the image of the page.

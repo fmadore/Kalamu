@@ -100,6 +100,23 @@ fn every_listed_event_is_still_written_somewhere() {
     );
 }
 
+/// The guide promises its readers every event, by command.
+#[test]
+fn every_listed_event_is_in_the_guide() {
+    let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide");
+    for page in ["command-line-scripts.md", "fr/command-line-scripts.md"] {
+        let text = std::fs::read_to_string(guide.join(page)).unwrap();
+        let missing: BTreeSet<&str> = known_events()
+            .into_iter()
+            .filter(|name| !text.contains(&format!("`{name}`")))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "add these events to the table “by command” of docs/guide/{page}: {missing:?}"
+        );
+    }
+}
+
 #[test]
 fn a_name_is_read_whether_it_follows_on_the_line_or_the_next() {
     assert_eq!(

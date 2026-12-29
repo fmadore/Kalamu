@@ -32,6 +32,11 @@ const parts: FeaturePart[] = [
 				guide('tasks')
 			],
 			[
+				'Transcriptions que vous avez déjà',
+				'Des fichiers de sous-titres (SRT ou WebVTT), repris avec leur horodatage et leurs locuteurs. L’enregistrement peut leur être associé pour réécouter chaque ligne, et aucun modèle n’est nécessaire.',
+				guide('transcribe', 'importer-une-transcription')
+			],
+			[
 				'Photos à redresser',
 				'Tournez une page, recadrez ce qui l’entoure ou coupez en deux un livre ouvert, pour une photo ou pour tout le dossier.',
 				guide('prepare-files', 'tourner-ou-recadrer-une-photo')
