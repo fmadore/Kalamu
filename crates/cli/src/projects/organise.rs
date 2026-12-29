@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use kalamu_core::{JobId, Project, SourceId};
+use kalamu_core::{CollectionId, JobId, Project, ProjectId, SourceId};
 use serde_json::json;
 
 use super::find::{self, refused};
@@ -234,20 +234,69 @@ pub fn add(
     let view = find::view(ctx, asked)?;
     let collection = collection.map(|c| find::collection(&view, c)).transpose()?;
     // Absolute, as `run` stores them, so that the app and a later command find them.
-    let absolute: Vec<PathBuf> = files.iter().map(|p| crate::session::resolve(p)).collect();
+    let given = files.iter().map(|p| crate::kept_path(p));
+    let given: Vec<String> = given.collect::<Result<_, _>>()?;
+    let found = kalamu_media::expand(given.clone(), None);
+    if let Some(folder) = found.refused.iter().find(|r| r.folder) {
+        return Err(CliError::NotFound(format!(
+            "{} holds no file Kalamu reads",
+            folder.path
+        )));
+    }
+    // One of no kind it reads is asked for too: the answer says why it cannot be.
+    let refused_files = found.refused.into_iter().map(|r| r.path);
+    let paths: Vec<String> = found.paths.into_iter().chain(refused_files).collect();
+    if paths.is_empty() {
+        return Err(CliError::NotFound(
+            "nothing named is a file Kalamu reads".into(),
+        ));
+    }
+    let code = add_files(ctx, view.project.id, &paths, &given, collection, out)?;
+    let looker = ctx.looker();
+    looker
+        .added_from(view.project.id, &given)
+        .map_err(refused)?;
+    Ok(code)
+}
+
+/// Adds files to a project as documents. One of `named` that cannot be read stops the command
+/// before any is added; another, met in a folder, is said and left where it is.
+pub(super) fn add_files(
+    ctx: &Ctx,
+    project: ProjectId,
+    paths: &[String],
+    named: &[String],
+    collection: Option<CollectionId>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let mut code = Code::Done;
     let mut sources = Vec::new();
-    for (path, inspected) in absolute.iter().zip(ctx.shell.engine.inspect(&absolute)) {
-        let (source, warnings) = inspected
-            .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;
-        for warning in &warnings {
-            crate::commands::say_warning(&source.file_name, warning, out);
+    for (path, inspected) in paths.iter().zip(ctx.shell.engine.inspect(paths)) {
+        match inspected {
+            Ok((source, warnings)) => {
+                for warning in &warnings {
+                    crate::commands::say_warning(&source.file_name, warning, out);
+                }
+                sources.push(source);
+            }
+            Err(e) if named.contains(path) => {
+                return Err(CliError::Other(format!("{path} cannot be read: {e}")));
+            }
+            Err(e) => {
+                let why = if crate::commands::lost_its_name(path) {
+                    crate::name_not_utf8(path)
+                } else {
+                    e.to_string()
+                };
+                crate::commands::say_not_read(path, &why, out);
+                code = Code::Unfinished;
+            }
         }
-        sources.push(source);
     }
     let names: Vec<String> = sources.iter().map(|s| s.file_name.clone()).collect();
     let ids = ctx
         .projects
-        .add_documents(view.project.id, sources, collection)
+        .add_documents(project, sources, collection)
         .map_err(refused)?;
     ctx.shell.engine.pause_kept_jobs();
     for (id, name) in ids.iter().zip(names) {
@@ -256,7 +305,7 @@ pub fn add(
             json!({ "event": "document", "document": id, "file": name }),
         );
     }
-    Ok(Code::Done)
+    Ok(code)
 }
 
 /// One document: its description, collections and every result read from it.

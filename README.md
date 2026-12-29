@@ -59,7 +59,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Analyse texts and interviews** with structured fields you define: summaries, named people,
   places and organisations, tone with justifications, or themes from your own controlled list.
   Built-in presets cover common research tasks, including extracting a scholarly publication's
-  research question, argument, methods and findings for a literature review, describing
+  research question, argument, methods and findings for a literature review, with the passages
+  that show each answer if you ask for them, describing
   photographs, posters and maps with keywords, screening a folder of documents against a research
   question (*Which of these speak of my question?*), or analysing an interview transcript into
   themes and verified quotations linked back to the speaker and timestamp (*Analyse this
@@ -83,6 +84,10 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   provider) merges them into one entry per article or item with page numbers, authors, dates and
   summaries. Any entry can then be split out as its own document to extract, analyse or export
   separately.
+- **Extract bibliographic references** from articles, books and theses: Kalamu finds the pages a
+  bibliography is on, a model reads each work cited into its authors, date, title and the rest, and
+  you check them beside the page, starting with those that look wrong. Export them all as one
+  BibTeX, RIS or CSL JSON file for Zotero, EndNote or LaTeX. Nothing is looked up or guessed.
 - **Correct existing text**: clean up noisy OCR from a PDF text layer, digital-library export or
   earlier extraction page by page while preserving historical spelling, with every edit shown
   against the original — optionally sending each page's image alongside its text and keeping word
@@ -111,8 +116,12 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   near one another, across your corrected text. Search runs locally, ignores accents and Arabic
   diacritics, and jumps straight to the matching passage in its source.
 - **Read a corpus as a whole**: list every occurrence of a word in its context with its frequency
-  over time, check a Word draft's quotations word for word against your sources, and see where a
-  collection is dense or has gaps on a timeline. All on your computer, without a model.
+  over time, check the quotations of a Word or LibreOffice draft word for word against your sources, and
+  see where a collection is dense or has gaps on a timeline. All on your computer, without a model.
+- **Compare documents side by side**: for a literature review or a set of interviews, one table with
+  a row per document and its answers in columns. Each answer opens on the passages it rests on, and a
+  question left unanswered is told from one never asked. The table and its passages export to Excel,
+  with your citation keys. Nothing is sent.
 - **Search by meaning and map a project**: find passages that discuss a topic in different words
   using Gemini, OpenAI, Mistral or local EmbeddingGemma 2 (which sends nothing off your computer),
   and view your project's documents as a 2D map where similar texts cluster together. Nothing is
@@ -151,13 +160,15 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
 - **Save half on large batches**: submit jobs to a provider's batch service (answered within 24
   hours) at roughly half the standard price, and close Kalamu while you wait.
 - **Reuse pipelines and chain workflows**: save a job's models, settings and full prompts as a
-  pipeline to rerun in one click or export for a methods section. Chain an analysis directly after
-  a reading job in New job, or run multi-step workflows across folders and project selections:
-  each step is a separate job, so rerunning a workflow only pays for steps that changed.
+  pipeline to rerun in one click or export for a methods section. Give it the documents you kept
+  after a screening, and Kalamu records what went on. Chain an analysis directly after a reading job
+  in New job, or run multi-step workflows across folders and project selections: each step is a
+  separate job, so rerunning a workflow only pays for steps that changed.
 - **Export with full provenance**: export to plain text, Markdown, Word, JSON, Excel workbooks,
   CSV, subtitles, searchable PDF, ALTO XML, PAGE XML (preserving word coordinates alongside your
-  corrections), TEI XML and REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti). Every export includes a
-  `provenance.json` file recording the model, prompt and settings used.
+  corrections), TEI XML, REFI-QDA (`.qdpx`, for NVivo, MAXQDA and ATLAS.ti) and, for a bibliography,
+  BibTeX, RIS and CSL JSON. Every export includes a `provenance.json` file recording the model,
+  prompt and settings used.
 - **Built-in glossary**: plain-language explanations of OCR, tokens, error rates, hallucination
   and related terms for colleagues new to AI workflows.
 

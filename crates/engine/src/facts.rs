@@ -1,13 +1,13 @@
 //! What the researcher's files say of themselves, read once while Kalamu is open and kept by
-//! their content: how a TIFF's pages lie, and how long a Word file's text is. New job asks again
-//! at every change of a setting and every job made, for each file of a document that may hold
-//! hundreds.
+//! their content: how a TIFF's pages lie, which way the lines of a page run, and how long the text
+//! of a word processor's file is. New job asks again at every change of a setting and every job
+//! made, for each file of a document that may hold hundreds.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{PageFile, SourceFile};
-use kalamu_media::TextSource;
+use kalamu_media::{Lines, TextSource};
 
 use crate::control::lock;
 
@@ -19,6 +19,9 @@ pub(crate) struct Facts {
     /// The bytes of the text of each file that is not its text alone, as it is read: a job made
     /// before Word files were read in full goes on reading less of them.
     texts: Mutex<HashMap<(String, String), u64>>,
+    /// Which way the lines run on the pages looked at, each by its file and which of the file's
+    /// pages it is, from 1: as the file shows it, before anything the researcher does to it.
+    lines: Mutex<HashMap<(String, u32), Lines>>,
 }
 
 impl Facts {
@@ -36,8 +39,8 @@ impl Facts {
         turns
     }
 
-    /// How many bytes the text of a text source takes, for an estimate: its file's, or for a
-    /// Word file, compressed and holding its pictures too, those of the text read from it. One
+    /// How many bytes the text of a text source takes, for an estimate: its file's, or for a word
+    /// processor's, compressed and holding its pictures too, those of the text read from it. One
     /// that cannot be read now counts as its file, and is asked again.
     pub(crate) fn text_bytes(&self, source: &SourceFile) -> u64 {
         let Ok(text) = TextSource::of_job(source) else {
@@ -56,5 +59,15 @@ impl Facts {
         let bytes = read.len() as u64;
         lock(&self.texts).insert(read_as, bytes);
         bytes
+    }
+
+    /// Which way the lines of a page run, once it was looked at.
+    pub(crate) fn lines(&self, page: &(String, u32)) -> Option<Lines> {
+        lock(&self.lines).get(page).copied()
+    }
+
+    /// Keeps what was seen of the pages looked at.
+    pub(crate) fn keep_lines(&self, seen: impl IntoIterator<Item = ((String, u32), Lines)>) {
+        lock(&self.lines).extend(seen);
     }
 }

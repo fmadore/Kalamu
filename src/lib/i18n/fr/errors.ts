@@ -220,6 +220,12 @@ export const error: Messages['error'] = {
 	'media.playing_needs_ffmpeg':
 		'L’écoute de cet enregistrement demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
 	'media.no_playing_format': 'Aucun format audio lu par le lecteur ne peut être écrit.',
+	'source.no_such_page': (p: Record<string, string>) =>
+		`${p.file} n’a pas de page ${p.pages}. Corrigez les pages choisies pour ce fichier.`,
+	'source.pages_unreadable': (p: Record<string, string>) =>
+		`« ${p.pages} » n’est pas une liste de pages. Écrivez des numéros et des étendues de pages, comme 24-31, 60.`,
+	'source.read_whole': (p: Record<string, string>) =>
+		`${p.file} est lu en entier pour cette tâche : ses pages ne peuvent pas être choisies.`,
 	'source.lines_unreadable':
 		'Les lignes horodatées de la transcription dont ce texte est tiré ne peuvent pas être lues. Renvoyez la transcription avec Utiliser ce texte dans un nouveau traitement.',
 	'source.frozen_unreadable':
@@ -239,6 +245,8 @@ export const error: Messages['error'] = {
 		'Le prompt n’a pas pu être enregistré : il lui faut un nom et des instructions.',
 	'prompt.no_fields': 'Une analyse demande au moins un champ.',
 	'prompt.unnamed_field': 'Chaque champ doit avoir un nom.',
+	'prompt.no_answer_field':
+		'Une réponse avec passages à l’appui demande un champ pour ce qui est répondu.',
 	'prompt.duplicate_field': 'Deux champs portent le même nom.',
 	'prompt.reserved_field':
 		'Kalamu donne déjà ce nom aux citations : choisissez-en un autre pour le champ.',
@@ -251,13 +259,17 @@ export const error: Messages['error'] = {
 	'cited.no_quotation': 'Cette citation ne figure plus dans les réponses. Regardez-les à nouveau.',
 	'cited.no_field': 'Ce champ ne fait pas partie de l’entrée.',
 	'cited.not_a_choice': 'Choisissez l’une des valeurs du champ, ou laissez-le vide.',
-	'cited.not_in_turn': 'Sélectionnez un passage pris dans une seule prise de parole.',
+	'cited.nothing_to_confirm':
+		'Il ne reste aucun passage pour confirmer cette entrée. Ajoutez-en d’abord un du texte.',
+	'cited.not_in_turn':
+		'Ce passage est trop long pour une citation, ou court sur deux pages. Sélectionnez-en un plus court.',
 	'cited.invented':
 		'Seules les citations que Kalamu a retrouvées mot pour mot dans le texte peuvent être gardées : celle-ci n’en fait pas partie.',
 	'prompt.few_values': 'Un choix demande au moins deux valeurs entre lesquelles choisir.',
 	'prompt.empty_group': 'Une ligne par entrée demande au moins une colonne.',
 	'prompt.nested_group': 'Une colonne ne peut pas contenir elle-même des lignes.',
 	'prompt.two_groups': 'Une analyse donne une ligne par entrée une seule fois, pas deux.',
+	'prompt.two_parts': 'Deux colonnes contiennent la même partie d’une référence. Gardez-en une.',
 	'prompt.group_alone':
 		'Avec une ligne par entrée, chaque champ est une colonne de la ligne : placez-y les autres champs.',
 	'records.not_records': 'Cette analyse n’a pas de lignes à corriger.',
@@ -265,6 +277,17 @@ export const error: Messages['error'] = {
 	'records.no_column': 'Cette colonne ne fait pas partie de l’analyse.',
 	'records.not_a_choice': 'Choisissez l’une des valeurs de la colonne, ou laissez la case vide.',
 	'records.no_page_before': 'Cette page n’a pas été lue avec la page précédente.',
+	'reference.not_a_bibliography': 'Ces réponses ne sont pas une liste de références.',
+	'reference.not_read': 'Cette page n’a pas été lue : elle n’a aucune référence à corriger.',
+	'reference.none': 'Cette référence n’est plus sur la page. Les références ont été relues.',
+	'reference.nothing_before':
+		'Aucune référence ne précède celle-ci : il n’y en a pas à laquelle la joindre.',
+	'reference.not_joined': 'Cette référence n’est pas jointe à la précédente.',
+	'reference.words_not_found':
+		'Ces mots ne figurent pas parmi ceux qui sont imprimés. Donnez les premiers mots de la seconde référence tels qu’ils sont imprimés.',
+	'reference.no_words': 'Saisissez la référence telle qu’elle est imprimée.',
+	'reference.not_added':
+		'Seule une référence que vous avez ajoutée peut être supprimée. Écartez plutôt celle-ci.',
 	'prompt.unnamed_pipeline': 'Une configuration demande un nom et au moins un modèle.',
 	'prompt.pipeline_taken': (p: Record<string, string>) =>
 		`Une configuration s’appelle déjà « ${p.name} ». Choisissez un autre nom.`,
@@ -292,6 +315,10 @@ export const error: Messages['error'] = {
 		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
 	'decisions.no_project':
 		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
+	'handoff.blocked':
+		'Cette sélection ne peut pas continuer telle quelle : ce qui l’en empêche est affiché ci-dessous. Rien n’a été créé ni envoyé.',
+	'handoff.left_behind':
+		'Certains des documents gardés ne peuvent pas continuer : choisissez une lecture pour eux, ou cochez qu’ils restent de côté. Rien n’a été créé ni envoyé.',
 	'questions.unnamed': 'Une liste de questions demande un nom.',
 	'questions.invalid_file':
 		'Ce n’est pas un fichier de listes de questions Kalamu, ou il provient d’une version plus récente de Kalamu.',

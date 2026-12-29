@@ -38,7 +38,8 @@ At the foot of New job, **Save as a pipeline** keeps the form's settings under a
 the model or models, the prompt, the languages, the line breaks, the formats, the folder for the
 results. The files are not part of it. Saved pipelines appear at the top of New job, under **Start
 from a pipeline**: one click fills in the form, and you add the next batch of files. To change one,
-save the new settings under its name: Kalamu asks before replacing it.
+save the new settings under its name: Kalamu asks before replacing it. In a project, a pipeline can
+also be given [the documents you kept](projects.md#continue-with-what-you-kept).
 
 Export one to cite it or to hand it to a colleague. Kalamu writes two files:
 

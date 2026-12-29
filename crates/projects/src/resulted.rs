@@ -1,6 +1,7 @@
 //! A document's result for a task, as an export profile's columns read it (#55): the one the
 //! researcher preferred or, where none is preferred, the only one there is. With several and
-//! none preferred, none: the app never chooses between readings. Read from the job store with
+//! none preferred, none: the app never chooses between readings. Written from a comparison
+//! table (#675), an analysis is the one the table shows. Read from the job store with
 //! the researcher's corrections and speakers' names applied; nothing is read again.
 
 use std::collections::HashMap;
@@ -15,8 +16,8 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::Projects;
 use crate::profiled::Cell;
+use crate::{AnswerMatrix, MatrixState, Projects};
 
 /// What a job holds that a profile's columns read, read once for every document of an export.
 struct JobRead {
@@ -28,7 +29,12 @@ struct JobRead {
 pub(crate) struct Results {
     tied: TiedResults,
     jobs: HashMap<JobId, JobRead>,
+    /// The analyses a comparison table shows of each document, in its order, when it is what is
+    /// written: they stand whatever is preferred.
+    shown: Option<HashMap<DocumentId, Vec<ResultKey>>>,
 }
+
+type ResultKey = (JobId, SetupId, SourceId);
 
 /// One result: a set-up of a job over the document's source.
 #[derive(Clone, Copy)]
@@ -168,12 +174,35 @@ impl Results {
         })
     }
 
-    /// The result a profile's columns read for a document and a task.
-    fn chosen(&self, document: DocumentId, task: Task) -> Option<Chosen<'_>> {
-        match self.pick(document, task) {
-            Pick::One(r) => self.chosen_of(r),
-            Pick::Several | Pick::Nothing => None,
+    /// The result a profile's columns read for a document and a task: one, or as many analyses
+    /// as a comparison table shows.
+    fn chosen(&self, document: DocumentId, task: Task) -> Vec<Chosen<'_>> {
+        if let Some(shown) = self.shown.as_ref().filter(|_| task == Task::Analysis) {
+            let of = shown.get(&document).into_iter().flatten();
+            return of
+                .filter_map(|key| {
+                    let mut tied = self.tied.of(document, task);
+                    tied.find(|r| (r.job_id, r.setup_id, r.source_id) == *key)
+                        .and_then(|r| self.chosen_of(r))
+                })
+                .collect();
         }
+        match self.pick(document, task) {
+            Pick::One(r) => self.chosen_of(r).into_iter().collect(),
+            Pick::Several | Pick::Nothing => Vec::new(),
+        }
+    }
+
+    /// The same results, a document's analyses being those `matrix` shows.
+    pub(crate) fn those_shown(mut self, matrix: &AnswerMatrix) -> Self {
+        let rows = matrix.rows.iter().map(|row| {
+            let read = row.readings.iter().filter(|r| r.is(MatrixState::Read));
+            let of = read.filter_map(|r| r.of.as_ref());
+            let keys = of.map(|of| (of.job_id, of.setup_id, of.source_id));
+            (row.document_id, keys.collect())
+        });
+        self.shown = Some(rows.collect());
+        self
     }
 
     /// The result whose text a document is read in for `task`: its job, set-up and source;
@@ -214,7 +243,11 @@ impl Projects {
                 },
             );
         }
-        Ok(Results { tied, jobs })
+        Ok(Results {
+            tied,
+            jobs,
+            shown: None,
+        })
     }
 
     /// A result column's cell for a document; `None` for a column that reads no result.
@@ -232,21 +265,25 @@ impl Projects {
             ProfileValue::Answer { .. } | ProfileValue::Labelled { .. } => Task::Analysis,
             _ => return Ok(None),
         };
-        let Some(chosen) = results.chosen(document, task) else {
-            return Ok(Some(Cell::Missing));
-        };
         let jobs = self.jobs.as_ref();
-        Ok(Some(match value {
-            ProfileValue::Status { .. } => Cell::text(chosen.status().to_string()),
-            ProfileValue::Model { .. } => Cell::text(chosen.model()),
-            ProfileValue::Text { .. } => Cell::text(chosen.text(jobs)?),
-            ProfileValue::Answer { key } => answer_cell(chosen.answers(jobs, key)?),
-            ProfileValue::Labelled { key } => match answer_cell(chosen.answers(jobs, key)?) {
-                Cell::List(items) => Cell::list(labels.applied(key, &items)),
-                other => other,
-            },
-            _ => Cell::Missing,
-        }))
+        // Of several analyses shown side by side, the first that says something in the column.
+        for chosen in results.chosen(document, task) {
+            let cell = match value {
+                ProfileValue::Status { .. } => Cell::text(chosen.status().to_string()),
+                ProfileValue::Model { .. } => Cell::text(chosen.model()),
+                ProfileValue::Text { .. } => Cell::text(chosen.text(jobs)?),
+                ProfileValue::Answer { key } => answer_cell(chosen.answers(jobs, key)?),
+                ProfileValue::Labelled { key } => match answer_cell(chosen.answers(jobs, key)?) {
+                    Cell::List(items) => Cell::list(labels.applied(key, &items)),
+                    other => other,
+                },
+                _ => Cell::Missing,
+            };
+            if !matches!(cell, Cell::Missing) {
+                return Ok(Some(cell));
+            }
+        }
+        Ok(Some(Cell::Missing))
     }
 }
 

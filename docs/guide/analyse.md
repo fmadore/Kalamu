@@ -9,8 +9,8 @@ description: "Summaries, names, themes with quotations checked word for word, an
 
 An analysis fills in the same form for every document: a summary, the people and places named, the
 tone and the reason for it, themes from your own list. Each field becomes a column in one table for
-the whole job. **Analyse texts** reads text and Word files, PDFs, images, and the results of earlier
-jobs.
+the whole job. **Analyse texts** reads text, Word and LibreOffice files, PDFs, images, and the results of
+earlier jobs.
 
 ![An analysis: fields with their answers beside the document](images/en/analysis.png)
 *An analysis, field by field, with the document it was read from.*
@@ -24,6 +24,7 @@ each one does and the fields it fills in.
 | --- | --- |
 | **Summary and keywords** | What each document says, with its names, figures and dates, and keywords to search by |
 | **Scholarly publication, social sciences** | The question, argument, theory, methods, data, case and findings of an article, a chapter or a book |
+| **Evidence for a literature review** | The central argument, the sources used or only discussed, the findings and whose they are, the limitations: each with the passages that show it, and their page |
 | **People, places and organisations** | The names each document gives, spelled as in the text |
 | **Tone of the document** | Whether it shows its subject in a good or a bad light, how much it gives opinions, and a reason for each |
 | **Image description and keywords** | What a photograph, a poster or a map shows, the text written on it, and keywords |
@@ -44,12 +45,48 @@ goes through them.
 Tick **Ask for a reason** wherever the answer takes judgement. The reason shows you whether the
 model read the passage as you would.
 
+### Answers with the passages that show them
+
+A reason is the model's own word. For an answer you mean to use, ask for the text's instead: choose
+**Answer with supporting passages** as the kind of answer. The model then quotes the words its answer
+rests on, and Kalamu looks for them in the text.
+
+- Found, they stand under the answer, with their page, or who said them and when.
+- Not found, they are not shown as the text's, and an answer left with none is set apart.
+
+A passage found means that its words are in the text. It does not mean that they support the answer:
+that is for you to say, in [the review](review.md#check-an-analysis), where **Confirm** records it.
+
+**Evidence for a literature review** asks four such questions of a publication. It also asks what a
+summary hides best: whether the authors worked from a source or only discuss it, and whether a finding
+is theirs or reported from someone else. An article that debates opinion surveys, and rests on forty
+interviews, is easily put down as a survey.
+
+Once several publications have answered, the project's **Comparison table** sets them side by side: see
+[Compare documents side by side](projects.md#compare-documents-side-by-side).
+
+Only a text or a transcript can be quoted. For a scan, a PDF or a recording, read it into text first,
+check the text, then choose **Use this text in a new job**. New job says so above **Start**, which
+stays off.
+
 ## Long texts
 
-Each text is sent whole, so it has to fit in what the model reads at once. That is far more than an
-article for the online models, and about 11,000 words for the offline Gemma 4 models. New job names a
-text that is too long, and **Start** stays off until you choose another model or split the text. Only
-an interview is read in parts.
+What happens to a long text depends on the analysis.
+
+**An analysis that quotes the text reads it in parts** when it is too long for the model: an
+interview's, **Does it speak of my question?**, **Evidence for a literature review**, and your own
+with an **Answer with supporting passages**. Each part repeats the end of the one before, and one more
+request brings their answers together. The cost shown before you start counts all of it. If a part
+cannot be read, the review names its pages or its minutes, and offers **Read it again**.
+
+**Any other analysis sends the text whole**, so it has to fit in what the model reads at once. That is
+far more than an article for the online models, and about 11,000 words for the offline Gemma 4 models.
+New job names a text that is too long, and **Start** stays off until you choose another model or split
+the text.
+
+Even when a long text fits, an answer about the whole of it keeps the main lines. A list stops at its
+limit, and what is said once, in the middle of a thesis, may be missing with nothing to tell you. Split
+a book by chapter, or ask for passages.
 
 ## An interview
 

@@ -15,6 +15,8 @@ mod ffmpeg;
 mod fitted;
 mod image_source;
 mod look_for;
+mod new_files;
+mod open_document;
 mod open_source;
 mod page_set;
 mod pdf;
@@ -27,41 +29,47 @@ mod render;
 mod text_quality;
 mod text_source;
 mod video;
+mod walk;
 mod wav;
 mod word;
+mod written;
 
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use kalamu_core::{InputKind, InputWarning, SourceFile, SourceId, TextReading};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan};
-pub use expand::{Expanded, Refused, expand, is_apple_double};
+pub use expand::{Expanded, Refused, expand, is_a_programs, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
 pub use image_source::ImageSource;
 #[cfg(any(test, feature = "test-support"))]
 pub use image_source::{sample_tiff, scanned_tiff};
-pub use look_for::{Bounds, look_for};
+pub use look_for::look_for;
+pub use new_files::{LookedIn, Looking, look_in};
+#[cfg(any(test, feature = "test-support"))]
+pub use open_document::sample_odt;
 pub use open_source::{OpenSource, Photographed};
 pub use page_set::{PageSet, turns_by_file};
 pub use pdf::PdfSource;
 #[cfg(any(test, feature = "test-support"))]
-pub use pdf::sample_pdf;
-pub use photos::{PhotoReport, PhotoView, VIEW_WIDTH, check_photos};
+pub use pdf::{sample_pdf, scanned_pdf};
+pub use photos::{Lines, PhotoReport, PhotoView, VIEW_WIDTH, check_lines, check_photos};
 pub use readable::{Reading, readable};
 pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
-pub use text_source::TextSource;
+pub use text_source::{PASSAGE_CHARS, TextSource};
 pub use video::{VideoSource, video_mime};
-pub use word::read_draft;
+pub use walk::Bounds;
 #[cfg(any(test, feature = "test-support"))]
 pub use word::{sample_docx, with_picture};
+pub use written::read_draft;
 
 #[derive(Debug, Error)]
 pub enum MediaError {
@@ -162,26 +170,30 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: text_reading(kind, path),
     })
 }
 
 /// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
-/// or one that cannot be read, which its job reports. A Word file that cannot be read now is
-/// read in full once it can.
+/// or one that cannot be read, which its job reports. A word processor's file that cannot be read
+/// now is read in full once it can.
 pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
     if kind != InputKind::Text {
         return None;
     }
     let text = TextSource::open(path).ok()?;
-    let unread = text.is_word().then_some(TextReading::WordInFull);
-    text.reading().ok().or(unread)
+    text.reading().ok().or_else(|| text.reading_once_read())
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.
 pub fn modified_ms(metadata: &std::fs::Metadata) -> Option<i64> {
-    let since = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    i64::try_from(since.as_millis()).ok()
+    since_1970(metadata.modified().ok()?)
+}
+
+/// A date in milliseconds since 1970; `None` before then.
+pub(crate) fn since_1970(date: SystemTime) -> Option<i64> {
+    i64::try_from(date.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
 }
 
 /// Checks that a file still holds what was hashed when it was added. Its size and modification
@@ -210,6 +222,16 @@ pub fn check_unchanged(source: &SourceFile) -> Result<(), MediaError> {
     } else {
         Err(MediaError::Changed)
     }
+}
+
+/// [`check_unchanged`] for a document whose files are looked at before a job is made of it: each
+/// file of a document of pages is checked too, with nothing decoded, where a run leaves it to
+/// the page it fails.
+pub fn check_as_added(source: &SourceFile) -> Result<(), MediaError> {
+    if source.is_page_set() {
+        return page_set::check_files(&source.pages);
+    }
+    check_unchanged(source)
 }
 
 pub fn hash_file(path: &Path) -> Result<String, MediaError> {

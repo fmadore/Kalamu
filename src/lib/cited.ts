@@ -1,7 +1,8 @@
 // An analysis that quotes its text, read for the review: each entry of such a field as a card
-// (a theme's name over its description, its quotations with who speaks and when), what an
-// entry's fields read as while they are typed anew, and where a quotation stands in the text
-// shown. Locating and checking quotations is the engine's: this only lays out what it kept.
+// (a theme's name over its description, its quotations with who speaks and when, what the model
+// wrote before the researcher corrected it), the answers set apart since no passage shows them,
+// what an entry's fields read as while they are typed anew, and where a quotation stands in the
+// text shown. Locating and checking quotations is the engine's: this only lays out what it kept.
 
 import type { Anchor } from './bindings/Anchor.js';
 import type { CitedEntry } from './bindings/CitedEntry.js';
@@ -10,6 +11,7 @@ import type { CitedValue } from './bindings/CitedValue.js';
 import type { Field } from './bindings/Field.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
 import type { FieldValue } from './bindings/FieldValue.js';
+import type { Unsupported } from './bindings/Unsupported.js';
 import { messages, type Messages } from './i18n/index.js';
 import { clock, pieceLabel } from './pieces.js';
 
@@ -39,9 +41,10 @@ export interface CardNote {
 	value: string;
 }
 
-/** One entry as a card: its title (the first of two fields or more, a theme's name), its other
- * fields, and its quotations in the order the engine kept them. An entry of one field (why a
- * passage matters) has no title: its quotations lead, and the field follows them. */
+/** One entry as a card: its title (the first of two fields or more, a theme's name, or an
+ * answer), its other fields, and its quotations in the order the engine kept them. An entry of
+ * one field that says why a passage matters has no title: its quotations lead, and the field
+ * follows them. */
 export interface Card {
 	title: string | null;
 	notes: CardNote[];
@@ -50,26 +53,92 @@ export interface Card {
 	notesFirst: boolean;
 	/** True when the researcher created this entry themselves in the review. */
 	added: boolean;
+	/** The researcher read the quotations and says they support what the entry says. */
+	confirmed: boolean;
+	/** Words the model gave as the text's, which are not. */
+	rejected: string[];
+	/** What the model wrote in the fields the researcher corrected since. */
+	theirs: CardNote[];
 }
 
-export function cardOf(entry: CitedEntry, fields: Field[]): Card {
-	const notes = fields.map((f) => ({
+/** A cited field's own fields; none for another. */
+export function ownFields(field: Field): Field[] {
+	return field.kind.type === 'cited' ? field.kind.fields : [];
+}
+
+/** Whether an entry's first field is its title: a theme's name over its description, or an
+ * answer over the passages that show it. */
+const titled = (field: Field, own: Field[]): boolean =>
+	own.length >= 2 || (field.kind.type === 'cited' && field.kind.answer === true);
+
+/** An entry's own fields as text, in the fields' order, those left empty too. */
+function notesOf(answers: FieldAnswer[], own: Field[]): CardNote[] {
+	return own.map((f) => ({
 		key: f.key,
 		label: f.label,
-		value: asText(entry.answers.find((a) => a.key === f.key)?.value).trim()
+		value: asText(answers.find((a) => a.key === f.key)?.value).trim()
 	}));
-	const titled = fields.length >= 2;
+}
+
+/** One entry of `field` as its card; `model` is the same entry as the model gave it, if it did. */
+export function cardOf(entry: CitedEntry, field: Field, model?: CitedEntry): Card {
+	const own = ownFields(field);
+	const notes = notesOf(entry.answers, own);
+	const first = titled(field, own);
+	const theirs = model ? notesOf(model.answers, own) : [];
 	return {
-		title: titled ? notes[0].value || null : null,
-		notes: (titled ? notes.slice(1) : notes).filter((n) => n.value !== ''),
+		title: first ? notes[0]?.value || null : null,
+		notes: (first ? notes.slice(1) : notes).filter((n) => n.value !== ''),
 		quotes: entry.evidence,
-		notesFirst: titled,
-		added: entry.added === true
+		notesFirst: first,
+		added: entry.added === true,
+		confirmed: entry.confirmed === true,
+		rejected: entry.rejected ?? [],
+		theirs: theirs.filter((n, i) => n.value !== '' && n.value !== notes[i].value)
 	};
 }
 
-export function cardsOf(value: CitedValue | null, fields: Field[]): Card[] {
-	return (value?.entries ?? []).map((e) => cardOf(e, fields));
+/** The entries of `field` as cards, each with what the model wrote for it (`model`, its own
+ * answers): the same entry by its number, which a correction never changes. */
+export function cardsOf(
+	value: CitedValue | null,
+	field: Field,
+	model: CitedValue | null = null
+): Card[] {
+	return (value?.entries ?? []).map((e) =>
+		cardOf(e, field, e.id ? model?.entries.find((x) => x.id === e.id) : undefined)
+	);
+}
+
+/** An answer of the model's set apart, since none of the words it gave for it is in the text. */
+export interface LeftOut {
+	title: string;
+	notes: CardNote[];
+	/** The words it gave; none when it gave none. */
+	rejected: string[];
+	/** The entry it becomes once put back, from 0: where the model had it. */
+	place: number;
+}
+
+/** The answers of `field` set apart: what each says first, and the rest. */
+export function leftOutOf(value: CitedValue | null, field: Field): LeftOut[] {
+	return (value?.unsupported ?? []).map((u: Unsupported) => {
+		const said = notesOf(u.answers, ownFields(field)).filter((n) => n.value !== '');
+		return {
+			title: said[0]?.value ?? '',
+			notes: said.slice(1),
+			rejected: u.rejected ?? [],
+			place: (value?.entries ?? []).filter((e) => (e.id ?? 0) < u.id).length
+		};
+	});
+}
+
+/** How many of the model's quotations were not in the text, beyond those a card or an answer
+ * left out shows: all of them in an answer kept before Kalamu kept their words. */
+export function wordsNotShown(value: CitedValue | null): number {
+	const shown = [...(value?.entries ?? []), ...(value?.unsupported ?? [])];
+	const words = shown.reduce((n, entry) => n + (entry.rejected?.length ?? 0), 0);
+	return Math.max((value?.left_out ?? 0) - words, 0);
 }
 
 /** Who said a quotation and when, as the card writes it: `Mariam · 00:04:12` or
@@ -81,7 +150,9 @@ export function saidBy(e: CitedEvidence, m: Messages = messages()): string {
 		: e.speaker?.trim()
 			? [e.speaker.trim()]
 			: [];
-	const turns = e.end_turn && e.end_turn > e.turn ? m.cited.turnsRange(e.turn, e.end_turn) : null;
+	// A document's paragraphs have numbers of Kalamu's own, which say nothing to a reader.
+	const several = !e.page && e.end_turn !== undefined && e.end_turn > e.turn;
+	const turns = several ? m.cited.turnsRange(e.turn, e.end_turn ?? e.turn) : null;
 	return [
 		speakers.length > 0 ? speakers.join(', ') : null,
 		turns,

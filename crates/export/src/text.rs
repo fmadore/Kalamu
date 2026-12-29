@@ -20,6 +20,9 @@ impl Exporter for TextExporter {
         if doc.task == Task::Contents {
             return Ok(crate::contents::text(doc).into_bytes());
         }
+        if let Some(list) = crate::references::list(doc) {
+            return Ok(format!("{}\n", list.join("\n\n")).into_bytes());
+        }
         let mut out = String::new();
         for i in 0..doc.parts.len() {
             if let Some(marker) = crate::marker(doc, i) {

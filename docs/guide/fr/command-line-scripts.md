@@ -30,7 +30,8 @@ Des lignes typiques sur la sortie standard :
 Le `status` d’un traitement vaut `pending`, `running`, `paused`, `interrupted`, `completed`,
 `completed_with_errors` ou `cancelled`. Un traitement lancé sans configuration porte
 `"pipeline":null` ; celui que créent `interview`, `projects screen` ou `pseudonyms analyse` nomme
-son `project` à la place.
+son `project` à la place, et celui que crée `projects continue` son `project`, sa `pipeline` et sa
+`selection`.
 
 **Les erreurs.** Une commande qui échoue écrit sa raison en une phrase sur la sortie d’erreur,
 commençant par `kalamu-cli:`. Avec `--json`, elle écrit aussi une ligne `error` sur la sortie
@@ -133,7 +134,7 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, et avec `--wait-for-connection`, `waiting_for_connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--pages` ou `--bibliography-pages`, `pages_chosen`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, et avec `--wait-for-connection`, `waiting_for_connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, et ceux de `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, avec `--wait-for-connection`, `waiting_for_connection`, ainsi que `step_started` et `run_ended` pour l’exécution d’une chaîne |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
@@ -150,13 +151,16 @@ commande qui échoue.
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished` ; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
+| `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
+| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning`, `not_read` |
+| `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like` ; avec `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
@@ -190,10 +194,10 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. Un `watch` attend de pouvoir l’utiliser. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
-| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou de nouveaux fichiers n’ont pas pu être lus (`run --only-new`). |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`). |
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
-| `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
+| `9` | Kalamu vous attend : une exécution de chaîne, dont vous vérifiez une étape avant `runs approve` ; ou une sélection qui a changé depuis le code donné à `projects continue --approve`, montrée de nouveau avec son nouveau code. |
 | `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. Un `watch` finit toujours ainsi, ou de lui-même avec le code de ce qui l’a arrêté. |
 
 ## Exemples {#exemples}

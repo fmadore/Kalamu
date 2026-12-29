@@ -505,6 +505,7 @@ fn next_interview_schema() -> AnalysisSchema {
         kind,
         reason: false,
         no_dictionary: true,
+        part: None,
     };
     AnalysisSchema {
         fields: vec![

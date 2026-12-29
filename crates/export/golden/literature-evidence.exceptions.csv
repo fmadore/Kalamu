@@ -1,0 +1,6 @@
+﻿file,field,entry,problem,quoted,where,details,answer_by,model_answer,review_status,citation_key,model,read_at,answer_id,text_sha256
+ba-2019.txt,Findings,Le comité de quartier choisit l’imam.,some_not_in_text,"""les femmes n’y siègent pas""",,Whose: The authors' own,model,,not_reviewed,ba2019,gemini-3.8-flash,2026-12-03T12:13:20Z,c2eb7b954031,d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb
+ba-2019.txt,Findings,L’essor vient du quartier.,none_left,,,,researcher,,not_reviewed,ba2019,gemini-3.8-flash,2026-12-03T12:13:20Z,1c3931e75a18,d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb
+ba-2019.txt,Findings,Les fidèles financent les travaux.,not_in_text,"""les fidèles paient tout""",,Whose: The authors' own,model,,not_reviewed,ba2019,gemini-3.8-flash,2026-12-03T12:13:20Z,a0f9ea63c55c,d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb
+ba-2019.txt,Findings,'=Les imams sont formés à l’étranger.,no_passage,,,Whose: The authors' own,model,,not_reviewed,ba2019,gemini-3.8-flash,2026-12-03T12:13:20Z,f336b0b61872,d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb
+ba-2019.txt,,,not_read,,piece 2 of 4,,,,,ba2019,gemini-3.8-flash,,,d645023762c86776cbf0a1db12099a73d581a904e21622a5f5f8ae1d950a6fbb

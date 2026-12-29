@@ -3,14 +3,16 @@
 
 import type { JobStatus } from './bindings/JobStatus.js';
 import type { JobSummary } from './bindings/JobSummary.js';
-import type { Task } from './bindings/Task.js';
 import { readerOrder } from './i18n/index.js';
+import type { Mode } from './newJob.js';
+import { shownTask } from './shownTask.js';
 
 export type Period = 'any' | 'week' | 'month' | 'year';
 
 /** An empty string leaves that filter open. */
 export interface ActivityFilter {
-	task: Task | '';
+	/** The task, as the list names it. */
+	task: Mode | '';
 	status: JobStatus | '';
 	model: string;
 	workflow: string;
@@ -53,7 +55,7 @@ export function filterActivity(
 	const since = filter.period === 'any' ? null : now - periods[filter.period];
 	return jobs.filter(
 		(job) =>
-			(filter.task === '' || job.task === filter.task) &&
+			(filter.task === '' || shownTask(job) === filter.task) &&
 			(filter.status === '' || job.status === filter.status) &&
 			(filter.model === '' || job.models.includes(filter.model)) &&
 			(filter.workflow === '' || job.workflow === filter.workflow) &&
@@ -63,7 +65,7 @@ export function filterActivity(
 
 /** What each filter can choose among: only what the jobs hold, each once, sorted. */
 export function activityChoices(jobs: JobSummary[]): {
-	tasks: Task[];
+	tasks: Mode[];
 	statuses: JobStatus[];
 	models: string[];
 	workflows: string[];
@@ -71,7 +73,7 @@ export function activityChoices(jobs: JobSummary[]): {
 	const sorted = <T extends string>(values: Iterable<T>) =>
 		[...new Set(values)].sort(readerOrder({ numeric: true }).compare);
 	return {
-		tasks: sorted(jobs.map((j) => j.task)),
+		tasks: sorted(jobs.map(shownTask)),
 		statuses: sorted(jobs.map((j) => j.status)),
 		models: sorted(jobs.flatMap((j) => j.models)),
 		workflows: sorted(jobs.flatMap((j) => (j.workflow === null ? [] : [j.workflow])))

@@ -27,7 +27,7 @@
 
 	interface IntentSpec {
 		id: FirstLaunchIntent;
-		icon: 'audio_transcription' | 'text_extraction' | 'analysis' | 'link';
+		icon: 'audio_transcription' | 'text_extraction' | 'analysis' | 'youtube';
 		offlineTask: OfflineTaskKey | null;
 		onlineTask: Task;
 		onlineInput?: string[];
@@ -54,7 +54,7 @@
 		},
 		{
 			id: 'youtube',
-			icon: 'link',
+			icon: 'youtube',
 			offlineTask: null,
 			onlineTask: 'audio_transcription',
 			onlineInput: [YOUTUBE_LINK]

@@ -13,10 +13,12 @@ mod documents;
 mod fixtures;
 mod forgotten;
 mod full;
+mod handoffs;
 mod left_as_written;
 mod light;
 mod meaning;
 mod media_vectors;
+mod new_files;
 mod passages;
 mod preparations;
 mod progress;
@@ -60,6 +62,7 @@ fn job() -> Job {
             prepared: Vec::new(),
             origin_sha256: None,
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         }],
         setups: vec![Setup {

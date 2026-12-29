@@ -32,11 +32,12 @@ pub struct LibraryArgs {
 pub struct FromLibrary {
     /// Read the volume at this IIIF manifest address: its pages are fetched into Kalamu's data
     /// folder and read as one document, in the manifest's order.
-    #[arg(long = "library", value_name = "ADDRESS", conflicts_with = "project")]
+    #[arg(
+        long = "library",
+        value_name = "ADDRESS",
+        conflicts_with_all = ["project", "bibliography_pages"]
+    )]
     pub address: Option<String>,
-    /// With --library: only these pages, by their place in the manifest (`1-20,25`).
-    #[arg(long, value_name = "LIST", requires = "address")]
-    pub pages: Option<String>,
     /// With --library: fetch more than 300 pages, which Kalamu otherwise asks about first.
     #[arg(long, requires = "address")]
     pub many_pages: bool,
@@ -200,12 +201,12 @@ pub fn pages(list: Option<&str>, volume: &Volume) -> Result<Vec<u32>, CliError> 
 
 /// What `run --library` reads: the volume's pages, fetched into the data folder as the app
 /// fetches them and made one document named `name` (the volume's title when none). `None` when
-/// Ctrl+C stopped the fetch: what came is kept, and running again goes on from it. Its pages are
-/// prepared as asked.
+/// Ctrl+C stopped the fetch: what came is kept, and running again goes on from it. `only` some
+/// of its pages when given, and each prepared as asked.
 pub(crate) async fn sources(
     shell: &Shell,
     library: &Library,
-    from: &FromLibrary,
+    (from, only): (&FromLibrary, Option<&str>),
     name: Option<&str>,
     prepared: &mut Prepared<'_>,
     out: Out,
@@ -226,7 +227,7 @@ pub(crate) async fn sources(
         }
     };
     said(&volume, out);
-    let pages = pages(from.pages.as_deref(), &volume)?;
+    let pages = pages(only, &volume)?;
     if let Some(count) = shared::to_confirm(&volume, &pages)
         && !from.many_pages
         && !crate::commands::confirmed(out, &format!("Fetch {count} pages? [y/N] "))
@@ -322,7 +323,9 @@ pub(crate) async fn sources(
     for warning in &prepared.pages(&mut document.source, document.warnings)? {
         crate::commands::say_warning(&document.source.file_name, warning, out);
     }
-    Ok(Some(vec![document.source]))
+    let sources = vec![document.source];
+    prepared.sides(&sources, out);
+    Ok(Some(sources))
 }
 
 /// A library's refusal as the command line says it.

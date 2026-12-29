@@ -89,7 +89,7 @@ import type { PieceView } from './bindings/PieceView.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SearchProgress } from './bindings/SearchProgress.js';
 import type { MeaningProgress } from './bindings/MeaningProgress.js';
-import type { OriginalsProgress } from './bindings/OriginalsProgress.js';
+import type { LookProgress } from './bindings/LookProgress.js';
 import type { ProjectFileProgress } from './bindings/ProjectFileProgress.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { ProgressEvent } from './bindings/ProgressEvent.js';
@@ -156,6 +156,8 @@ export const api = {
 	listPresets: (task?: Task) =>
 		invoke<Preset[]>('list_presets', { task: task ?? null }).then((p) => p.map(localisePreset)),
 	listPipelines: () => invoke<Pipeline[]>('list_pipelines'),
+	/** A job's set-up as a pipeline that is not saved, to read other files as it read its own. */
+	jobPipeline: (id: string) => invoke<Pipeline>('job_pipeline', { id }),
 	/** `replace` saves over the pipeline of that name; without it a name in use is refused. */
 	savePipeline: (pipeline: Pipeline, replace: boolean) =>
 		invoke<Pipeline>('save_pipeline', { pipeline, replace }),
@@ -193,7 +195,8 @@ export const api = {
 	duplicatePreset: (id: string, name: string) => invoke<Preset>('duplicate_preset', { id, name }),
 	exportPresets: (ids: string[], path: string) => invoke<void>('export_presets', { ids, path }),
 	importPresets: (path: string) => invoke<Preset[]>('import_presets', { path }),
-	expandPaths: (paths: string[], task: Task) => invoke<Expanded>('expand_paths', { paths, task }),
+	expandPaths: (paths: string[], task: Task | null) =>
+		invoke<Expanded>('expand_paths', { paths, task }),
 	providersToConsent: (providers: string[]) =>
 		invoke<string[]>('providers_to_consent', { providers }),
 	consentProviders: (providers: string[]) => invoke<void>('consent_providers', { providers }),
@@ -205,9 +208,12 @@ export const api = {
 	imageDocument: (name: string, sources: SourceFile[]) =>
 		invoke<ImageDocument>('image_document', { name, sources }),
 	/** The photographs among `sources`, in this order, checked against each other: the same
-	 * page photographed twice, a blurred photograph. `null` when a newer check or
-	 * `stopPhotoChecks` stopped it. */
+	 * page photographed twice, a blurred photograph, and one that lies on its side. `null` when a
+	 * newer check or `stopPhotoChecks` stopped it. */
 	checkPhotos: (sources: SourceFile[]) => invoke<PhotoChecks | null>('check_photos', { sources }),
+	/** The files among `sources` with pages lying on their side (#607): a PDF's, or those of an
+	 * image of several pages. `null` when a newer check or `stopPhotoChecks` stopped it. */
+	checkSides: (sources: SourceFile[]) => invoke<InputWarning[] | null>('check_sides', { sources }),
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
 	/** Page `page` of an image or a document of images as photographed, with the preparation
 	 * kept for it (#53). Local only. */
@@ -476,8 +482,11 @@ export const on = {
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
 	/** How far a search for a project's missing originals has looked. */
-	originalsProgress: (handler: (event: OriginalsProgress) => void) =>
+	originalsProgress: (handler: (event: LookProgress) => void) =>
 		listen('originals-progress', handler),
+	/** How far a look in a project's folders for what is new has got. */
+	newFilesProgress: (handler: (event: LookProgress) => void) =>
+		listen('new-files-progress', handler),
 	/** How many pages of a library's volume are fetched, after each page. */
 	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
 	/** How far Ollama on this computer has come downloading a model asked from Settings. */

@@ -4,4 +4,4 @@
  * How many items carry each reason, by the reason's kind as [`Signal`] serialises it: counted
  * here so the interface does not count them again.
  */
-export type ReasonCounts = { failed: number, not_read: number, truncated: number, disagrees: number, stale: number, not_reviewed: number, };
+export type ReasonCounts = { failed: number, not_read: number, truncated: number, passages: number, references: number, disagrees: number, stale: number, not_reviewed: number, };

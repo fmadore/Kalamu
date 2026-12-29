@@ -4,21 +4,28 @@
 	// short or wrap as text does. Decoration: the step's words are beside it.
 	import type { DiagramSource, LaidOut } from '#lib/pipeline.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { recordPages, tableRows, tocRows, videoOf } from '#lib/pipeline.js';
+	import { probability } from '#lib/decisionTable.js';
+	import { EXAMPLE_ANSWERS, recordPages, tableRows, tocRows, videoOf } from '#lib/pipeline.js';
 	import Icon from './Icon.svelte';
 
 	let {
 		kind,
 		pages,
+		pageNumbers,
 		sources,
+		videos,
 		fieldNames
 	}: {
 		kind: LaidOut;
 		/** The pages the job reads. */
 		pages: number;
+		/** Their numbers, when they are not all of the document's; empty otherwise. */
+		pageNumbers: number[];
 		/** The files added, as the diagram names them. */
 		sources: DiagramSource[];
-		/** The columns of the table the job makes. */
+		/** Whether the job reads YouTube videos. */
+		videos: boolean;
+		/** The columns of the table the job makes: a prompt's fields, or closed questions. */
 		fieldNames: string[];
 	} = $props();
 
@@ -26,7 +33,7 @@
 
 	const video = $derived(videoOf(sources[0]));
 	const toc = $derived(tocRows(pages, m));
-	const rows = $derived(tableRows(sources, m));
+	const rows = $derived(tableRows(sources, m, videos));
 </script>
 
 {#if kind === 'toc'}
@@ -70,7 +77,7 @@
 			{/each}
 		</dl>
 	</div>
-{:else if kind === 'table'}
+{:else if kind === 'table' || kind === 'answers'}
 	{const columns = $derived(fieldNames.slice(0, 3))}
 	<table class="table" style="--cols: {columns.length}">
 		<thead>
@@ -85,7 +92,10 @@
 					<td class={{ mono: sources.length > 0 }}>{name}</td>
 					{#each columns as _, j (j)}
 						<td>
-							{#if j === 0}<span class="value"></span>
+							{#if kind === 'answers'}<span class="mono">
+									{probability(EXAMPLE_ANSWERS[r]?.[j] ?? 0.5, m.locale.tag)}
+								</span>
+							{:else if j === 0}<span class="value"></span>
 							{:else}<span class="chips">
 									{#each { length: j % 2 === 1 ? 2 : 1 } as _, k (k)}<span class="chip-stub"
 										></span>{/each}
@@ -112,7 +122,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each recordPages(pages) as page, r (r)}
+			{#each recordPages(pages, pageNumbers) as page, r (r)}
 				<tr class="grow-row" style="--j: {r}">
 					<td class="mono">{page}</td>
 					{#each columns as _, j (j)}<td><span class="value"></span></td>{/each}

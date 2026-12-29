@@ -87,7 +87,9 @@ impl Catalog {
     /// a chosen model reports where text sits on the page or a text correction reads a placed
     /// extraction (#262), subtitles of a translation only when it reads a transcript that kept
     /// its times. Without `sources` (a pipeline, whose texts come later) those formats stay, and
-    /// the engine leaves them out of a job whose sources lack them.
+    /// the engine leaves them out of a job whose sources lack them. BibTeX, RIS and CSL JSON are
+    /// never among them: only the prompt says that a set-up reads bibliographies, so the engine,
+    /// which has the prompts, adds them.
     pub fn offered_formats(
         &self,
         task: Task,
@@ -104,7 +106,11 @@ impl Catalog {
         task.formats()
             .iter()
             .copied()
-            .filter(|f| (!f.needs_layout() || layout) && (!f.needs_times() || times))
+            .filter(|f| {
+                (!f.needs_layout() || layout)
+                    && (!f.needs_times() || times)
+                    && !f.needs_references()
+            })
             .collect()
     }
 

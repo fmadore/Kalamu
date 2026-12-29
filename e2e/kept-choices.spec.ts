@@ -4,7 +4,7 @@
 // (src/lib/dev/mockProjects.ts). That the engine refuses any other is Rust's, tested in
 // `crates/engine/src/tests/kept.rs`.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openView, selectPhrase } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
@@ -199,4 +199,51 @@ test('without the lock, the same file in New job is offered every engine', async
 	expect(await options(page, main.getByRole('combobox', { name: 'Provider' }).first())).toContain(
 		'Anthropic Claude'
 	);
+});
+
+/** A notice's icon, the first and the last line of its text, and its question mark if it has one. */
+const lines = (notice: Locator) =>
+	notice.evaluate((element) => {
+		const range = document.createRange();
+		const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		const rows: DOMRect[] = [];
+		while (texts.nextNode()) {
+			if (texts.currentNode.parentElement!.closest('[popover]')) continue;
+			range.selectNodeContents(texts.currentNode);
+			rows.push(...[...range.getClientRects()].filter((row) => row.width > 1));
+		}
+		const middle = (box: DOMRect) => box.top + box.height / 2;
+		const [icon, mark] = [
+			element.querySelector('svg')!,
+			element.querySelector('button[popovertarget]')
+		];
+		const [first, last] = [rows[0]!, rows.at(-1)!];
+		const on = (row: DOMRect, box: DOMRect) => middle(box) > row.top && middle(box) < row.bottom;
+		const box = icon.getBoundingClientRect();
+		return {
+			rows: new Set(rows.map((row) => Math.round(row.top))).size,
+			iconBeside: on(first, box) && box.right <= first.left,
+			markAfter: mark ? on(last, mark.getBoundingClientRect()) : undefined
+		};
+	});
+
+test('a notice keeps its icon beside its text, and its question mark after the last word', async ({
+	page
+}) => {
+	const main = await openView(page, 'project', '&kept');
+	const kept = main.locator('.notice').filter({ hasText: 'Kept on this computer since' });
+	expect(await lines(kept)).toMatchObject({ rows: 1, iconBeside: true, markAfter: true });
+	await page.setViewportSize({ width: 480, height: 800 });
+	const narrow = await lines(kept);
+	expect(narrow).toMatchObject({ iconBeside: true, markAfter: true });
+	expect(narrow.rows).toBeGreaterThan(1);
+
+	// A dialog's, whose text takes several lines at any width.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await main.getByRole('checkbox', { name: 'Select Bulletin, May 1957' }).check();
+	await main.getByRole('toolbar').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Compare with another model' }).click();
+	const note = await lines(page.getByRole('dialog').getByRole('note').filter({ hasText: NOTE }));
+	expect(note.iconBeside).toBe(true);
+	expect(note.rows).toBeGreaterThan(1);
 });

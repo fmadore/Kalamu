@@ -143,6 +143,7 @@ fn quoting(shell: &Shell, source: &SourceFile, document: Option<DocumentId>) -> 
         kind: FieldKind::Text,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     let schema = AnalysisSchema {
         fields: vec![Field {
@@ -152,9 +153,11 @@ fn quoting(shell: &Shell, source: &SourceFile, document: Option<DocumentId>) -> 
             kind: FieldKind::Cited {
                 fields: vec![theme],
                 max: None,
+                answer: false,
             },
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     };
     let start = LETTER.find("the price of salt").unwrap();

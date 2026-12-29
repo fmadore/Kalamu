@@ -404,7 +404,7 @@
 							{#if row.tasks.length === 0}
 								<span class="muted">{m.projects.noResults}</span>
 							{:else}
-								<ResultMarks tasks={row.tasks} onopen={() => open(doc.id)} />
+								<ResultMarks tasks={row.tasks} kind={doc.source.kind} onopen={() => open(doc.id)} />
 							{/if}
 						</td>
 						<td class="num muted date" title={formatDateTime(doc.created_at)}>

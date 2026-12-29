@@ -190,19 +190,29 @@ pub struct DocumentResult {
 
 /// The jobs a project's links name, each read once: its record and its results counted where
 /// they are kept, never its pieces to count them here. A job deleted meanwhile is left out.
-struct Loaded {
-    jobs: LoadedJobs,
+pub(crate) struct Loaded {
+    pub(crate) jobs: LoadedJobs,
+}
+
+/// What is read of the jobs a project's links name.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Wanted {
+    /// One document: the results of the files it is linked to alone.
+    Document,
+    /// The whole project: every result of each job counted, and, with `answers`, the pieces and
+    /// corrections of each analysis that asked a choice, for the project's table to read its
+    /// answers.
+    Project { answers: bool },
 }
 
 impl Loaded {
-    /// For the `whole` project, every result of a job is counted, and the pieces and
-    /// corrections of each analysis that asked a choice are read too, for the project's table
-    /// to read its answers; for one document, the results of the files it is linked to alone.
-    fn read(
+    pub(crate) fn read(
         projects: &Projects,
         links: &[DocumentLink],
-        whole: bool,
+        wanted: Wanted,
     ) -> Result<Self, ProjectError> {
+        let whole = wanted != Wanted::Document;
+        let answers = wanted == Wanted::Project { answers: true };
         let store = projects.jobs.as_ref();
         let mut jobs = LoadedJobs::new();
         let mut gone = HashSet::new();
@@ -217,7 +227,7 @@ impl Loaded {
                             } else {
                                 HashMap::new()
                             },
-                            reading: if whole && asks_a_choice(&job) {
+                            reading: if answers && asks_a_choice(&job) {
                                 Some(JobReading::read(store, id)?)
                             } else {
                                 None
@@ -293,7 +303,7 @@ impl Projects {
         let members = self.store.members(id)?;
         let links = self.store.links(id)?;
         let preferred = self.store.preferred(id)?;
-        let loaded = Loaded::read(self, &links, true)?;
+        let loaded = Loaded::read(self, &links, Wanted::Project { answers: true })?;
 
         // Grouped once, each in the order it was listed: a document's links and collections,
         // the documents that share a content, the tasks a result is preferred for.
@@ -393,7 +403,7 @@ impl Projects {
         let document = self.document_in(project, id)?;
         let links = self.store.document_links(id)?;
         let preferred = self.store.preferred(project)?;
-        let loaded = Loaded::read(self, &links, false)?;
+        let loaded = Loaded::read(self, &links, Wanted::Document)?;
         let mut results = Vec::new();
         for link in &links {
             let file_name = loaded.file_name(link);

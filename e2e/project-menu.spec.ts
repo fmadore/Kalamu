@@ -20,9 +20,9 @@ test('project menus fit a narrow window and return focus without running an acti
 	await expect(main.getByRole('button', { name: 'Ajouter des fichiers' })).toBeVisible();
 	const add = main.getByRole('button', { name: 'Ajouter', exact: true });
 	await add.press('Enter');
-	await expect(page.getByRole('menuitem')).toHaveCount(3);
+	await expect(page.getByRole('menuitem')).toHaveCount(4);
 	await page.keyboard.press('ArrowDown');
-	await expect(page.getByRole('menuitem', { name: /IIIF/ })).toBeFocused();
+	await expect(page.getByRole('menuitem', { name: /nouveaux fichiers/ })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(add).toBeFocused();
 });

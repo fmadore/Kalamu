@@ -43,7 +43,7 @@ on:
           - roadmap
         default: weekly
       ceiling:
-        description: "The most the run may spend, in US dollars at the catalogue's prices (the weekly set is estimated at $0.023, the roadmap set at $0.55: give it $1.50)"
+        description: "The most the run may spend, in US dollars at the catalogue's prices (the weekly set is estimated at $0.023, the roadmap set at $0.78: give it $1.50)"
         required: true
         default: "0.05"
       batch_wait:

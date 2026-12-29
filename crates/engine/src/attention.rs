@@ -2,8 +2,10 @@
 //!
 //! The project chooses the results ([`ReviewScope`]); here each of their pieces is looked at
 //! once. A piece that failed or is not read yet is a processing problem, kept apart from the
-//! answers. An answer is listed when it stopped at the model's limit, when another set-up of
-//! its job read the piece differently (the words the comparison review highlights, or the
+//! answers. An answer is listed when it stopped at the model's limit, when it cites its text and
+//! left answers no passage shows or passages that stand in several places, when references of a
+//! bibliography that begin there are still to check, when another set-up
+//! of its job read the piece differently (the words the comparison review highlights, or the
 //! fields its sigla tell apart), when it read a frozen text that has changed since, and while
 //! the researcher has not marked it reviewed. Marking it reviewed resolves it; nothing else
 //! does, and agreement between models is never taken for a review.
@@ -14,6 +16,8 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use kalamu_core::analysis::cited;
+use kalamu_core::bibliography::{PageRows, gathered, is_bibliography};
 use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
 use kalamu_core::table_tags::blanked;
@@ -25,6 +29,7 @@ use kalamu_core::{
 
 use crate::compare::words_apart;
 use crate::cuts::part_of;
+use crate::references::ReadPage;
 use crate::sample::Pool;
 use crate::snapshot::Freshness;
 use crate::{Engine, EngineError};
@@ -173,7 +178,7 @@ pub(crate) fn assess(
             revision: result.map(|r| r.cache_key.chars().take(REVISION).collect()),
             answered_at: result.map(|r| r.created_at),
             reviewed: false,
-            corrected: correction.is_some_and(|c| c.text.is_some() || c.fields.is_some()),
+            corrected: correction.is_some_and(|c| c.changes()),
             processing: signals.iter().any(Signal::is_processing),
             open: true,
             signals,
@@ -211,6 +216,7 @@ pub(crate) fn assess(
             .and_then(|p| loaded.reading.correction(p))
             .is_some_and(|c| c.reviewed);
 
+    let doubted = references_to_check(loaded, setup, &pieces);
     let mut any_read = false;
     for piece in &pieces {
         let reviewable = job.task != Task::Contents || piece.piece == PieceRef::Whole;
@@ -241,6 +247,16 @@ pub(crate) fn assess(
                         signals.push(Signal::Truncated {
                             reason: result.output.cut_reason,
                         });
+                    }
+                    let corrected = loaded.reading.correction(piece);
+                    let left = corrected.and_then(|c| c.fields.as_deref());
+                    let (left_out, unsure) =
+                        cited::unsettled(left.unwrap_or(&result.output.fields));
+                    if left_out + unsure > 0 {
+                        signals.push(Signal::Passages { left_out, unsure });
+                    }
+                    if let Some(&to_check) = doubted.get(&piece.index) {
+                        signals.push(Signal::References { to_check });
                     }
                     if let Some(signal) = others.disagreement(setup, piece, result) {
                         signals.push(signal);
@@ -281,6 +297,31 @@ pub(crate) fn assess(
         }
     }
     any_read
+}
+
+/// How many references still to check begin on each page of a document, by the page's place;
+/// none for a set-up that reads no bibliography.
+fn references_to_check(
+    loaded: &Loaded,
+    setup: &Setup,
+    pieces: &[&PieceState],
+) -> HashMap<u32, u32> {
+    let schema = setup.prompt.schema.as_ref();
+    let Some(schema) = schema.filter(|s| is_bibliography(s)) else {
+        return HashMap::new();
+    };
+    let read: Vec<ReadPage> = pieces
+        .iter()
+        .map(|p| ReadPage::of(p, loaded.result(p), loaded.reading.correction(p)))
+        .collect();
+    let pages: Vec<PageRows> = read.iter().map(ReadPage::rows).collect();
+    let mut begin: HashMap<u32, u32> = HashMap::new();
+    for reference in gathered(schema, &pages, None).iter().filter(|r| r.to_check) {
+        if let Some(first) = reference.rows.first() {
+            *begin.entry(first.index).or_default() += 1;
+        }
+    }
+    begin
 }
 
 /// What the other set-ups of a job read of one document, each by the part of it a piece is
@@ -451,6 +492,7 @@ mod tests {
                     kind: FieldKind::Text,
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
                 Field {
                     key: "people".into(),
@@ -459,6 +501,7 @@ mod tests {
                     kind: FieldKind::List { max: None },
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
                 Field {
                     key: "tone".into(),
@@ -469,6 +512,7 @@ mod tests {
                     },
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
             ],
         };

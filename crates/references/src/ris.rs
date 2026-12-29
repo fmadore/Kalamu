@@ -185,6 +185,12 @@ fn reference(entry: &Entry, place: u32) -> Reference {
             .filter_map(one_name)
             .collect()
     };
+    // A book's `A2` are its series' editors when it has an `A3`, its own.
+    let editors: &[&str] = if kind == "BOOK" && text(&["A3"]).is_some() {
+        &["A3", "ED"]
+    } else {
+        &["A2", "ED"]
+    };
     let pages = match (text(&["SP"]), text(&["EP"])) {
         (Some(start), Some(end)) if start != end => Some(format!("{start}\u{2013}{end}")),
         (Some(start), _) => Some(start),
@@ -208,7 +214,7 @@ fn reference(entry: &Entry, place: u32) -> Reference {
         title: text(&["TI", "T1", "CT"]),
         short_title: text(&["ST"]),
         authors: names(&["AU", "A1"]),
-        editors: names(&["A2", "ED"]),
+        editors: names(editors),
         date: date(entry),
         container: text(&["T2", "JF", "JO", "JA", "BT"]),
         volume: text(&["VL"]),

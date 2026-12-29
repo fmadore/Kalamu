@@ -45,7 +45,7 @@ There are three kinds of answer:
 | **Nemotron 3.5 Decision 8B** | On this computer, with 16 GB of memory | Texts of about 4,000 words at most |
 
 Gemini Decision 2 costs about $0.06 for a thousand pages, and the three others nothing. They are weaker on questions that need knowledge of the world: see [Quick decisions on this computer](offline.md#quick-decisions-on-this-computer), which also gives their licences. For Google, a PDF page goes as
-a picture, with your questions. **Level of detail**, under **More options**, lets it see finer print, for a little more.
+a picture, with your questions. **Level of detail**, under **More options**, lets it see finer print, for a little more. For a video, **Low** and **Medium (usual)** come to the same, and **High** makes out small writing on screen for about three times the price.
 
 > On Google's free tier, Google may use what you send to improve its products. Use a paid key for anything that must stay private.
 
@@ -76,7 +76,7 @@ The figure is the model's own estimate, not a certainty. A page that failed, or 
 
 What you decided by hand is never replaced, unless you ask for it. Applying again with other thresholds updates the tags. Each time, Kalamu adds a memo to the project with the question, the thresholds, the counts, the date and the model, for your methods section.
 
-You can then [start a job on the kept documents](projects.md#work-on-several-or-on-one) only. Sorting sends nothing and costs nothing.
+You can then [give the kept documents to a saved pipeline](projects.md#continue-with-what-you-kept), with a record of what went on: the link under the thresholds takes you there. Sorting sends nothing and costs nothing.
 
 ### Checking the thresholds on a sample
 

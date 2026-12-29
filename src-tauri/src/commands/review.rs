@@ -254,7 +254,7 @@ async fn page_of(
     off_thread(move || {
         let pieces = opened.pieces(
             source.split_spreads,
-            job.settings.page_sample(),
+            job.settings.pages_read(&source),
             kalamu_media::DEFAULT_PIECE_MS,
         );
         let piece = pieces

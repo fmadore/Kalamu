@@ -49,8 +49,9 @@ Where Kalamu departs from these projects, the reason is written down in
 | **Transcribe audio or video** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
 | **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
-| **Correct existing text** | A PDF's text layer, or a text or Word file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
-| **Translate a text** | A PDF's text layer, a text or Word file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
+| **Extract bibliographic references** | The bibliography of an article, a book or a thesis: the pages of a PDF or of a scan, a text, Word or LibreOffice file, the text of an earlier result | One reference for each work cited, checked beside its page, then one BibTeX, RIS or CSL JSON file for them all |
+| **Correct existing text** | A PDF's text layer, or a text, Word or LibreOffice file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
+| **Translate a text** | A PDF's text layer, a text, Word or LibreOffice file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
 | **Quick decision** | Pictures, PDFs and text files, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
 
 **OCR and HTR are one task.** Current vision models read print and handwriting with the same
@@ -209,12 +210,14 @@ apostrophe or quotation mark, how an accented letter is written, an ellipsis, a 
 (`[^1]`) and what a model wraps a quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
-counted, an entry left with none is dropped and counted, and the result says how many; an
-answer none of whose quotations can be found is refused, paid for and asked again like any
-broken answer. A scan or a recording cannot be analysed this way before it is read. In the
-review each entry is a card; a quotation opens the transcript at its turn and plays the
-recording there. The researcher edits an entry's fields and removes an entry or a quotation,
-as a layer over the model's answer; a quotation's words cannot be changed. **A long
+counted, an entry left with none is set apart with what the model gave for it, and the result
+says how many; an answer none of whose quotations can be found is refused, paid for and asked
+again once, and a second one like it is kept, every entry of it set apart. A scan, a PDF or a
+recording cannot be analysed this way before it is read: New job says to read it into text
+first, and the engine refuses such a job when it is created. In the
+review each entry is a card; a quotation opens the text at its turn, the scan at its page, and
+plays the recording there. The researcher edits an entry's fields and removes an entry or a
+quotation, as a layer over the model's answer; a quotation's words cannot be changed. **A long
 interview is read in parts.** Each analysis model's catalogue entry gives the most it reads at
 once; a transcript whose characters over four exceed it is cut at whole turns into parts as even
 as it allows, each well under that limit (seven tenths of it, room left for the instructions
@@ -335,6 +338,62 @@ answers join the others in the filter, the rows and the table exported
 [decision](decisions/2026-11-23-answers-grouped-by-frozen-prompt.md),
 [#51](https://github.com/fmadore/Kalamu/issues/51)).
 
+**Answers with the passages that show them.** A question of the researcher's own can ask for the
+words its answer rests on: *Answer with supporting passages*, a kind of answer in the field editor,
+for one answer (the central argument) or several, at most so many (the sources used). It is the
+same entry that quotes the text, its answer first and its passages under it. **A match verifies
+wording only**: Kalamu says that the words are in the text and where, never that they support the
+answer.
+- **In the review**, the researcher reads the passages, corrects an answer that says more than they
+  do, and presses *Confirm*, which a later change of either takes back. An answer none of whose
+  passages is in the text is listed after the others with the words the model gave, and *Put back*
+  keeps it, for a passage to be added. A passage whose words stand in several places, the model not
+  having said which, and one whose text was corrected since the analysis, say so. *To check* gathers
+  such answers across a project as *Passages to check*.
+- **The ready-made *Evidence for a literature review*** asks a publication's central argument, the
+  sources it used or only discusses, its findings and whether they are its own or reported, and its
+  limitations: an article that debates surveys and rests on interviews, or a review crediting its
+  author with another's finding, shows the mistake beside the passage.
+- **In the files**, the table of quotations has one row for each answer and passage, with
+  identifiers that stay the same, the citation key, the page or time, whose answer it is and what
+  was reviewed; a second table lists the answers no passage shows and the parts not read
+  ([formats](formats.md#an-analysis-that-quotes-its-text)).
+- ([decision](decisions/2026-12-28-answers-with-their-passages.md),
+  [#670](https://github.com/fmadore/Kalamu/issues/670)).
+
+**The works a publication cites.** *Extract bibliographic references* reads the bibliography of an article, a book
+or a thesis into one reference for each work, which the researcher checks beside its page and takes into Zotero,
+EndNote or LaTeX. It is a set of [records](#prompts-and-analyses) whose columns say which part of a reference they
+hold; the review, the files and *To check* go by those parts, so a prompt of the researcher's own with such columns
+is read the same way.
+- **Only the pages chosen are read.** *Read only the bibliographies* looks for them in the text each file has: a
+  heading, in the languages Kalamu knows one in, then the pages after it that are dense in years. No model is asked.
+  What it finds is a proposal, shown beside each file and changed with *Choose pages…* (`24-31, 60`), which every
+  task that reads a file page by page offers. A file with no text says so, and every page is read unless some are
+  chosen. The estimate counts the pages chosen.
+- **A reference cut by a page break is one.** Each page is sent with the last reference of the page before, so the
+  pages of a file are read in order. A text file, or a Word or LibreOffice file, which marks no pages, is read in
+  passages the same way, and a reference then names its passage.
+- **Only what is printed.** Nothing is looked up or completed. A dash for a repeated author stays a dash, with the
+  names it stands for beside it, marked as inferred.
+- **What is worth a look is said, with why**: a part missing that such a work has, a part whose words are not
+  printed, a DOI or an ISBN that is not one, two references that may have been read as one, a number of the list
+  skipped, a page before or after that was not read, the model's own doubt. A reason goes when what it is about is
+  corrected. F and Shift+F go from one such reference to the next, over the whole document.
+- **In the review**, a part is corrected where it stands; a reference is marked as checked, left out of the files,
+  joined to the one before, split in two, added or removed. Each change is a layer over the model's rows. A page
+  without a reference says so, and one that could not be read is never taken for it.
+- **In the files**: BibTeX, RIS and CSL JSON hold the references as corrected, without those left out. A table
+  beside them has every one, with the publication that cites it, its page, the words printed and the reasons. A
+  citation key joins the two, and stays the same whatever is corrected. *References*, on the job's page, writes one
+  file for the whole job and says how many it holds, how many are still to check and what the format had no place
+  for ([formats](formats.md#references)).
+- A project's *To check* lists such pages as *References to check*.
+- Works cited in notes alone, the same work met in two publications and a look-up in a library's catalogue are not
+  part of this version
+  ([decision](decisions/2026-12-28-the-works-a-publication-cites.md),
+  [#664](https://github.com/fmadore/Kalamu/issues/664)).
+
 **Existing text is corrected, not read again.** Many researchers already have machine-read
 text, often noisy: the text layer of a PDF from a digital library, a text file downloaded
 beside it, or a frozen extraction from an earlier job. *Correct existing text* sends that text,
@@ -354,7 +413,7 @@ text back word for word is kept and pointed out, as the page may be in that lang
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads
-(a PDF's text layer, a text or Word file) and, above all, a result's text frozen through *Use
+(a PDF's text layer, a text, Word or LibreOffice file) and, above all, a result's text frozen through *Use
 this text in a new job*: an extraction, a transcription or a correction as the researcher left
 it. It sends that text page by page, or in passages, and the answer comes back as the one field
 of a correction's, so every model that answers in fields and reads text can translate, cloud,
@@ -409,7 +468,8 @@ among 2 to 255 named options, or a scale of 2 to 10 described levels, ten being 
 decision model takes. Each question has a name for exports, given from its text and kept when
 the text is reworded, which the model never sees. New job's *Quick decision* asks for the files,
 a saved set and, among its further options, a level of detail (low, medium, high: the tokens a
-page costs double at each step); the command line's `run` takes the same, from a saved set or a
+page costs double at each step; a video costs the same at low and medium, about three times as
+much at high); the command line's `run` takes the same, from a saved set or a
 file. The first model is Google's Gemini Decision 2, through its Decisions API: one request per
 picture, per PDF page (its picture alone, not its text layer, which Google would otherwise read
 and bill too) or per text, never in a batch, billed for what it reads and nothing for its
@@ -597,7 +657,7 @@ permissive, the non-free `LFM Open License v1.0` download notice applies only to
 - **Current models.** The latest models for each task, updated as better ones appear (see
   [Keeping models current](#keeping-models-current)). Very expensive models carry a note that
   they are most likely more than the task needs.
-- **Estimated cost before starting**, from file length (for a Word file, that of its text) and the
+- **Estimated cost before starting**, from file length (for a word processor's file, that of its text) and the
   provider's published prices; a
   server of the researcher's own has a price only where the researcher gave its model one;
   otherwise its jobs read as nothing to pay when it is on this computer, as Kalamu's own
@@ -872,7 +932,8 @@ with short tips where they are relevant, and checks each file before a job start
 | --- | --- | --- |
 | **Two pages on one PDF page or image** (a spread) | Models read straight across both pages, and page numbers no longer match | Split each spread into two pages |
 | **Low resolution** (below about 200 dpi) | Small letters, diacritics and handwriting become guesswork | Rescan; or continue anyway |
-| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); for a whole folder from a terminal, `run --turn`; straightening is still to come |
+| **A page lying on its side** | Models misread it in words that look right (*windshield* for *windscreen*) | Named page by page, a PDF's too; *Turn or crop…* turns an image, and the others on their side with it; a PDF's pages are turned in a PDF editor |
+| **Skewed pages, and what lies around them** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); for a whole folder from a terminal, `run --turn`; straightening is still to come |
 | **Blurry, dark or low-contrast photos** | Characters are misread | Retake the photo |
 | **The same page photographed twice** (a retake in a reading room) | The page is paid for and reviewed twice, and the blurred take may be the one read | Keep the sharper one, or keep both |
 | **A blurred photograph**, beside the others of the batch or on its own | Characters are misread | Leave it out and retake it, or keep it |
@@ -909,6 +970,13 @@ is left out without the researcher. Adding photographs checks the batch again; r
 does not. Leaving New job stops a check still running. PDFs and batches with nothing to say
 show nothing new. Method, thresholds and what they were measured on:
 [decision](decisions/2026-11-20-duplicate-and-blurred-photographs.md).
+
+**Pages lying on their side** (#607). Once files are added, `media` looks at which way each page's lines
+run: photographs as they are checked against each other, then the PDFs' pages and those of images of
+several pages, drawn small. The row names the pages and says what turns them, unless they are written from
+top to bottom, which Kalamu cannot tell apart; it names nothing it is unsure of, and turns nothing by
+itself. Of more than 600 pages, a share spread through each file is looked at, and the row says so. Method,
+threshold and what it was measured on: [decision](decisions/2026-12-28-a-page-on-its-side.md).
 
 Under the tasks, a short diagram shows how the chosen task splits the work and puts it back
 together, so that a researcher knows what is sent and what comes back:
@@ -1292,7 +1360,9 @@ pieces the provider holds and when they are due.
   yet started) and *Finished*. A row visible under *To resume* is omitted from these
   groups until it leaves that section or is folded away. *Finished* lists the
   8 most recent, and the job open in the main area when it is older, so the one being read or
-  reviewed is never hidden. Its heading counts them all. *All jobs (243)* stays above
+  reviewed is never hidden. Its heading counts them all. Each has its task's icon and name; one
+  that reads YouTube videos is listed as *Read a YouTube video*, with a camera, whatever it was
+  asked, here as in All jobs and a project's activity. *All jobs (243)* stays above
   the scrolling list and opens the Jobs page. Folded to a rail, the sidebar keeps that page as an
   icon. A right click on a job opens its menu, headed by the job's name. The menu acts on
   that job alone, even when other rows are checked. The menu, the selection toolbar and drag
@@ -1438,6 +1508,19 @@ analysed, compared. A **project** keeps it together
   its files are matched to documents, shown for the researcher to confirm: the same file is
   proposed, the same content elsewhere only offered. Its results come as they are; nothing is
   sent again.
+- **What is new in its folders** ([decision](decisions/2026-12-28-what-is-new-in-a-projects-folders.md),
+  [#589](https://github.com/fmadore/Kalamu/issues/589)). As a project opens, Kalamu looks in the folders its
+  documents came from, in the background, and a line above the documents says how many new files came into
+  each. *Add what is new…*, beside it and in the *Add* menu, lists them folder by folder, all ticked: those
+  left ticked join the project and the collection shown, those unticked are left out, not said to be new
+  again and listed only on asking. The files added can open New job on the project's last job on such files,
+  its task and its set-up, for the researcher to start. A file the project holds is known by its content,
+  renamed or moved; the results Kalamu wrote are never listed, nor what a folder already held when the
+  project took other files from it. A folder added is looked through with its sub-folders; one known only
+  from files added one by one is looked in for its own files, once it gave two or more and the project holds
+  most of them. The researcher stops the look in a folder, asks for it again, or chooses another. A folder
+  too large to be looked through whole says so, and one that is away says so and can be shown again. No
+  folder is watched, and nothing is added or read by itself.
 - **Activity**: the jobs that read the project's documents, with their controls as in Jobs,
   narrowed by task, state, model, workflow and date started; the jobs shown are costed
   together, and those without a price yet are counted apart.
@@ -1450,11 +1533,49 @@ analysed, compared. A **project** keeps it together
   and says why: read by several jobs, read more than once with none preferred, or not read into
   text yet. The project decides this (`selection_comparison`); it never chooses a reading for
   the researcher.
+- **A saved pipeline on the reviewed selection**
+  ([decision](decisions/2026-12-28-a-pipeline-on-a-reviewed-selection.md),
+  [#671](https://github.com/fmadore/Kalamu/issues/671)). *Reviewed selection*, in a project once a document is
+  kept or set aside, gives the documents kept, of the project or of a collection, to a saved pipeline. Every
+  document is in one list, and the lists add up: to be read; kept but read several times with none preferred;
+  kept but not readable, with the reason; kept and already read by the same pipeline, unchanged; undecided;
+  set aside. A decision by hand is told from one a quick decision's thresholds gave, and both from the model's
+  answer, which sends nothing on. A document whose text or file changed since that answer is marked. What is
+  read of each document is named first: the corrected text of its preferred or only reading, or its own file.
+  The cost, the providers and how many documents leave the computer for the first time come before the start.
+  The selection is worked out again when the researcher goes on: if a decision, a reading, a correction, a file
+  or the pipeline differs from what was shown, nothing is made and it is shown again. Documents kept that
+  cannot go hold it back until they are settled or left behind on purpose. The project keeps a record of what
+  went on: each document with its decision and whose it was, the model's answer, the input with its
+  fingerprint, the versions of the question and the pipeline, the job made, and those that did not go on.
+  Nothing done later changes that record, and it outlives the job. The next selection for the same pipeline
+  says what was added, changed or no longer goes on. *Export…* writes the record for a colleague
+  ([format](formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)). No tag ever starts a job.
+- **A literature review matrix** ([decision](decisions/2026-12-28-a-literature-review-matrix.md),
+  [#675](https://github.com/fmadore/Kalamu/issues/675)). *Comparison table*, in a project once an analysis has
+  read one of its documents, sets the documents side by side with what its analyses answered, one row each:
+  those kept, or others by collection, tag or decision. One analysis is shown, or several; jobs that asked the
+  same questions are one analysis, whatever their models and the versions of the prompt. Each document stands
+  in its preferred or only reading; read several times with none preferred, it waits for the researcher to
+  choose one, or takes the model or the prompt chosen for the whole table. What became of each document is
+  said and counted: read, a reading to choose, waiting, failed, not read; and of a reading, that its text was
+  incomplete, has changed since, or was read under an earlier prompt, and whether it is reviewed. An answer
+  the model did not give is told from a question it was not asked, and neither is taken for a finding.
+  Documents are found by words, by these states and by their answers; answers asked of one column must stand
+  in one and the same entry. An answer opens under its row with the passages it rests on, each a step from its
+  place in the review, where it is corrected; one that quotes nothing says so. Memos on a document are written
+  from its row and stay apart from the answers. The documents left to read, changed, or read under an earlier
+  prompt go to the reviewed selection, with the saved pipeline that asks the same questions: nothing is sent
+  before its preview. *Export* writes the documents and columns shown, the passages behind them, or the
+  documents in the columns of an export profile, joined by the document's own identifier
+  ([format](formats.md#the-comparison-table)). Opening the table calls no model and stores nothing.
 - **What to check**: one list, for the project, a collection or a selection, of the pages and
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).
   Pieces that failed or are not read yet come first, apart from the answers; an answer is
-  listed when it was cut off at the model's limit, when another set-up of its job read it
+  listed when it was cut off at the model's limit, when it cites its text and left answers no
+  passage shows, or passages that stand in several places, which the researcher has not put back
+  or confirmed, when it holds references to check, when another set-up of its job read it
   differently (words in a text; names, choices or entries in an analysis or a table of
   contents, never prose), when it read a text corrected since (or an item of a table of contents since given other
   pages), and while it is not reviewed.
@@ -1738,7 +1859,7 @@ Three ways to read a project's texts as a whole, on this computer and with no mo
   words often beside it. A thousand lines at most are shown, spread over the documents; everything
   is counted and exported (XLSX with CSV).
 - **Quotations** ([#478](https://github.com/fmadore/Kalamu/issues/478)): one quotation typed, or all
-  those of a Word draft (between quotation marks, five words or more, or paragraphs set apart; text
+  those of a Word or LibreOffice draft (between quotation marks, five words or more, or paragraphs set apart; text
   and notes), found in the corrected text and graded exact, close, different or not found, with the
   words that differ and, where the draft cites a page, whether it agrees. Several documents that
   hold the same words are all named, and one that quotes them itself is said to. The draft is read,
@@ -1841,6 +1962,7 @@ is remembered per task. Details are in [formats.md](formats.md).
 | **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv`, TEI XML |
 | **Analysis** | `.txt`, `.md`, `.docx`, `.json` (answers by field, with reasons), `.xlsx` and `.csv` (one row per document, one column per field; for records one row per entry); later a column added to an existing `.xlsx` |
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
+| **References** | `.bib`, `.ris` and `.csl.json`, each with every reference kept; `.xlsx` and `.csv` (one row per reference, those left out included), `.json`; `.txt`, `.md` and `.docx` as an analysis |
 | **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
 
@@ -2355,13 +2477,17 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
   read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
-  freezes it; `--only-new` for what the pipeline has not read yet; `--turn`, `--split-double-pages`
+  freezes it; `--like <job>` for an earlier job's set-up in place of a pipeline; `--only-new` for what the
+  pipeline, or that set-up, has not read yet; `--turn`, `--split-double-pages`
   and `--fold` for every page, [as *Turn or crop…* and *Split double
-  pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md)), `watch <folder>` (each new
+  pages*](decisions/2026-12-25-every-page-turned-from-the-command-line.md); `--pages` for the pages to read of
+  a file, `--bibliography-pages` for those of its bibliography), `watch <folder>` (each new
   file read as it lands), `resume <job>`, `retry <job>` (its failed pieces), `pause <job>` and
   `cancel <job>` (one that the open app runs), `jobs`, `status <job>`,
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
-  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `models` (with the
+  on the standard output), `export <job> <format>` (`--source` for one file, `--replace` over files already there), `references <job>`
+  (the works its publications cite: listed, those to check alone, corrected, checked, left out, joined or split,
+  and written as one file), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
@@ -2370,7 +2496,7 @@ same engine, never a second way of doing the work:
   its themes with a synthesis and the next interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
-  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
+  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects continue` (a pipeline given the documents kept, shown first and approved by a code) and `projects continued`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
@@ -2422,7 +2548,7 @@ same engine, never a second way of doing the work:
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, or with new files that could not be read, 7 paused (a ceiling, the estimate, a
   provider), 8 a job, pipeline or file not found, 9 a workflow run waiting for the researcher to
-  approve a step, 130 interrupted.
+  approve a step, or a selection that changed before it was approved, 130 interrupted.
 - **Not in this version:** the review itself (correcting beside the source, regions drawn on a
   page, the player); a photograph prepared; a workflow step made from a prompt alone (pending
   `#498`'s shared model-choice rules); running a workflow straight from an exported file without
@@ -2625,11 +2751,13 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
   researcher turned the page.
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences with a short overlap.
-- **Reading inputs** for analyses: Word, PDF, Markdown, CSV and plain text, and a photographed
-  page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A Word file
-  is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a note,
-  and the notes after the text. A job made before version 2.3, which read none of these but the
-  tables, goes on reading its files as it did.
+- **Reading inputs** for analyses: Word, LibreOffice (`.odt`), PDF, Markdown, CSV and plain text, and a
+  photographed page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A word
+  processor's file is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a
+  note, and the notes after the text. Its headers and footers are not read, nor its pictures and comments,
+  which its row in New job counts. The two are read alike, by one set of rules
+  ([decision](decisions/2026-12-28-libreoffice-files.md)). A job made before version 2.3, which read none of
+  a Word file but its paragraphs and tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party

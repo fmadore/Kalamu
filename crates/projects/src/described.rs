@@ -4,6 +4,7 @@
 //! model reads or writes it, and no result changes it.
 
 use kalamu_core::provenance::{ProvenanceDescribed, ProvenanceDocument};
+use kalamu_core::reference::{Name, year_in};
 use kalamu_core::{
     CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, JobId,
     Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments, SourceId,
@@ -30,6 +31,44 @@ pub(crate) const CITATION_KEY: &str = "citation_key";
 /// A document's citation key, when its reference has one.
 pub(crate) fn citation_key(document: &Document) -> Option<&str> {
     document.reference.as_ref()?.key.as_deref()
+}
+
+/// Who made a document and when, for a table that names it beside others.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Made {
+    /// The names as a text cites them, the family names alone.
+    pub(crate) names: Vec<String>,
+    /// The names written whole: `Diallo, Aminata; Koné, Salif`.
+    pub(crate) whole: String,
+    pub(crate) year: Option<String>,
+}
+
+/// Its authors, or its editors, and its year as its reference in the researcher's library gives
+/// them; what the reference does not say, or a document without one, as its description does.
+pub(crate) fn made(document: &Document, defaults: &SourceDescription) -> Made {
+    let reference = document.reference.as_ref();
+    let part = |of: DescriptionField| {
+        let own = document.source_description.get(&of);
+        own.or_else(|| defaults.get(&of)).cloned()
+    };
+    let names = reference.map(|r| r.creators()).unwrap_or_default();
+    let (names, whole) = if names.is_empty() {
+        let creator = part(DescriptionField::Creator);
+        (
+            creator.iter().cloned().collect(),
+            creator.unwrap_or_default(),
+        )
+    } else {
+        let whole: Vec<String> = names.iter().map(Name::written).collect();
+        (names.iter().map(Name::short).collect(), whole.join("; "))
+    };
+    Made {
+        names,
+        whole,
+        year: reference
+            .and_then(|r| r.year())
+            .or_else(|| year_in(&part(DescriptionField::Date)?)),
+    }
 }
 
 /// One part of a document's description as it stands, and where it comes from.

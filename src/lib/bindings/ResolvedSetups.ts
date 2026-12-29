@@ -17,6 +17,11 @@ export type ResolvedSetups = { setups: Array<SetupChoice>, requests: Array<Setup
  */
 unplaced: Array<number>, 
 /**
+ * The sources, by their place in those asked about, read page by page, or passage by
+ * passage, so that pages can be chosen in them (#664).
+ */
+paged: Array<number>, 
+/**
  * At least one set-up, and nothing in `blockers`.
  */
 ready: boolean, 

@@ -34,7 +34,10 @@ describe('glossary', () => {
 			'searchable_pdf',
 			'alto',
 			'page_xml',
-			'tei'
+			'tei',
+			'bibtex',
+			'ris',
+			'csl_json'
 		];
 		expect(FORMATS).toEqual([...all, 'provenance']);
 		for (const f of FORMATS) expect(en.glossary.formats[f].length).toBeGreaterThan(20);

@@ -1,0 +1,416 @@
+{
+	"cited-article.pdf": [
+		{
+			"on": [
+				2
+			],
+			"printed": "Bamba, S. (2016). Radio et prédication. In K. Ouédraogo & P. Lindqvist (Eds.), Voix du fleuve (pp. 77–103). Lomé: Éditions du Golfe.",
+			"kind": "Book chapter",
+			"authors": [
+				"Bamba, S."
+			],
+			"date": "2016",
+			"title": "Radio et prédication",
+			"container": "Voix du fleuve",
+			"editors": [
+				"Ouédraogo, K.",
+				"Lindqvist, P."
+			],
+			"pages": "77–103",
+			"place": "Lomé",
+			"publisher": "Éditions du Golfe"
+		},
+		{
+			"on": [
+				2
+			],
+			"printed": "Çelik, A., Müller, H., & N’Guessan, K. A. (2020). Counting what is not counted. Journal of Invented Studies, 7(1), 1–22. https://doi.org/10.5555/jis.2020.0071",
+			"kind": "Journal article",
+			"authors": [
+				"Çelik, A.",
+				"Müller, H.",
+				"N’Guessan, K. A."
+			],
+			"date": "2020",
+			"title": "Counting what is not counted",
+			"container": "Journal of Invented Studies",
+			"volume": "7",
+			"issue": "1",
+			"pages": "1–22",
+			"doi": "10.5555/jis.2020.0071",
+			"either": [
+				"url"
+			]
+		},
+		{
+			"on": [
+				2
+			],
+			"printed": "Centre for Local History. (2008). Guide to the parish registers (Report No. 14). Abidjan.",
+			"kind": "Report",
+			"authors": [
+				"Centre for Local History"
+			],
+			"date": "2008",
+			"title": "Guide to the parish registers",
+			"issue": "14",
+			"place": "Abidjan",
+			"either": [
+				"publisher",
+				"volume",
+				"series"
+			]
+		},
+		{
+			"on": [
+				2,
+				3
+			],
+			"printed": "Diallo, A., & Koné, S. (2019). Archives et mémoire. Revue des études locales, 12(2), 41–58.",
+			"cut": "Archives et mémoire.",
+			"kind": "Journal article",
+			"authors": [
+				"Diallo, A.",
+				"Koné, S."
+			],
+			"date": "2019",
+			"title": "Archives et mémoire",
+			"container": "Revue des études locales",
+			"volume": "12",
+			"issue": "2",
+			"pages": "41–58"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "———. (2021). The mosque’s account books. Abidjan: Presses du Plateau.",
+			"kind": "Book",
+			"authors": [
+				"———"
+			],
+			"date": "2021",
+			"title": "The mosque’s account books",
+			"place": "Abidjan",
+			"publisher": "Presses du Plateau"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Inauguration of the great mosque. (1957, March 12). Le Courrier du Plateau, p. 3.",
+			"kind": "Newspaper article",
+			"date": "1957, March 12",
+			"title": "Inauguration of the great mosque",
+			"container": "Le Courrier du Plateau",
+			"pages": "3"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Kaboré, R. (2003). La plaine et le fleuve (2nd ed., Études villageoises). Lomé: Éditions du Golfe. ISBN 978-3-16-148410-0.",
+			"kind": "Book",
+			"authors": [
+				"Kaboré, R."
+			],
+			"date": "2003",
+			"title": "La plaine et le fleuve",
+			"edition": "2nd ed.",
+			"series": "Études villageoises",
+			"place": "Lomé",
+			"publisher": "Éditions du Golfe",
+			"isbn": "978-3-16-148410-0"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Ndiaye, M. (2014). Écrire la ville [Doctoral thesis, Université de Saint-Rémy].",
+			"kind": "Thesis",
+			"authors": [
+				"Ndiaye, M."
+			],
+			"date": "2014",
+			"title": "Écrire la ville",
+			"publisher": "Université de Saint-Rémy"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Ouattara, B., Sanogo, F., Lind, E., et al. (2018). Rural markets and Friday prayer. In Proceedings of the Fourth Conference on Invented Towns (pp. 12–19). Bergen.",
+			"kind": "Conference paper",
+			"authors": [
+				"Ouattara, B.",
+				"Sanogo, F.",
+				"Lind, E.",
+				"et al."
+			],
+			"date": "2018",
+			"title": "Rural markets and Friday prayer",
+			"container": "Proceedings of the Fourth Conference on Invented Towns",
+			"pages": "12–19",
+			"place": "Bergen"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Sawadogo, T. (n.d.). Notes sur le marché.",
+			"kind": "Other",
+			"authors": [
+				"Sawadogo, T."
+			],
+			"date": "n.d.",
+			"title": "Notes sur le marché",
+			"either": [
+				"kind"
+			]
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Traoré, M. (2022). Les radios rurales. Retrieved May 4, 2023, from https://example.org/radios-rurales",
+			"kind": "Web page",
+			"authors": [
+				"Traoré, M."
+			],
+			"date": "2022",
+			"title": "Les radios rurales",
+			"url": "https://example.org/radios-rurales",
+			"accessed": "May 4, 2023",
+			"either": [
+				"container"
+			]
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Yaméogo, J. de D. (1998a). Les greniers du nord. Ouagadougou: Presses du Plateau.",
+			"kind": "Book",
+			"authors": [
+				"Yaméogo, J. de D."
+			],
+			"date": "1998a",
+			"title": "Les greniers du nord",
+			"place": "Ouagadougou",
+			"publisher": "Presses du Plateau"
+		},
+		{
+			"on": [
+				3
+			],
+			"printed": "Yaméogo, J. de D. (1998b). Qui garde le registre ? Cahiers du Golfe, 31, 5–27.",
+			"kind": "Journal article",
+			"authors": [
+				"Yaméogo, J. de D."
+			],
+			"date": "1998b",
+			"title": "Qui garde le registre ?",
+			"container": "Cahiers du Golfe",
+			"volume": "31",
+			"pages": "5–27",
+			"either": [
+				"issue"
+			]
+		},
+		{
+			"on": [
+				4
+			],
+			"printed": "الحسن، عمر (2011). المساجد والأسواق. بيروت: دار النخيل.",
+			"kind": "Book",
+			"authors": [
+				"الحسن، عمر"
+			],
+			"date": "2011",
+			"title": "المساجد والأسواق",
+			"place": "بيروت",
+			"publisher": "دار النخيل"
+		},
+		{
+			"on": [
+				4
+			],
+			"printed": "سعيد، ليلى (1999). \"تاريخ النهر\". مجلة الدراسات المحلية، 4، 9–30.",
+			"kind": "Journal article",
+			"authors": [
+				"سعيد، ليلى"
+			],
+			"date": "1999",
+			"title": "تاريخ النهر",
+			"container": "مجلة الدراسات المحلية",
+			"volume": "4",
+			"pages": "9–30",
+			"either": [
+				"issue"
+			]
+		}
+	],
+	"cited-scan.jpg": [
+		{
+			"on": [
+				1
+			],
+			"printed": "17. DIALLO (Awa) et KONÉ (Seydou), « Archives et mémoire », Revue des études locales, vol. 12, n° 2, 2019, p. 41-58.",
+			"kind": "Journal article",
+			"authors": [
+				"DIALLO, Awa",
+				"KONÉ, Seydou"
+			],
+			"date": "2019",
+			"title": "Archives et mémoire",
+			"container": "Revue des études locales",
+			"volume": "12",
+			"issue": "2",
+			"pages": "41-58"
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "18. FAYE (Lamine), Petit lexique des écoles, Dakar, Éditions du Baobab, 1998, 212 p.",
+			"kind": "Book",
+			"authors": [
+				"FAYE, Lamine"
+			],
+			"date": "1998",
+			"title": "Petit lexique des écoles",
+			"place": "Dakar",
+			"publisher": "Éditions du Baobab"
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "19. ID., « Les mots de l’école », dans KEÏTA (Boubacar) (dir.), Langues en partage, Bamako, Imprimerie du Niger, 2001, p. 88-109.",
+			"kind": "Book chapter",
+			"authors": [
+				"ID."
+			],
+			"date": "2001",
+			"title": "Les mots de l’école",
+			"container": "Langues en partage",
+			"editors": [
+				"KEÏTA, Boubacar"
+			],
+			"pages": "88-109",
+			"place": "Bamako",
+			"publisher": "Imprimerie du Niger"
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "20. MINISTÈRE DE LA CULTURE, Inventaire des lieux de prière, Ouagadougou, 1984.",
+			"kind": "Report",
+			"authors": [
+				"MINISTÈRE DE LA CULTURE"
+			],
+			"date": "1984",
+			"title": "Inventaire des lieux de prière",
+			"place": "Ouagadougou",
+			"either": [
+				"kind",
+				"publisher"
+			]
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "21. NIKIÉMA (Rose), Marchés et mosquées du plateau, thèse de doctorat, Université de Saint-Rémy, 1991, 2 vol.",
+			"kind": "Thesis",
+			"authors": [
+				"NIKIÉMA, Rose"
+			],
+			"date": "1991",
+			"title": "Marchés et mosquées du plateau",
+			"publisher": "Université de Saint-Rémy",
+			"either": [
+				"volume"
+			]
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "22. OUATTARA (Bintou), « Prier au marché », Cahiers du Golfe, 28, 1995, p. 61-80.",
+			"kind": "Journal article",
+			"authors": [
+				"OUATTARA, Bintou"
+			],
+			"date": "1995",
+			"title": "Prier au marché",
+			"container": "Cahiers du Golfe",
+			"volume": "28",
+			"pages": "61-80",
+			"either": [
+				"issue"
+			]
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "23. SAWADOGO (Tidiane), Notes sur le marché, s. l., s. d.",
+			"kind": "Other",
+			"authors": [
+				"SAWADOGO, Tidiane"
+			],
+			"date": "s. d.",
+			"title": "Notes sur le marché",
+			"either": [
+				"kind",
+				"place"
+			]
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "24. SOW (Fatou), Femmes et savoirs, trad. de l’anglais par J. Lecomte, 3e éd., Lomé, Éditions du Golfe, 2009.",
+			"kind": "Book",
+			"authors": [
+				"SOW, Fatou"
+			],
+			"date": "2009",
+			"title": "Femmes et savoirs",
+			"translators": [
+				"Lecomte, J."
+			],
+			"edition": "3e éd.",
+			"place": "Lomé",
+			"publisher": "Éditions du Golfe"
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "25. « Une mosquée pour le quartier », Le Courrier du Plateau, 7 juin 1963, p. 2.",
+			"kind": "Newspaper article",
+			"date": "7 juin 1963",
+			"title": "Une mosquée pour le quartier",
+			"container": "Le Courrier du Plateau",
+			"pages": "2"
+		},
+		{
+			"on": [
+				1
+			],
+			"printed": "26. ZERBO (Issa), Le fleuve et la foi, Lomé, Éditions du Golfe, coll. « Études villageoises », 1987.",
+			"kind": "Book",
+			"authors": [
+				"ZERBO, Issa"
+			],
+			"date": "1987",
+			"title": "Le fleuve et la foi",
+			"series": "Études villageoises",
+			"place": "Lomé",
+			"publisher": "Éditions du Golfe"
+		}
+	]
+}

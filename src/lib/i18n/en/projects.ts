@@ -32,8 +32,9 @@ export const projects = {
 	keep: 'Keep on this computer',
 	lift: 'Lift the lock',
 	keptBadge: 'On this computer only',
+	/** What it changes elsewhere is the mark's to say (the glossary's `keptHere`). */
 	keptNotice: (date: string) =>
-		`Kept on this computer since ${date}. Its documents are read only by engines on this computer: Tesseract, Whisper, the vision and analysis models Kalamu downloads, and a server of your own at an address on this computer, unless you said that address leads to another computer. New job, workflows, the dictionary’s proposals, the review and the search by meaning offer nothing else, and Kalamu refuses any other.`,
+		`Kept on this computer since ${date}: only engines on this computer read its documents.`,
 	liftConfirm: (name: string) =>
 		`Lift the lock on “${name}”? Its documents could then be sent to a company’s service or to a server on the network, by you or by anyone using this computer, once a model there is chosen. What was read on this computer stays as it was. Keep it on this computer again at any time.`,
 	keptChoices: 'This project is kept on this computer: only engines on this computer are offered.',

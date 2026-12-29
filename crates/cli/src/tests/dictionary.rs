@@ -151,6 +151,7 @@ fn listed(
             kind: FieldKind::List { max: None },
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     };
     let setup = Setup {

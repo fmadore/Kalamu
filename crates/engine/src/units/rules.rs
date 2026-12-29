@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use kalamu_core::analysis::answer_text;
 use kalamu_core::contents::{PAGES, TITLE};
 use kalamu_core::{
-    DocumentUnit, FieldAnswer, JobId, PageHalf, PagesError, PieceRef, SeedProblem, SetupId,
-    SharedPage, SourceId, UnitId, file_names,
+    DocumentUnit, FieldAnswer, JobId, PageHalf, PageRange, PagesError, PieceRef, SeedProblem,
+    SetupId, SharedPage, SourceId, UnitId, file_names, page_ranges,
 };
 
 /// The pages a list such as `"1, 3-5, 8 (left)"` names, among the source's pieces, in the
@@ -45,7 +45,8 @@ fn read_pages(text: &str, pieces: &[PieceRef]) -> Result<(Vec<PieceRef>, Vec<Str
             continue;
         }
         let (range, half) = split_half(item);
-        let (first, last) = read_range(range).ok_or_else(|| PagesError::Unreadable(item.into()))?;
+        let PageRange { first, last } =
+            page_ranges::range(range).ok_or_else(|| PagesError::Unreadable(item.into()))?;
         if last > most {
             let from = first.max(most.saturating_add(1));
             unknown.push(if from == last {
@@ -94,20 +95,6 @@ fn split_half(item: &str) -> (&str, Option<PageHalf>) {
         }
     }
     (item, None)
-}
-
-/// `"3-5"`, `"3–5"`, `"p. 3"`, `"pp. 3-5"` → `(3, 5)`; a reversed range is unreadable.
-fn read_range(range: &str) -> Option<(u32, u32)> {
-    let range = range
-        .trim()
-        .trim_start_matches(|c: char| c.is_alphabetic() || c == '.' || c.is_whitespace());
-    let mut ends = range.split(['-', '–', '—']).map(str::trim);
-    let first: u32 = ends.next()?.parse().ok()?;
-    let last: u32 = match ends.next() {
-        Some(end) => end.parse().ok()?,
-        None => first,
-    };
-    (ends.next().is_none() && first >= 1 && first <= last).then_some((first, last))
 }
 
 /// The pages as the researcher reads and types them: `1, 3-5, 8 (left)`. Both halves of a

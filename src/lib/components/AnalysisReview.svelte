@@ -12,11 +12,14 @@
 	// is the researcher's, underlined in their blue and said to be (`ListAnswer` draws a list's
 	// names, `ListedNames` changes them). An analysis whose fields are
 	// one repeating group gives rows, page by page, reviewed in a table of its own
-	// (`RecordsReview`), which adds no names this way. An answer that quotes the text (an
-	// interview's themes) is a card per entry (`CitedAnswer`, changed by `CitedAnswers`); a
-	// passage selected in its transcript is added to an entry as the researcher's quotation from
-	// the selection's menu (`QuoteMenu`). A long interview read in parts says so above the
-	// answers, which are those of the step that brought the parts together (`parts.ts`).
+	// (`RecordsReview`), which adds no names this way; the works a publication cites are reviewed
+	// one reference at a time (`ReferencesReview`). An answer that quotes the text (an
+	// interview's themes, a question asked with its supporting passages) is a card per entry
+	// (`CitedAnswer`, changed by `CitedAnswers`); a passage selected in the text is added to an
+	// entry as the researcher's quotation from the selection's menu (`QuoteMenu`). Above them, one
+	// line says what Kalamu checked, that the words are the text's, and what it did not. A long
+	// text read in parts says so above the answers, which are those of the step that brought the
+	// parts together (`parts.ts`).
 	import { onMount, tick } from 'svelte';
 	import CitedAnswer from './CitedAnswer.svelte';
 	import CorrectionEditor from './CorrectionEditor.svelte';
@@ -27,6 +30,7 @@
 	import PartsNotice from './PartsNotice.svelte';
 	import QuoteMenu from './QuoteMenu.svelte';
 	import RecordsReview from './RecordsReview.svelte';
+	import ReferencesReview from './ReferencesReview.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
 	import SearchBar from './SearchBar.svelte';
 	import SiglaKey from './SiglaKey.svelte';
@@ -46,19 +50,20 @@
 	import { ListedNames } from '#lib/listedNames.svelte.js';
 	import { partsOf, wholeView } from '#lib/parts.js';
 	import { pieceCost, pieceLabel } from '#lib/pieces.js';
-	import { groupOf } from '#lib/records.js';
+	import { groupOf, isBibliography } from '#lib/records.js';
 	import { ownRegions } from '#lib/regions.svelte.js';
 	import { Review } from '#lib/review.svelte.js';
 	import { find, searchable } from '#lib/search.js';
 	import { guardDraft } from '#lib/nav.svelte.js';
-	import { type ReviewFind } from '#lib/state.svelte.js';
+	import type { ReviewAnswer, ReviewFind } from '#lib/state.svelte.js';
 
 	let {
 		jobId,
 		sourceId,
 		find: opening,
 		start,
-		lead: leadSetup
+		lead: leadSetup,
+		answer: opened
 	}: {
 		jobId: string;
 		sourceId: string;
@@ -67,6 +72,9 @@
 		start?: number;
 		/** The set-up to show first: an item's from the list of what to check. */
 		lead?: string;
+		/** The answer to open on, from a comparison table: its field, one of its entries, and one
+		 * of the passages it rests on. */
+		answer?: ReviewAnswer;
 	} = $props();
 	const m = messages();
 	// svelte-ignore state_referenced_locally
@@ -84,6 +92,8 @@
 	const fields = $derived(setups[0]?.prompt.schema?.fields ?? []);
 	/** Records: rows page by page, reviewed in their own table. */
 	const records = $derived(groupOf(setups[0]?.prompt.schema) !== null);
+	/** The works a publication cites, reviewed one reference at a time (#664). */
+	const references = $derived(isBibliography(setups[0]?.prompt.schema));
 	/** Scan pages and split-at-fold halves in preview order, matching `piece_preview`. */
 	const pagePlaces = $derived.by(() => {
 		if (!source || (source.kind !== 'pdf' && source.kind !== 'image')) return [];
@@ -145,18 +155,23 @@
 		return clearFound;
 	});
 
-	// Opened from a project's search on an answer: that field brought into view, once.
-	let opened = false;
-	$effect(() => {
-		const key = opening?.field;
-		if (opened || !key || !answersPane || !shown.some((f) => f.key === key)) return;
-		opened = true;
-		void tick().then(() =>
-			answersPane
-				?.querySelector(`[data-field="${CSS.escape(key)}"]`)
-				?.scrollIntoView({ block: 'start' })
-		);
-	});
+	/** The field the review was opened on: a search's, or a comparison table's. */
+	const openedOn = $derived(opened?.field ?? opening?.field);
+
+	/** Brings it into view, or the one of its entries named, and shows the passage named where it
+	 * stands in the text: once the answers are there, which come after the fields. */
+	async function showOpened() {
+		if (!openedOn) return;
+		await tick();
+		const field = answersPane?.querySelector(`[data-field="${CSS.escape(openedOn)}"]`);
+		const at = opened?.entry;
+		const entry = at === undefined ? null : field?.querySelector(`[data-entry="${at}"]`);
+		(entry ?? field)?.scrollIntoView({ block: 'start' });
+		if (opened?.entry === undefined || opened.quote === undefined) return;
+		const said = citedOf(answersOf(lead), opened.field)?.entries[opened.entry];
+		const passage = said?.evidence[opened.quote];
+		if (passage) cited.show(passage);
+	}
 
 	/** The researcher's regions on the scan page shown (#84). */
 	// svelte-ignore state_referenced_locally
@@ -201,6 +216,13 @@
 
 	/** The fields of entries that quote the text, to which a passage selected in it is added. */
 	const quoting = $derived(fields.filter((f) => f.kind.type === 'cited'));
+	/** Whether any answer has a quotation, which Kalamu found in the text and only the
+	 * researcher can say supports it. */
+	const quoted = $derived(
+		quoting.some((f) =>
+			witnesses.some((w) => citedOf(w.answers, f.key)?.entries.some((e) => e.evidence.length > 0))
+		)
+	);
 
 	/** Adds the passage selected in the transcript to an entry as the researcher's quotation,
 	 * with the toast's Undo. */
@@ -252,7 +274,7 @@
 		}
 	}
 
-	/** A long interview read in parts: how many, and those that could not be read. */
+	/** A long text read in parts: how many, and those that could not be read. */
 	const parts = $derived(
 		partsOf(review.views, setups[0]?.id, cited.source?.turns, cited.source?.pages)
 	);
@@ -267,7 +289,10 @@
 	const editedSetup = $derived(setups.find((s) => s.id === editing?.setupId));
 
 	onMount(() => {
-		void review.load().then(() => cited.load());
+		void review
+			.load()
+			.then(() => cited.load())
+			.then(showOpened);
 		const release = guardDraft({
 			dirty: () =>
 				cited.unsaved || (editing !== null && JSON.stringify(editing.draft) !== editing.from),
@@ -317,7 +342,9 @@
 	<span class="mono">{lead?.model_version ?? setups[0]?.model ?? ''}{pieceCost(lead, m)}</span>
 {/snippet}
 
-{#if records}
+{#if references}
+	<ReferencesReview {review} {start} />
+{:else if records}
 	<RecordsReview {review} {start} />
 {:else}
 	<!-- Each opening is a menu of its own. A menu says it has closed a moment after it hides, so
@@ -424,10 +451,11 @@
 			{#if parts}
 				<PartsNotice {jobId} {parts} onerror={(message) => (review.error = message)} />
 			{/if}
+			{#if quoted}<p class="checked">{m.cited.checked}</p>{/if}
 			{#if shown.length === 0}<p class="muted">{m.review.noAnswerFound}</p>{/if}
 			{#each shown as f (f.key)}
 				{const readings = $derived(collate(f.key, witnesses))}
-				<div class={['answer', { opened: opening?.field === f.key }]} data-field={f.key}>
+				<div class={['answer', { opened: openedOn === f.key }]} data-field={f.key}>
 					<h2>{f.label}</h2>
 					{#if f.kind.type === 'cited'}
 						<CitedAnswer
@@ -437,6 +465,7 @@
 								const v = viewOf(s);
 								return v && v.status !== 'failed' ? answersOf(v) : null;
 							}}
+							modelOf={(s) => viewOf(s)?.ai_fields ?? []}
 							{comparing}
 							{cited}
 						/>
@@ -510,7 +539,13 @@
 	.answer:first-child {
 		border-top: 0;
 	}
-	/* The answer a project's search opened on. */
+	.checked {
+		padding-bottom: var(--space-3);
+		font-family: var(--font-ui);
+		font-size: var(--type-sm);
+		color: var(--text-secondary);
+	}
+	/* The answer a project's search or its comparison table opened on. */
 	.answer.opened {
 		scroll-margin-top: var(--space-3);
 		box-shadow: inset 3px 0 0 var(--text-muted);

@@ -11,7 +11,7 @@ import type { SetupRequest } from '../bindings/SetupRequest.js';
 import type { TextTooLong } from '../bindings/TextTooLong.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
-import { BULLETIN_TITLE, INTERVIEW_TITLE } from './mockNames.js';
+import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
 
 export const SCREENING_JOB = '00000000-0000-0000-0000-0000000000s1';
 const SCREENING_SETUP = '00000000-0000-0000-0000-0000000000s2';
@@ -20,8 +20,10 @@ const SCREENING_SETUP = '00000000-0000-0000-0000-0000000000s2';
 const SCREENING_PROMPT = '3f6c0a9e1b2d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6';
 /** An ordinary page's text; a recording of the sample data holds about eight of them. */
 const CHARS_PER_PAGE = 2_500;
-export const SCREENING_QUESTION =
-	'How Catholic and Muslim associations dealt with the colonial administration';
+export const SCREENING_QUESTION = say(
+	'How Catholic and Muslim associations dealt with the colonial administration',
+	'Les rapports des associations catholiques et musulmanes avec l’administration coloniale'
+);
 
 /** What the sample screening answered, by the document's title. */
 const ANSWERS: Record<string, string> = {

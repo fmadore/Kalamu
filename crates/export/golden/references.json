@@ -1,0 +1,1174 @@
+{
+  "joined": [
+    {
+      "fields": {
+        "authors": [
+          "Diallo, A.",
+          "Koné, S."
+        ],
+        "consulted_on": "",
+        "date": "2019",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "2",
+        "kind_of_work": "Journal article",
+        "language": "",
+        "my_theme": "",
+        "pages": "41–58",
+        "place": "",
+        "published_in": "Revue des études locales",
+        "publisher_or_institution": "",
+        "reference_as_printed": "Diallo, A. & S. Koné (2019). Archives et mémoire. Revue des études locales, 12(2), 41–58.",
+        "series": "",
+        "title": "Archives et mémoire",
+        "to_check": "",
+        "translators": [],
+        "volume": "12",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "pages": [
+        "24",
+        "25"
+      ],
+      "positions": [
+        2,
+        1
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "corrected": false,
+      "label": "24",
+      "piece": {
+        "kind": "page",
+        "number": 24
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "label": "25",
+      "piece": {
+        "kind": "page",
+        "number": 25
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "label": "26",
+      "piece": {
+        "kind": "page",
+        "number": 26
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "failed": "The page could not be read",
+      "label": "27",
+      "piece": {
+        "kind": "page",
+        "number": 27
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    },
+    {
+      "corrected": false,
+      "label": "28",
+      "piece": {
+        "kind": "page",
+        "number": 28
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": ""
+    }
+  ],
+  "provenance": {
+    "corrected": [
+      2
+    ],
+    "cost_usd": 0.002,
+    "created_at": 0,
+    "engine": "cloud",
+    "generator": {
+      "name": "Kalamu",
+      "version": "0.1.0"
+    },
+    "languages": {
+      "mode": "auto"
+    },
+    "model": "gemini-3.8-flash",
+    "options": {
+      "diarize": false,
+      "speakers": null,
+      "temperature": null,
+      "timestamps": false
+    },
+    "pieces": 5,
+    "prompt": {
+      "preset_id": "text_extraction.printed_diplomatic",
+      "preset_name": "Printed document, diplomatic",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "text": "Transcribe.",
+      "user_prompt": "Transcribe this page."
+    },
+    "provider": "gemini",
+    "references": {
+      "counts": {
+        "corrected": 0,
+        "found": 10,
+        "included": 9,
+        "left_out": 1,
+        "pages_not_read": 1,
+        "pages_without": 0,
+        "to_check": 5
+      },
+      "read": [
+        {
+          "key": "ba2001etat",
+          "pages": [
+            "24"
+          ],
+          "positions": [
+            1
+          ]
+        },
+        {
+          "key": "diallo2019archives",
+          "pages": [
+            "24",
+            "25"
+          ],
+          "positions": [
+            2,
+            1
+          ]
+        },
+        {
+          "key": "diallo2019archivesa",
+          "pages": [
+            "25"
+          ],
+          "positions": [
+            2
+          ]
+        },
+        {
+          "key": "diallocarnets",
+          "pages": [
+            "25"
+          ],
+          "positions": [
+            3
+          ]
+        },
+        {
+          "key": "ministere1957rapport",
+          "pages": [
+            "26"
+          ],
+          "positions": [
+            1
+          ]
+        },
+        {
+          "key": "refa",
+          "left_out": true,
+          "pages": [
+            "26"
+          ],
+          "positions": [
+            2
+          ]
+        },
+        {
+          "key": "ref1981unesco",
+          "pages": [
+            "26"
+          ],
+          "positions": [
+            3
+          ]
+        },
+        {
+          "key": "ref1998",
+          "pages": [
+            "28"
+          ],
+          "positions": [
+            1
+          ]
+        },
+        {
+          "key": "refb",
+          "pages": [
+            "28"
+          ],
+          "positions": [
+            2
+          ]
+        },
+        {
+          "key": "ref1919lettre",
+          "pages": [
+            "28"
+          ],
+          "positions": [
+            3
+          ]
+        }
+      ]
+    },
+    "request": [
+      {
+        "name": "generationConfig.thinkingConfig.thinkingLevel",
+        "value": "low"
+      },
+      {
+        "name": "generationConfig.maxOutputTokens",
+        "value": "65535"
+      }
+    ],
+    "reviewed": [
+      1,
+      2
+    ],
+    "schema_version": 1,
+    "source": {
+      "file_name": "sahel.pdf",
+      "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "size_bytes": 1024
+    },
+    "task": "analysis",
+    "usage": {
+      "audio_seconds": 0.0,
+      "batch": false,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "pages": 0
+    }
+  },
+  "references": [
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": "=islam"
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "ba2001etat",
+      "pages": [
+        "24"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [],
+        "container": "",
+        "date": "2001",
+        "doi": "",
+        "doubt": "",
+        "edition": "2e éd.",
+        "editors": [
+          "Bâ, M."
+        ],
+        "isbn": "978-2-07-036002-4",
+        "issn": "",
+        "issue": "",
+        "kind": "Book",
+        "language": "",
+        "pages": "",
+        "place": "Dakar",
+        "printed": "Bâ, M. (dir.) 2001. L’État & l’islam {essai} : 50 % de foi_pratique. 2e éd. Dakar : Éd. du Fleuve & Fils (Études, 3). ISBN 978-2-07-036002-4.",
+        "publisher": "Éd. du Fleuve & Fils",
+        "series": "Études",
+        "title": "L’État & l’islam {essai} : 50 % de foi_pratique",
+        "translators": [],
+        "url": "",
+        "volume": "3"
+      },
+      "positions": [
+        1
+      ],
+      "reasons": [],
+      "to_check": false
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "diallo2019archives",
+      "pages": [
+        "24",
+        "25"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [
+          "Diallo, A.",
+          "Koné, S."
+        ],
+        "container": "Revue des études locales",
+        "date": "2019",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "2",
+        "kind": "Journal article",
+        "language": "",
+        "pages": "41–58",
+        "place": "",
+        "printed": "Diallo, A. & S. Koné (2019). Archives et mémoire. Revue des études locales, 12(2), 41–58.",
+        "publisher": "",
+        "series": "",
+        "title": "Archives et mémoire",
+        "translators": [],
+        "url": "",
+        "volume": "12"
+      },
+      "positions": [
+        2,
+        1
+      ],
+      "reasons": [],
+      "to_check": false
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "diallo2019archivesa",
+      "pages": [
+        "25"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [
+          "Diallo, A."
+        ],
+        "container": "Histoire et mémoire au Burkina Faso",
+        "date": "2019a",
+        "doi": "https://doi.org/10.1000/ab_12",
+        "doubt": "",
+        "edition": "",
+        "editors": [
+          "Bâ, M.",
+          "King, Jean, Jr."
+        ],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Book chapter",
+        "language": "",
+        "pages": "7",
+        "place": "Paris",
+        "printed": "Diallo, A. 2019a. « Archives du Sahel. » In Histoire et mémoire au Burkina Faso, edited by M. Bâ and Jean King, Jr., translated by F. Müller, 7. Paris. https://doi.org/10.1000/ab_12",
+        "publisher": "",
+        "series": "",
+        "title": "Archives du Sahel",
+        "translators": [
+          "Müller, F."
+        ],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        2
+      ],
+      "reasons": [],
+      "to_check": false
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "inferred": [
+        {
+          "from": "diallo2019archivesa",
+          "names": [
+            "Diallo, A."
+          ],
+          "part": "authors"
+        }
+      ],
+      "key": "diallocarnets",
+      "pages": [
+        "25"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [
+          "———"
+        ],
+        "container": "",
+        "date": "n.d.",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Thesis",
+        "language": "",
+        "pages": "",
+        "place": "",
+        "printed": "———. n.d. Carnets. Thèse de doctorat, Université de Ouagadougou.",
+        "publisher": "Université de Ouagadougou",
+        "series": "",
+        "title": "Carnets",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        3
+      ],
+      "reasons": [
+        {
+          "kind": "repeated",
+          "part": "authors"
+        }
+      ],
+      "to_check": true
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "ministere1957rapport",
+      "pages": [
+        "26"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [
+          "{Ministère de la Culture, Burkina Faso}",
+          "et al."
+        ],
+        "container": "",
+        "date": "12 mars 1957",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Report",
+        "language": "",
+        "pages": "",
+        "place": "Ouagadougou",
+        "printed": "Ministère de la Culture, Burkina Faso, et al. Rapport annuel. Ouagadougou, 12 mars 1957.",
+        "publisher": "",
+        "series": "",
+        "title": "Rapport annuel",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        1
+      ],
+      "reasons": [],
+      "to_check": false
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": false,
+      "key": "refa",
+      "pages": [
+        "26"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [],
+        "container": "",
+        "date": "",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Other",
+        "language": "",
+        "pages": "",
+        "place": "",
+        "printed": "3 The committee met twice that year.",
+        "publisher": "",
+        "series": "",
+        "title": "",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        2
+      ],
+      "reasons": [
+        {
+          "kind": "unclassified"
+        },
+        {
+          "kind": "missing",
+          "part": "title"
+        },
+        {
+          "kind": "missing",
+          "part": "date"
+        }
+      ],
+      "to_check": false
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "ref1981unesco",
+      "pages": [
+        "26"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [],
+        "container": "The Times",
+        "date": "March 1981",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Newspaper article",
+        "language": "",
+        "pages": "",
+        "place": "",
+        "printed": "The UNESCO General History. The Times, March 1981.",
+        "publisher": "",
+        "series": "",
+        "title": "The UNESCO General History",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        3
+      ],
+      "reasons": [
+        {
+          "kind": "end_missing"
+        }
+      ],
+      "to_check": true
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "ref1998",
+      "pages": [
+        "28"
+      ],
+      "parts": {
+        "accessed": "",
+        "authors": [
+          "أحمد, محمد"
+        ],
+        "container": "",
+        "date": "1998",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Book",
+        "language": "",
+        "pages": "",
+        "place": "القاهرة",
+        "printed": "أحمد، محمد. تاريخ الإسلام. القاهرة، 1998.",
+        "publisher": "",
+        "series": "",
+        "title": "تاريخ الإسلام",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        1
+      ],
+      "reasons": [
+        {
+          "kind": "start_missing"
+        }
+      ],
+      "to_check": true
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "inferred": [
+        {
+          "from": "ref1998",
+          "names": [
+            "أحمد, محمد"
+          ],
+          "part": "authors"
+        }
+      ],
+      "key": "refb",
+      "pages": [
+        "28"
+      ],
+      "parts": {
+        "accessed": "3 May 2020",
+        "authors": [
+          "———"
+        ],
+        "container": "",
+        "date": "",
+        "doi": "",
+        "doubt": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Web page",
+        "language": "",
+        "pages": "",
+        "place": "",
+        "printed": "———. https://example.org/a_b?q={x}, consulted 3 May 2020.",
+        "publisher": "",
+        "series": "",
+        "title": "",
+        "translators": [],
+        "url": "https://example.org/a_b?q={x}",
+        "volume": ""
+      },
+      "positions": [
+        2
+      ],
+      "reasons": [
+        {
+          "kind": "missing",
+          "part": "title"
+        },
+        {
+          "kind": "repeated",
+          "part": "authors"
+        }
+      ],
+      "to_check": true
+    },
+    {
+      "checked": false,
+      "corrected": false,
+      "fields": {
+        "my_theme": ""
+      },
+      "file": "sahel.pdf",
+      "included": true,
+      "key": "ref1919lettre",
+      "pages": [
+        "28"
+      ],
+      "parts": {
+        "accessed": "au printemps",
+        "authors": [
+          "—",
+          "—"
+        ],
+        "container": "ANOM",
+        "date": "1919–1921",
+        "doi": "",
+        "doubt": "la date",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind": "Archives",
+        "language": "",
+        "pages": "",
+        "place": "",
+        "printed": "—; —. Lettre. ANOM, 14 MIOM 2288. s.d., vu au printemps.",
+        "publisher": "",
+        "series": "",
+        "title": "Lettre",
+        "translators": [],
+        "url": "",
+        "volume": ""
+      },
+      "positions": [
+        3
+      ],
+      "reasons": [
+        {
+          "kind": "said",
+          "words": "la date"
+        },
+        {
+          "kind": "unresolved",
+          "part": "authors"
+        },
+        {
+          "kind": "not_printed",
+          "part": "date"
+        }
+      ],
+      "to_check": true
+    }
+  ],
+  "rows": [
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [],
+        "consulted_on": "",
+        "date": "2001",
+        "doi": "",
+        "edition": "2e éd.",
+        "editors": [
+          "Bâ, M."
+        ],
+        "isbn": "978-2-07-036002-4",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Book",
+        "language": "",
+        "my_theme": "=islam",
+        "pages": "",
+        "place": "Dakar",
+        "published_in": "",
+        "publisher_or_institution": "Éd. du Fleuve & Fils",
+        "reference_as_printed": "Bâ, M. (dir.) 2001. L’État & l’islam {essai} : 50 % de foi_pratique. 2e éd. Dakar : Éd. du Fleuve & Fils (Études, 3). ISBN 978-2-07-036002-4.",
+        "series": "Études",
+        "title": "L’État & l’islam {essai} : 50 % de foi_pratique",
+        "to_check": "",
+        "translators": [],
+        "volume": "3",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "24",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "Diallo, A.",
+          "Koné, S."
+        ],
+        "consulted_on": "",
+        "date": "2019",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Journal article",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "",
+        "publisher_or_institution": "",
+        "reference_as_printed": "Diallo, A. & S. Koné (2019). Archives et mémoire.",
+        "series": "",
+        "title": "Archives et mémoire",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "24",
+      "position": 2,
+      "reviewed": false
+    },
+    {
+      "continues": "24",
+      "corrected": false,
+      "fields": {
+        "authors": [],
+        "consulted_on": "",
+        "date": "",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "2",
+        "kind_of_work": "Journal article",
+        "language": "",
+        "my_theme": "",
+        "pages": "41–58",
+        "place": "",
+        "published_in": "Revue des études locales",
+        "publisher_or_institution": "",
+        "reference_as_printed": "Revue des études locales, 12(2), 41–58.",
+        "series": "",
+        "title": "",
+        "to_check": "",
+        "translators": [],
+        "volume": "12",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "25",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "Diallo, A."
+        ],
+        "consulted_on": "",
+        "date": "2019a",
+        "doi": "https://doi.org/10.1000/ab_12",
+        "edition": "",
+        "editors": [
+          "Bâ, M.",
+          "King, Jean, Jr."
+        ],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Book chapter",
+        "language": "",
+        "my_theme": "",
+        "pages": "7",
+        "place": "Paris",
+        "published_in": "Histoire et mémoire au Burkina Faso",
+        "publisher_or_institution": "",
+        "reference_as_printed": "Diallo, A. 2019a. « Archives du Sahel. » In Histoire et mémoire au Burkina Faso, edited by M. Bâ and Jean King, Jr., translated by F. Müller, 7. Paris. https://doi.org/10.1000/ab_12",
+        "series": "",
+        "title": "Archives du Sahel",
+        "to_check": "",
+        "translators": [
+          "Müller, F."
+        ],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "25",
+      "position": 2,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "———"
+        ],
+        "consulted_on": "",
+        "date": "n.d.",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Thesis",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "",
+        "publisher_or_institution": "Université de Ouagadougou",
+        "reference_as_printed": "———. n.d. Carnets. Thèse de doctorat, Université de Ouagadougou.",
+        "series": "",
+        "title": "Carnets",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "25",
+      "position": 3,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "{Ministère de la Culture, Burkina Faso}",
+          "et al."
+        ],
+        "consulted_on": "",
+        "date": "12 mars 1957",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Report",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "Ouagadougou",
+        "published_in": "",
+        "publisher_or_institution": "",
+        "reference_as_printed": "Ministère de la Culture, Burkina Faso, et al. Rapport annuel. Ouagadougou, 12 mars 1957.",
+        "series": "",
+        "title": "Rapport annuel",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "26",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [],
+        "consulted_on": "",
+        "date": "",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Other",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "",
+        "publisher_or_institution": "",
+        "reference_as_printed": "3 The committee met twice that year.",
+        "series": "",
+        "title": "",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "26",
+      "position": 2,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [],
+        "consulted_on": "",
+        "date": "March 1981",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Newspaper article",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "The Times",
+        "publisher_or_institution": "",
+        "reference_as_printed": "The UNESCO General History. The Times, March 1981.",
+        "series": "",
+        "title": "The UNESCO General History",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "26",
+      "position": 3,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "أحمد, محمد"
+        ],
+        "consulted_on": "",
+        "date": "1998",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Book",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "القاهرة",
+        "published_in": "",
+        "publisher_or_institution": "",
+        "reference_as_printed": "أحمد، محمد. تاريخ الإسلام. القاهرة، 1998.",
+        "series": "",
+        "title": "تاريخ الإسلام",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "28",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "———"
+        ],
+        "consulted_on": "3 May 2020",
+        "date": "",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Web page",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "",
+        "publisher_or_institution": "",
+        "reference_as_printed": "———. https://example.org/a_b?q={x}, consulted 3 May 2020.",
+        "series": "",
+        "title": "",
+        "to_check": "",
+        "translators": [],
+        "volume": "",
+        "web_address": "https://example.org/a_b?q={x}"
+      },
+      "file": "sahel.pdf",
+      "page": "28",
+      "position": 2,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "authors": [
+          "—",
+          "—"
+        ],
+        "consulted_on": "au printemps",
+        "date": "1919–1921",
+        "doi": "",
+        "edition": "",
+        "editors": [],
+        "isbn": "",
+        "issn": "",
+        "issue": "",
+        "kind_of_work": "Archives",
+        "language": "",
+        "my_theme": "",
+        "pages": "",
+        "place": "",
+        "published_in": "ANOM",
+        "publisher_or_institution": "",
+        "reference_as_printed": "—; —. Lettre. ANOM, 14 MIOM 2288. s.d., vu au printemps.",
+        "series": "",
+        "title": "Lettre",
+        "to_check": "la date",
+        "translators": [],
+        "volume": "",
+        "web_address": ""
+      },
+      "file": "sahel.pdf",
+      "page": "28",
+      "position": 3,
+      "reviewed": false
+    }
+  ],
+  "schema": "kalamu-result",
+  "schema_version": 1,
+  "setup": {
+    "label": "gemini-flash",
+    "model": "gemini-3.8-flash",
+    "prompt": "Printed document, diplomatic",
+    "provider": "gemini"
+  },
+  "source": {
+    "file_name": "sahel.pdf",
+    "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "size_bytes": 1024
+  },
+  "task": "analysis"
+}

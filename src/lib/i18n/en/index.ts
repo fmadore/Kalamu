@@ -28,6 +28,10 @@ import { agreement, pipeline, scores, workflows } from './workflows.js';
 import { dictionary, pseudonyms } from './dictionary.js';
 import { meaning, meaningAnswer, search } from './search.js';
 import { concordance, coverage, quotations, timeline } from './reading.js';
+import { newFiles } from './newFiles.js';
+import { handoff } from './handoff.js';
+import { matrix } from './matrix.js';
+import { bibliography } from './bibliography.js';
 import { originals, projectFile, projects, references } from './projects.js';
 import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
 import { allJobs, jobs, modelLoad, queue } from './jobs.js';
@@ -111,6 +115,10 @@ export const en = {
 	close,
 	projectFile,
 	originals,
+	newFiles,
+	handoff,
+	matrix,
+	bibliography,
 	textSize,
 	os,
 	ollamaHere,

@@ -14,12 +14,14 @@
     "failed": 1,
     "not_read": 0,
     "reviewed": 2,
-    "flagged": 2,
-    "unresolved": 1,
+    "flagged": 3,
+    "unresolved": 2,
     "reasons": {
       "failed": 0,
       "not_read": 0,
       "truncated": 0,
+      "passages": 0,
+      "references": 0,
       "disagrees": 0,
       "stale": 0,
       "not_reviewed": 0
@@ -173,6 +175,11 @@
       "revision": "3f9a1c07be52",
       "answered_at": 1778000000000,
       "signals": [
+        {
+          "kind": "passages",
+          "left_out": 2,
+          "unsure": 1
+        },
         {
           "kind": "not_reviewed"
         }

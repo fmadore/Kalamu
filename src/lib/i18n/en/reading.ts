@@ -88,10 +88,10 @@ export const quotations = {
 	oneHint:
 		'Put [...] where the quotation is cut. Capitals, punctuation and spaces are not compared.',
 	check: 'Check it',
-	draft: 'Check a Word draft…',
+	draft: 'Check a draft…',
 	draftHint:
-		'Reads a .docx: what stands between quotation marks, five words or more, and paragraphs set apart as quotations, in the text and in the notes.',
-	fileType: 'Word document',
+		'Reads a Word or LibreOffice file (.docx, .odt): what stands between quotation marks, five words or more, and paragraphs set apart as quotations, in the text and in the notes.',
+	fileType: 'Word or LibreOffice document',
 	checking: 'Checking…',
 	of: (name: string) => `Quotations in ${name}`,
 	noneInDraft:

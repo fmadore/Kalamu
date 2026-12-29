@@ -8,7 +8,7 @@ use crate::{table_csv, table_xlsx};
 
 /// One row per page (text extraction), per segment (transcription), per document (analysis, a
 /// quick decision) or per entry (records, a table of contents), as CSV for R, Python and other
-/// tools.
+/// tools. An analysis that reads bibliographies has a row per reference.
 pub struct CsvExporter;
 
 /// The same table as [`CsvExporter`]'s, as an Excel workbook, which opens by double-click in a
@@ -51,32 +51,34 @@ impl Exporter for XlsxExporter {
     }
 }
 
-/// The table, and for an analysis that cites the text one row per quotation beside it
-/// (`<name>.quotations.csv`, `<name>.quotations.xlsx`), and for records read with the page before
-/// one row per entry with those a page break cut joined (`<name>.joined.csv`), each written by `write`.
+/// The table; beside it, for an analysis that cites the text, one row per quotation
+/// (`<name>.quotations.csv`, `<name>.quotations.xlsx`) and, when there are any, the answers no
+/// quotation shows (`<name>.exceptions.csv`); for records read with the page before, one row per
+/// entry with those a page break cut joined (`<name>.joined.csv`). Each is written by `write`.
 fn files(
     exporter: &dyn Exporter,
     doc: &ExportDocument,
     write: impl Fn(&Table) -> Result<Vec<u8>, ExportError>,
 ) -> Result<Vec<ExportFile>, ExportError> {
     let extension = exporter.format().extension();
-    let mut files = vec![ExportFile {
-        suffix: extension.to_owned(),
-        bytes: write(&table(doc))?,
-    }];
+    let mut files = vec![ExportFile::new(extension, write(&table(doc))?)];
     if let Some(fields) = crate::cited::fields(doc) {
+        let quotations = crate::cited::evidence::passages(doc, fields);
+        let suffix = format!("quotations.{extension}");
+        files.push(ExportFile::new(suffix, write(&quotations)?));
+        let exceptions = crate::cited::evidence::exceptions(doc, fields);
+        let suffix = format!("exceptions.{extension}");
         files.push(ExportFile {
-            suffix: format!("quotations.{extension}"),
-            bytes: write(&crate::cited::quotations(doc, fields))?,
+            only_over: exceptions.rows.is_empty(),
+            ..ExportFile::new(suffix, write(&exceptions)?)
         });
     }
     if doc.setup.options.page_before
+        && doc.references.is_none()
         && let Some(columns) = crate::records::columns(doc)
     {
-        files.push(ExportFile {
-            suffix: format!("joined.{extension}"),
-            bytes: write(&crate::records::joined::table(doc, columns))?,
-        });
+        let joined = write(&crate::records::joined::table(doc, columns))?;
+        files.push(ExportFile::new(format!("joined.{extension}"), joined));
     }
     Ok(files)
 }
@@ -86,6 +88,10 @@ fn files(
 /// spreadsheet, and the JSON export keeps the text exactly for a program. The workbook holds
 /// every cell as text and needs no guarding.
 fn table(doc: &ExportDocument) -> Table {
+    // A bibliography: one row per reference, those a page break cut whole.
+    if let (Some(read), Some(schema)) = (&doc.references, &doc.setup.prompt.schema) {
+        return crate::references::table(std::slice::from_ref(read), schema);
+    }
     // Records: one row per entry, however many pages.
     if let Some(columns) = crate::records::columns(doc) {
         return crate::records::table(doc, columns);

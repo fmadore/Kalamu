@@ -63,8 +63,8 @@ it in order. The files in `samples` and `mine` may be sent to Mistral and Gemini
   settings and keys are there, and **Settings › About** says *Version 2.3.0*. A search in a project
   finds what it found before. The first one takes longer.
 - [ ] **7. Your chapter's quotations.** In the project's **Search**, choose **Quotations**, then
-  **Check a Word draft…**, with the chapter still open in Word. The verdicts are right, those of the
-  notes too, and **Open in the review** shows the page.
+  **Check a draft…**, with the chapter still open in Word or LibreOffice. The verdicts are right, those of
+  the notes too, and **Open in the review** shows the page.
 - [ ] **8. Words in context and the timeline**, in your largest project. List a common word, open one
   of its lines, and export the counts to Excel. Open **Timeline**. Neither makes you wait. Then
   choose French in **Settings › General** and look at both again: nothing is in English, and nothing

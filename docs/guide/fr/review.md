@@ -94,10 +94,27 @@ Depuis un terminal, `kalamu-cli compare` fait la même chose : voyez [Comparer 
 Les réponses sont affichées champ par champ à côté du document. Chacune s’accompagne de la justification du modèle. Elle vous aide à juger, mais ce n’est pas une preuve : revenez au texte.
 
 - **Corrigez une réponse** sur place. Dans une liste de noms, ouvrez le menu d’un nom pour le renommer ou le retirer, et utilisez **Ajouter** pour celui que le modèle a oublié. Ce que vous ajoutez ou renommez est souligné comme venant de vous, dans les exports aussi.
-- **Les citations sont les mots mêmes du document.** Dans un entretien, Kalamu cherche chacune dans la transcription et laisse de côté celles qu’il ne trouve pas. Pour en ajouter une, sélectionnez le passage, faites un clic droit et choisissez **Ajouter comme citation**, ou
+- **Les citations sont les mots mêmes du document.** Kalamu cherche chacune dans le texte et laisse de côté celles qu’il ne trouve pas. **Voir dans le texte** y mène, **Ouvrir la page** montre le scan dont elle est tirée, et **Écouter** la fait entendre dans un enregistrement. Pour en ajouter une, sélectionnez le passage, faites un clic droit (Contrôle-clic sur un Mac) et choisissez **Ajouter comme citation**, ou
   **Nouvelle entrée avec ce passage…**. **Ajouter une entrée** en crée une vide.
 - **Dites qui parle.** Sous **Locuteurs**, un rôle (**Enquêteur / Enquêtrice**, **Interlocuteur / Interlocutrice**, **Interprète**, **Autre participant**) indique à l’analyse suivante de qui viennent les mots.
-- **Un entretien très long est lu en plusieurs morceaux.** Si l’un a échoué, la relecture dit quelles minutes manquent, et propose **Le relire**.
+- **Un texte très long est lu en plusieurs morceaux**, dans une analyse qui le cite. Si l’un a échoué, la relecture dit quelles pages ou quelles minutes manquent, et propose **Le relire**.
+
+Les ouvrages lus dans une bibliographie ont leur propre relecture, référence par référence : voyez [Vérifier les références](references.md#verifier-les-references).
+
+### Les passages appuient-ils la réponse ? {#passages-et-reponse}
+
+Une analyse avec des [passages à l’appui](analyse.md#reponses-avec-passages) place chaque réponse au-dessus des mots sur lesquels elle repose. Kalamu a vérifié que ces mots sont dans le texte. Le reste est affaire de lecture, et vous revient.
+
+1. Lisez les passages, puis la réponse. Si elle en dit plus qu’eux, ou autre chose, cliquez sur **Modifier** et corrigez-la : une source que les auteurs ne font que discuter, un résultat qui est celui d’un autre. Ce que le modèle avait écrit reste dessous, pour mémoire.
+2. Cliquez sur **Confirmer** quand les passages appuient ce que dit la réponse. Elle est donnée comme confirmée dans les exports aussi.
+3. Regardez sous **2 réponses sans passage**, à la fin d’une question. Le modèle a donné ces réponses, mais aucun mot du texte ne les appuie ; les mots qu’il donnait comme ceux du texte sont là pour en juger. **Remettre** en garde une, à laquelle vous ajoutez son passage.
+
+Deux notes demandent d’y regarder de plus près :
+
+- *Ces mots figurent à plusieurs endroits, et le modèle n’a pas dit lequel.* Une phrase du résumé revient souvent dans la conclusion. Vérifiez que la page est la bonne.
+- *Le texte a été corrigé à cet endroit depuis que l’analyse l’a lu.* La réponse et son passage restent tels quels ; relancez l’analyse si la correction change ce qu’ils disent.
+
+Un projet range ces analyses sous **À vérifier**, comme [**Passages à vérifier**](projects.md#ce-quil-faut-verifier).
 
 ## Vos propres zones sur un scan
 

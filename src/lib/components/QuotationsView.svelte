@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Quotations checked against the project's documents (#478): one pasted here, or every one of
-	// a Word draft, which is only read. Looked for in Rust; nothing is sent.
+	// a draft, which is only read. Looked for in Rust; nothing is sent.
 	import { onMount, tick } from 'svelte';
 	import QuotationCard from './QuotationCard.svelte';
 	import ScopePicks from './ScopePicks.svelte';
@@ -16,7 +16,7 @@
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { go } from '#lib/nav.svelte.js';
-	import { baseName } from '#lib/paths.js';
+	import { baseName, withoutExtension } from '#lib/paths.js';
 	import { blankScope, keptFor } from '#lib/reading.svelte.js';
 	import { readingApi } from '#lib/tauriReading.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -99,7 +99,7 @@
 	async function save() {
 		const what = report;
 		if (!what || !draft) return;
-		const path = await pickTableSave(t.file(draft.replace(/\.docx$/i, '')));
+		const path = await pickTableSave(t.file(withoutExtension(draft)));
 		if (!path) return;
 		await exporting.run(async () => {
 			if (!(await askForFolders([path]))) return;

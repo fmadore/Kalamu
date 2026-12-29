@@ -15,12 +15,21 @@ export const literature: typeof en = french({
 		caption: `Quand un texte ne répond pas à une question, le modèle a pour consigne de la laisser vide et de ne pas deviner. <a href="${guide('ready-made-prompts', 'analysis-summary-publication')}">Lisez le prompt entier</a>.`
 	},
 
+	passages: {
+		heading: 'Des réponses avec les mots sur lesquels elles reposent',
+		lede: 'Un résumé peut prêter à un article des sondages qu’il ne fait que discuter, ou à un auteur le résultat d’un autre. Une seconde analyse, <b>État de l’art : réponses avec leurs passages</b>, place chaque réponse à côté des passages sur lesquels elle repose. Kalamu vérifie que ces mots sont dans le texte. À vous de juger s’ils appuient la réponse.',
+		answer: 'Ce que répond le modèle',
+		passage: 'Ce que dit le texte',
+		page: (n: number) => `Page ${n}`,
+		caption: `Un article inventé pour cette page, avec les deux erreurs qu’un résumé cache le mieux, corrigées ici en bleu. Une réponse qu’aucun mot du texte ne montre est mise à part. Vous pouvez poser ainsi <a href="${guide('analyse', 'reponses-avec-passages')}">vos propres questions</a>.`
+	},
+
 	first: {
 		heading: 'Par quoi commencer à lire',
 		steps: [
 			[
 				'Réunissez les publications dans un projet',
-				'Des PDF, des fichiers Word, ou des scans dont Kalamu lit d’abord le texte.'
+				'Des PDF, des fichiers Word ou LibreOffice, ou des scans dont Kalamu lit d’abord le texte.'
 			],
 			[
 				'Posez-leur votre question',
@@ -37,6 +46,30 @@ export const literature: typeof en = french({
 		]
 	},
 
+	compare: {
+		heading: 'Celles que vous gardez, côte à côte',
+		lede: 'Les publications gardées partent ensemble vers votre analyse. Un tableau place ensuite leurs réponses les unes à côté des autres. L’ouvrir n’envoie rien.',
+		alt: 'Le tableau comparatif : une ligne par publication, et une réponse ouverte. Les auteurs ont lu les registres de deux mosquées, et ne font que mentionner les archives d’un ministère. Chaque source a son passage et sa page.',
+		points: [
+			[
+				'Employées, ou seulement mentionnées',
+				'Demandez les travaux dont les auteurs sont allés aux archives. Ceux qui ne font que les citer restent de côté.'
+			],
+			[
+				'D’une réponse à ses mots',
+				'Ouvrez une réponse pour lire ses passages. Un clic de plus les montre dans le texte, où vous corrigez ce qui est faux.'
+			],
+			[
+				'Un vide n’est pas un résultat',
+				'Une page absente du scan, un texte pas encore lu, une question restée sans réponse : chacun est signalé pour ce qu’il est.'
+			],
+			[
+				'Vos propres tableaux',
+				`La comparaison et ses passages vont dans Excel, avec vos clés de citation. <a href="${guide('projects', 'comparer-les-documents-cote-a-cote')}">Comparer les documents</a>, dans le guide.`
+			]
+		]
+	},
+
 	zotero: {
 		heading: 'Avec votre bibliothèque Zotero',
 		points: [
@@ -49,15 +82,19 @@ export const literature: typeof en = french({
 				'Le tableau des réponses a une colonne avec chaque clé de citation : chaque ligne ramène à sa référence.'
 			],
 			[
+				'Les ouvrages qu’elles citent',
+				`Un modèle lit la <a href="${guide('references')}">bibliographie</a> d’une publication, et vous vérifiez chaque référence à côté de sa page. La liste s’ouvre ensuite dans Zotero.`
+			],
+			[
 				'Rien à connecter',
-				'Le fichier est lu sur votre ordinateur. Aucun compte Zotero n’est demandé, et rien n’est envoyé.'
+				'Kalamu et Zotero échangent des fichiers sur votre ordinateur. Aucun compte Zotero n’est demandé.'
 			]
 		]
 	},
 
 	quotations: {
 		heading: 'Vos citations sont-elles justes ?',
-		lede: 'Donnez à Kalamu votre brouillon en fichier Word. Il cherche chaque citation de cinq mots ou plus dans les textes de votre projet, notes comprises, et vous dit ce qui diffère. Tout se passe sur votre ordinateur, sans aucun modèle.',
+		lede: 'Donnez à Kalamu votre brouillon en fichier Word ou LibreOffice. Il cherche chaque citation de cinq mots ou plus dans les textes de votre projet, notes comprises, et vous dit ce qui diffère. Tout se passe sur votre ordinateur, sans aucun modèle.',
 		cited: (n: number) => `p. ${n}`,
 		otherPage: (cited: number, found: number) =>
 			`Le brouillon donne la page ${cited}. Les mots sont à la page ${found}.`,
@@ -66,7 +103,7 @@ export const literature: typeof en = french({
 
 	models: {
 		heading: 'Par quel modèle commencer',
-		lede: 'Un article est long à lire et bref à résumer : même cent d’entre eux coûtent peu. Un texte plus long, comme une thèse, demande un modèle qui puisse le lire en entier.',
+		lede: 'Un article est long à lire et bref à résumer : même cent d’entre eux coûtent peu. Pour les quatorze questions, un texte plus long, comme une thèse, demande un modèle qui puisse le lire en entier. Une analyse avec passages le lit en plusieurs parties.',
 		cases: [
 			{
 				for: 'Pour commencer',
@@ -114,7 +151,7 @@ export const literature: typeof en = french({
 			],
 			[
 				'Livres et thèses',
-				'Un texte trop long pour le modèle choisi est signalé avant tout envoi. Choisissez un autre modèle, ou découpez le texte par chapitres.'
+				'Interrogé sur un livre entier, un modèle garde les grandes lignes, et ce qui n’est dit qu’une fois peut manquer. Découpez-le par chapitres, ou demandez des passages.'
 			],
 			[
 				'Les licences de votre bibliothèque',

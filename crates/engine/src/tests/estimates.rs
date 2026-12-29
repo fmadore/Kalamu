@@ -326,6 +326,7 @@ fn a_word_file_is_priced_by_its_text_whatever_the_size_of_its_file() {
     };
     let word = kalamu_media::sample_docx(&text, "Triaud, p. 23.");
     let with_picture = kalamu_media::with_picture(word.clone(), 5_000_000);
+    let libreoffice = kalamu_media::sample_odt(&text, "Triaud, p. 23.");
     let utf_16: Vec<u8> = [0xff, 0xfe]
         .into_iter()
         .chain(text.encode_utf16().flat_map(u16::to_le_bytes))
@@ -340,6 +341,7 @@ fn a_word_file_is_priced_by_its_text_whatever_the_size_of_its_file() {
         for (name, bytes) in [
             ("word.docx", &word),
             ("with-a-picture.docx", &with_picture),
+            ("libreoffice.odt", &libreoffice),
             ("utf-16.txt", &utf_16),
         ] {
             let price = price(name, bytes, task);

@@ -96,7 +96,7 @@ impl Folder {
         let root = self.root.display().to_string();
         let mut landed = Landed::default();
         let mut ready = Vec::new();
-        for path in kalamu_media::expand(vec![root], self.task).paths {
+        for path in kalamu_media::expand(vec![root], Some(self.task)).paths {
             if self.is_left_out(Path::new(&path)) {
                 continue;
             }
@@ -173,10 +173,10 @@ impl Folder {
     /// in the folder of its own.
     fn is_left_out(&self, path: &Path) -> bool {
         let inside = path.strip_prefix(&self.root).unwrap_or(path);
-        inside.components().any(|part| {
-            let part = part.as_os_str().to_string_lossy();
-            part.starts_with('.') || part.starts_with("~$")
-        }) || self.results.as_ref().is_some_and(|r| path.starts_with(r))
+        inside
+            .components()
+            .any(|part| kalamu_media::is_a_programs(&part.as_os_str().to_string_lossy()))
+            || self.results.as_ref().is_some_and(|r| path.starts_with(r))
     }
 }
 

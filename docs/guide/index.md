@@ -22,6 +22,7 @@ work is done by an online provider you choose, or by a model on your own compute
 | Interviews | [Transcribe audio](transcribe.md), then [An interview](analyse.md#an-interview) |
 | Newspapers, a register, a file of many papers | [Detailed table of contents](contents.md), or [one row per entry](analyse.md#a-register-or-a-directory-as-a-table) |
 | Articles and books to sort | [Which of these speak of my question?](projects.md#which-of-these-speak-of-my-question) |
+| A bibliography to take into Zotero | [Extract bibliographic references](references.md) |
 | Texts that are ready | [Analyse texts](analyse.md), or [translate them](correct.md#translate-a-text) |
 
 ## What you need

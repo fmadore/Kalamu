@@ -23,11 +23,38 @@ to share it.
 
 ### Put documents in
 
-- **Add files** takes files, read or not. The menu **Add**, beside it, has **Add a folder** and [**Add from a digital
-  library (IIIF)**](prepare-files.md#a-volume-from-a-digital-library), which can also fill in the description the library
-  gives.
+- **Add files** takes files, read or not. The menu **Add**, beside it, has **Add a folder**, [**Add what is
+  new…**](#add-what-is-new) and [**Add from a digital library
+  (IIIF)**](prepare-files.md#a-volume-from-a-digital-library), which can also fill in the description the library gives.
 - **Add an existing job** brings in work you have already paid for. You can also drag a finished job from the sidebar onto
   the project, or tick several in **All jobs** and choose **Add to a project…**.
+
+### Add what is new
+
+The folder you added often goes on growing: the photographs of your next visit, the next recordings. When you open the
+project, Kalamu looks in the folders its documents came from, and a line above the table says how many new files are there.
+It adds nothing by itself.
+
+1. Choose **Add what is new…**, beside that line or in the menu **Add**. The new files are listed folder by folder, all
+   ticked.
+2. Untick those you do not want. They stay where they are and are not said to be new again. **Show the files left out** lists
+   them, should you change your mind.
+3. To read the files at once, choose **Open New job with them, set up as “…” was**. The task, the model, the prompt and the
+   settings are those of the project's last job on such files. You see the estimate and click **Start** as usual.
+4. Click **Add 5 files**.
+
+What Kalamu lists, and where it looks:
+
+- **A new file** is one that Kalamu reads and the project does not hold. It knows a file by its content, so one you renamed
+  or moved is not listed. Neither are its own results, nor the files that were already there when you added the others: you
+  did not want them then.
+- **A folder you added** is looked through with its sub-folders. When you added files one by one, Kalamu looks at the files
+  of their folder only, and only if the project holds most of them, so that it leaves your *Downloads* folder alone.
+- **Stop looking here**, **Look here** and **Look in another folder…** change this for one folder.
+- When Kalamu cannot open a folder, because it moved or because the system does not let it (on a Mac), **Choose where it
+  is…** shows it the way.
+
+Kalamu looks when you open the project or this list, not in between. It sends nothing.
 
 ### Arrange them
 
@@ -82,6 +109,105 @@ Later on:
 For files outside a project, the same question is in New job: choose **Analyse texts**, then **Does it speak of my
 question?** To sort recordings or pictures by several closed questions at once, see [Quick decision](quick-decision.md).
 
+## Continue with what you kept
+
+You have kept sixty reports out of four hundred. Now give them to a [pipeline you
+saved](workflows.md#pipelines-a-set-up-you-can-start-again), an analysis for example. Kalamu shows what it will read before
+anything is made or sent, and keeps a record of what went on. You can do the same again next month, or show a colleague exactly
+what was read and on whose decision.
+
+![The reviewed selection: the saved pipeline, the counts of documents kept, set aside and undecided, and the list to be read](images/en/reviewed-selection.png)
+*Whose decision each document carries, what the model answered, and what will be read.*
+
+1. Open **Reviewed selection**, in the project's side panel. It is there once a document is kept or set aside.
+2. Choose a **Saved pipeline**, then under **Documents of** the whole project or one collection.
+3. Open the lists below it. Every document is in one of them:
+
+| List | What is in it |
+| --- | --- |
+| **To be read** | The documents that go on, each with what is read of it: the text of one of its readings, as you corrected it, or its own file. Pages that failed are named |
+| **Kept, read several times: choose a reading** | Kalamu does not choose for you. **Use this reading** makes one the document's preferred reading |
+| **Kept, but cannot be read** | Each with the reason: no text yet, a file that was moved, a text too long for the model |
+| **Kept, already read by this pipeline** | An earlier selection gave it the same text. It is neither read nor paid for again, unless you tick **Read them again** |
+| **Undecided** | You have neither kept it nor set it aside. What the model answered is a suggestion, and sends nothing on |
+| **Set aside** | These stay behind |
+
+Each row says whether you decided *by hand* or *by the thresholds* of a [quick decision](quick-decision.md#sorting-and-deciding),
+and beside it what the model answered. **Changed since this answer** marks a document whose text you corrected, or whose file was
+replaced, after the model saw it. You can still **Keep** a document or **Set aside** another here.
+
+4. Read **Before it starts**: the estimated cost, where the texts go, and how many of these documents leave your computer for
+   the first time. If kept documents cannot go, settle them, or tick the box that goes on without them.
+5. Press **Continue with 58 documents**. The job starts, tied to the project.
+
+If something changed while you were reading (a tag, a correction, the pipeline), nothing starts. Kalamu shows the selection as it
+now stands, and waits for you again. Nor does anything start by itself when you keep or set aside a document.
+
+**Next month.** Add the new documents, decide on them, and open the same page. It says how many were added, changed or no longer go
+on since the last selection, and reads only what is new. The earlier job and your corrections stay as they are.
+
+**The record.** **What went on before** lists each selection as it was that day: a tag you change later does not change it.
+**Export…** writes it as a JSON file, with an Excel workbook and a CSV beside it: one row per document, with your decision, the
+model's answer, the text that was read and the job that read it. The job's own page leads back to it with **See the selection**.
+
+Looking at a selection sends nothing and costs nothing. The job sends and costs what its pipeline does.
+
+## Compare documents side by side
+
+Sixty publications have answered the same questions. **Comparison table**, in the project's side panel, sets the answers side
+by side: a row for each document, a column for each question. It is the table a literature review is written from, and here
+each answer leads back to the author's own words. Opening it sends nothing and costs nothing.
+
+![The comparison table: the documents, what became of each, their answers in columns, and one answer opened with its passages](images/en/comparison-table.png)
+*One answer opened under its row, with the passages it rests on.*
+
+1. Open **Comparison table**. It is there once an analysis has read a document of the project:
+   [**Evidence for a literature review**](analyse.md#answers-with-the-passages-that-show-them), or any other, your own included.
+2. The documents you kept come first. The lists above the table choose others, by collection, by decision or by tag.
+   **Analyses compared** sets several analyses side by side.
+3. Click an answer to read all of it, with its passages. **Show in the text** opens the review at that passage, and **Back**
+   returns to the table as you left it.
+4. Look for what you need: a word, an author, an answer chosen under **With the answer…**. **Columns** hides those you do not
+   want.
+
+Two answers asked of the same column are looked for in one and the same entry. *Archives* with *Used by the authors* finds the
+works whose authors went to the archives, not those that only mention them.
+
+### What became of each document
+
+The **Reading** column says it. Tick one of these above the table to see only the documents it is said of:
+
+| It reads | What it means |
+| --- | --- |
+| **Reading to choose** | The document was read several times. **Make preferred** chooses the reading that counts in the whole project. **Several readings**, above the table, takes the same model or the same version of the prompt for all of them |
+| **Not read**, **Waiting**, **Failed** | This analysis has no answers for it |
+| **Incomplete text** | The text that was read lacks pages, and the row names them |
+| **Input changed** | You have corrected the text, or replaced the file, since it was read |
+| **Earlier prompt** | It was read before you changed the prompt. A question that was not in the prompt yet shows **Not asked** |
+| **Not reviewed**, **Reviewed** | Whether you have marked its answers as reviewed |
+
+**No answer** is not a finding. What the model did not see may still be in the text. Read it before you write that an author
+says nothing of a subject.
+
+**Read these 3…** takes the documents left to read, and those that changed, to the [reviewed
+selection](#continue-with-what-you-kept), with the pipeline that asks the same questions. You see what will be read and what it
+costs before anything is sent. The earlier readings stay.
+
+### Your notes, and the files
+
+**Add a memo**, under a title, holds what you think of a work. It stays apart from the answers.
+
+**Export** writes what the table shows, as an Excel workbook with a CSV beside it ([every
+column](../formats.md#the-comparison-table)):
+
+- **Comparison table…**: a row for each document, with its citation key.
+- **Supporting passages…**: a row for each passage, with its page.
+- **With the profile “…”…**: the documents, in the columns of one of your [export
+  profiles](describe-sources.md#export-the-descriptions).
+
+The first two give each document the same `document_id`. Join them on it, not on the citation key, which may be missing or used
+twice.
+
 ## Keep a project on this computer
 
 Some material must not leave your computer: interviews promised confidentiality, records an ethics board restricts. Open
@@ -132,6 +258,8 @@ The dates come from the [descriptions](describe-sources.md), which a Zotero file
 | --- | --- |
 | **Failed** | The page could not be read. **Open job** leads to the button that tries again |
 | **Cut off** | The answer stopped early, so the end may be missing |
+| **Passages to check** | An analysis that quotes its text gave answers no passage shows, or a passage that stands in several places ([Check an analysis](review.md#check-an-analysis)) |
+| **References to check** | A page of a bibliography holds a reference that deserves a look ([Check the references](references.md#check-the-references)) |
 | **Models disagree** | Two models read the page differently |
 | **Input changed** | An analysis read a text you have corrected since |
 | **Not reviewed** | Nobody has marked it as reviewed yet |

@@ -11,9 +11,10 @@ use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
+use kalamu_core::analysis::cited::CitedText;
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::units::FrozenUnit;
-use kalamu_core::{DerivedFrom, Job, JobId, SourceFile, SourceId, StoreError};
+use kalamu_core::{DerivedFrom, Job, JobId, SnapshotPart, SourceFile, SourceId, StoreError, Turn};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -44,6 +45,23 @@ pub struct DerivedState {
     pub freshness: Freshness,
 }
 
+/// The text a result gives now, with its parts and its turns.
+pub(crate) struct TextNow {
+    text: String,
+    parts: Vec<SnapshotPart>,
+    turns: Vec<Turn>,
+}
+
+impl TextNow {
+    pub fn doc(&self) -> CitedText<'_> {
+        CitedText {
+            text: &self.text,
+            parts: &self.parts,
+            turns: &self.turns,
+        }
+    }
+}
+
 /// The SHA-256 of each text made again since Kalamu was opened, by what it was made from
 /// ([`Rows::made_from`]).
 #[derive(Default)]
@@ -70,6 +88,29 @@ impl Engine {
         sources: &HashSet<SourceId>,
     ) -> Result<Vec<DerivedState>, EngineError> {
         self.states_of(&self.store.job(job_id)?, Some(sources))
+    }
+
+    /// What the text `source` was frozen from says now, when it was corrected or read again
+    /// since; none while it says the same, and none where the two cannot be told apart passage by
+    /// passage: the job it came from was deleted, the frozen text is a pseudonymised copy, or
+    /// the source is a unit's pages.
+    pub(crate) fn text_now(&self, source: &SourceFile) -> Result<Option<TextNow>, EngineError> {
+        let Some(from) = &source.derived_from else {
+            return Ok(None);
+        };
+        if from.unit.is_some() || from.pseudonymised {
+            return Ok(None);
+        }
+        let Some(read_from) = self.upstream(from.job_id)? else {
+            return Ok(None);
+        };
+        if self.text_freshness(source, from, &read_from)? != Freshness::Changed {
+            return Ok(None);
+        }
+        let Frozen {
+            text, parts, turns, ..
+        } = self.frozen_text(&read_from.job, from.setup_id, from.source_id)?;
+        Ok(Some(TextNow { text, parts, turns }))
     }
 
     pub(crate) fn states_of(

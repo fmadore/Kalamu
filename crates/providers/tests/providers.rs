@@ -54,6 +54,7 @@ static FIELDS: std::sync::LazyLock<AnalysisSchema> = std::sync::LazyLock::new(||
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: String::new(),
@@ -62,6 +63,7 @@ static FIELDS: std::sync::LazyLock<AnalysisSchema> = std::sync::LazyLock::new(||
                 kind: FieldKind::List { max: None },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ],
     };

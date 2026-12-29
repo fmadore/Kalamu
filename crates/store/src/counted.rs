@@ -1,12 +1,14 @@
 //! What a project's screens read of its jobs without reading the jobs: each result counted
 //! where its pieces and corrections are kept, one result's cost from the index of costs, and
-//! the answers of several analyses in one query, their fields alone. Each answers what the
-//! store's plain reads answer ([`kalamu_core::JobStore`]'s own versions, built on them), which
-//! `tests/counted.rs` holds them to.
+//! the answers of several analyses in one query, their fields alone, and when each was given.
+//! Each answers what the store's plain reads answer ([`kalamu_core::JobStore`]'s own versions,
+//! built on them), which `tests/counted.rs` holds them to.
 
 use std::collections::HashMap;
 
-use kalamu_core::{CacheKey, FieldAnswer, JobId, ResultCounts, SetupId, SourceId, StoreError};
+use kalamu_core::{
+    CacheKey, FieldAnswer, JobId, ResultCounts, SetupId, SourceId, StoreError, Timestamp,
+};
 use rusqlite::{params, params_from_iter};
 
 use super::{SqliteStore, corrupt, db, to_json};
@@ -29,12 +31,14 @@ macro_rules! pieces {
 }
 
 /// A job's corrections counted by result: those that mark a piece reviewed, and those that
-/// change it. Whether a text is there is read from its row's head, never the text.
+/// change it ([`kalamu_core::Correction::changes`], which a test holds this to). Whether a text
+/// is there is read from its row's head, never the text.
 macro_rules! corrections {
     ($of:literal) => {
         concat!(
             "SELECT setup_id, source_id, COALESCE(SUM(reviewed != 0), 0),
-        COALESCE(SUM(text IS NOT NULL OR fields IS NOT NULL), 0)
+        COALESCE(SUM(text IS NOT NULL OR (fields IS NOT NULL
+            AND json_extract(fields, '$[0].context.only_checked') IS NOT 1)), 0)
     FROM corrections
     WHERE job_id = ?1",
             $of,
@@ -59,6 +63,11 @@ pub(crate) const COSTS: &str = "SELECT r.cost_usd FROM pieces p
 
 /// The answers stored under the keys asked for (`?1`, a JSON list): their fields alone.
 pub(crate) const FIELDS: &str = "SELECT cache_key, json_extract(output, '$.fields')
+    FROM results
+    WHERE cache_key IN (SELECT value FROM json_each(?1))";
+
+/// When the answers under a JSON list of keys were given.
+pub(crate) const ANSWERED_AT: &str = "SELECT cache_key, created_at
     FROM results
     WHERE cache_key IN (SELECT value FROM json_each(?1))";
 
@@ -172,4 +181,22 @@ pub(crate) fn stored_fields(
         out.insert(key, fields);
     }
     Ok(out)
+}
+
+pub(crate) fn answered_at(
+    store: &SqliteStore,
+    keys: &[CacheKey],
+) -> Result<HashMap<String, Timestamp>, StoreError> {
+    if keys.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let wanted = to_json(&keys.iter().map(CacheKey::as_str).collect::<Vec<_>>())?;
+    let conn = store.read();
+    let mut stmt = conn.prepare_cached(ANSWERED_AT).map_err(db)?;
+    let rows = stmt
+        .query_map([wanted], |row| {
+            Ok((row.get::<_, String>(0)?, Timestamp(row.get(1)?)))
+        })
+        .map_err(db)?;
+    rows.collect::<Result<_, _>>().map_err(db)
 }

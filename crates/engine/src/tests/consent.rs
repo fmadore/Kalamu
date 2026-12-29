@@ -102,6 +102,35 @@ async fn a_new_job_is_refused_without_consent_to_the_step_that_combines() {
     assert!(f.store.list_jobs().unwrap_or_default().is_empty());
 }
 
+/// Looking for the pages of a bibliography sends nothing and asks for nothing; reading them does.
+#[tokio::test]
+async fn a_bibliography_is_looked_for_without_consent_and_read_with_it() {
+    let (f, told) = asking();
+    let notes = f.dir.path().join("notes.txt");
+    std::fs::write(
+        &notes,
+        "Bibliographie\nSow, F. (2021). Femmes et savoirs.\n",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let notes = kalamu_media::inspect(&notes, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut request = cloud_job(Task::Analysis, vec![notes.clone()]);
+    request.setups[0].preset_id = Some("analysis.references".into());
+    told.only(&[]);
+    assert!(f.engine.bibliography_pages(&notes).is_ok());
+    refused(f.engine.create_job(request.clone()));
+    assert!(f.store.list_jobs().unwrap_or_default().is_empty());
+
+    // Agreed to, then withdrawn: a job made is not started.
+    told.only(&["fake"]);
+    let job = f
+        .engine
+        .create_job(request)
+        .unwrap_or_else(|e| panic!("{e}"));
+    told.only(&[]);
+    refused(f.engine.start(job.id));
+    assert_eq!(f.fake.calls(), 0);
+}
+
 /// The dictionary's proposals and a screening are jobs made for a project: asked as any job.
 #[tokio::test]
 async fn a_job_made_for_a_project_is_refused_without_consent() {

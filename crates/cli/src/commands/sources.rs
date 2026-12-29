@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use kalamu_core::{InputWarning, SourceFile, Task};
+use kalamu_core::{InputWarning, SourceFile, Task, WarningKind};
 use kalamu_engine::{Engine, EngineError};
 use kalamu_prompts::Pipeline;
 use serde_json::json;
@@ -134,6 +134,7 @@ pub(crate) fn inspect(
     for (path, read) in read(engine, &found, pages, out) {
         sources.push(read.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?);
     }
+    pages.sides(&sources, out);
     Ok(sources)
 }
 
@@ -178,6 +179,7 @@ pub(crate) fn inspect_new(
             }
         }
     }
+    pages.sides(&sources, out);
     Ok((sources, not_read))
 }
 
@@ -188,6 +190,12 @@ pub(crate) fn say_not_read(path: &str, why: &str, out: Out) {
         format!("{file}: not read, {why}"),
         json!({ "event": "not_read", "file": file, "path": path, "message": why }),
     );
+}
+
+/// Whether a file met in a folder has a name that is not UTF-8: it comes with its bytes replaced,
+/// and no file has the name it is given.
+pub(crate) fn lost_its_name(path: &str) -> bool {
+    path.contains(char::REPLACEMENT_CHARACTER) && !Path::new(path).exists()
 }
 
 /// What was named, as the paths of the files a `task` job reads and the videos' links, these
@@ -210,14 +218,8 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
         }
         named.push(path);
     }
-    let expanded = kalamu_media::expand(named, task);
-    // Met in a folder, a name that is not UTF-8 comes with its bytes replaced, and no file has
-    // the name it is given.
-    if let Some(path) = expanded
-        .paths
-        .iter()
-        .find(|p| p.contains(char::REPLACEMENT_CHARACTER) && !Path::new(p).exists())
-    {
+    let expanded = kalamu_media::expand(named, Some(task));
+    if let Some(path) = expanded.paths.iter().find(|p| lost_its_name(p)) {
         return Err(CliError::Usage(crate::name_not_utf8(path)));
     }
     for refused in &expanded.refused {
@@ -255,15 +257,35 @@ fn read<'a>(
 }
 
 /// One warning about a file. The interface words each in the researcher's language; here, its
-/// kind.
+/// kind, and the first of the pages it is about or what was not read.
 pub(crate) fn say_warning(file: &str, warning: &InputWarning, out: Out) {
     let value = serde_json::to_value(&warning.kind).unwrap_or_default();
     let kind = value["kind"]
         .as_str()
         .unwrap_or("warning")
         .replace('_', " ");
+    let pages: Vec<String> = value["pages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(ToString::to_string)
+        .collect();
+    let about = match (&warning.kind, pages.as_slice()) {
+        (WarningKind::OnlyWords { pictures, comments }, _) => {
+            let not_read: Vec<String> = [(pictures, "picture"), (comments, "comment")]
+                .into_iter()
+                .filter(|(count, _)| **count > 0)
+                .map(|(count, what)| format!("{count} {what}(s)"))
+                .collect();
+            format!(" ({} not read)", not_read.join(" and "))
+        }
+        (_, []) => String::new(),
+        (_, [one]) => format!(" (page {one})"),
+        (_, some) if some.len() <= 6 => format!(" (pages {})", some.join(", ")),
+        (_, many) => format!(" (pages {}…)", many[..6].join(", ")),
+    };
     out.say(
-        format!("{file}: warning, {kind}"),
+        format!("{file}: warning, {kind}{about}"),
         json!({ "event": "warning", "file": file, "warning": warning }),
     );
 }

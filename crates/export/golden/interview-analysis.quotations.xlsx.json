@@ -1,8 +1,8 @@
 [
-["file","field","entry","speaker","start","end","quotation","turn","page","added_by"],
-["entretien-awa.txt","Themes","Les débuts","Awa","00:00:12","00:01:10","J’ai commencé en 1998.","2","","model"],
-["entretien-awa.txt","Themes","Les débuts","Awa","00:00:12","00:01:10","Au début, on ne savait pas.","2","","researcher"],
-["entretien-awa.txt","Themes","Une devise","Awa","00:01:15","","« on ne savait pas » est devenu notre devise","4","","model"],
-["entretien-awa.txt","Themes","Une devise","Awa","00:00:12","00:01:10","Au début, on ne savait pas.","2","","model"],
-["entretien-awa.txt","Quotations","La phrase résume une expérience collective.","Awa","00:01:15","","est devenu notre devise.","4","","model"]
+["file","field","entry","speaker","start","end","quotation","turn","page","added_by","details","answer_by","model_answer","review_status","place_unsure","text_changed","citation_key","model","read_at","answer_id","passage_id","text_sha256"],
+["entretien-awa.txt","Themes","Les débuts","Awa","00:00:12","00:01:10","J’ai commencé en 1998.","2","","model","Description: Elle commence au port sans savoir ce qui l’attend. · Origin: The researcher's guide","model","","reviewed","false","false","","gemini-3.8-flash","","c6a83393d186","b6872a51904e","0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"],
+["entretien-awa.txt","Themes","Les débuts","Awa","00:00:12","00:01:10","Au début, on ne savait pas.","2","","researcher","Description: Elle commence au port sans savoir ce qui l’attend. · Origin: The researcher's guide","model","","reviewed","false","false","","gemini-3.8-flash","","c6a83393d186","fbdd83db9597","0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"],
+["entretien-awa.txt","Themes","Une devise","Awa","00:01:15","","« on ne savait pas » est devenu notre devise","4","","model","Description: Une phrase reprise par toute l’équipe. · Origin: The interview","model","","reviewed","false","false","","gemini-3.8-flash","","8dc03c5532a7","431b4819d78a","0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"],
+["entretien-awa.txt","Themes","Une devise","Awa","00:00:12","00:01:10","Au début, on ne savait pas.","2","","model","Description: Une phrase reprise par toute l’équipe. · Origin: The interview","model","","reviewed","false","false","","gemini-3.8-flash","","8dc03c5532a7","fbdd83db9597","0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"],
+["entretien-awa.txt","Quotations","La phrase résume une expérience collective.","Awa","00:01:15","","est devenu notre devise.","4","","model","","model","","reviewed","false","false","","gemini-3.8-flash","","5adcf97723bd","09f8c274a350","0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"]
 ]

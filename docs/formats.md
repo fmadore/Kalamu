@@ -55,8 +55,8 @@ flag numbers held as text. A cell longer than the 32,767 characters a workbook's
 cut and ends with a note saying so; the CSV and JSON keep the whole text. The workbook's dates
 are fixed, so the same table gives the same file
 ([decision](decisions/2026-11-20-xlsx-tables-corrected-per-row.md)). The workbooks written beside
-a JSON export (descriptions, export profiles, the review manifest, the dictionary, a table of
-contents' items) are named as their CSV, with `.xlsx`.
+a JSON export (descriptions, export profiles, the review manifest, the selection manifest, the
+dictionary, a table of contents' items) are named as their CSV, with `.xlsx`.
 
 ## Text, Markdown and Word
 
@@ -234,48 +234,93 @@ replace the model's where there are any.
 
 ### An analysis that quotes its text
 
-An analysis whose fields include entries that quote the text (the default *Interview: themes
-and quotations*) keeps, for each quotation, where Kalamu found it in the text it read. Only
-quotations found word for word are written; the researcher's removals are applied.
+An analysis whose fields include entries that quote the text (the interviews', *Does it speak of my
+question?*, *Evidence for a literature review*, or any field answered with supporting passages) keeps,
+for each quotation, where Kalamu found it in the text it read. Only quotations found word for word are
+written as the text's; the researcher's corrections are applied. That a passage was found says that its
+words are in the text, never that they support the answer: `review_status` says whether the researcher
+said so.
 
 - **Markdown** is a memo: each field under a `##` heading; an entry with several fields has
-  its first as a `###` heading and the others below, then its quotations as block quotes that
+  its first as a `###` heading and the others below, or, for an answer with supporting passages, the
+  answer as a paragraph and the others as `**Label:** value`; then its quotations as block quotes that
   end with `> — Speaker, [hh:mm:ss]` (the turn's speaker and the time the turn starts, when the
-  text has them), or `> — page 3` for a passage of a text read from pages. A field from which
-  quotations were left out ends with a line in italics saying how many. Text and Word write each quotation on a line, `"…" (Speaker, hh:mm:ss)`. A
+  text has them), or `> — page 3` for a passage of a text read from pages. An entry the researcher
+  confirmed ends with *Confirmed by the researcher.*, and one with no quotation left with *No quotation
+  of the text supports this entry.* A field from which quotations or answers were left out ends with a
+  line in italics saying how many, and which answers. Text and Word write each quotation on a line,
+  `"…" (Speaker, hh:mm:ss)`. A
   quotation the researcher added from the text ends with ` · added by the researcher` in the
   memo, and `, added by the researcher` in the brackets of text and Word.
-- **JSON** gives such a field as `{ "entries": [{ "answers": [{ "key", "value" }], "evidence":
+- **JSON** gives such a field as `{ "entries": [{ "id", "answers": [{ "key", "value" }], "evidence":
   [{ "anchor": { "part", "start", "end" }, "quote", "turn", "speaker", "start_ms", "end_ms",
-  "page" }] }], "left_out", "dropped" }`, `page` (the piece, as `{ "kind": "page", "number" }`)
-  only for a passage of a text read from pages. `start` and `end` count characters (Unicode scalar values, not
-  bytes or UTF-16 units) in the text read, whose identifier and SHA-256 are in a top-level
-  `"snapshot": { "id", "sha256" }`, written only for these analyses; `part` is the piece of
-  that text, from 0; `turn` counts from 1; `quote` is the text's own characters, never the
-  model's copy. `left_out` counts the quotations a model gave that were found nowhere,
-  `dropped` the entries left with none. A quotation the researcher added from the text has
-  `"added": true`; the model's have no `added`.
+  "page" }] }], "left_out", "dropped", "unsupported", "numbered" }`, `page` (the piece, as `{ "kind":
+  "page", "number" }`) only for a passage of a text read from pages. `start` and `end` count characters
+  (Unicode scalar values, not bytes or UTF-16 units) in the text read, whose identifier and SHA-256 are
+  in a top-level `"snapshot": { "id", "sha256" }`, written only for these analyses; `part` is the piece
+  of that text, from 0; `turn` counts from 1, and `end_turn` is there for a passage that runs over
+  several; `quote` is the text's own characters, never the model's copy. `"unsure": true` marks a passage
+  whose words stand in several places, the model not having said which.
+  `id` numbers a field's entries from 1, and an entry keeps its number whatever is corrected; `numbered`
+  is the last one given. An entry has `"confirmed": true` once the researcher confirmed it, `"added":
+  true` when they wrote it, and `rejected`, the words the model also gave as the text's and that are not
+  in it. `left_out` counts the quotations a model gave that were found nowhere, `dropped` the entries
+  left with none, which are listed in `unsupported` (`id`, `answers`, `rejected`). A quotation the
+  researcher added from the text has `"added": true`; the model's have no `added`. Beside `parts`,
+  `quotations` and `exceptions` hold the rows of the two tables below, each an object by their headings,
+  the empty cells left out.
 - **CSV**: the analysis's own file keeps one row per document, the field's column holding its
-  entries' names joined with semicolons. Beside it, `<name>.analysis.quotations.csv` has one
-  row per quotation: `file`, `field`, `entry` (the entry's first field), `speaker`, `start`,
-  `end` (`hh:mm:ss`, or empty), `quotation`, `turn`, `page` (empty but for a text read from
-  pages), `added_by` (`model`, or `researcher` for a quotation they added from the text). An
-  entry that is quotations alone (a screened document's passages) is named in the analysis's
-  own file by its quotations, each between quotation marks. Cells that a spreadsheet would read
-  as a formula are guarded, as in every CSV Kalamu writes. The workbook does the same, as
-  `<name>.analysis.xlsx` with `<name>.analysis.quotations.xlsx` beside it.
-- **`provenance.json`** adds `cited`: for each such field, the quotations checked, those left
-  out and the entries left out; `source.derived_from` names the text read.
-- **A long text read in parts** writes the answer that brought the parts together, and only
-  it; a part that could not be read stands after it as `[Not read: part 3 (turns 48–71,
-  01:02:10 to 01:20:00): reason]` in text, Markdown and Word (for a document read from pages,
-  `part 3 (pages 4–7)`; for a text file with neither pages nor speakers, `part 3 (passages
-  48–71)`), and in JSON as a part whose piece is `{ "kind": "turns", "number", "first",
-  "last" }` with its `failed` reason.
-  `provenance.json` then has `merge`, the step that brought the parts together, whose `request`
-  lists `turns_read` and, when a part could not be read, `turns_not_read` (`"1-24, 23-49"`,
-  turns counted from 1); `pieces` counts the parts and that step. A text read whole has no
-  `merge`.
+  entries' names joined with semicolons. An entry that is quotations alone (a screened document's
+  passages) is named there by its quotations, each between quotation marks. Two tables stand beside it.
+  Cells that a spreadsheet would read as a formula are guarded, as in every CSV Kalamu writes. The
+  workbook does the same, as `<name>.analysis.xlsx` with `<name>.analysis.quotations.xlsx` and
+  `<name>.analysis.exceptions.xlsx` beside it.
+
+`<name>.analysis.quotations.csv` has one row per answer and passage:
+
+| Column | What it holds |
+| --- | --- |
+| `file`, `field`, `entry` | The document, the question, and the answer: the entry's first field |
+| `speaker`, `start`, `end` | Who said it, and when (`hh:mm:ss`), for a transcript that says so |
+| `quotation`, `turn`, `page` | The passage as the text has it, its turn or paragraph (`4-5` when it runs over two), and its page for a text read from pages |
+| `added_by` | `model`, or `researcher` for a quotation they added from the text |
+| `details` | What else the entry says, `Label: value` joined with ` · ` |
+| `answer_by`, `model_answer` | Whose answer it is: `model`, `corrected` or `researcher`; for a corrected one, what the model had written in the fields changed, a dash where it had written nothing |
+| `review_status` | `confirmed` when the researcher confirmed or wrote the answer, `reviewed` when they marked the document as reviewed, `not_reviewed` otherwise |
+| `place_unsure` | `true` when the words stand in several places and the model did not say which |
+| `text_changed` | `true` when the text has been corrected there since the analysis read it |
+| `citation_key` | The document's citation key in its projects, when it has one |
+| `model`, `read_at` | The model, and when it answered (UTC) |
+| `answer_id`, `passage_id` | Identifiers that stay the same from one export to the next, whatever is corrected in the answer: twelve characters, the same for the same reading of the same text |
+| `text_sha256` | The text read |
+
+`<name>.analysis.exceptions.csv` lists what the first table cannot show, so that nothing asked is
+missing from both: `file`, `field`, `entry`, `problem`, `quoted` (the words the model gave as the
+text's, each between quotation marks), `where` (what was not read), then `details`, `answer_by`,
+`model_answer`, `review_status`, `citation_key`, `model`, `read_at`, `answer_id` and `text_sha256` as
+above. `problem` is one of:
+
+- `not_in_text`: an answer left out, none of its quotations being in the text;
+- `no_passage`: an answer left out, the model having quoted nothing for it;
+- `some_not_in_text`: an answer kept, with other words the model gave that are not in the text;
+- `none_left`: an answer kept with no passage: the researcher removed them all, put it back, or wrote
+  it without one;
+- `not_read`: a part of the text that could not be read, or a page the text itself lacks.
+
+It is written only when it has a row; once nothing is left to list, one already there is written again
+with its headings alone.
+
+`provenance.json` adds `cited`: for each such field, the quotations checked, those left out and the
+entries left out; `source.derived_from` names the text read.
+
+**A long text read in parts** writes the answer that brought the parts together, and only it; a part
+that could not be read stands after it as `[Not read: part 3 (turns 48–71, 01:02:10 to 01:20:00):
+reason]` in text, Markdown and Word (for a document read from pages, `part 3 (pages 4–7)`; for a text
+file with neither pages nor speakers, `part 3 (passages 48–71)`), and in JSON as a part whose piece is
+`{ "kind": "turns", "number", "first", "last" }` with its `failed` reason. `provenance.json` then has
+`merge`, the step that brought the parts together, whose `request` lists `turns_read` and, when a part
+could not be read, `turns_not_read` (`"1-24, 23-49"`, turns counted from 1); `pieces` counts the parts
+and that step. A text read whole has no `merge`.
 
 ### A REFI-QDA project (`.qdpx`)
 
@@ -346,6 +391,85 @@ and its files hold one row per entry, from the corrected rows.
   under `joined` when any was.
 - **Text formats** (`.txt`, `.md`, `.docx`) are not yet made for rows: each page shows only
   its rows' first column, joined with semicolons. Use the Excel workbook, CSV or JSON.
+
+### References
+
+The works a publication cites ([#664](https://github.com/fmadore/Kalamu/issues/664)) are records whose
+columns each say which part of a reference they hold (`part`, among the prompt's fields: `printed`,
+`kind`, `authors`, `editors`, `translators`, `title`, `container`, `series`, `date`, `volume`, `issue`,
+`pages`, `edition`, `publisher`, `place`, `doi`, `isbn`, `issn`, `url`, `accessed`, `language`,
+`doubt`). The formats go by those parts, whatever the researcher calls the columns. What is written is
+the reference those rows come to: one a page break cut, or that the researcher joined, is one, and one
+they split is two. Nothing is looked up: a file says what the publication prints and what the
+researcher typed.
+
+**Citation keys** (`diallo2019archives`: the first author's family name, the year, the first telling
+word of the title, in small letters without accents) are the same in every file. A key comes from the
+page as the model read it, so nothing corrected, left out, joined or read later changes it. Two alike
+in a document are told apart by a letter, in the order their pages were read. In a job of several
+documents each key ends with its document's number (`diallo2019archives.2`): the same work cited by two
+has two keys.
+
+**BibTeX** (`<name>.analysis.bib`), **RIS** (`<name>.analysis.ris`) and **CSL JSON**
+(`<name>.analysis.csl.json`) hold every reference not left out, those still to check among them, in the
+order printed, in UTF-8.
+
+| Kind of work | BibTeX | RIS | CSL JSON |
+| --- | --- | --- | --- |
+| Journal article | `article` | `JOUR` | `article-journal` |
+| Book | `book` | `BOOK` | `book` |
+| Book chapter | `incollection` | `CHAP` | `chapter` |
+| Thesis | `phdthesis` | `THES` | `thesis` |
+| Report | `techreport` | `RPRT` | `report` |
+| Conference paper | `inproceedings` | `CPAPER` | `paper-conference` |
+| Newspaper article | `article` | `NEWS` | `article-newspaper` |
+| Magazine article | `article` | `MGZN` | `article-magazine` |
+| Web page | `misc` | `ELEC` | `webpage` |
+| Manuscript or archive | `unpublished` | `MANSCPT` | `manuscript` |
+| Other, or not known | `misc` | `GEN` | `document` |
+
+- **Names** are divided at the comma (`Family, Given, Jr.`), and one with none is an organisation's, or
+  whole: between braces in BibTeX, `literal` in CSL JSON. RIS has no way to say so, and a program may
+  divide one that holds a comma. *Et al.* is `others`.
+- **A dash for the authors of the reference before** is written as their names, and the reference is to
+  check. When nothing says whose it is, the entry has no author.
+- **Dates** are in figures when they are certain: a day, a month, a year, or two years. Any other
+  (`n.d.`, `in press`, `[1806]`) is written as printed. BibTeX gives a date longer than a year twice,
+  whole in `date` (BibLaTeX, Zotero, JabRef) and as `year` and `month`. The letter of `2019a` is no part of a
+  date: CSL JSON keeps it (`year-suffix`), the two others do not.
+- **A reference without a title** has its printed words in its note.
+- **BibTeX** has the characters LaTeX gives a meaning escaped, and braces around the capitals a style
+  would lower: a name in a title (`{Burkina} {Faso}`), letters inside a word (`{UNESCO}`).
+
+What a format cannot hold is counted when a job's references are written together, and stays in the
+table.
+
+**The table** (`.csv`, `.xlsx`) has a row for each reference, those left out among them, and one for each
+page that could not be read, so that what it cites is never taken for nothing:
+
+| Column | Holds |
+| --- | --- |
+| `key` | The citation key |
+| `file`, `file_key` | The publication, and the key of its own reference in the project ([Fill descriptions from Zotero](guide/describe-sources.md#fill-descriptions-from-zotero)), when one of the documents has one |
+| `pages`, `page_labels`, `positions` | Where it is printed: each page (or passage, `§9`, of a text that marks no page), its label when it was given one, and its place among the references of that page |
+| The prompt's columns | The reference as printed, then each part, as corrected. The dash stays a dash |
+| `Authors (inferred)`, `Editors (inferred)`, `inferred_from` | The names a dash stands for, and the key of the reference they come from |
+| `included` | `false` when the researcher left it out of the files |
+| `to_check`, `reasons`, `checked` | Whether it still asks for a look, why, and whether the researcher marked it as checked |
+| `corrected` | `true` when the researcher typed one of its values, or added it |
+| `not_read` | On a page's row, `[Not read: reason]` |
+
+**JSON** has the same under `references`, beside the pages' `rows`: `key`, `file`, `file_key`, `pages`,
+`page_labels`, `positions`, `parts` (by the names above), `fields` (columns of the researcher's own),
+`inferred` (`part`, `names`, `from`), `included`, `to_check`, `reasons` (each with its `kind`: `said`,
+`missing`, `unclassified`, `repeated`, `unresolved`, `not_printed`, `malformed`, `in_two`, `several`,
+`gap`, `start_missing`, `end_missing`), `checked` and `corrected`. **Text, Markdown and Word** have each
+reference as printed, or as corrected, a paragraph each, without those left out.
+
+**One file for a whole job** is written from the job's page, or by `kalamu-cli references <job> export`:
+BibTeX, RIS or CSL JSON (then named `.json`, as Zotero looks for it) with the table of every document
+beside it as `.xlsx` and `.csv`, or the table alone. The same references give the same files, with no
+model asked.
 
 ## Tables of contents
 
@@ -483,10 +607,11 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |
 | `truncated` | Pages or segments whose answer stopped before its end, at the model's output limit or for another reason the provider gave, so their end may be missing; for a table of contents, the pages read and the combined entries alike. Absent when none was |
 | `cut_by_filter` | Those of `truncated` that a provider's filter (safety, a blocked term) stopped, rather than the output limit. Absent when none was |
-| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it. For a text file not saved as UTF-8, how it was read (`read_as_windows_1252`, `read_as_utf_16`). For a Word file with notes, text boxes or anything else that jobs made before version 2.3 did not read, `word_in_full` |
+| `preprocessing` | Fixes applied to working copies (`split_spreads`, `even_out_volume`, `sample_first_3_pages`): only those made, so `split_spreads` only where a spread was found, and a sample only of a document longer than it. Where only some pages were read, those chosen, as the file counts them (`chosen_pages:24-31, 60`). For a text file not saved as UTF-8, how it was read (`read_as_windows_1252`, `read_as_utf_16`). For a Word file with notes, text boxes or anything else that jobs made before version 2.3 did not read, `word_in_full`; for a LibreOffice file, `open_document` |
 | `renamed_speakers` | The model's speaker labels the researcher gave names, which replace them in every file. The names are in the files, not here, so the record can be shared without them. Absent when none was |
 | `usage`, `cost_usd` | Tokens, audio seconds or pages billed, the input read from or written to the provider's prompt cache (`cached_input_tokens`, `cache_write_tokens`, parts of `input_tokens`), whether the calls went through a batch service (`batch`), and the cost from catalogue prices with those discounts, for the results kept |
 | `refused` | Answers the provider billed but nothing was kept from: analysis answers that broke the fields and were asked for again, or several pages read together whose page marks could not be used (each page then read again alone). `answers`, their `usage` and `cost_usd`, not included above. Absent when none was |
+| `references` | For the works a publication cites, `counts` (`found`, `included`, `left_out`, `to_check`, `corrected`, `pages_without`, `pages_not_read`) and `read`: each reference's `key`, `pages` and `positions`, and whether it was `corrected`, `checked` or `left_out`. Absent for any other result |
 | `workflow` | For a result read by a workflow step: the run (`run_id`), the workflow (`workflow_id`, `name`) and its `version` when the run started, this `step` of `steps` and its `step_name`, the step it `reads` (numbered from 1; absent when it read the files, and `source.derived_from` names the snapshot), and the researcher's `approval` of that step (`at`, and `partial` when they went on although some pieces were not read). Absent for a job run on its own |
 
 Added on 18 November 2026 without a new version, both absent when empty: `listed_by_hand`,
@@ -583,6 +708,44 @@ A page is drawn by ranking every page nothing flags by the SHA-256 of `<seed>:<i
 identity being `<document id>/<task>/<piece>`, and taking the lowest: the manifest's seed and
 identities are enough to check a draw.
 
+## The selection manifest (`kalamu-selection-manifest`, version 1)
+
+Written by **Export…** beside a selection under a project's *What went on before*, and by `kalamu-cli
+projects export selection`: a JSON file with an Excel workbook and a CSV beside it, the documents of a
+project (or of a collection) as they stood when the ones kept were given to a saved pipeline
+([decision](decisions/2026-12-28-a-pipeline-on-a-reviewed-selection.md)). It is for a colleague to set
+beside the job: the job's files are named by the ids their `provenance.json` gives. No path of the
+computer is in it.
+
+The JSON holds `format`, `version`, `project_name`, `exported_at`, `counts` and `selection`, the record
+as Kalamu keeps it: its `id`, `project_id`, `approved_at`, the job made of it (`job_id`, `job_name`), the
+`collection` (`null` for the whole project), what was read of each document (`reads`: `texts` or
+`files`), the `question` whose answers stood beside the decisions (its words, model, the job that asked it
+and the fingerprint of what it asked, `version`), the thresholds applied (`sorts`, each with the memo that
+records it), the `pipeline` (its models and prompts, whether each is off this computer, `leaves`, and
+the fingerprint of all it asks, `version`), the selection before it of the same pipeline (`earlier`) and its
+`documents`.
+
+The CSV has one row per document, those that did not go on included, in these columns: `document_id`,
+`document`, `file`, `file_sha256`, `outcome`, `why`, `decision`, `decided_by`, `decision_record`, `answer`,
+`answer_probability`, `answered_by_job`, `changed_since_answer`, `read_from`, `reading_job_id`,
+`reading_job_name`, `reading_task`, `reading_model`, `reading_setup_id`, `reading_source_id`,
+`input_file`, `input_sha256`, `pages_missing`, `pages_prepared`, `job_id`, `source_id`,
+`readings_to_choose_from`, `approved_at`.
+
+- `outcome` reads `read_by_the_job`, `read_by_an_earlier_job` (an earlier selection gave it to the same
+  pipeline, unchanged since), `no_reading_chosen` (`readings_to_choose_from` names them),
+  `cannot_be_read` (`why` says it: `no_text`, `other_kind`, `file_missing`, `file_changed` or
+  `too_long`), `set_aside` or `undecided`.
+- `decision` is `keep`, `set_aside`, `both` (a document tagged twice, which goes nowhere) or empty;
+  `decided_by` is `hand` or `thresholds`, `decision_record` then naming the memo of the sort. `answer`
+  is what a model answered, never a decision.
+- `read_from` is `reading` (the text of a result, the columns after it saying which) or `file`.
+  `input_sha256` is the fingerprint of what was given: the text as corrected that day, or the file.
+- `job_id` and `source_id` are the job and the file of that job the document became, or was before.
+
+Yes-or-no columns read `yes` or `no`. Times are in UTC.
+
 ## The screening table
 
 Written by **Export the whole table** in a project's table of documents, while the table is
@@ -604,6 +767,41 @@ under the label it froze, a `<field> (reason)` column after each field that asks
 
 Cells a model wrote that a spreadsheet would read as a formula start with an apostrophe in the
 CSV.
+
+## The comparison table
+
+Written by **Export › Comparison table…** in a project's *Comparison table*, and by `kalamu-cli projects
+export matrix`: an Excel workbook and a CSV beside it, with the same columns, one row per document shown and
+one column per question shown, in the order of the screen
+([decision](decisions/2026-12-28-a-literature-review-matrix.md)).
+
+| Column | What it holds |
+| --- | --- |
+| `document_id` | The document's own identifier: always there, never shared. Join on it |
+| `document`, `authors`, `year`, `citation_key` | Its title, and what its description gives |
+| `state` | `read`, `to_choose` (read several times, no reading chosen), `waiting`, `failed` or `not_read`; with `read`, joined by `; `, what there is to know of it: `incomplete`, `changed`, `earlier_version` |
+| one column per question | Under the question's label, as you corrected it; a `<question> (reason)` column after one that asks for a reason. For a question that quotes the text, its entries, one per line, with where their passages stand |
+| `no_answer` | The questions that were asked and got no answer: never a finding by itself |
+| `not_asked` | The questions this version of the prompt did not ask |
+| `without_passage` | The questions with an answer that no passage of the text shows |
+| `missing` | The pages the text read lacks, and the parts of it that were not read |
+| `review_status` | `reviewed` or `not_reviewed`; empty for a document that was not read |
+| `analysis`, `prompt_fingerprint`, `model`, `read_at`, `job_id` | Which reading it is: two fingerprints that differ are two versions of the prompt |
+| `decision`, `tags`, `file` | `keep`, `set_aside`, `both` or empty; your tags, joined with `; `; the file's name |
+
+With several analyses, each has its own set of the columns from `state` to `job_id`, headed by its name:
+`Reading grid: state`. Only the last three, and those that name the document, are not repeated.
+
+**Supporting passages**, written by **Export › Supporting passages…** and by `kalamu-cli projects export
+evidence`, has one row per answer and passage of the questions that quote the text, for the same documents
+and questions. Its columns are those of an analysis's [two tables of
+quotations](#an-analysis-that-quotes-its-text), in one: a row with a `problem` stands for an answer that no
+passage shows. `document_id` and `document` come first, and `analysis`, `prompt_fingerprint` and `job_id` say
+which reading each row is of.
+
+**With an export profile**, the documents shown are written in the profile's columns, as
+[Export descriptions](guide/describe-sources.md#export-the-descriptions) writes them, their answers taken from
+the readings the table shows: a JSON file, an Excel workbook and a CSV.
 
 ## Spending ledger and pseudonym exports
 
@@ -682,6 +880,7 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   the regions the researcher drew.
 - `review_samples`, `review_kept` and `review_set_aside`: the samples drawn, the items kept
   aside with their notes, the results set aside.
+- `handoffs`: the selections of its documents given to a saved pipeline, each with its job.
 - `dictionary_entries`, `dictionary_apart`, `dictionary_requests` and `dictionary_dismissed`:
   the dictionary's entries, pairs kept apart, proposal requests and proposals turned down.
 - `page_preparations`: how each page of the photographs its documents and jobs name was
@@ -694,7 +893,7 @@ Kalamu had), holding one project's rows only, and three tables of its own.
 
 Every other table of the schema is there and empty: workflow runs, batches, the files marked
 out of date, the search by meaning's model and costs, the record of spending, pseudonym
-replacements. No key, setting, prompt library or derived index is
+replacements, the folders looked in for what is new and the files met there. No key, setting, prompt library or derived index is
 in the file. Opened, every identifier is given a new one and the project
 comes in beside the others; the carried originals are written into the data folder's
 `originals/<project id>/`, a folder for each folder they shared, each under its own name made

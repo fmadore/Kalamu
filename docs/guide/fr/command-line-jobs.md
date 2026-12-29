@@ -2,7 +2,7 @@
 title: Lancer et suivre des traitements
 nav: Traitements
 lede: Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, faire lire chaque nouveau fichier d’un dossier dès qu’il arrive, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal.
-description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, watch, jobs, status, resume, retry, text, export, compare, sample et interview."
+description: "Lancer OCR, transcriptions et analyses depuis un terminal avec kalamu-cli : run, watch, jobs, status, resume, retry, text, export, references, compare et sample."
 ---
 
 [English](../command-line-jobs.md)
@@ -28,7 +28,9 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
   traitement se fait depuis `--pipeline-file` ou avec les choix que vous tapez ([plus bas](#sans-configuration)).
 - `--pipeline-file <FILE>` : lancer directement à partir d’un fichier JSON de configuration exporté
   (tel que `pipelines export` l’écrit) sans l’ajouter à vos configurations enregistrées.
-- `--name <NAME>` : le nom du traitement ; celui de la configuration par défaut.
+- `--like <JOB>` : lire les fichiers comme ce traitement a lu les siens ([plus bas](#comme-un-traitement)).
+- `--name <NAME>` : le nom du traitement ; par défaut celui de la configuration, ou avec `--like` celui du
+  premier fichier ou du dossier.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la
   configuration (à côté des fichiers lus, ou dans son propre dossier).
 - `--ceiling <USD>` : la dépense maximale du traitement, en dollars américains, supérieure à zéro ;
@@ -79,8 +81,9 @@ kalamu-cli run -p Lettres --out resultats scans/*.pdf
 
 ### Images couchées et doubles pages (`--turn`, `--split-double-pages`) {#images-couchees-et-doubles-pages}
 
-Les modèles lisent mal une page couchée sur le côté. Si tout un dossier a été numérisé ainsi, faites
-tourner ses images au moment où le traitement les lit, et scinder les livres ouverts :
+Les modèles lisent mal une page couchée sur le côté. `run` nomme celles qu’il trouve
+(`lettre.jpg: warning, sideways (page 1)`), avec `--dry-run` aussi. Si tout un dossier a été numérisé
+ainsi, faites tourner ses images au moment où le traitement les lit, et scinder les livres ouverts :
 
 ```bash
 kalamu-cli run -p Lettres --turn 90 --split-double-pages scans
@@ -101,8 +104,30 @@ ou sans ces options : elles gardent la partie que vous avez choisie, et une dou
 entière. Avec `--dry-run`, ou si aucun traitement n’est créé, rien n’est retenu.
 
 Les pages d’un PDF peuvent être scindées, au milieu, mais pas encore tournées : `run --turn` s’arrête et
-nomme le PDF. Pour recadrer, ou pour ne tourner que certaines pages d’un document, passez par **Tourner ou
-recadrer…** dans l’application.
+nomme le PDF. Tournez celles-là dans un éditeur de PDF. Pour recadrer, ou pour ne tourner que certaines
+pages d’un document, passez par **Tourner ou recadrer…** dans l’application.
+
+### Seulement certaines pages (`--pages`, `--bibliography-pages`) {#certaines-pages}
+
+`--pages` correspond à **Choisir les pages…** dans **Nouveau traitement** : les autres pages ne sont ni
+envoyées ni payées.
+
+```bash
+kalamu-cli run -p Lettres --pages 24-31,60 these.pdf
+kalamu-cli run -p "Ouvrages cités" --bibliography-pages --pages "scan.pdf=212-219" articles
+```
+
+- `--pages <PAGES>` : ces pages de chaque fichier, comptées depuis son début. `<FILE>=<PAGES>` donne celles
+  d’un seul fichier, par son nom, et `<FILE>=all` le lit en entier. Répétez l’option pour plusieurs fichiers.
+- `--bibliography-pages` : les pages où chaque fichier imprime sa bibliographie. Elles sont cherchées dans son
+  texte, comme le fait **Trouver leurs pages**, et rien n’est envoyé pour cela. `run` dit lesquelles, et sous
+  quel titre, avant de rien lire, avec `--dry-run` aussi.
+- Quand aucune bibliographie n’est trouvée dans un fichier, comme dans un scan sans texte, aucun traitement
+  n’est créé (code `2`) : donnez ses pages, comme ci-dessus. Avec `--only-new`, seul ce fichier est laissé de
+  côté et nommé (code `6`).
+
+Un traitement qui lit ses fichiers d’un seul tenant, comme un résumé ou une transcription, ne prend aucune des
+deux options (code `2`).
 
 ### Seulement ce qui est nouveau (`--only-new`) {#seulement-le-nouveau}
 
@@ -124,8 +149,24 @@ kalamu-cli run -p Lettres --only-new scans
   aucun traitement n’est créé (code `0`).
 - Le traitement porte le nom de ses fichiers, ou celui que donne `--name`.
 
-`--only-new` demande une configuration enregistrée (`--pipeline`). Avec `--project`, il lit les
-documents du projet que la configuration n’a pas encore lus.
+`--only-new` demande une configuration enregistrée (`--pipeline`) ou un traitement précédent (`--like`).
+Avec `--project`, il lit les documents du projet qui n’ont pas encore été lus avec cette configuration, ou avec
+les réglages de ce traitement.
+
+### Comme un traitement précédent (`--like`) {#comme-un-traitement}
+
+Quand un traitement a donné ce que vous vouliez, `--like` lit d’autres fichiers de la même façon, sans qu’il
+faille d’abord enregistrer une configuration : même tâche, mêmes modèles, même prompt, mêmes réglages et mêmes
+formats, et des résultats au même endroit, sauf si vous donnez `--out`.
+
+```bash
+kalamu-cli run --like 3f2a91c0 scans/carton-13
+kalamu-cli run --like 3f2a91c0 --project entretiens --only-new   # les documents qu’il n’a pas lus
+```
+
+Le traitement se désigne par les premiers caractères de son identifiant, tels que `jobs` le liste. Son plafond
+n’est pas repris : donnez `--ceiling`, sinon celui des Paramètres vaut. Aucun autre choix de modèle, de prompt
+ou de réglage ne va avec `--like` : pour en changer un, enregistrez une configuration.
 
 ### Des liens YouTube {#liens-youtube}
 
@@ -215,7 +256,7 @@ kalamu-cli library https://iiif.example.org/manifest/ms-12.json
 kalamu-cli run -p Lettres --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out resultats
 ```
 
-- `--pages <LIST>` : seulement ces pages, par leur place dans le manifeste (`1-20,25`).
+- `--pages <LIST>` : ne télécharger que ces pages, par leur place dans le manifeste (`1-20,25`).
 - `--many-pages` : plus de 300 pages ne se téléchargent qu’avec cette option, ou avec votre réponse
   dans un terminal.
 - Le document porte le titre du volume, ou `--name`.
@@ -328,8 +369,9 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
   décision que porte son document, puis une ligne `counts`.
 - `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
-  pose aucune étiquette : passez les fichiers gardés à un autre `run`, ou utilisez
-  `run --project … --tag Gardé` une fois qu’ils sont étiquetés.
+  pose aucune étiquette : passez les fichiers gardés à un autre `run`. Une fois qu’ils sont
+  étiquetés, [`projects continue`](command-line-projects.md#continuer) les confie à une configuration
+  et garde la trace de ce qui a continué.
 - Sans eux, les documents des fichiers gardés reçoivent l’étiquette *Gardé* et ceux des fichiers
   écartés *Écarté*, dans la langue d’interface de `settings` (les étiquettes d’un tri des
   documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
@@ -406,6 +448,8 @@ les autres.
   deux pages.
 - `--turn`, `--split-double-pages`, `--fold` : préparer chaque numérisation comme
   [le fait `run`](#images-couchees-et-doubles-pages), pour un scanner qui enregistre ses pages couchées.
+- `--bibliography-pages` : ne lire que les pages où chaque nouvelle publication imprime sa bibliographie, comme
+  [le fait `run`](#certaines-pages). Celle où aucune n’est trouvée est nommée, et n’est pas lue.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la configuration.
   Ils peuvent aussi rester à côté des numérisations : ce que Kalamu a écrit n’est jamais lu à son tour.
 - `--allow-send` : accepter, tant que dure la surveillance, les fournisseurs auxquels la configuration
@@ -449,7 +493,8 @@ kalamu-cli retry 3f2a91c0
   vérifier : une transcription sans ses locuteurs ou aux temps étranges, une traduction revenue telle
   quelle, et des mots en
   [lettres d’un autre alphabet](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
-  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement.
+  `run`, `watch`, `resume` et `retry` les nomment à la fin du traitement. Pour un traitement issu des
+  [documents gardés](command-line-projects.md#continuer) d’un projet, il nomme la sélection.
 - `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
   repart là où il s’est arrêté. Ce qui a été lu vient de ce que Kalamu a gardé, et n’est jamais
   envoyé ni payé deux fois. `--ceiling <USD>` donne au traitement un nouveau plafond, et
@@ -515,7 +560,7 @@ kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source lettre.pdf
 - `--setup <SETUP>` : le modèle dont écrire le texte, dans un traitement qui en compare plusieurs
   (nécessaire alors).
 - `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
-  Markdown, CSV ou Word, plutôt qu’un résultat.
+  Markdown, CSV, Word ou LibreOffice, plutôt qu’un résultat.
 
 ## Exporter les résultats (`export`) {#exporter}
 
@@ -529,7 +574,8 @@ kalamu-cli export 3f2a91c0 alto --to resultats --source lettre.pdf
 ```
 
 - `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
-  `alto`, `page-xml` ou `tei`. Les formats qui ont besoin de la place des mots ou des blocs
+  `alto`, `page-xml` ou `tei` ; pour une [bibliographie](#references-publication), `bibtex`, `ris` ou
+  `csl-json` aussi. Les formats qui ont besoin de la place des mots ou des blocs
   (`searchable-pdf`, `alto`, `page-xml`) ne s’écrivent que si le modèle du traitement l’a donnée, ou
   si le traitement corrige une extraction qui l’a donnée. Un format qui ne convient pas à la tâche du
   traitement (des sous-titres pour une extraction de texte) est refusé.
@@ -710,6 +756,41 @@ kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4
   avec leur liste en classeur Excel, en CSV et en JSON (`<document> units.xlsx`…) ; toutes les
   pièces sans `--unit`. Les fichiers déjà présents sont gardés et les nouveaux numérotés. Seules
   les pièces d’un PDF se découpent pour l’instant.
+
+## Les références d’une publication (`references`) {#references-publication}
+
+Un traitement avec le prompt `references` est **Extraire les références bibliographiques** ([la
+tâche](references.md)). `references <JOB>` liste les ouvrages que citent ses publications, chacun avec sa page
+et pourquoi le vérifier, et en fait ce qu’en font la relecture et la page du traitement. Rien n’est envoyé.
+
+```bash
+kalamu-cli run --task analysis --prompt references --bibliography-pages --out bibliographies articles
+kalamu-cli references 4c7e12aa
+kalamu-cli references 4c7e12aa --to-check --source these.pdf
+kalamu-cli references 4c7e12aa set traore2004fleuve.1 "title=Le fleuve Niger" "authors=Traoré, M.; Sow, F."
+kalamu-cli references 4c7e12aa split sow1997marches.1 --at "Keïta, B. (1998)"
+kalamu-cli references 4c7e12aa check traore2004fleuve.1 sow1997marches.1
+kalamu-cli references 4c7e12aa export ouvrages.bib
+```
+
+- Une référence se désigne par sa clé, celle qu’elle a dans les fichiers. La corriger ne change pas sa clé.
+  Une clé que le traitement n’a pas est refusée (code `8`), et rien ne change.
+- `--to-check` ne liste que celles qui sont à vérifier, et `--left-out` celles qui sont hors des fichiers.
+  `--source <FILE>` s’en tient à un fichier du traitement, et `--setup <SETUP>` désigne le modèle quand il en a
+  comparé plusieurs.
+- `set <KEY> <PART=VALUE>…` corrige des parties d’une référence, par les noms que liste son aide (`title`,
+  `authors`, `date`…) ou par celui de la colonne. Les noms de personnes se séparent par des points-virgules, et
+  `volume=` vide le volume. `put-back <KEY> <PART>…` remet ce que le modèle avait lu.
+- `check` correspond à **Marquer comme vérifiée**, et `leave-out` à **Écarter**. `uncheck` et `include` les
+  annulent.
+- `split <KEY> --at "<WORDS>"` correspond à **Séparer en deux…**, aux mots par lesquels la seconde commence.
+  `join <KEY>` correspond à **Joindre à la référence précédente**, et `separate <KEY>` à **Pas la même
+  référence**.
+- `add "<WORDS>"`, avec `--after <KEY>` ou `--page <PAGE>`, correspond à **Ajouter une référence**, ses mots
+  tels qu’imprimés. `remove <KEY>` retire celle que vous avez ajoutée.
+- `export <FILE>` correspond à **Exporter…** sur la page du traitement. La terminaison du fichier choisit le
+  format : `.bib`, `.ris`, `.json` (CSL JSON), ou `.xlsx` pour le tableau seul. Le tableau est écrit à côté des
+  autres, en `.xlsx` et en `.csv`. Un tableau à vous sous ce nom est gardé, et le nouveau numéroté.
 
 ## Pour les logiciels d’analyse qualitative (`qda`) {#qda}
 

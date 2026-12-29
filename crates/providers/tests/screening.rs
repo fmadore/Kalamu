@@ -34,6 +34,7 @@ fn field(key: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -54,6 +55,7 @@ fn screening() -> AnalysisSchema {
                 FieldKind::Cited {
                     fields: vec![],
                     max: Some(3),
+                    answer: false,
                 },
             ),
         ],

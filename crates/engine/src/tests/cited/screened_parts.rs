@@ -33,48 +33,11 @@ fn pages() -> Vec<String> {
         .collect()
 }
 
-/// A scan of four pages read by the fake model, each page corrected by the researcher, frozen
-/// as *Use this text* freezes it.
+/// The four pages scanned, read and corrected.
 async fn read_pages(f: &Interviews) -> SourceFile {
-    let path = f.dir.path().join("conseil-1958.pdf");
-    std::fs::write(&path, kalamu_media::sample_pdf(&[(595.0, 842.0); 4], false))
-        .unwrap_or_else(|e| panic!("{e}"));
-    let scan = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
-    let job = f
-        .engine
-        .create_job(NewJob {
-            name: "Conseil".into(),
-            task: Task::TextExtraction,
-            sources: vec![scan],
-            setups: vec![setup("fake", "fake-model", None, None)],
-            settings: Default::default(),
-            output: OutputSettings {
-                formats: vec![ExportFormat::Txt],
-                destination: f.folder(),
-                ..Default::default()
-            },
-        })
-        .unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(f.run(job.id).await, JobStatus::Completed);
-    for (index, text) in pages().into_iter().enumerate() {
-        f.engine
-            .save_correction(Correction {
-                job_id: job.id,
-                setup_id: job.setups[0].id,
-                source_id: job.sources[0].id,
-                index: index as u32,
-                text: Some(text),
-                fields: None,
-                reviewed: true,
-                updated_at: Timestamp::now(),
-            })
-            .unwrap_or_else(|e| panic!("{e}"));
-    }
-    let mut frozen = f
-        .engine
-        .snapshot(job.id, job.setups[0].id)
-        .unwrap_or_else(|e| panic!("{e}"));
-    frozen.remove(0)
+    let pages = pages();
+    let pages: Vec<&str> = pages.iter().map(String::as_str).collect();
+    f.freeze(&f.scan_read("conseil-1958.pdf", &pages).await)
 }
 
 fn screening_setup() -> SetupRequest {

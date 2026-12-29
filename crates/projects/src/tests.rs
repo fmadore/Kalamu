@@ -20,7 +20,11 @@ mod counted;
 mod decided;
 mod described;
 mod filled;
+mod handed;
 mod kept;
+mod manifest;
+mod matrix;
+mod new_files;
 mod profiled;
 mod project_file;
 mod queue;
@@ -77,6 +81,7 @@ impl Fixture {
             prepared: Vec::new(),
             origin_sha256: None,
             origin_path: None,
+            chosen_pages: Vec::new(),
             read_as: None,
         }
     }
@@ -653,6 +658,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     };
     let (project, collection) = {
@@ -713,6 +719,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     let schema = kalamu_core::AnalysisSchema {
         fields: vec![
@@ -735,6 +742,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
                         ),
                     ],
                     max: None,
+                    answer: false,
                 },
             ),
             field(
@@ -792,12 +800,9 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
             speaker: speakers.first().map(|s| (*s).to_string()),
             speakers: speakers.into_iter().map(String::from).collect(),
             start_ms: Some(12_000),
-            end_ms: None,
-            page: None,
-            added: false,
+            ..Evidence::default()
         }],
-        claims: Vec::new(),
-        added: false,
+        ..CitedEntry::default()
     };
 
     let put = |source_id: SourceId, themes: Vec<CitedEntry>, absent: Vec<&str>| {
@@ -813,8 +818,7 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
                             key: "themes".into(),
                             value: FieldValue::Cited(CitedValue {
                                 entries: themes,
-                                left_out: 0,
-                                dropped: 0,
+                                ..CitedValue::default()
                             }),
                             reason: None,
                             inferred: None,

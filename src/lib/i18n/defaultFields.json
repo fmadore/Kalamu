@@ -811,6 +811,167 @@
       "reason": false
     }
   ],
+  "analysis.literature_evidence": [
+    {
+      "key": "type",
+      "label": "Type",
+      "instructions": "What kind of publication this is.",
+      "kind": {
+        "type": "choice",
+        "values": [
+          "Journal article",
+          "Book chapter",
+          "Book",
+          "Thesis",
+          "Working paper or report",
+          "Review",
+          "Other"
+        ]
+      },
+      "reason": false
+    },
+    {
+      "key": "central_argument",
+      "label": "Central argument",
+      "instructions": "The argument the authors themselves defend, not one they report or answer; none when the text states none.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "argument",
+            "label": "Argument",
+            "instructions": "What the authors argue, in one or two sentences, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 1,
+        "answer": true
+      },
+      "reason": false
+    },
+    {
+      "key": "sources_and_data",
+      "label": "Sources and data",
+      "instructions": "What the publication rests on, one answer per kind of material; one it only discusses when it matters to the argument, marked so.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "source",
+            "label": "Source",
+            "instructions": "The material, with whom or what, where, when and how much, as far as the text says, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "kind",
+            "label": "Kind",
+            "instructions": "What kind of material it is.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Interviews",
+                "Fieldwork or observation",
+                "Archives",
+                "Press or media",
+                "Survey or statistics",
+                "Published works",
+                "Other"
+              ]
+            },
+            "reason": false
+          },
+          {
+            "key": "role",
+            "label": "Role",
+            "instructions": "Whether the authors worked from it for this publication, or only speak of it.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Used by the authors",
+                "Only discussed"
+              ]
+            },
+            "reason": false
+          }
+        ],
+        "max": 8,
+        "answer": true
+      },
+      "reason": false
+    },
+    {
+      "key": "findings",
+      "label": "Findings",
+      "instructions": "What the publication shows, or reports others to have shown, the most important first; not its questions, aims or hypotheses.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "finding",
+            "label": "Finding",
+            "instructions": "The finding, in one or two sentences, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "whose",
+            "label": "Whose",
+            "instructions": "Whether the authors found it themselves, or report it from someone else's work.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "The authors' own",
+                "Reported from others"
+              ]
+            },
+            "reason": false
+          },
+          {
+            "key": "reported_from",
+            "label": "Reported from",
+            "instructions": "For a finding reported from others, the author and the year as the text gives them; empty otherwise.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 8,
+        "answer": true
+      },
+      "reason": false
+    },
+    {
+      "key": "limitations",
+      "label": "Limitations",
+      "instructions": "The limits the authors acknowledge in their own work; none when they state none.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "limitation",
+            "label": "Limitation",
+            "instructions": "The limit, in one or two sentences, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 5,
+        "answer": true
+      },
+      "reason": false
+    }
+  ],
   "analysis.quasi_identifiers": [
     {
       "key": "overview",
@@ -864,6 +1025,258 @@
           }
         ],
         "max": null
+      },
+      "reason": false
+    }
+  ],
+  "analysis.references": [
+    {
+      "key": "references",
+      "label": "References",
+      "instructions": "Every work cited in the reference list on this page, one row each, in printed order.",
+      "kind": {
+        "type": "entries",
+        "fields": [
+          {
+            "key": "reference_as_printed",
+            "label": "Reference as printed",
+            "instructions": "The whole entry, word for word, with its number, accents and punctuation.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "printed"
+          },
+          {
+            "key": "kind_of_work",
+            "label": "Kind of work",
+            "instructions": "What the entry describes; Other when it is none of these or cannot be told.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Journal article",
+                "Book",
+                "Book chapter",
+                "Thesis",
+                "Report",
+                "Conference paper",
+                "Newspaper article",
+                "Magazine article",
+                "Web page",
+                "Manuscript or archive",
+                "Other"
+              ]
+            },
+            "reason": false,
+            "part": "kind"
+          },
+          {
+            "key": "authors",
+            "label": "Authors",
+            "instructions": "Each author in printed order, family name, comma, given names or initials as printed; an organisation as it is named; a dash as printed when one stands for the authors.",
+            "kind": {
+              "type": "list",
+              "max": null
+            },
+            "reason": false,
+            "no_dictionary": true,
+            "part": "authors"
+          },
+          {
+            "key": "date",
+            "label": "Date",
+            "instructions": "The date as printed; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "date"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "instructions": "The work's own title, with its subtitle.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "title"
+          },
+          {
+            "key": "published_in",
+            "label": "Published in",
+            "instructions": "The journal, newspaper, book or website that contains it; empty for a book.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "container"
+          },
+          {
+            "key": "editors",
+            "label": "Editors",
+            "instructions": "Each editor, written as the authors are; none when the entry names none.",
+            "kind": {
+              "type": "list",
+              "max": null
+            },
+            "reason": false,
+            "no_dictionary": true,
+            "part": "editors"
+          },
+          {
+            "key": "translators",
+            "label": "Translators",
+            "instructions": "Each translator, written as the authors are; none when the entry names none.",
+            "kind": {
+              "type": "list",
+              "max": null
+            },
+            "reason": false,
+            "no_dictionary": true,
+            "part": "translators"
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "instructions": "The volume's number alone; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "volume"
+          },
+          {
+            "key": "issue",
+            "label": "Issue",
+            "instructions": "The issue's number alone; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "issue"
+          },
+          {
+            "key": "pages",
+            "label": "Pages",
+            "instructions": "The pages of the article or chapter; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "pages"
+          },
+          {
+            "key": "edition",
+            "label": "Edition",
+            "instructions": "The edition as printed; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "edition"
+          },
+          {
+            "key": "series",
+            "label": "Series",
+            "instructions": "The series the work belongs to; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "series"
+          },
+          {
+            "key": "place",
+            "label": "Place",
+            "instructions": "The place of publication as printed; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "place"
+          },
+          {
+            "key": "publisher_or_institution",
+            "label": "Publisher or institution",
+            "instructions": "The publisher, or a thesis's university or a report's institution; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "publisher"
+          },
+          {
+            "key": "doi",
+            "label": "DOI",
+            "instructions": "The DOI printed in the entry; empty when none is.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "doi"
+          },
+          {
+            "key": "isbn",
+            "label": "ISBN",
+            "instructions": "The ISBN printed in the entry; empty when none is.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "isbn"
+          },
+          {
+            "key": "issn",
+            "label": "ISSN",
+            "instructions": "The ISSN printed in the entry; empty when none is.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "issn"
+          },
+          {
+            "key": "web_address",
+            "label": "Web address",
+            "instructions": "The address printed in the entry; empty when none is.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "url"
+          },
+          {
+            "key": "consulted_on",
+            "label": "Consulted on",
+            "instructions": "The date its address was consulted, as printed; empty when none.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "accessed"
+          },
+          {
+            "key": "language",
+            "label": "Language",
+            "instructions": "The language of the work, only when the entry itself says it (\"in Arabic\"), as printed; empty otherwise.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "language"
+          },
+          {
+            "key": "to_check",
+            "label": "To check",
+            "instructions": "What you are unsure of, in a few words; empty when nothing.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false,
+            "part": "doubt"
+          }
+        ]
       },
       "reason": false
     }

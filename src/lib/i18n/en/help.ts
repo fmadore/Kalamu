@@ -48,8 +48,10 @@ export const glossary = {
 		nameSteps:
 			'On a name in an analysis: the previous or next one (Home and End: the first or last)',
 		nameMenu: 'On a name in an analysis: the menu to rename or remove it',
-		nextDifference: 'Next place where the models differ, its readings open',
-		previousDifference: 'Previous place where the models differ',
+		nextDifference:
+			'Next place where the models differ, its readings open; in a bibliography, next reference to check',
+		previousDifference:
+			'Previous place where the models differ; in a bibliography, previous reference to check',
 		closeReadings: 'Close the readings, from their own field too',
 		moveReadings: 'Move the readings aside, from the grip at their left; with Shift, further',
 		splitter: 'Move the boundary between two panes, once it has the focus; with Shift, further',
@@ -190,6 +192,11 @@ export const glossary = {
 		page_xml:
 			'Each page’s text in a file of its own (name.p0001.page.xml), with where every region, line and word sits, in the PAGE format that Transkribus, eScriptorium and Aletheia read. Only from models that report where text sits on the page: Tesseract places each word; Mistral OCR, LightOnOCR-3 and Soma-1X Lite place blocks, whose lines are then estimated and marked as such. Corrections keep their words’ places.',
 		tei: 'The text in TEI P5, the standard of scholarly editions, to go on encoding in Oxygen, FairCopy or TEI Publisher: its pages, paragraphs and lines, or its turns with who speaks and when, and a header with the source as you describe it, the model and what you reviewed. Made by rule, with no model called and nothing guessed.',
+		bibtex:
+			'The references read from a bibliography, for LaTeX, Zotero or JabRef: an entry for each, with a citation key that stays the same from one export to the next. Only for the works a publication cites; the ones you leave out are not in it.',
+		ris: 'The same references for Zotero, EndNote, Mendeley and most library catalogues.',
+		csl_json:
+			'The same references for Zotero, Pandoc and tools that write citations in a chosen style. Of the three, it keeps the most.',
 		provenance: 'Always written beside the results: how they were made (see Provenance).'
 	}
 };

@@ -1,4 +1,8 @@
 ---
+import comparisonDarkEn from '../../assets/app/comparison-en-dark.webp';
+import comparisonLightEn from '../../assets/app/comparison-en-light.webp';
+import comparisonDarkFr from '../../assets/app/comparison-fr-dark.webp';
+import comparisonLightFr from '../../assets/app/comparison-fr-light.webp';
 import { literature as en } from '../../copy/en/literature.ts';
 import { literature as fr } from '../../copy/fr/literature.ts';
 import { hundredArticles } from '../../data/estimates.ts';
@@ -12,9 +16,11 @@ import InTheGuide from '../InTheGuide.astro';
 import Opening from '../Opening.astro';
 import Part from '../Part.astro';
 import Points from '../Points.astro';
+import Screen from '../Screen.astro';
 import Steps from '../Steps.astro';
 import Questions from './Questions.astro';
 import Quotations from './Quotations.astro';
+import Supported from './Supported.astro';
 
 interface Props {
 	language: Language;
@@ -22,7 +28,9 @@ interface Props {
 
 const { language } = Astro.props;
 const words = language === 'fr' ? fr : en;
-const { first, zotero, quotations, models, wrong } = words;
+const { passages, first, compare, zotero, quotations, models, wrong } = words;
+const [light, dark] =
+	language === 'fr' ? [comparisonLightFr, comparisonDarkFr] : [comparisonLightEn, comparisonDarkEn];
 const asked = questions('analysis.summary_publication', language);
 if (asked.length !== 14) {
 	throw new Error(`The literature page says 14 questions; the analysis asks ${asked.length}`);
@@ -40,8 +48,29 @@ if (asked.length !== 14) {
 	>
 		<Questions questions={asked} caption={words.questions.caption} />
 	</Part>
-	<Part id="first" heading={first.heading} ground="quiet">
+	<Part id="passages" heading={passages.heading} lede={passages.lede} ground="quiet">
+		<Supported language={language} words={passages} />
+	</Part>
+	<Part id="first" heading={first.heading}>
 		<Steps steps={first.steps} />
+	</Part>
+	<Part
+		id={language === 'fr' ? 'comparer' : 'compare'}
+		heading={compare.heading}
+		lede={compare.lede}
+		ground="quiet"
+	>
+		<Screen
+			light={light}
+			dark={dark}
+			alt={compare.alt}
+			sizes="(max-width: 40rem) 600px, (max-width: 66rem) 92vw, 1000px"
+			widths={[600, 1000, 1500, 2000]}
+			phone={{ shape: '5 / 6', from: '0 100%' }}
+		/>
+		<div class="after">
+			<Points points={compare.points} />
+		</div>
 	</Part>
 	<Part id="zotero" heading={zotero.heading}>
 		<Points points={zotero.points} />
@@ -67,6 +96,15 @@ if (asked.length !== 14) {
 		<Points points={wrong.points} />
 	</Part>
 	<Part id="guide" heading={words.guide} ground="chrome">
-		<InTheGuide language={language} slugs={['analyse', 'projects', 'describe-sources', 'search']} />
+		<InTheGuide
+			language={language}
+			slugs={['analyse', 'projects', 'describe-sources', 'references']}
+		/>
 	</Part>
 </Base>
+
+<style>
+	.after {
+		margin-top: clamp(2rem, 1rem + 3vw, 3.25rem);
+	}
+</style>

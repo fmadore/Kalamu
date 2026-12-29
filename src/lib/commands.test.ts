@@ -13,9 +13,11 @@ const BRIDGE = [
 	'src/lib/tauri.ts',
 	'src/lib/tauriCited.ts',
 	'src/lib/tauriCommandLine.ts',
+	'src/lib/tauriMatrix.ts',
 	'src/lib/tauriProjects.ts',
 	'src/lib/tauriQuestions.ts',
 	'src/lib/tauriReading.ts',
+	'src/lib/tauriReferences.ts',
 	'src/lib/tauriServers.ts',
 	'src/lib/tauriStorage.ts'
 ];

@@ -21,13 +21,29 @@ import type { TaskRules } from './bindings/TaskRules.js';
 import lists from './coreLists.json';
 import type { Draft } from './newJobModels.js';
 import { baseName, pathParts } from './paths.js';
+import { analysisFormats, isBibliography } from './records.js';
 
 /**
- * What New job offers: the tasks, and YouTube videos, added by their link and read only by models
+ * What New job offers: the tasks; the works a publication cites (#664), an analysis whose
+ * prompts read a bibliography; and YouTube videos, added by their link and read only by models
  * that take YouTube links: transcribed like a recording, or described or summarised as an
  * analysis, as `YoutubeAsk` chooses.
  */
-export type Mode = Task | 'youtube';
+export type Mode = Task | 'references' | 'youtube';
+
+/** What a quick decision's level of detail changes the reading of: pictures and PDF pages (as
+ * before any file is added), a video's picture, both; nothing for texts and recordings, which
+ * have none. */
+export function detailOf(
+	mode: Mode,
+	sources: Pick<SourceFile, 'kind'>[]
+): 'pages' | 'videos' | 'both' | undefined {
+	if (mode === 'youtube') return 'videos';
+	if (sources.length === 0) return 'pages';
+	const pages = sources.some((s) => s.kind === 'pdf' || s.kind === 'image');
+	const videos = sources.some((s) => s.kind === 'video' || s.kind === 'youtube');
+	return pages && videos ? 'both' : pages ? 'pages' : videos ? 'videos' : undefined;
+}
 
 /**
  * What *Read a YouTube video* asks of the video (#476). Each is a task whose result has the right
@@ -84,15 +100,31 @@ export const MODES: Mode[] = [
 	'translation',
 	'analysis',
 	'contents',
+	'references',
 	'audio_transcription',
 	'youtube',
 	'quick_decision'
 ];
 
+/** The engine's task for what New job offers. */
 export function taskOf(mode: Mode, ask: YoutubeAsk = 'transcript'): Task {
+	if (mode === 'references') return 'analysis';
 	return mode === 'youtube'
 		? (YOUTUBE_ASKS.find((a) => a.ask === ask)?.task ?? 'audio_transcription')
 		: mode;
+}
+
+/** The prompts New job offers: the task's, and to read the works publications cite, those that
+ * read a bibliography, the researcher's own among them. */
+export function promptsOf(mode: Mode, listed: Preset[]): Preset[] {
+	return mode === 'references' ? listed.filter((p) => isBibliography(p.schema)) : listed;
+}
+
+/** Whether a saved pipeline, or a job's set-up, reads the works publications cite, whatever each
+ * of its set-ups asks with: New job then opens as it was started. */
+export function readsReferences(p: Pipeline, listed: Preset[]): boolean {
+	const of = (id: string | null) => listed.find((preset) => preset.id === id)?.schema;
+	return p.setups.length > 0 && p.setups.every((s) => isBibliography(of(s.preset_id)));
 }
 
 /**
@@ -203,7 +235,7 @@ export function pdfReach(sources: SourceFile[]): 'all' | 'some' | 'none' {
  * the others. */
 export function readsKind(rules: Rules, mode: Mode, kind: string | undefined): boolean {
 	if (mode === 'youtube') return kind === 'youtube';
-	return kind !== 'youtube' && rulesFor(rules, mode).sources.some((k) => k === kind);
+	return kind !== 'youtube' && rulesFor(rules, taskOf(mode)).sources.some((k) => k === kind);
 }
 
 /**
@@ -215,8 +247,7 @@ export function readersOf(rules: Rules, refused: Refused[], current: Mode): Mode
 	const kinds = [...new Set(refused.flatMap((r) => (r.kind ? [r.kind] : [])))];
 	if (kinds.length === 0) return [];
 	return MODES.filter(
-		(m) =>
-			m !== current && m !== 'youtube' && kinds.every((k) => rulesFor(rules, m).sources.includes(k))
+		(m) => m !== current && m !== 'youtube' && kinds.every((k) => readsKind(rules, m, k))
 	);
 }
 
@@ -343,7 +374,8 @@ export function formPipeline(f: PipelineForm, toRun = false): Pipeline {
 }
 
 /** The analysis that follows a reading, as a pipeline: the prompt chosen, the model `setup`
- * gives, and the researcher's usual formats for text that analysis can write. */
+ * gives, and the researcher's usual formats for text that analysis can write, with those its
+ * rows are read in. */
 export function followingAnalysis(
 	preset: Preset,
 	setup: SetupRequest,
@@ -352,7 +384,10 @@ export function followingAnalysis(
 	pace: Pace,
 	destination: OutputDestination
 ): Pipeline {
-	const usual = rule.formats.filter((f) => textFormats.includes(f));
+	const usual = analysisFormats(
+		preset.schema,
+		rule.formats.filter((f) => textFormats.includes(f))
+	);
 	return {
 		id: '',
 		name: preset.name,

@@ -109,7 +109,8 @@ image. Sous les liens, **Ce que vous demandez à la vidéo** propose cinq choix�
 
 La description et le résumé sont des analyses : leurs réponses viennent en champs, relus et
 exportés comme toute analyse. Chaque choix part d’un prompt prêt à l’emploi, que vous pouvez changer
-comme les autres.
+comme les autres. Quoi que vous demandiez, la barre latérale et **Tous les traitements** listent le
+traitement sous le nom **Lire une vidéo YouTube**, avec une caméra.
 
 Quoi que vous demandiez, Google lit lui-même la vidéo à partir de son lien, en un seul appel. Rien
 n’est téléchargé sur votre ordinateur, et la vidéo est facturée selon sa durée. La lecture de liens

@@ -49,7 +49,7 @@ paying twice.
 - Long-running jobs watched intermittently; the window may be closed while work continues.
 - The review view is where most attention goes: a scan or player on one side, text on the other,
   page by page, with comparison of two or more models on difficult material.
-- Inputs: PDF, JPEG, PNG, TIFF, audio (MP3, M4A, WAV, …), video, plain text, Word.
+- Inputs: PDF, JPEG, PNG, TIFF, audio (MP3, M4A, WAV, …), video, plain text, Word, LibreOffice.
 - Outputs written beside the sources: `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`, `.srt`,
   `.vtt`, searchable PDF, ALTO XML, PAGE XML (Tesseract, Mistral OCR or LightOnOCR-3) and
   REFI-QDA (`.qdpx`), each with `provenance.json`.

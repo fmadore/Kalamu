@@ -100,7 +100,8 @@ pub(super) enum Action {
     Add {
         /// The project, by name (any case) or the first characters of its id.
         project: String,
-        /// The files to add, each a document of its own.
+        /// The files to add, each a document of its own, or folders of them, looked in from then
+        /// on for what is new (`projects new-files`).
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
         /// Put them in this collection too.
@@ -285,6 +286,18 @@ pub(super) enum Action {
         #[arg(long)]
         relink: bool,
     },
+    /// List what is new in the folders a project's documents came from: the files Kalamu reads
+    /// and the project does not hold, known by their content. Or add them, leave them out, or say
+    /// which folders are looked in.
+    NewFiles {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// List the files left out too.
+        #[arg(long)]
+        left_out: bool,
+        #[command(subcommand)]
+        action: Option<NewFilesAction>,
+    },
     /// List a project's memos, or write, delete or export them.
     Memos {
         /// The project, by name (any case) or the first characters of its id.
@@ -292,8 +305,8 @@ pub(super) enum Action {
         #[command(subcommand)]
         action: Option<MemoAction>,
     },
-    /// Write a project's descriptions, an analysis's answers, its review list or the whole
-    /// project for QDA software to files.
+    /// Write a project's descriptions, an analysis's answers, its documents compared and the
+    /// evidence for it, its review list or the whole project for QDA software to files.
     Export {
         #[command(subcommand)]
         what: ExportAction,
@@ -305,7 +318,7 @@ pub(super) enum Action {
     Concordance(Box<reading::ConcordanceArgs>),
     /// Look for a quotation in a project's documents, and say which words differ.
     Quotation(reading::QuotationArgs),
-    /// Check every quotation of a Word draft against a project's documents.
+    /// Check every quotation of a draft (Word, LibreOffice) against a project's documents.
     CheckDraft(reading::DraftArgs),
     /// Count a project's documents by year or decade, from the dates of their descriptions.
     Timeline(reading::TimelineArgs),
@@ -366,6 +379,30 @@ pub(super) enum Action {
     /// Which of the project's documents speak of your question: one analysis of their texts,
     /// each answered relevant, not relevant or unsure, with the passages that show it.
     Screen(Box<screen::ScreenArgs>),
+    /// The project's documents side by side, one line each, by what its analyses answered of
+    /// them: which each one read, which it lacks and which has to be chosen, then its columns.
+    /// From what is stored: no model is called.
+    Matrix {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// Show each document's answers too, with the passages that show them.
+        #[arg(long)]
+        with_answers: bool,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
+    },
+    /// Run a saved pipeline on the documents you kept: shown first, with the code that approves
+    /// exactly what is shown; then, with --approve, made into a job, recorded and run.
+    Continue(Box<continued::ContinueArgs>),
+    /// List the reviewed selections that went on to a job, the last one first; with one named,
+    /// each of its documents and what became of it.
+    Continued {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The selection, by the first characters of its id or of its job's, or by its job's
+        /// name.
+        selection: Option<String>,
+    },
 }
 
 /// A decision `projects decide` gives.
@@ -420,6 +457,42 @@ pub(super) enum CollectionAction {
         /// The documents, by title or file name (any case) or the first characters of their ids.
         #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub(super) enum NewFilesAction {
+    /// Add what is new to the project as documents, or only the files named.
+    Add {
+        /// Only these files, new or left out before, or what is new in these folders; everything
+        /// new otherwise.
+        #[arg(value_name = "FILE")]
+        files: Vec<PathBuf>,
+        /// Put them in this collection too.
+        #[arg(long)]
+        collection: Option<String>,
+    },
+    /// Leave out what is new, or only the files named: it stays where it is and is not listed as
+    /// new again.
+    LeaveOut {
+        /// Only these files, or what is new in these folders; everything new otherwise.
+        #[arg(value_name = "FILE")]
+        files: Vec<PathBuf>,
+    },
+    /// Look in a folder from now on, as the app's *Look in another folder…*: in its sub-folders
+    /// too, and what it holds already is new.
+    Look {
+        /// The folder to look in.
+        folder: PathBuf,
+        /// As the app's *Look here*, for a folder listed as not looked in: only what came into it
+        /// since the project's documents did is new.
+        #[arg(long)]
+        as_before: bool,
+    },
+    /// Look in a folder no more, nor in the folders inside it.
+    Stop {
+        /// The folder to look in no more.
+        folder: PathBuf,
     },
 }
 
@@ -484,6 +557,31 @@ pub(super) enum ExportAction {
         #[arg(long)]
         setup: Option<String>,
     },
+    /// The comparison table (`projects matrix`), a row per document shown, as a workbook with a
+    /// CSV beside it.
+    Matrix {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The workbook to write (.xlsx is added); the CSV goes beside it. With --profile, the
+        /// JSON file, the workbook and the CSV beside it.
+        file: PathBuf,
+        /// The same documents, in the readings the table shows, through the columns of a saved
+        /// export profile, by name or id.
+        #[arg(long)]
+        profile: Option<String>,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
+    },
+    /// The evidence of the comparison table, a row per answer and passage of the columns that
+    /// quote their text, as a workbook with a CSV beside it. Joined to the table by document_id.
+    Evidence {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
+        file: PathBuf,
+        #[command(flatten)]
+        asked: Box<matrix::MatrixArgs>,
+    },
     /// The review list (what needs you, the sample, what was set aside), as JSON with a
     /// workbook and a CSV beside it.
     Review {
@@ -498,6 +596,18 @@ pub(super) enum ExportAction {
         /// id; repeated for several.
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
+    },
+    /// A reviewed selection that went on to a job (`projects continued` lists them), for a
+    /// colleague to set beside that job: every document with what was decided, what was read of
+    /// it and by which job, as JSON with a workbook and a CSV beside it.
+    Selection {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The selection, by the first characters of its id or of its job's, or by its job's
+        /// name.
+        selection: String,
+        /// The JSON file to write (.json is added); the workbook and the CSV go beside it.
+        file: PathBuf,
     },
     /// The whole project for QDA software (NVivo, MAXQDA, ATLAS.ti), as a REFI-QDA .qdpx file.
     Qda {

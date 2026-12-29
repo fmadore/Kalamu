@@ -2,7 +2,7 @@
 title: Search a project and check quotations
 nav: Search and quotations
 lede: Find a word with its context, a passage by its meaning, or the source of every quotation in your draft.
-description: Full-text search of your documents, words in context, search by meaning with a map, answers with their passages, and quotations checked in a Word draft.
+description: Full-text search of your documents, words in context, search by meaning with a map, answers with their passages, and the quotations of your draft checked.
 ---
 
 [Français](fr/search.md)
@@ -60,8 +60,8 @@ their pages.
 Before you send off a chapter, let **Quotations** compare what it quotes with your documents. Your draft is only read, on your computer.
 
 - **One quotation**: paste it and press **Check it**. Write `[...]` where it is cut.
-- **A whole draft**: press **Check a Word draft…** and choose the `.docx`. Kalamu checks every passage of five words or more between quotation marks, and every paragraph set apart as a
-  quotation, in the text, the footnotes and the endnotes.
+- **A whole draft**: press **Check a draft…** and choose the file, a `.docx` from Word or an `.odt` from LibreOffice. Kalamu checks every passage of five words or more between quotation
+  marks, and every paragraph set apart as a quotation, in the text, the footnotes and the endnotes.
 
 | Verdict | What it means |
 | --- | --- |

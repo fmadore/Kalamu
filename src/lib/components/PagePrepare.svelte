@@ -8,7 +8,8 @@
 	// arrow keys and resized with Shift, as the review's regions are. *Do the same for pages … to
 	// …* keeps the page shown's preparation for a range of a document's pages at once, the pages
 	// not shown included, and *Do the same for the other photos* for every other photo in New
-	// job's list; *Undo* puts each page back as it was.
+	// job's list, or those lying on their side as this one does; *Undo* puts each page back as it
+	// was.
 	import Dialog from './Dialog.svelte';
 	import PageImage from './PageImage.svelte';
 	import type { PhotoToPrepare } from '#lib/bindings/PhotoToPrepare.js';
@@ -41,6 +42,7 @@
 		source,
 		name,
 		others = [],
+		lying = [],
 		onclose,
 		onkept
 	}: {
@@ -50,6 +52,8 @@
 		name: string;
 		/** The other photos in New job's list that can be prepared, offered the same. */
 		others?: SourceFile[];
+		/** Those of them that lie on their side, when the one shown does (#607). */
+		lying?: SourceFile[];
 		onclose: () => void;
 		/** Each source changed, with its preparations as now kept, how many other photos were
 		 * given the same, and what puts back the ones before. */
@@ -116,11 +120,10 @@
 		!!opened && !!draft && sameDraft(draft, photographed(opened.view.page.split_as_photographed))
 	);
 	/* *Do the same for the other photos*: the page shown's preparation, kept for every page of
-	   every other photo in the list. */
-	let sameOthers = $state(false);
-	const canKeep = $derived(
-		!saving && (same || sameOthers ? (!same || rangeOk) && !!opened : changed)
-	);
+	   every other photo in the list, or of those lying on their side. */
+	let sameFor = $state<'others' | 'lying' | null>(null);
+	const alike = $derived(sameFor === 'others' ? others : sameFor === 'lying' ? lying : []);
+	const canKeep = $derived(!saving && (same || sameFor ? (!same || rangeOk) && !!opened : changed));
 
 	/** The photograph's proportions as drawn now, width over height. */
 	const aspect = $derived.by(() => {
@@ -161,11 +164,10 @@
 		const plan: [SourceFile, PageChange[]][] = [
 			[$state.snapshot(source) as SourceFile, changesToKeep()]
 		];
-		if (sameOthers) {
-			for (const other of others) {
-				const snapshot = $state.snapshot(other) as SourceFile;
-				plan.push([snapshot, allPages(snapshot, shown)]);
-			}
+		const alikeToo = alike.length;
+		for (const other of alike) {
+			const snapshot = $state.snapshot(other) as SourceFile;
+			plan.push([snapshot, allPages(snapshot, shown)]);
 		}
 		const kept: Kept[] = [];
 		const before: [SourceFile, PageChange[]][] = [];
@@ -191,7 +193,7 @@
 			return;
 		}
 		saving = false;
-		onkept(kept, sameOthers ? others.length : 0, putBack);
+		onkept(kept, alikeToo, putBack);
 		onclose();
 	}
 
@@ -444,18 +446,31 @@
 		{/if}
 	{/if}
 
+	{#if draft && lying.length > 0 && lying.length < others.length}
+		<label class="inline">
+			<input
+				type="checkbox"
+				bind:checked={() => sameFor === 'lying', (on) => (sameFor = on ? 'lying' : null)}
+			/>
+			{p.sameLying(lying.length)}
+		</label>
+	{/if}
 	{#if others.length > 0 && draft}
 		<label class="inline">
-			<input type="checkbox" bind:checked={sameOthers} />
+			<input
+				type="checkbox"
+				bind:checked={() => sameFor === 'others', (on) => (sameFor = on ? 'others' : null)}
+			/>
 			{p.sameOthers(others.length)}
 		</label>
-		{#if sameOthers}
-			<p class="muted caption" aria-live="polite">
-				{shownAsPhotographed
-					? p.sameOthersPhotographed(others.length)
-					: p.sameOthersHint(others.length)}
-			</p>
-		{/if}
+	{/if}
+	{#if alike.length > 0 && draft}
+		<p class="muted caption" aria-live="polite">
+			{shownAsPhotographed
+				? p.sameOthersPhotographed(alike.length)
+				: p.sameOthersHint(alike.length)}
+			{#if lying.length > 0 && draft.turns % 2 === 1}{p.sameLyingHint(alike.length)}{/if}
+		</p>
 	{/if}
 
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}

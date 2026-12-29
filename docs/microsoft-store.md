@@ -12,10 +12,10 @@ the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-
 
 ## Status
 
-**Version 1.16.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
-(product ID `9MXT5555BZ1H`, package version 1.16.0.0) since 16 December 2026. The
-update to 2.2.0 was submitted on 23 December, the day it was released; its What's new, in
-[store-listing.md](store-listing.md), also covers 2.0.0 and 2.1.0, which did not go to the Store.
+**Version 2.2.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
+(product ID `9MXT5555BZ1H`, package version 2.2.0.0), and the update to 2.3.0 is submitted (as of
+28 December 2026). 2.2.0, submitted on 23 December, brought 2.0.0 and 2.1.0 with it, which did not
+go to the Store, and replaced 1.16.0, live since 16 December.
 Earlier milestones: 1.10.0 replaced 1.8.0 on
 24 November 2026 (carrying 1.9.0, which was published on GitHub on 20 November and never submitted
 to the Store), followed by 1.10.1 (25 November) and 1.11.0 (28 November). The privacy policy and
@@ -89,11 +89,11 @@ this repository's notes, and Microsoft renumbers them from time to time.
   `licenses/THIRD-PARTY-NOTICES.txt` (every Rust crate and npm package built into the app, with
   its licence texts) in each release build.
 - **Sample files for reviewers**: `samples/`, attached as `kalamu-samples.zip`: a recording
-  made with Windows' speech synthesis, an invented newspaper page and its text (all CC0), a
-  handwritten French report of 1755 from the Bibliothèque nationale de France, a 1911 page of
-  *The Daily Nebraskan* (Lincoln) with its OCR text layer from the Library of Congress, and a whole
-  four-page issue of the same paper (24 May 1911), scans only, for a table of contents (all
-  public domain).
+  made with Windows' speech synthesis, an invented newspaper page and its text, an invented
+  article with its bibliography and a scanned page of references (all CC0), a handwritten French
+  report of 1755 from the Bibliothèque nationale de France, a 1911 page of *The Daily Nebraskan*
+  (Lincoln) with its OCR text layer from the Library of Congress, and a whole four-page issue of the
+  same paper (24 May 1911), scans only, for a table of contents (all public domain).
 
 ## Before the first submission
 

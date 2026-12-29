@@ -46,6 +46,8 @@ pub struct Row {
     /// What the catalogue's prices put on the usage the provider reported.
     pub billed: Option<f64>,
     pub outcome: Outcome,
+    /// What it read of publications whose references are listed, in counts.
+    pub read: Option<String>,
 }
 
 impl Row {
@@ -58,6 +60,15 @@ impl Row {
             estimate: None,
             billed: None,
             outcome,
+            read: None,
+        }
+    }
+
+    fn result(&self) -> String {
+        let ended = self.outcome.words();
+        match &self.read {
+            Some(read) => format!("{ended}: {read}"),
+            None => ended,
         }
     }
 }
@@ -120,7 +131,7 @@ pub fn markdown(rows: &[Row], totals: &Totals) -> String {
             usd(row.estimate),
             usd(row.billed),
             ratio(row),
-            cell(&row.outcome.words()),
+            cell(&row.result()),
         );
     }
     out.push_str(

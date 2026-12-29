@@ -14,6 +14,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -303,9 +304,11 @@ fn each_answer_carries_its_passages_with_their_pages() {
         kind: FieldKind::Cited {
             fields: Vec::new(),
             max: Some(3),
+            answer: false,
         },
         reason: false,
         no_dictionary: false,
+        part: None,
     });
     let job = f.screening_with(vec![a.clone()], &["Relevant"], schema, "Market women");
     f.projects.link_job(p.id, job.id, None).unwrap();
@@ -317,13 +320,8 @@ fn each_answer_carries_its_passages_with_their_pages() {
         },
         quote: "Les commerçantes demandent un abri.".into(),
         turn: 4,
-        end_turn: None,
-        speaker: None,
-        speakers: Vec::new(),
-        start_ms: None,
-        end_ms: None,
         page: Some(PieceRef::page(2)),
-        added: false,
+        ..Evidence::default()
     };
     // The researcher's corrected answers hold the passage, as the review keeps them.
     f.store
@@ -340,13 +338,10 @@ fn each_answer_carries_its_passages_with_their_pages() {
                     key: "passages".into(),
                     value: FieldValue::Cited(CitedValue {
                         entries: vec![CitedEntry {
-                            answers: Vec::new(),
                             evidence: vec![passage.clone()],
-                            claims: Vec::new(),
-                            added: false,
+                            ..CitedEntry::default()
                         }],
-                        left_out: 0,
-                        dropped: 0,
+                        ..CitedValue::default()
                     }),
                     reason: None,
                     inferred: None,

@@ -4,9 +4,8 @@
 //! Asked again when a reading could not start, which tells a file that cannot be read from a
 //! pipeline that no longer can.
 
-use kalamu_catalog::CannotRun;
-use kalamu_core::{OutputDestination, Pace, ProviderError, ProviderId, Reach, Task};
-use kalamu_engine::{EngineError, NewJob};
+use kalamu_core::{OutputDestination, Pace, ProviderId, Reach, Task};
+use kalamu_engine::NewJob;
 use serde::{Deserialize, Serialize};
 
 use super::WatchArgs;
@@ -50,6 +49,7 @@ pub(crate) fn check(shell: &Shell, asked: &WatchArgs) -> Result<Code, CliError> 
     let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
     let job = NewJob::from_pipeline(&pipeline, Vec::new());
     asked.pages.check(engine, [&job])?;
+    asked.bibliography.check(engine, &job)?;
     let setups = job.setups;
     let catalog = engine.catalog();
     let (mut models, mut away) = (Vec::new(), Vec::new());
@@ -58,17 +58,8 @@ pub(crate) fn check(shell: &Shell, asked: &WatchArgs) -> Result<Code, CliError> 
         let model = catalog
             .model(&setup.provider, &setup.model)
             .map_or_else(|| setup.model.clone(), |model| model.name.clone());
-        match engine.why_not(&setup.provider, &setup.model) {
-            None => {}
-            Some(CannotRun::KeyMissing) => {
-                return Err(EngineError::MissingKey(setup.provider.to_string()).into());
-            }
-            Some(CannotRun::NotDownloaded) => {
-                return Err(EngineError::NotReady(ProviderError::NotInstalled(model)).into());
-            }
-            Some(CannotRun::Unavailable) => {
-                return Err(CliError::Other(format!("{model} cannot run here now")));
-            }
+        if let Some(why) = engine.why_not(&setup.provider, &setup.model) {
+            return Err(CliError::cannot_run(&setup.provider, model, why));
         }
         if pipeline.settings.pace == Pace::Economy && provider.batches(pipeline.task, &setup.model)
         {

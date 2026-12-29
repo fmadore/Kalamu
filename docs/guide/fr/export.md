@@ -25,6 +25,7 @@ qui conviennent à la tâche.
 | PDF interrogeable | Votre PDF avec le texte derrière l’image, pour pouvoir y chercher et en copier des passages. Produit seulement à partir d’un PDF |
 | ALTO XML, PAGE XML | Le texte avec sa place sur la page, pour les bibliothèques numériques, Transkribus ou eScriptorium. Demande un modèle qui donne les places, ou une [correction](correct.md#garder-les-mots-à-leur-place) de son texte |
 | TEI XML | Une édition savante, pour continuer l’encodage dans Oxygen, FairCopy ou TEI Publisher |
+| BibTeX (`.bib`), RIS (`.ris`), CSL JSON (`.csl.json`) | Les ouvrages que cite une publication, dans [Zotero, EndNote ou LaTeX](references.md#ouvrir-dans-zotero). Produits seulement par **Extraire les références bibliographiques** |
 | Projet REFI-QDA (`.qdpx`) | Des entretiens et des passages codés dans [votre logiciel d’analyse qualitative](#pour-nvivo-maxqda-ou-atlasti) |
 
 Quand plusieurs modèles lisent les mêmes fichiers, seuls ceux qui donnent les places ont un PDF

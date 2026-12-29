@@ -40,10 +40,14 @@
 		>
 			<span class="task-name">
 				<span class="radio" aria-hidden="true"></span>
-				<span>{m.task[t]}</span>
-				{#if fits}
-					<span class="chip fit">{forVideos ? m.newJob.taskFitsVideos : m.newJob.taskFits}</span>
-				{/if}
+				<span class="named">
+					<span>{m.task[t]}</span>
+					{#if fits}
+						<span class="chip fit">
+							{forVideos ? m.newJob.taskFitsVideos : m.newJob.taskFits}
+						</span>
+					{/if}
+				</span>
 			</span>
 			<span class="task-hint">{m.task[`${t}Hint`]}</span>
 		</button>
@@ -105,15 +109,21 @@
 		background: var(--surface-2);
 		box-shadow: inset 0 0 0 1.5px var(--ink);
 	}
+	/* The circle beside the name, however many lines the name takes. */
 	.task-name {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-2);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--space-2);
 		font-size: var(--type-md);
 		font-weight: 500;
 		color: var(--text-bright);
 		overflow-wrap: anywhere;
+	}
+	.named {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
 	}
 	.task.other .task-name {
 		color: var(--text-secondary);
@@ -129,6 +139,7 @@
 	.radio {
 		width: 0.875rem;
 		height: 0.875rem;
+		margin-top: calc((1lh - 0.875rem) / 2);
 		border-radius: 50%;
 		border: 1.5px solid var(--control-line);
 		flex: none;

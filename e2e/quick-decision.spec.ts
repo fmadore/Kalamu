@@ -74,6 +74,15 @@ test('the level of detail waits under More options and the estimate follows it',
 	await expect(page.getByText('$0.013', { exact: true }).first()).toBeVisible();
 });
 
+test('texts have no level of detail, which would change nothing', async ({ page }) => {
+	await newJob(page, '&texts');
+	await expect(page.getByRole('main').getByRole('figure')).toContainText(
+		'one row per file, one column per question'
+	);
+	await expect(page.getByText('Level of detail')).toHaveCount(0);
+	await expect(page.getByText('More options')).toHaveCount(0);
+});
+
 test('Start asks consent to send the files to Google and sends the set and its name', async ({
 	page
 }) => {

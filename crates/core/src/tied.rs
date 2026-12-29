@@ -29,7 +29,10 @@ pub struct TiedResult {
 pub struct TiedResults {
     jobs: HashMap<JobId, Job>,
     results: Vec<TiedResult>,
-    preferences: Vec<PreferredResult>,
+    /// Each document's results, by their place in `results`: a project of thousands asks of
+    /// each document in turn.
+    of: HashMap<DocumentId, Vec<usize>>,
+    preferences: HashMap<(DocumentId, Task), PreferredResult>,
 }
 
 /// The tasks whose text a document is read in, in the order they are tried: a correction is the
@@ -123,8 +126,15 @@ impl TiedResults {
         keep: impl Fn(DocumentId) -> bool,
         mut load: impl FnMut(JobId) -> Result<Job, StoreError>,
     ) -> Result<Self, StoreError> {
+        let mut preferences = HashMap::new();
+        for p in preferred {
+            preferences
+                .entry((p.document_id, p.task))
+                .or_insert_with(|| p.clone());
+        }
         let mut jobs: HashMap<JobId, Option<Job>> = HashMap::new();
-        let mut results = Vec::new();
+        let mut results: Vec<TiedResult> = Vec::new();
+        let mut of: HashMap<DocumentId, Vec<usize>> = HashMap::new();
         let mut seen = HashSet::new();
         for link in links.iter().filter(|l| keep(l.document_id)) {
             let job = match jobs.entry(link.job_id) {
@@ -142,18 +152,16 @@ impl TiedResults {
                 if !seen.insert((link.document_id, job.id, setup.id, link.source_id)) {
                     continue;
                 }
+                of.entry(link.document_id).or_default().push(results.len());
                 results.push(TiedResult {
                     document_id: link.document_id,
                     job_id: job.id,
                     setup_id: setup.id,
                     source_id: link.source_id,
                     task: job.task,
-                    preferred: preferred.iter().any(|p| {
-                        p.document_id == link.document_id
-                            && p.task == job.task
-                            && p.job_id == job.id
-                            && p.setup_id == setup.id
-                    }),
+                    preferred: preferences
+                        .get(&(link.document_id, job.task))
+                        .is_some_and(|p| p.job_id == job.id && p.setup_id == setup.id),
                 });
             }
         }
@@ -163,7 +171,8 @@ impl TiedResults {
                 .filter_map(|(id, job)| Some((id, job?)))
                 .collect(),
             results,
-            preferences: preferred.to_vec(),
+            of,
+            preferences,
         })
     }
 
@@ -183,21 +192,23 @@ impl TiedResults {
         &self.results
     }
 
+    /// A document's results, in the order of the links.
+    pub fn of_document(&self, document: DocumentId) -> impl Iterator<Item = &TiedResult> {
+        self.of
+            .get(&document)
+            .into_iter()
+            .flatten()
+            .map(|at| &self.results[*at])
+    }
+
     /// A document's results for a task.
     pub fn of(&self, document: DocumentId, task: Task) -> impl Iterator<Item = &TiedResult> {
-        self.results
-            .iter()
-            .filter(move |r| r.document_id == document && r.task == task)
+        self.of_document(document).filter(move |r| r.task == task)
     }
 
     /// The tasks a document has results of, in the order tasks are listed.
     pub fn tasks(&self, document: DocumentId) -> Vec<Task> {
-        let mut tasks: Vec<Task> = self
-            .results
-            .iter()
-            .filter(|r| r.document_id == document)
-            .map(|r| r.task)
-            .collect();
+        let mut tasks: Vec<Task> = self.of_document(document).map(|r| r.task).collect();
         tasks.sort_by_key(|t| Task::ALL.iter().position(|x| x == t));
         tasks.dedup();
         tasks
@@ -206,9 +217,7 @@ impl TiedResults {
     /// The choice the researcher made for a document's task, even if its job or set-up has gone
     /// since.
     pub fn preference(&self, document: DocumentId, task: Task) -> Option<&PreferredResult> {
-        self.preferences
-            .iter()
-            .find(|p| p.document_id == document && p.task == task)
+        self.preferences.get(&(document, task))
     }
 
     /// The result the researcher preferred for a document's task, while it still exists.

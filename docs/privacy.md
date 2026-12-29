@@ -4,15 +4,15 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 26 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 28 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
 
 Kalamu is a desktop application for Windows, macOS and Linux built for researchers. It extracts text from
 scanned or handwritten documents, corrects existing text, builds detailed tables of contents for
-long documents, transcribes audio and video, and analyses texts, using whichever mode you choose
-for each job:
+long documents, reads the works a publication cites, transcribes audio and video, and analyses texts,
+using whichever mode you choose for each job:
 
 - **Cloud AI providers** configured with your own API key: Google Gemini, OpenAI, Anthropic
   Claude, or Mistral;
@@ -34,9 +34,15 @@ give.
 
 ## Files you choose
 
-Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX, RIS
+Kalamu reads only the files and folders you add to a job or a project, any bibliography file (BibTeX, RIS
 or CSL JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
 contacted; each matched reference is kept whole with its document, without the paths in the file), and the YouTube links you paste.
+
+**A project's folders.** When you open a project, or choose *Add what is new…*, Kalamu looks again, on your
+computer, in the folders you added to it and in those it was given two files or more from, to say which files
+are new there. It lists their names, sizes and dates, and reads a file only to tell whether the project holds
+it already, or whether Kalamu wrote it. It sends nothing, adds nothing by itself, and stops when you leave
+the project's page. *Stop looking here* ends it for a folder.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
@@ -97,15 +103,18 @@ transcription answer returns (and Google expires any file that could not be dele
 *Read each page with the page before*, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
-nothing crosses from one document to another. What the page was read with, the values inferred
-and the words they rest on are kept with the page's result and written into its exports and
-`provenance.json`. When you use *Ask a model to propose merges*
-in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
-the titles of up to three documents mentioning each name, and any pairs you marked to keep
-apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
-only when you request it. Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions
-and the field definitions from which none of their words can be read, so that requests sharing
-the same instructions can reuse Mistral's prompt cache.
+nothing crosses from one document to another. *Extract bibliographic references* always reads so,
+the pages of a PDF or the passages of a text, since a page break cuts a reference in two. *Find
+their pages*, which looks for the pages a bibliography is on, reads the text of your files on your
+computer and sends nothing; only the pages chosen are sent when the job starts. What the page was
+read with, the values inferred and the words they rest on are kept with the page's result and written
+into its exports and `provenance.json`. When you use *Ask a model to propose merges* in a project
+dictionary, Kalamu sends only the extracted names and terms for the chosen field, the titles of up
+to three documents mentioning each name, and any pairs you marked to keep apart, never the documents
+themselves. This runs as its own job with a cost estimate upfront, only when you request it.
+Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions and the field
+definitions from which none of their words can be read, so that requests sharing the same
+instructions can reuse Mistral's prompt cache.
 
 **With a server of your own**, the same pages, text passages, recordings (for speech models on an
 OpenAI-style server that passed their audio trial, sent to `/audio/transcriptions` with your
@@ -445,7 +454,11 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   shelfmark and citation, and fieldwork fields such as interlocutor, role, site, setting,
   interview languages, interpreter, consent and interview number, as the user types them), analytic
   memos attached to documents, themes or quotations, paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
-  preferred, what the user decided in its list of what to check (the items kept aside with
+  preferred, the folders it looks in for new files, with the paths, sizes, dates and, for some, fingerprints
+  of the files met there that it does not hold (never carried in a project file, and deleted with the
+  project), the documents the user kept and gave to a saved pipeline, as they were then (titles, file names,
+  fingerprints, decisions, the model's answers, what was read of each and the job made of them), what the
+  user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, the translations the user gives them, review status), the pairs kept apart, each request for
@@ -642,9 +655,9 @@ each page, its canvas and the image address it was fetched from.
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions (archival and fieldwork) of the project's documents, the text the models read from
 them, the models' answers, the user's corrections, review marks, speaker names and roles, analytic
-memos, tags, what they kept or set aside, the project
-dictionary (without the replacements of its pseudonymised copies or the names left as written in
-them), what each request cost, and how its photographed pages were turned, cropped or split
+memos, tags, what they kept or set aside, the record of the documents given to a saved pipeline, the
+project dictionary (without the replacements of its pseudonymised copies or the names left as written
+in them), what each request cost, and how its photographed pages were turned, cropped or split
 (each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
 When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
@@ -962,6 +975,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
+  from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
+  it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;
+  nothing of this is sent. *Extract bibliographic references* sends each page of a bibliography with the last
+  reference the model read on the page before, and the pages the user chose in a file are kept with the job.
 - **26 December 2026 (AfriqueQwen 8B)**: adds AfriqueQwen 8B, an offline language model for African
   languages, downloaded when the user asks from a pinned repository on Hugging Face
   (`mradermacher/AfriqueQwen-8B-GGUF`) and verified by size and SHA-256. It reads texts on the

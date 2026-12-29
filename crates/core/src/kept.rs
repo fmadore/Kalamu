@@ -137,6 +137,7 @@ mod tests {
                 prepared: Vec::new(),
                 origin_sha256: None,
                 origin_path: None,
+                chosen_pages: Vec::new(),
                 read_as: None,
             },
             created_at: Timestamp(0),

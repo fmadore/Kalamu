@@ -1,14 +1,16 @@
 //! An analysis whose fields cite the text, as a researcher uses it: a Markdown memo (each
 //! field under its heading, each entry's quotations as block quotes with the speaker and the
-//! time), and one row per quotation for a spreadsheet (`<name>.quotations.csv`, beside the
-//! analysis's own CSV). Both read the corrected answers: an entry or a quotation the researcher
+//! time), and the tables of its passages and of what has none ([`evidence`]), beside the
+//! analysis's own. All read the corrected answers: an entry or a quotation the researcher
 //! removed is not there. The JSON result keeps every quotation's anchor, turn and times in its
 //! fields, and names the snapshot read. A document with no cited field is written by the other
 //! modules exactly as before.
 
-use kalamu_core::analysis::cited::{self, CitedValue, Evidence};
-use kalamu_core::{CsvCells, ExportDocument, Field, FieldAnswer, FieldKind, Table, Task};
+use kalamu_core::analysis::cited::{self, CitedEntry, Evidence};
+use kalamu_core::{ExportDocument, Field, FieldAnswer, FieldKind, Task};
 use serde_json::{Value, json};
+
+pub(crate) mod evidence;
 
 /// The analysis's fields, when one of them cites the text; `None` for every other document.
 pub(crate) fn fields(doc: &ExportDocument) -> Option<&[Field]> {
@@ -73,18 +75,37 @@ fn paragraph(field: &Field, answer: &FieldAnswer) -> String {
     let value = answer.value.joined();
     match field.kind {
         FieldKind::Text => value,
-        _ => format!("**{}:** {value}", field.label.trim()),
+        _ => named(field, &value),
     }
+}
+
+/// A value after its field's name.
+fn named(field: &Field, value: &str) -> String {
+    format!("**{}:** {value}", field.label.trim())
 }
 
 /// One entry: with two fields or more, the first as its heading and the others below it, then
 /// its quotations; with one field (a quotation's reason), the quotations first and the field
-/// after them; with none, its quotations alone.
-fn entry(own: &[Field], answers: &[FieldAnswer], evidence: &[Evidence]) -> String {
-    let answer = |field: &Field| answers.iter().find(|a| a.key == field.key);
-    let quotes: Vec<String> = evidence.iter().map(block_quote).collect();
+/// after them; with none, its quotations alone. An entry that is an answer (`answers`) says it
+/// first, as a paragraph, then its other fields by their names, then the passages that show it.
+fn entry(own: &[Field], entry: &CitedEntry, answers: bool) -> String {
+    let answer = |field: &Field| entry.answers.iter().find(|a| a.key == field.key);
+    let mut quotes: Vec<String> = entry.evidence.iter().map(block_quote).collect();
+    if quotes.is_empty() {
+        quotes.push(format!("*{}*", cited::NO_QUOTATION));
+    } else if entry.confirmed {
+        quotes.push(format!("*{}*", cited::CONFIRMED));
+    }
     let mut blocks = Vec::new();
     match own {
+        [first, rest @ ..] if answers => {
+            blocks.extend(answer(first).map(|a| a.value.joined()));
+            blocks.extend(rest.iter().filter_map(|field| {
+                let value = answer(field)?.value.joined();
+                (!value.trim().is_empty()).then(|| named(field, &value))
+            }));
+            blocks.extend(quotes);
+        }
         [] => blocks.extend(quotes),
         [only] => {
             blocks.extend(quotes);
@@ -126,13 +147,8 @@ pub(crate) fn markdown(doc: &ExportDocument, fields: &[Field]) -> String {
             };
             let mut blocks = vec![format!("## {}", field.label.trim())];
             match (&field.kind, answer.value.cited()) {
-                (FieldKind::Cited { fields: own, .. }, Some(value)) => {
-                    blocks.extend(
-                        value
-                            .entries
-                            .iter()
-                            .map(|e| entry(own, &e.answers, &e.evidence)),
-                    );
+                (FieldKind::Cited { fields, answer, .. }, Some(value)) => {
+                    blocks.extend(value.entries.iter().map(|e| entry(fields, e, *answer)));
                     blocks.extend(cited::left_out_note(value).map(|n| format!("*{n}*")));
                 }
                 // Under its own heading, a field's value alone.
@@ -153,84 +169,4 @@ pub(crate) fn markdown(doc: &ExportDocument, fields: &[Field]) -> String {
         }
     }
     out
-}
-
-/// One row per quotation kept, in the order of the fields and their entries: the field, the
-/// entry (its first field: a theme's name, a quotation's reason), who said it, when, the
-/// quotation as the text has it, its turn, the page it stands on when the text was read from
-/// pages, and who chose it (`model`, or `researcher` for one
-/// they added from the text). Guarded, as every table for a spreadsheet is.
-pub(crate) fn quotations(doc: &ExportDocument, fields: &[Field]) -> Table {
-    let headings = [
-        "file",
-        "field",
-        "entry",
-        "speaker",
-        "start",
-        "end",
-        "quotation",
-        "turn",
-        "page",
-        "added_by",
-    ]
-    .map(String::from)
-    .to_vec();
-    let clock = |ms: Option<u64>| ms.map(kalamu_core::result::clock).unwrap_or_default();
-    let mut rows = Vec::new();
-    for part in doc.parts.iter().filter(|p| p.failed.is_none()) {
-        for field in fields {
-            let Some(value): Option<&CitedValue> = part
-                .fields
-                .iter()
-                .find(|a| a.key == field.key)
-                .and_then(|a| a.value.cited())
-            else {
-                continue;
-            };
-            for e in &value.entries {
-                let name = e
-                    .answers
-                    .first()
-                    .map(|a| a.value.joined())
-                    .unwrap_or_default();
-                for evidence in &e.evidence {
-                    let speaker = if !evidence.speakers.is_empty() {
-                        evidence.speakers.join(", ")
-                    } else {
-                        evidence.speaker.clone().unwrap_or_default()
-                    };
-                    let turn = match evidence.end_turn {
-                        Some(end) if end > evidence.turn => format!("{}-{end}", evidence.turn),
-                        _ => evidence.turn.to_string(),
-                    };
-                    rows.push(vec![
-                        doc.source.file_name.clone(),
-                        field.label.trim().to_string(),
-                        name.clone(),
-                        speaker,
-                        clock(evidence.start_ms),
-                        clock(evidence.end_ms),
-                        evidence.quote.clone(),
-                        turn,
-                        evidence
-                            .page
-                            .as_ref()
-                            .map(|p| p.label())
-                            .unwrap_or_default(),
-                        if evidence.added {
-                            "researcher"
-                        } else {
-                            "model"
-                        }
-                        .to_string(),
-                    ]);
-                }
-            }
-        }
-    }
-    Table {
-        headings,
-        rows,
-        cells: CsvCells::Guarded,
-    }
 }

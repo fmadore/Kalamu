@@ -85,6 +85,8 @@ impl ExportLedger {
 pub enum Asked {
     /// A JSON file, holding this text: the workbook and the CSV go beside it.
     Json(String),
+    /// A file of another format, with its extension and what it holds: the same go beside it.
+    File(&'static str, Vec<u8>),
     /// The workbook itself: the CSV goes beside it.
     Workbook,
 }
@@ -122,14 +124,16 @@ pub fn write_table(
     let csv = kalamu_export::table_csv(table)
         .map_err(|e| made(&e))?
         .into_bytes();
-    let (chosen, chosen_bytes, beside) = match asked {
+    let (extension, chosen_bytes, beside) = match asked {
         Asked::Json(json) => (
-            path.with_extension("json"),
+            "json",
             json.into_bytes(),
             vec![("xlsx", xlsx), ("csv", csv)],
         ),
-        Asked::Workbook => (path.with_extension("xlsx"), xlsx, vec![("csv", csv)]),
+        Asked::File(extension, bytes) => (extension, bytes, vec![("xlsx", xlsx), ("csv", csv)]),
+        Asked::Workbook => ("xlsx", xlsx, vec![("csv", csv)]),
     };
+    let chosen = path.with_extension(extension);
     let extensions: Vec<&str> = beside.iter().map(|(ext, _)| *ext).collect();
     let names = kalamu_prompts::beside(&chosen, &extensions, |p| ledger.wrote(p))
         .ok_or_else(|| TableNotWritten::NoName(chosen.clone()))?;

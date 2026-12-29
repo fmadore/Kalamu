@@ -184,6 +184,44 @@ kalamu-cli prompts edit "People and places" --fields fields.json --question "Tra
   themes or interview guide, one per line, sent with every document; `""` or an empty file for
   none.
 
+### Questions answered with their passages
+
+An [answer with supporting passages](analyse.md#answers-with-the-passages-that-show-them) is a field
+of the kind `cited`, with `"answer": true`:
+
+```json
+[
+  {
+    "label": "Archives",
+    "instructions": "The archives the authors worked from, or only discuss.",
+    "kind": {
+      "type": "cited",
+      "answer": true,
+      "max": 5,
+      "fields": [
+        { "label": "Archive", "kind": { "type": "text" } },
+        { "label": "Role", "kind": { "type": "choice", "values": ["Worked from", "Only discussed"] } }
+      ]
+    }
+  }
+]
+```
+
+- A label and a kind are enough for each field: Kalamu fills in the rest.
+- `max` is the most answers to give, `1` for a single one.
+- `fields` is what each answer says, the answer itself first. The editor in **Prompts** makes the
+  first alone; here you can put others beside it, a choice for instance.
+
+```bash
+kalamu-cli prompts new --name Archives --task analysis --from archives.md --fields archives.json
+kalamu-cli run --task analysis --model gemini-helium --prompt Archives --text-of 3f2a91c0 --format csv
+```
+
+The second line reads the text of a finished job. A scan, a PDF or a recording given to such a prompt
+is refused (exit `2`): it has no words to quote yet. The passages are in the file ending in
+`.quotations.csv`, and the answers no passage shows in `.exceptions.csv` ([their
+columns](../formats.md#an-analysis-that-quotes-its-text)).
+
 ### Copying, deleting and sharing prompts
 
 ```bash

@@ -317,7 +317,7 @@ async fn the_dry_run_counts_pages_at_the_resolution_and_sends_nothing() {
     let mut pages = asked.pages.of(&shell.engine, task);
     let sources = commands::inspect(&shell.engine, &d.files(), task, &mut pages, OUT).unwrap();
     let new = kalamu_engine::NewJob::from_pipeline(&pipeline, sources);
-    let estimate = commands::estimate(&shell, &new);
+    let estimate = shell.engine.estimate_of(&new);
     let row = &estimate.rows[0];
     assert_eq!(row.pages, 5);
     let usd = row.estimate.usd.unwrap();

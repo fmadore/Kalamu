@@ -18,7 +18,6 @@ import type { Settings } from './bindings/Settings.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { StepState } from './bindings/StepState.js';
-import type { Task } from './bindings/Task.js';
 import type { GlossaryTarget } from './glossary.js';
 import type { Example } from './workflows.js';
 import type { QueueFilter } from './queue.js';
@@ -30,6 +29,7 @@ import {
 	type Currency,
 	type Locale
 } from './i18n/index.js';
+import type { Mode } from './newJob.js';
 import type { LiveJob } from './progress.svelte.js';
 import { api } from './tauri.js';
 import type { ToastAction } from './toast.svelte.js';
@@ -60,11 +60,14 @@ export interface ReviewFind {
 export type View =
 	| {
 			name: 'new';
-			task?: Task;
+			/** What to make: a task, or one of New job's two entries that share another's. */
+			task?: Mode;
 			paths?: string[];
 			/** Sources already read: text frozen from an earlier job's corrected results. */
 			sources?: SourceFile[];
 			project?: FromProject;
+			/** An earlier job, whose set-up the form opens with (#589). */
+			like?: string;
 	  }
 	| {
 			name: 'projects';
@@ -75,6 +78,12 @@ export type View =
 			pane?: ProjectPane;
 			/** Documents chosen in the table, for the list of what to check. */
 			selection?: string[];
+			/** A reviewed selection that went on, opened from the page of its job (#671). */
+			handoffId?: string;
+			/** What the reviewed selection opens with, from a comparison table (#675): the pipeline
+			 * that asks the same, and the documents alone it is to read. */
+			pipelineId?: string;
+			documents?: string[];
 	  }
 	| { name: 'jobs'; jobId?: string }
 	/** Every job in a table, found, filtered and sorted. */
@@ -92,6 +101,8 @@ export type View =
 			/** For a recording, the moment to play from, in milliseconds on its clock: where a
 			 * quotation of an interview analysis was said. */
 			at?: number;
+			/** The answer of an analysis to open on, from a comparison table (#675). */
+			answer?: ReviewAnswer;
 	  }
 	| {
 			name: 'workflows';
@@ -121,9 +132,26 @@ export type View =
 	  }
 	| { name: 'glossary'; term?: GlossaryTarget };
 
+/** An answer to open its review on: the field, or one of its entries, with one of the passages
+ * it rests on shown in the text; both by their place, from 0. */
+export interface ReviewAnswer {
+	field: string;
+	entry?: number;
+	quote?: number;
+}
+
 /** The panes of a project, down its side. */
 export type ProjectPane =
-	'documents' | 'search' | 'timeline' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
+	| 'documents'
+	| 'search'
+	| 'timeline'
+	| 'map'
+	| 'queue'
+	| 'handoff'
+	| 'matrix'
+	| 'dictionary'
+	| 'themes'
+	| 'activity';
 
 /** The sections of Settings, each a tab. */
 export type SettingsTab =

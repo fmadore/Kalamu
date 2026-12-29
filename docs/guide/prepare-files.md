@@ -13,19 +13,22 @@ Nothing on this page is sent to a model, and nothing is paid for. Your own files
 Most errors in a reading come from the picture. If you can still choose how the pages are
 photographed:
 
-- one page in each picture, flat and fully in the frame, not an open book;
+- one page in each picture, upright, flat and fully in the frame, not an open book;
 - even light, without shadows or the glare of a flash;
 - 300 to 400 dpi, in colour or greyscale, above all for faded ink and handwriting.
 
 For recordings: a microphone close to the speakers, a quiet room, and one file for each interview.
 
 Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT,
-Markdown, Word, CSV). **Add files** takes single files, and **Add a folder** a whole folder. With more
-than 200 files, the list shows the first 200, and **Show 200 more** adds the next ones; one that Kalamu
-cannot read, or has something to say about, is shown from the start.
+Markdown, Word, LibreOffice, CSV). **Add files** takes single files, and **Add a folder** a whole folder.
+With more than 200 files, the list shows the first 200, and **Show 200 more** adds the next ones; one that
+Kalamu cannot read, or has something to say about, is shown from the start.
 
-A Word file is read with its tables, its text boxes and its notes. `[^1]` stands where the text calls a
-note, and the notes follow the text, the endnotes numbered on from the footnotes.
+A Word (`.docx`) or LibreOffice (`.odt`) file is read with its tables, its text boxes and its notes. `[^1]`
+stands where the text calls a note, and the notes follow the text, the endnotes numbered on from the
+footnotes. Its pictures, the comments in its margins and its headers and footers are not read; its row says
+how many pictures and comments it holds. For an analysis that looks at the pictures too, save the file as a
+PDF and add that. An older `.doc` or an `.rtf` is read once you save it as `.docx` or `.odt`.
 
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*
@@ -35,6 +38,8 @@ note, and the notes follow the text, the endnotes numbered on from the footnotes
 Before anything is sent, Kalamu looks at your files and says what could spoil the reading:
 
 - two pages photographed side by side, very low resolution, or a page that leans;
+- a page that lies on its side. Models misread it in words that look right: *windshield* for
+  *windscreen*. [Turn it](#turning-or-cropping-a-photo) before you start;
 - a PDF that already holds text, so that you may not need to extract it;
 - for a correction or a translation, a text layer that cannot be read;
 - a text file that is not in UTF-8, as older Windows programs save them. Kalamu reads it as
@@ -65,6 +70,7 @@ hand around it, an open book whose two pages do not meet in the middle. Every im
 | **Crop the edges** | Draw a box around the part to keep. What is cut off stays visible, greyed out |
 | **Two pages side by side** | Read the photo as two pages. Drag the dashed line to **Where the two pages meet** |
 | **Do the same for the 3 other photos** | Treat the whole folder alike. In a document of several images, **Do the same for pages** takes a range |
+| **Do the same for the 2 other photos turned on their side** | Turn those alike and leave the ones that stand. Kalamu cannot tell a page that is upside down: look at them afterwards |
 | **As photographed** | Put the page back as it was |
 
 **Keep** saves your changes. The arrow keys move the box, and <kbd>Shift</kbd> with the arrow keys
@@ -74,6 +80,10 @@ Some files say which way up their page goes: a photo from a phone held sideways,
 scanner marked as lying on its side. Kalamu turns those upright by itself. If the file is wrong, turn the
 page yourself, and your choice is kept.
 
+Kalamu cannot turn the pages of a PDF yet. When it says that some lie on their side, turn them in a PDF
+editor and add the file again. A script written from top to bottom, such as older Chinese or Japanese, can
+be taken for a page on its side: leave it as it is.
+
 Kalamu remembers the preparation with the photo, not with the job, so a photo added again later is read
 the same way. If you change the preparation of a page, only that page is read and paid for again. ALTO
 and PAGE XML files place the text on the photo as you took it, and `provenance.json` lists what was
@@ -82,6 +92,16 @@ done to each page.
 The pages of a PDF cannot be prepared yet, only images. For an open book scanned as a PDF, tick **Split
 double pages** beside the file. From a terminal, `kalamu-cli` turns or splits
 [every image of a folder](command-line-jobs.md#sideways-and-double-pages) at once.
+
+## Reading only some pages
+
+A file may hold far more than you need: one chapter of a book, the bibliography of a thesis. Press **Choose
+pages…** on its row, and type the pages under **Pages to read**, as in `24-31, 60`. The others are neither
+sent nor paid for. Leave the field empty to read them all.
+
+Pages are counted from the start of the file, whatever number is printed on them. The button is there when the
+task reads a file page by page: to extract its text, correct or translate it, make its table of contents, or
+read a register or a [bibliography](references.md). An analysis that reads a document whole does not have it.
 
 ## Naming the pages of a document of photos
 

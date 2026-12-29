@@ -72,6 +72,8 @@ export const newJob: Messages['newJob'] = {
 		needLinks: 'Ajoutez au moins un lien YouTube pour lancer le traitement.',
 		needFormat: 'Choisissez au moins un format de résultat pour lancer le traitement.',
 		needModel: 'Choisissez un modèle capable de lire ces fichiers pour lancer le traitement.',
+		needText:
+			'Le prompt choisi cite le texte, et un scan, un PDF ou un enregistrement n’en a pas encore. Lisez d’abord ces fichiers en texte, puis choisissez Utiliser ce texte dans un nouveau traitement.',
 		openKeys: 'Ouvrir Paramètres › Clés d’API',
 		openServers: 'Ouvrir Paramètres › Ollama et autres serveurs',
 		shortFormat: {
@@ -86,7 +88,10 @@ export const newJob: Messages['newJob'] = {
 			searchable_pdf: 'PDF interrogeable',
 			alto: 'ALTO XML',
 			page_xml: 'PAGE XML',
-			tei: 'TEI XML'
+			tei: 'TEI XML',
+			bibtex: '.bib',
+			ris: '.ris',
+			csl_json: 'CSL JSON'
 		}
 	},
 	filesTitle: 'Fichiers',
@@ -102,7 +107,7 @@ export const newJob: Messages['newJob'] = {
 		folders: (names: string, task: string) =>
 			`Rien n’a été ajouté depuis ${names} : aucun fichier que ${task} sait lire.`,
 		kinds:
-			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, CSV).',
+			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, LibreOffice, CSV).',
 		youtube:
 			'Ici, les vidéos s’ajoutent par leur lien YouTube. Les enregistrements et fichiers vidéo de cet ordinateur se lisent avec « Transcrire un enregistrement ».',
 		instead: (task: string) => `Plutôt : ${task}`,
@@ -112,6 +117,52 @@ export const newJob: Messages['newJob'] = {
 	noFiles: 'Pas encore de fichiers.',
 	remove: 'Retirer',
 	pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+	pagesChosen: (pages: string, count: number | null): string => {
+		const one = /^\d+$/.test(pages);
+		if (count === null) return `${one ? 'page ou passage' : 'pages ou passages'} ${pages}`;
+		return `${one ? 'page' : 'pages'} ${pages} sur ${count}`;
+	},
+	pagesReadOf: (read: number, count: number) => `${read} pages sur ${count}`,
+	choosePages: {
+		open: 'Choisir les pages…',
+		openHint: 'Ne lire que certaines pages de ce fichier',
+		label: 'Pages à lire',
+		hint: (count: number) =>
+			`De 1 à ${count}, comptées depuis le début du fichier : le numéro imprimé sur une page peut être différent. Laissez vide pour lire toutes les pages.`,
+		hintText:
+			'Les pages que le texte indique, ou ses passages, comptés à partir de 1. Laissez vide pour tout lire.',
+		keep: 'Garder',
+		every: 'Lire toutes les pages',
+		find: 'Trouver sa bibliographie',
+		finding: 'Recherche dans son texte…',
+		none: 'Aucune bibliographie trouvée dans son texte : toutes les pages seront lues. Si vous en connaissez les pages, choisissez-les.',
+		noText:
+			'Ce fichier n’a pas de texte où chercher : toutes les pages seront lues. Si vous connaissez les pages de sa bibliographie, choisissez-les.'
+	},
+	bibliographies: {
+		title: 'Ne lire que les bibliographies',
+		offer: (n: number): string =>
+			n === 1
+				? 'Kalamu peut chercher dans le texte du fichier, sur cet ordinateur, les pages où se trouve sa bibliographie. Les autres pages ne sont alors ni envoyées ni payées.'
+				: `Kalamu peut chercher dans le texte de ${n} fichiers, sur cet ordinateur, les pages où se trouvent leurs bibliographies. Les autres pages ne sont alors ni envoyées ni payées.`,
+		find: (n: number) => (n === 1 ? 'Trouver ses pages' : 'Trouver leurs pages'),
+		looking: (at: number, total: number) => `Recherche dans le fichier ${at} sur ${total}…`,
+		stop: 'Arrêter',
+		found: (found: number, files: number): string => {
+			const where =
+				files === 1
+					? ''
+					: found === files
+						? `Trouvées dans les ${files} fichiers. `
+						: `Trouvées dans ${found} fichier${found < 2 ? '' : 's'} sur ${files}. `;
+			return `${where}Les pages sont indiquées à côté du nom de chaque fichier : regardez-les, et choisissez-en d’autres là où elles sont fausses.`;
+		},
+		none: (files: number) =>
+			files === 1
+				? 'Aucune bibliographie trouvée dans le texte du fichier : toutes les pages seront lues.'
+				: `Aucune bibliographie trouvée dans le texte des ${files} fichiers : toutes les pages seront lues.`,
+		every: 'Lire toutes les pages'
+	},
 	hoursMinutes: (h: number, min: string) => `${h} h ${min} min`,
 	minutes: (min: number) => `${min} min`,
 	seconds: (s: number) => `${s} s`,
@@ -233,6 +284,7 @@ export const newJob: Messages['newJob'] = {
 	pipelineReplaceConfirm: (name: string) =>
 		`Une configuration s’appelle déjà « ${name} ». La remplacer par ces réglages ?`,
 	pipelineApplied: (name: string) => `Réglages de « ${name} » appliqués. Ajoutez les fichiers.`,
+	setUpAs: (job: string) => `Réglé comme « ${job} ». Vérifiez, puis cliquez sur Lancer.`,
 	pipelineDelete: (name: string) => `Supprimer la configuration « ${name} »`,
 	pipelineDeleteConfirm: (name: string) =>
 		`Supprimer la configuration « ${name} » ? Les traitements déjà effectués avec elle sont conservés.`,
@@ -585,6 +637,14 @@ export const prepare: Messages['prepare'] = {
 		n === 1
 			? 'Elle sera tournée, recadrée et coupée comme la page affichée, et gardée pour sa propre photo.'
 			: 'Elles seront tournées, recadrées et coupées comme la page affichée, chacune gardée pour sa propre photo.',
+	sameLying: (n: number) =>
+		n === 1
+			? 'Faire de même pour l’autre photo couchée sur le côté'
+			: `Faire de même pour les ${n} autres photos couchées sur le côté`,
+	sameLyingHint: (n: number) =>
+		n === 1
+			? 'Regardez-la une fois tournée : si elle était couchée de l’autre côté, elle est maintenant à l’envers, ce que Kalamu ne voit pas.'
+			: 'Regardez-les une fois tournées : une photo couchée de l’autre côté est maintenant à l’envers, ce que Kalamu ne voit pas.',
 	sameOthersPhotographed: (n: number) =>
 		n === 1 ? 'Elle sera lue comme sur la photo.' : 'Elles seront lues comme sur la photo.',
 	savedOthers: (name: string, n: number) =>
@@ -609,6 +669,14 @@ export const warning: Messages['warning'] = {
 	useExtractText: 'Extraire le texte',
 	not_utf8:
 		'Ce texte n’est pas enregistré en UTF-8. Kalamu le lit en Windows-1252, comme d’anciens programmes Windows enregistrent les langues d’Europe occidentale. Pour une autre langue, enregistrez-le en UTF-8 et ajoutez-le de nouveau.',
+	only_words: (pictures: number, comments: number) => {
+		const held = [
+			pictures > 0 && (pictures === 1 ? '1 image' : `${pictures} images`),
+			comments > 0 && (comments === 1 ? '1 commentaire' : `${comments} commentaires`)
+		];
+		const unread = pictures + comments > 1 ? 'non lus' : 'non lu';
+		return `${held.filter(Boolean).join(' et ')} ${comments > 0 ? unread : unread.replace('lu', 'lue')}`;
+	},
 	unsupported_image: (detail: string) => detail,
 	large_file: 'Ce fichier est volumineux ; il sera découpé avant l’envoi.',
 	tool_missing:
@@ -621,9 +689,19 @@ export const warning: Messages['warning'] = {
 	same_page: (first: string, second: string) =>
 		`${first} et ${second} semblent montrer la même page`,
 	blurred: (name: string) => `${name} semble floue`,
+	sideways: (pages: string, lookedAt: number | null) =>
+		`Semble couchée sur le côté (page ${pages}) : ses lignes vont de haut en bas. Les modèles lisent mal une telle page, avec des mots qui paraissent justes.${
+			lookedAt === null
+				? ''
+				: ` ${lookedAt} pages du fichier ont été regardées : d’autres peuvent l’être aussi.`
+		}`,
+	sidewaysTurn: 'Redressez-la dans Tourner ou recadrer…, sauf si elle est écrite ainsi.',
+	sidewaysPdf:
+		'Kalamu ne peut pas tourner les pages d’un PDF : redressez-les dans un éditeur de PDF, puis ajoutez de nouveau le fichier, sauf si elles sont écrites ainsi.',
+	sidewaysChecking: 'Recherche des pages couchées sur le côté…',
 	/** The check of photographs against each other: retakes of one page, blurred photos. */
 	photos: {
-		checking: 'Recherche des photos prises deux fois et des photos floues…',
+		checking: 'Recherche des photos prises deux fois, floues ou couchées sur le côté…',
 		sharper: (name: string) =>
 			`${name} est plus nette. Envoyer les deux ferait payer la page deux fois.`,
 		asSharp: 'Les deux semblent aussi nettes. Envoyer les deux ferait payer la page deux fois.',
@@ -645,7 +723,7 @@ export const warning: Messages['warning'] = {
 export const tips: Messages['tips'] = {
 	title: 'Conseils pour de meilleurs résultats',
 	scanning:
-		'Une page par image ou par page de PDF, pas une double page ouverte ; à plat et entièrement dans le cadre ; un éclairage uniforme, sans ombre ni reflet de flash ; 300 à 400 ppp ; couleur ou niveaux de gris plutôt que noir et blanc pour les documents pâlis ou manuscrits.',
+		'Une page par image ou par page de PDF, pas une double page ouverte ; droite, à plat et entièrement dans le cadre ; un éclairage uniforme, sans ombre ni reflet de flash ; 300 à 400 ppp ; couleur ou niveaux de gris plutôt que noir et blanc pour les documents pâlis ou manuscrits.',
 	recording:
 		'Le micro près des locuteurs, une pièce calme, un enregistrement par entretien, et une brève présentation orale avec les noms et la date.',
 	youtubePublic:
@@ -660,6 +738,12 @@ export const tips: Messages['tips'] = {
 		'Les numérisations comme le texte conviennent : le modèle lit lui-même les pages d’un PDF. Pour un imprimé pâli ou une écriture manuscrite, extraire et corriger d’abord le texte garantit que chaque réponse repose sur une lecture que vous avez vérifiée.',
 	analysisFields:
 		'Décrivez chaque champ comme vous le feriez pour un assistant de recherche, proposez des choix qui ne se recoupent pas, et demandez une justification. Faites d’abord un essai sur quelques documents, et comparez deux modèles lorsque la réponse relève du jugement, comme la tonalité.',
+	referencesUnit:
+		'Un fichier par publication : un article, un livre, une thèse. Chaque travail est relevé avec la page où il est imprimé ; un travail cité par deux publications est donc relevé deux fois, une pour chacune.',
+	referencesPages:
+		'Ne faites lire que les pages de la bibliographie quand c’est possible : cela coûte moins, et un travail nommé dans le texte ou dans une note n’est pas pris pour un élément de la liste.',
+	referencesCheck:
+		'Dans la relecture, commencez par les références à vérifier : celles dont le modèle n’était pas sûr, celles où il manque un élément, et celles que la fin d’une page a coupées.',
 	contentsUnit:
 		'Un fichier par numéro, dossier d’archives ou volume : il est lu page par page, puis les pages sont regroupées. Réunissez d’abord en un seul PDF les photographies d’un même dossier d’archives.',
 	contentsCheck:
@@ -669,7 +753,7 @@ export const tips: Messages['tips'] = {
 	correctionCheck:
 		'La relecture met en évidence chaque modification par rapport au texte d’origine. Vérifiez les noms, les chiffres et les dates, que la lecture automatique se trompe le plus souvent à lire.',
 	translationInput:
-		'Kalamu traduit un texte qui existe déjà : un fichier texte ou Word, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
+		'Kalamu traduit un texte qui existe déjà : un fichier texte, Word ou LibreOffice, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
 	translationCheck:
 		'La relecture montre chaque page du texte à côté de sa traduction. Vérifiez les noms, les chiffres et les dates, ainsi que les mots que le modèle a marqués comme incertains, par exemple [mot?].'
 };
@@ -680,6 +764,8 @@ export const pageBefore: Messages['pageBefore'] = {
 	title: 'Entrées sur deux pages',
 	label: 'Lire chaque page avec la page précédente',
 	hint: 'Pour un registre ou une liste dont les entrées passent d’une page à la suivante. Chaque page est envoyée avec la dernière entrée lue sur la page précédente : une entrée coupée par le changement de page est signalée comme une suite, et une date comme « le 14 dudit mois » est complétée à côté de ce qui est écrit, avec les mots d’où elle vient. Les pages d’un document sont alors lues l’une après l’autre, ce qui prend plus de temps.',
+	bibliography:
+		'Chaque page est toujours envoyée avec la dernière référence lue sur la page précédente, afin qu’une référence coupée par le changement de page puisse être reconstituée. Les pages d’un document sont lues l’une après l’autre.',
 	cost: (tokens: string, price: string | null) =>
 		price
 			? `Chaque page envoie et écrit environ ${tokens} jetons de plus : environ ${price} de plus pour ce traitement.`
@@ -693,7 +779,8 @@ export const pageBefore: Messages['pageBefore'] = {
 		not_in_job:
 			'La page précédente ne fait pas partie de ce traitement : cette page a été lue seule.',
 		not_read: 'La page précédente n’a pas pu être lue : cette page a été lue seule.',
-		cut_off: 'La lecture de la page précédente a été coupée : cette page a été lue seule.'
+		cut_off: 'La lecture de la page précédente a été coupée : cette page a été lue seule.',
+		alone: 'Cette page a été lue seule.'
 	},
 	leftOut: (n: number) =>
 		n === 1

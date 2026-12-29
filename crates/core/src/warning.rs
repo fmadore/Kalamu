@@ -22,6 +22,9 @@ pub enum WarningKind {
     /// ([`crate::TextReading::Windows1252`]): right for Western European languages, and the
     /// researcher is told in case it is another.
     NotUtf8,
+    /// A word processor's file that holds more than words, which alone are read: how many
+    /// pictures (charts and other objects among them), and how many comments in its margins.
+    OnlyWords { pictures: u32, comments: u32 },
     /// An image file the app cannot decode or convert yet.
     UnsupportedImage { detail: String },
     /// A file larger than the provider accepts in one request, before splitting.
@@ -47,6 +50,16 @@ pub enum WarningKind {
     },
     /// A photograph that looks blurred, beside the others of the batch or on its own.
     Blurred,
+    /// Pages whose lines run from top to bottom: turned on their side, as a page photographed
+    /// or scanned a quarter turn off is, unless they are written so. A model misreads a page on
+    /// its side, in words that look right (#607). `looked_at` is how many of the file's pages
+    /// were looked at, when it was not all of them.
+    Sideways {
+        pages: Vec<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        looked_at: Option<u32>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

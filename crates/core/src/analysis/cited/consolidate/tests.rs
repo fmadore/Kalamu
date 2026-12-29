@@ -15,13 +15,9 @@ fn evidence(start: u32, end: u32, quote: &str, turn: u32) -> Evidence {
         },
         quote: quote.into(),
         turn,
-        end_turn: None,
         speaker: Some("Awa".into()),
-        speakers: Vec::new(),
         start_ms: Some(u64::from(turn) * 10_000),
-        end_ms: None,
-        page: None,
-        added: false,
+        ..Evidence::default()
     }
 }
 
@@ -44,8 +40,7 @@ fn theme(name: &str, quotes: Vec<Evidence>) -> CitedEntry {
             },
         ],
         evidence: quotes,
-        added: false,
-        claims: Vec::new(),
+        ..CitedEntry::default()
     }
 }
 
@@ -63,7 +58,7 @@ fn part_answers(themes: Vec<CitedEntry>, left_out: u32) -> Vec<FieldAnswer> {
             value: FieldValue::Cited(CitedValue {
                 entries: themes,
                 left_out,
-                dropped: 0,
+                ..CitedValue::default()
             }),
             reason: None,
             inferred: None,
@@ -176,8 +171,14 @@ fn a_quotation_two_parts_found_is_numbered_once() {
     assert_eq!(
         found.carried,
         vec![
-            ("themes".to_string(), 3, 0),
-            ("quotations".to_string(), 0, 0)
+            (
+                "themes".to_string(),
+                Carried {
+                    left_out: 3,
+                    ..Carried::default()
+                }
+            ),
+            ("quotations".to_string(), Carried::default())
         ]
     );
 }
@@ -234,8 +235,23 @@ fn the_quotations_are_put_back_from_their_numbers_never_from_the_steps_words() {
     );
     assert_eq!(entry.evidence[0].quote, "j'ai commencé à seize ans");
     assert!(entry.answers.iter().all(|a| a.key != QUOTES));
-    // The parts' three left out, and the step's four numbers not known; its empty entry.
+    // The parts' three left out, and the step's four numbers not known; its empty entry, kept
+    // apart. What it wrote in place of a number is kept as its words.
     assert_eq!((value.left_out, value.dropped), (3 + 4, 1));
+    assert_eq!(
+        entry.rejected,
+        ["j'ai commencé à dix-sept ans", "Q2: le port"]
+    );
+    assert_eq!(value.unsupported.len(), 1);
+    assert_eq!(
+        value.unsupported[0].answers[0].value,
+        FieldValue::Text("Nothing".into())
+    );
+    assert!(value.unsupported[0].rejected.is_empty());
+    assert_eq!(
+        (entry.id, value.unsupported[0].id, value.numbered),
+        (1, 2, 2)
+    );
     // The other fields are the step's.
     assert_eq!(
         answers[0].value,
@@ -263,4 +279,76 @@ fn a_quotation_inside_another_of_the_same_entry_is_kept_once_the_longer() {
     resolve(&interview().fields, &mut answers, &found);
     let value = answers[1].value.cited().unwrap();
     assert_eq!(value.entries[0].evidence, vec![long]);
+}
+
+/// A theme a part could not back, with the words it gave.
+fn apart(name: &str, rejected: &[&str]) -> Unsupported {
+    Unsupported {
+        id: 1,
+        answers: theme(name, Vec::new()).answers,
+        rejected: rejected.iter().map(|w| w.to_string()).collect(),
+    }
+}
+
+/// A part's answers whose themes are given whole, with what was left out of them.
+fn part_with(value: CitedValue) -> Vec<FieldAnswer> {
+    let mut answers = part_answers(Vec::new(), 0);
+    answers[1].value = FieldValue::Cited(value);
+    answers
+}
+
+#[test]
+fn what_two_overlapping_parts_left_out_is_told_once_and_the_words_follow_their_quotation() {
+    let shared = evidence(500, 520, "le port de Dakar", 5);
+    let mut far = shared.clone();
+    far.unsure = true;
+    let mut port = theme("Port", vec![far]);
+    port.rejected = vec!["le port d'Abidjan".into()];
+    let a = part_with(CitedValue {
+        entries: vec![port],
+        left_out: 3,
+        dropped: 1,
+        unsupported: vec![apart("Exile", &["je suis partie"])],
+        numbered: 2,
+    });
+    let b = part_with(CitedValue {
+        entries: vec![theme("The harbour", vec![shared.clone()])],
+        left_out: 2,
+        dropped: 2,
+        unsupported: vec![apart("Exile", &["je suis partie"]), apart("Family", &[])],
+        numbered: 3,
+    });
+    let (pa, pb) = pieces();
+    let found = findings(
+        &interview().fields,
+        &[
+            PartRead {
+                piece: &pa,
+                answers: &a,
+            },
+            PartRead {
+                piece: &pb,
+                answers: &b,
+            },
+        ],
+        &[],
+    );
+    // One quotation, sure since the second part named its turn.
+    assert_eq!(found.evidence, vec![shared.clone()]);
+    let mut answers = answer(json!([
+        { "name": "Dakar's port", "description": "d", "quotes": ["Q1"] }
+    ]));
+    resolve(&interview().fields, &mut answers, &found);
+    let value = answers[1].value.cited().unwrap();
+    assert_eq!(value.entries.len(), 1);
+    assert_eq!(value.entries[0].evidence, vec![shared]);
+    assert_eq!(value.entries[0].rejected, ["le port d'Abidjan"]);
+    let left: Vec<_> = value
+        .unsupported
+        .iter()
+        .map(|u| (u.id, u.answers[0].value.joined()))
+        .collect();
+    assert_eq!(left, [(2, "Exile".to_string()), (3, "Family".to_string())]);
+    // As many answers as are listed: the one both parts gave is counted once.
+    assert_eq!((value.left_out, value.dropped, value.numbered), (5, 2, 3));
 }

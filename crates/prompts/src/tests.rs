@@ -4,10 +4,12 @@ use super::*;
 
 mod default_order;
 mod interface_fields;
+mod interface_references;
 mod question;
 mod question_edits;
 mod question_sets;
 mod records;
+mod supported;
 mod workflow_edits;
 
 #[test]

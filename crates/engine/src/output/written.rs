@@ -1,9 +1,11 @@
 //! What the `provenance.json` beside a file says of it: whether Kalamu wrote it, and from what,
-//! since a folder read again and again (`kalamu-cli watch`, `run --only-new`) must not hand a
-//! pipeline its own results, each of which would give another, and cost (#589); and whether it
+//! since a folder read again and again (`kalamu-cli watch`, `run --only-new`, what is new in a
+//! project's folders) must not hand back Kalamu's own results, each of which would give another,
+//! and cost (#589); and whether it
 //! is still as it was written, since a new job may only take the place of what a job wrote
 //! ([`super::there`]).
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -12,7 +14,7 @@ use kalamu_core::file_names::folded;
 use kalamu_core::provenance::ProvenanceFile;
 use kalamu_core::{ExportFormat, PieceState, Timestamp};
 
-use super::there::{JOINED, PROVENANCE, QUOTATIONS};
+use super::there::{BESIDE, PROVENANCE};
 
 /// What a file Kalamu wrote was written from, as the `provenance.json` beside it says.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,10 +32,8 @@ pub struct WrittenFrom {
 /// the file that was read itself.
 pub fn written_from(path: &Path) -> Option<WrittenFrom> {
     let (dir, name) = (path.parent()?, path.file_name()?.to_str()?);
-    let source = name
-        .match_indices('.')
-        .filter(|(dot, _)| is_end(&name[dot + 1..]))
-        .find_map(|(dot, _)| Record::read(&dir.join(format!("{}.{PROVENANCE}", &name[..dot]))))?
+    let source = records(name)
+        .find_map(|record| Record::read(&dir.join(record)))?
         .source;
     if folded(&source.file_name) == folded(name) {
         return None;
@@ -44,6 +44,23 @@ pub fn written_from(path: &Path) -> Option<WrittenFrom> {
         sha256: source.sha256,
         beside,
     })
+}
+
+/// Whether Kalamu wrote the file at `path`, `beside` being the names of its folder's files: what
+/// [`written_from`] says, nothing read when none of them could be its record, so that a folder
+/// of thousands of files is gone through fast.
+pub fn is_a_result(path: &Path, beside: &HashSet<&str>) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| records(name).any(|record| beside.contains(record.as_str())))
+        && written_from(path).is_some()
+}
+
+/// The names the record of a file called `name` would have, were it a result.
+fn records(name: &str) -> impl Iterator<Item = String> {
+    name.match_indices('.')
+        .filter(|(dot, _)| is_end(&name[dot + 1..]))
+        .map(|(dot, _)| format!("{}.{PROVENANCE}", &name[..dot]))
 }
 
 /// Whether a result's name can end so, after its base and a dot.
@@ -60,7 +77,7 @@ fn is_end(end: &str) -> bool {
         let beside = || {
             end.strip_suffix(own)
                 .and_then(|rest| rest.strip_suffix('.'))
-                .is_some_and(|rest| rest == QUOTATIONS || rest == JOINED)
+                .is_some_and(|rest| BESIDE.contains(&rest))
         };
         end == own || (format.is_table() && beside())
     })
@@ -178,6 +195,7 @@ mod tests {
             "scan.searchable.pdf",
             "scan.p0003.page.xml",
             "scan.quotations.csv",
+            "scan.exceptions.csv",
             "scan.joined.xlsx",
         ] {
             let from = written_from(&dir.path().join(name)).unwrap();
@@ -185,6 +203,20 @@ mod tests {
             assert_eq!(from.sha256, "of the scan");
             assert!(from.beside, "{name}");
         }
+    }
+
+    /// A folder's files are told apart by their names alone, but for those a record is beside.
+    #[test]
+    fn a_result_is_told_from_the_names_beside_it() {
+        let dir = folder(&["scan.jpg", "scan.txt", "letter.txt"], "scan", scan());
+        let beside = HashSet::from(["scan.jpg", "scan.txt", "letter.txt", "scan.provenance.json"]);
+        let written =
+            |name: &str, beside: &HashSet<&str>| is_a_result(&dir.path().join(name), beside);
+        assert!(written("scan.txt", &beside));
+        assert!(!written("scan.jpg", &beside));
+        assert!(!written("letter.txt", &beside));
+        // Its record not among them, nothing is read.
+        assert!(!written("scan.txt", &HashSet::from(["scan.txt"])));
     }
 
     /// A second photograph of the same name, another scan, and a file with a longer name are

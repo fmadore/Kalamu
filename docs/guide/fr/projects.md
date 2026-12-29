@@ -23,11 +23,38 @@ partager.
 
 ### Y mettre des documents
 
-- **Ajouter des fichiers** prend des fichiers, déjà lus ou non. Le menu **Ajouter**, à côté, propose **Ajouter un dossier** et [**Ajouter depuis une
-  bibliothèque numérique (IIIF)**](prepare-files.md#un-volume-dune-bibliothèque-numérique), qui peut aussi reprendre la description que donne la
-  bibliothèque.
+- **Ajouter des fichiers** prend des fichiers, déjà lus ou non. Le menu **Ajouter**, à côté, propose **Ajouter un dossier**, [**Ajouter les nouveaux
+  fichiers…**](#ajouter-ce-qui-est-nouveau) et [**Ajouter depuis une bibliothèque numérique
+  (IIIF)**](prepare-files.md#un-volume-dune-bibliothèque-numérique), qui peut aussi reprendre la description que donne la bibliothèque.
 - **Ajouter un traitement existant** fait entrer un travail déjà payé. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur
   le projet, ou en cocher plusieurs dans **Tous les traitements** et choisir **Ajouter à un projet…**.
+
+### Ajouter ce qui est nouveau
+
+Le dossier que vous avez ajouté continue souvent de grandir : les photographies de la visite suivante, les prochains enregistrements. Quand vous
+ouvrez le projet, Kalamu regarde dans les dossiers d’où viennent ses documents, et une ligne au-dessus du tableau dit combien de nouveaux fichiers s’y
+trouvent. Il n’ajoute rien de lui-même.
+
+1. Choisissez **Ajouter les nouveaux fichiers…**, à côté de cette ligne ou dans le menu **Ajouter**. Les nouveaux fichiers sont listés dossier par
+   dossier, tous cochés.
+2. Décochez ceux dont vous ne voulez pas. Ils restent où ils sont et ne sont plus signalés comme nouveaux. **Afficher les fichiers laissés de côté**
+   les montre, si vous changez d’avis.
+3. Pour les lire aussitôt, choisissez **Ouvrir Nouveau traitement avec ces fichiers, réglé comme « … »**. La tâche, le modèle, le prompt et les réglages
+   sont ceux du dernier traitement du projet sur de tels fichiers. Vous voyez l’estimation et cliquez sur **Lancer**, comme d’habitude.
+4. Cliquez sur **Ajouter 5 fichiers**.
+
+Ce que Kalamu liste, et où il regarde :
+
+- **Un nouveau fichier** est un fichier que Kalamu sait lire et que le projet n’a pas. Kalamu reconnaît un fichier à son contenu : celui que vous avez
+  renommé ou déplacé n’est pas listé. Ses propres résultats non plus, ni les fichiers qui étaient déjà là quand vous avez ajouté les autres : vous n’en
+  vouliez pas alors.
+- **Un dossier que vous avez ajouté** est parcouru avec ses sous-dossiers. Si vous avez ajouté des fichiers un par un, Kalamu ne regarde que les fichiers
+  de leur dossier, et seulement si le projet en a la plupart : il laisse ainsi votre dossier *Téléchargements* tranquille.
+- **Ne plus chercher ici**, **Chercher ici** et **Chercher dans un autre dossier…** changent cela pour un dossier.
+- Quand Kalamu ne peut pas ouvrir un dossier, parce qu’il a été déplacé ou parce que le système ne l’y autorise pas (sur un Mac), **Indiquer où il
+  est…** lui montre le chemin.
+
+Kalamu regarde quand vous ouvrez le projet ou cette liste, pas entre les deux. Il n’envoie rien.
 
 ### Les ranger
 
@@ -81,6 +108,100 @@ Par la suite :
 Pour des fichiers hors d’un projet, la même question se trouve dans Nouveau traitement : choisissez **Analyser des textes**, puis **Parle-t-il de ma
 question ?** Pour trier des enregistrements ou des images selon plusieurs questions fermées à la fois, voyez [Décision rapide](quick-decision.md).
 
+## Continuer avec ce que vous avez gardé {#continuer-avec-ce-que-vous-avez-garde}
+
+Sur quatre cents rapports, vous en avez gardé soixante. Confiez-les maintenant à une [configuration
+enregistrée](workflows.md#les-configurations-des-réglages-à-reprendre), une analyse par exemple. Kalamu montre ce qu’elle lira avant que rien ne soit
+créé ni envoyé, et garde la trace de ce qui a continué. Vous pourrez recommencer le mois prochain, ou montrer à un collègue exactement ce qui a été lu, et
+sur la décision de qui.
+
+![La sélection vérifiée : la configuration enregistrée, le nombre de documents gardés, écartés et sans décision, et la liste de ceux à lire](../images/fr/reviewed-selection.png)
+*L’origine de la décision pour chaque document, la réponse du modèle, et ce qui sera lu.*
+
+1. Ouvrez **Sélection vérifiée**, dans le panneau latéral du projet. Elle y figure dès qu’un document est gardé ou écarté.
+2. Choisissez une **Configuration enregistrée**, puis, sous **Documents de**, tout le projet ou une collection.
+3. Ouvrez les listes en dessous. Chaque document se trouve dans l’une d’elles :
+
+| Liste | Ce qu’elle contient |
+| --- | --- |
+| **À lire** | Les documents qui continuent, chacun avec ce qui en est lu : le texte d’une de ses lectures, tel que vous l’avez corrigé, ou son propre fichier. Les pages en échec sont nommées |
+| **Gardés, lus plusieurs fois : choisissez une lecture** | Kalamu ne choisit pas à votre place. **Utiliser cette lecture** en fait la lecture retenue pour ce document |
+| **Gardés, mais impossibles à lire** | Chacun avec la raison : pas encore de texte, un fichier déplacé, un texte trop long pour le modèle |
+| **Gardés, déjà lus par cette configuration** | Une sélection antérieure lui a confié le même texte. Il n’est ni relu ni payé de nouveau, sauf si vous cochez **Les relire** |
+| **Sans décision** | Vous ne l’avez ni gardé ni écarté. Ce que le modèle a répondu est une suggestion, et ne fait rien avancer |
+| **Écartés** | Ceux-là restent de côté |
+
+Chaque ligne dit si vous avez décidé *à la main* ou *par les seuils* d’une [décision rapide](quick-decision.md#trier-et-decider), et à côté ce que le
+modèle a répondu. **Modifié depuis cette réponse** signale un document dont vous avez corrigé le texte, ou dont le fichier a été remplacé, après que le
+modèle l’a vu. Vous pouvez encore, ici, **Garder** un document ou en **Écarter** un autre.
+
+4. Lisez **Avant de lancer** : le coût estimé, où vont les textes, et combien de ces documents quittent votre ordinateur pour la première fois. Si des
+   documents gardés ne peuvent pas suivre, réglez leur cas, ou cochez la case qui permet de continuer sans eux.
+5. Cliquez sur **Continuer avec 58 documents**. Le traitement est lancé, rattaché au projet.
+
+Si quelque chose a changé pendant votre lecture (une étiquette, une correction, la configuration), rien n’est lancé. Kalamu montre la sélection telle qu’elle
+est à présent, et vous attend de nouveau. Rien ne part non plus de lui-même quand vous gardez ou écartez un document.
+
+**Le mois prochain.** Ajoutez les nouveaux documents, décidez de leur sort, et ouvrez la même page. Elle dit combien ont été ajoutés, ont changé ou ne
+continuent plus depuis la dernière sélection, et ne fait lire que ce qui est nouveau. Le traitement antérieur et vos corrections restent tels quels.
+
+**La trace.** **Ce qui a continué auparavant** liste chaque sélection telle qu’elle était ce jour-là : une étiquette changée plus tard n’y change rien.
+**Exporter…** l’écrit dans un fichier JSON, accompagné d’un classeur Excel et d’un CSV : une ligne par document, avec votre décision, la réponse du modèle,
+le texte qui a été lu et le traitement qui l’a lu. La page du traitement y ramène par **Voir la sélection**.
+
+Regarder une sélection n’envoie rien et ne coûte rien. Le traitement envoie et coûte ce que prévoit sa configuration.
+
+## Comparer les documents côte à côte {#comparer-les-documents-cote-a-cote}
+
+Soixante publications ont répondu aux mêmes questions. **Tableau comparatif**, dans le panneau latéral du projet, place les réponses côte à côte : une ligne
+par document, une colonne par question. C’est le tableau à partir duquel on écrit un état de l’art, et ici chaque réponse ramène aux mots de l’auteur.
+L’ouvrir n’envoie rien et ne coûte rien.
+
+![Le tableau comparatif : les documents, ce que chacun est devenu, leurs réponses en colonnes, et une réponse ouverte avec ses passages](../images/fr/comparison-table.png)
+*Une réponse ouverte sous sa ligne, avec les passages sur lesquels elle repose.*
+
+1. Ouvrez **Tableau comparatif**. Il y figure dès qu’une analyse a lu un document du projet :
+   [**État de l’art : réponses avec leurs passages**](analyse.md#reponses-avec-passages), ou n’importe quelle autre, les vôtres comprises.
+2. Les documents que vous avez gardés viennent d’abord. Les listes au-dessus du tableau en choisissent d’autres, par collection, par décision ou par
+   étiquette. **Analyses comparées** place plusieurs analyses côte à côte.
+3. Cliquez sur une réponse pour la lire en entier, avec ses passages. **Voir dans le texte** ouvre la relecture à ce passage, et **Retour** ramène au tableau
+   tel que vous l’avez laissé.
+4. Cherchez ce qu’il vous faut : un mot, un auteur, une réponse choisie sous **Avec la réponse…**. **Colonnes** masque celles dont vous n’avez pas besoin.
+
+Deux réponses demandées dans une même colonne sont cherchées dans une seule et même entrée. *Archives* avec *Employée par les auteurs* trouve les travaux
+dont les auteurs sont allés aux archives, pas ceux qui ne font que les mentionner.
+
+### Ce que chaque document est devenu
+
+La colonne **Lecture** le dit. Cochez l’une de ces mentions au-dessus du tableau pour ne voir que les documents qui la portent :
+
+| Il est écrit | Ce que cela veut dire |
+| --- | --- |
+| **Lecture à choisir** | Le document a été lu plusieurs fois. **Retenir** choisit la lecture qui compte dans tout le projet. **Plusieurs lectures**, au-dessus du tableau, prend le même modèle ou la même version du prompt pour tous |
+| **Non lu**, **En attente**, **En échec** | Cette analyse n’a pas de réponses pour lui |
+| **Texte incomplet** | Il manque des pages au texte qui a été lu, et la ligne les nomme |
+| **Source modifiée** | Vous avez corrigé le texte, ou remplacé le fichier, depuis la lecture |
+| **Prompt antérieur** | Il a été lu avant que vous changiez le prompt. Une question qui n’y était pas encore porte **Non demandé** |
+| **Non relu**, **Relu** | Si vous avez marqué ses réponses comme relues |
+
+**Sans réponse** n’est pas un résultat. Ce que le modèle n’a pas vu peut se trouver dans le texte. Lisez-le avant d’écrire qu’un auteur ne dit rien d’un sujet.
+
+**Lire ces 3 documents…** emmène les documents qui restent à lire, et ceux qui ont changé, vers la [sélection
+vérifiée](#continuer-avec-ce-que-vous-avez-garde), avec la configuration qui pose les mêmes questions. Vous voyez ce qui sera lu et ce que cela coûte avant
+tout envoi. Les lectures antérieures restent.
+
+### Vos notes, et les fichiers
+
+**Ajouter un mémo**, sous un titre, garde ce que vous pensez d’un travail. Il reste à part des réponses.
+
+**Exporter** écrit ce que montre le tableau, dans un classeur Excel accompagné d’un CSV ([chaque colonne](../../formats.md#the-comparison-table), en anglais) :
+
+- **Tableau comparatif…** : une ligne par document, avec sa clé de citation.
+- **Passages à l’appui…** : une ligne par passage, avec sa page.
+- **Avec le profil « … »…** : les documents, dans les colonnes d’un de vos [profils d’export](describe-sources.md#exporter-les-descriptions).
+
+Les deux premiers donnent à chaque document le même `document_id`. Reliez-les par lui, et non par la clé de citation, qui peut manquer ou servir deux fois.
+
 ## Garder un projet sur cet ordinateur
 
 Certains documents ne doivent pas quitter votre ordinateur : des entretiens dont la confidentialité a été promise, des archives qu’un comité d’éthique
@@ -132,6 +253,8 @@ motifs :
 | --- | --- |
 | **En échec** | La page n’a pas pu être lue. **Ouvrir le traitement** mène au bouton qui essaie de nouveau |
 | **Tronqué** | La réponse s’est arrêtée trop tôt : la fin manque peut-être |
+| **Passages à vérifier** | Une analyse qui cite son texte a donné des réponses qu’aucun passage n’appuie, ou un passage qui figure à plusieurs endroits ([Vérifier une analyse](review.md#verifier-une-analyse)) |
+| **Références à vérifier** | Une page de bibliographie contient une référence qui mérite un coup d’œil ([Vérifier les références](references.md#verifier-les-references)) |
 | **Les modèles divergent** | Deux modèles ont lu la page différemment |
 | **Source modifiée** | Une analyse a lu un texte que vous avez corrigé depuis |
 | **Non relu** | Personne ne l’a encore marqué comme relu |

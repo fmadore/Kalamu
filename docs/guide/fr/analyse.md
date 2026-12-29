@@ -9,8 +9,8 @@ description: "Résumés, noms, thèmes avec des citations vérifiées mot pour m
 
 Une analyse remplit la même fiche pour chaque document : un résumé, les personnes et les lieux cités,
 la tonalité et ce qui la justifie, des thèmes tirés de votre propre liste. Chaque champ devient une
-colonne dans un seul tableau pour tout le traitement. **Analyser des textes** lit les fichiers texte
-et Word, les PDF, les images et les résultats de traitements précédents.
+colonne dans un seul tableau pour tout le traitement. **Analyser des textes** lit les fichiers texte,
+Word et LibreOffice, les PDF, les images et les résultats de traitements précédents.
 
 ![Une analyse : les champs avec leurs réponses, à côté du document](../images/fr/analysis.png)
 *Une analyse, champ par champ, avec le document dont elle est tirée.*
@@ -24,6 +24,7 @@ phrase sur ce que fait chacune et les champs qu’elle remplit.
 | --- | --- |
 | **Résumé et mots-clés** | Ce que dit chaque document, avec ses noms, ses chiffres et ses dates, et des mots-clés pour le retrouver |
 | **Publication scientifique, sciences sociales** | La question, l’argument, la théorie, les méthodes, les données, le cas et les résultats d’un article, d’un chapitre ou d’un livre |
+| **État de l’art : réponses avec leurs passages** | L’argument central, les sources employées ou seulement discutées, les résultats et de qui ils sont, les limites : chacun avec les passages qui le montrent, et leur page |
 | **Personnes, lieux et organisations** | Les noms que donne chaque document, écrits comme dans le texte |
 | **Tonalité du document** | S’il montre son sujet sous un jour favorable ou défavorable, la part d’opinion, et la raison de chaque réponse |
 | **Description d’image et mots-clés** | Ce que montre une photographie, une affiche ou une carte, le texte qui y est écrit, et des mots-clés |
@@ -44,12 +45,51 @@ analyse](prompts.md#les-champs-dune-analyse) les passe en revue.
 Cochez **Demander une justification** partout où la réponse demande un jugement. La raison vous montre
 si le modèle a lu le passage comme vous l’auriez lu.
 
+### Des réponses avec les passages qui les montrent {#reponses-avec-passages}
+
+Une justification est la parole du modèle. Pour une réponse dont vous comptez vous servir, demandez
+plutôt celle du texte : choisissez **Réponse avec passages à l’appui** comme sorte de réponse. Le modèle
+cite alors les mots sur lesquels repose sa réponse, et Kalamu les cherche dans le texte.
+
+- Retrouvés, ils s’affichent sous la réponse, avec leur page, ou avec qui les a dits et quand.
+- Introuvables, ils ne sont pas donnés comme ceux du texte, et une réponse qui n’en a plus aucun est mise
+  à part.
+
+Un passage retrouvé veut dire que ses mots sont dans le texte. Cela ne veut pas dire qu’ils appuient la
+réponse : c’est à vous de le dire, dans [la relecture](review.md#verifier-une-analyse), où **Confirmer**
+l’enregistre.
+
+**État de l’art : réponses avec leurs passages** pose quatre questions de ce genre à une publication. Il
+demande aussi ce qu’un résumé cache le mieux : si les auteurs ont travaillé sur une source ou ne font
+qu’en parler, et si un résultat est le leur ou celui de quelqu’un d’autre. Un article qui débat des
+sondages d’opinion, et repose sur quarante entretiens, est vite rangé parmi les sondages.
+
+Une fois que plusieurs publications ont répondu, le **Tableau comparatif** du projet les place côte à
+côte : voir [Comparer les documents côte à côte](projects.md#comparer-les-documents-cote-a-cote).
+
+Seuls un texte ou une transcription peuvent être cités. Pour un scan, un PDF ou un enregistrement,
+lisez-le d’abord en texte, vérifiez ce texte, puis choisissez **Utiliser ce texte dans un nouveau
+traitement**. Nouveau traitement le dit au-dessus de **Lancer**, qui reste désactivé.
+
 ## Les textes longs
 
-Chaque texte est envoyé en entier : il doit donc tenir dans ce que le modèle lit d’un coup. C’est bien
-plus qu’un article pour les modèles en ligne, et environ 11 000 mots pour les modèles hors ligne
-Gemma 4. Nouveau traitement nomme un texte trop long, et **Lancer** reste désactivé tant que vous
-n’avez pas choisi un autre modèle ou découpé le texte. Seul un entretien est lu en plusieurs parties.
+Ce que devient un long texte dépend de l’analyse.
+
+**Une analyse qui cite le texte le lit en plusieurs parties** quand il est trop long pour le modèle :
+celles d’un entretien, **Parle-t-il de ma question ?**, **État de l’art : réponses avec leurs passages**,
+et les vôtres quand elles ont une **Réponse avec passages à l’appui**. Chaque partie reprend la fin de la
+précédente, et une dernière demande rassemble leurs réponses. Le coût affiché avant le lancement compte
+le tout. Si une partie ne peut pas être lue, la relecture en donne les pages ou les minutes, et propose
+**Le relire**.
+
+**Toute autre analyse envoie le texte en entier** : il doit donc tenir dans ce que le modèle lit d’un
+coup. C’est bien plus qu’un article pour les modèles en ligne, et environ 11 000 mots pour les modèles
+hors ligne Gemma 4. Nouveau traitement nomme un texte trop long, et **Lancer** reste désactivé tant que
+vous n’avez pas choisi un autre modèle ou découpé le texte.
+
+Même quand un long texte tient, une réponse sur son ensemble n’en garde que les grandes lignes. Une liste
+s’arrête à sa limite, et ce qui est dit une seule fois, au milieu d’une thèse, peut manquer sans que rien
+ne vous le dise. Découpez un livre par chapitres, ou demandez des passages.
 
 ## Un entretien
 

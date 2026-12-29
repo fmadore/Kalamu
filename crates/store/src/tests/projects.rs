@@ -6,7 +6,7 @@ use kalamu_core::{
 
 use super::*;
 
-fn project(name: &str) -> Project {
+pub(super) fn project(name: &str) -> Project {
     Project {
         id: ProjectId::new(),
         name: name.into(),
@@ -28,7 +28,7 @@ fn collection(project: &Project, name: &str) -> Collection {
     }
 }
 
-fn document(project: &Project, job: &Job) -> Document {
+pub(super) fn document(project: &Project, job: &Job) -> Document {
     Document {
         id: DocumentId::new(),
         project_id: project.id,

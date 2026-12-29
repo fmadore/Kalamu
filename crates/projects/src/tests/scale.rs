@@ -1,9 +1,11 @@
 //! How long a large project takes to read, printed: the list of projects, the project, one of
-//! its documents, and a tag added. Run by hand before and after a change to those reads.
+//! its documents, and a tag added; then its comparison table and the two files it writes. Run by
+//! hand before and after a change to those reads.
 
 use std::time::Instant;
 
 use super::*;
+use crate::MatrixAsk;
 
 /// The median of five runs of `work`, in milliseconds.
 fn median(mut work: impl FnMut()) -> f64 {
@@ -67,6 +69,24 @@ fn a_large_project_read() {
         println!(
             "{size} documents: the list {list:.1} ms, the project {view:.1} ms, \
              a document {document:.1} ms, a tag {tag:.1} ms"
+        );
+    }
+}
+
+#[test]
+#[ignore = "a timing, not a check: run by hand before and after a change to these reads"]
+fn a_large_comparison_table() {
+    for size in [100, 1_000, 5_000] {
+        let of = super::matrix::review::many(size);
+        let ask = MatrixAsk::of(of.project);
+        let table = median(|| drop(of.matrix(&ask).shown(&ask.filter, ask.order).page(0, 50)));
+        let shown = of.matrix(&ask).shown(&ask.filter, ask.order);
+        assert_eq!(shown.rows.len(), size);
+        let comparison = median(|| drop(shown.comparison()));
+        let evidence = median(|| drop(shown.evidence()));
+        println!(
+            "{size} documents: the table {table:.1} ms, and once it is read the comparison \
+             {comparison:.1} ms, the passages {evidence:.1} ms"
         );
     }
 }

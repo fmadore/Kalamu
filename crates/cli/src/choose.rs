@@ -23,7 +23,7 @@ pub fn format(asked: &str) -> Result<ExportFormat, CliError> {
     serde_json::from_value(json!(asked.trim().replace('-', "_"))).map_err(|_| {
         CliError::NotFound(format!(
             "no format “{asked}”: txt, markdown, docx, json, srt, vtt, csv, xlsx, \
-             searchable-pdf, alto, page-xml or tei"
+             searchable-pdf, alto, page-xml or tei; bibtex, ris or csl-json for a bibliography"
         ))
     })
 }

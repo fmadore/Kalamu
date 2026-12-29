@@ -1,6 +1,7 @@
 //! A job's progress as its page shows it (#143): each file's pieces counted under each set-up.
 //! The store counts them ([`crate::JobStore::job_progress`]), so a running job's page, read
 //! again twice a second, costs counts rather than every piece of a job of thousands of files.
+//! And how far a search through a folder has got.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -62,4 +63,15 @@ pub struct JobProgress {
     /// Over the whole job, the files whose results could not all be written.
     #[serde(default)]
     pub unwritten: Vec<UnwrittenFiles>,
+}
+
+/// How far a search through a folder has got: a project's originals looked for, or what is new.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LookProgress {
+    /// Files looked at so far.
+    pub looked_at: u32,
+    /// Of those, the files read to their fingerprint: only those that could be one looked for,
+    /// by their size or name, are.
+    pub hashed: u32,
 }

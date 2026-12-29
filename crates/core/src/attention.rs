@@ -102,6 +102,14 @@ pub enum Signal {
     /// The answer stopped before its end, at the model's output limit or for the reason the
     /// provider gave: the end may be missing.
     Truncated { reason: CutReason },
+    /// An analysis that cites its text, with something for the researcher to settle
+    /// ([`crate::analysis::cited::unsettled`]): answers set apart since no passage shows them,
+    /// and entries whose passage stands in several places of the text.
+    Passages { left_out: u32, unsure: u32 },
+    /// References of a bibliography that begin on the page and are still to check: the model was
+    /// unsure of them, or what it read does not hold together
+    /// ([`crate::bibliography::CitedReference::to_check`]).
+    References { to_check: u32 },
     /// Other set-ups of the same job read it differently: their labels, how many words
     /// differ from the one that differs most (texts), and the fields answered differently
     /// (analyses and tables of contents). Prose fields are not compared, since two models
@@ -123,10 +131,12 @@ pub enum Signal {
 impl Signal {
     /// Every kind of signal, as serialised, in the order the queue lists its reasons: the
     /// interface reads them from `src/lib/coreLists.json` rather than keeping its own copy.
-    pub const KINDS: [&'static str; 6] = [
+    pub const KINDS: [&'static str; 8] = [
         "failed",
         "not_read",
         "truncated",
+        "passages",
+        "references",
         "disagrees",
         "stale",
         "not_reviewed",
@@ -218,6 +228,10 @@ pub struct ReasonCounts {
     pub failed: u32,
     pub not_read: u32,
     pub truncated: u32,
+    #[serde(default)]
+    pub passages: u32,
+    #[serde(default)]
+    pub references: u32,
     pub disagrees: u32,
     pub stale: u32,
     pub not_reviewed: u32,
@@ -229,6 +243,8 @@ impl ReasonCounts {
             Signal::Failed { .. } => &mut self.failed,
             Signal::NotRead => &mut self.not_read,
             Signal::Truncated { .. } => &mut self.truncated,
+            Signal::Passages { .. } => &mut self.passages,
+            Signal::References { .. } => &mut self.references,
             Signal::Disagrees { .. } => &mut self.disagrees,
             Signal::Stale { .. } => &mut self.stale,
             Signal::NotReviewed => &mut self.not_reviewed,
@@ -278,6 +294,11 @@ mod tests {
             Signal::Truncated {
                 reason: CutReason::Limit,
             },
+            Signal::Passages {
+                left_out: 1,
+                unsure: 0,
+            },
+            Signal::References { to_check: 1 },
             Signal::Disagrees {
                 with: Vec::new(),
                 words: 0,

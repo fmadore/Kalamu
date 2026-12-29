@@ -7,6 +7,7 @@
 	import type { SourceMatch } from '#lib/bindings/SourceMatch.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -76,7 +77,7 @@
 			<option value="">{m.projects.attach.chooseJob}</option>
 			{#each app.jobs as job (job.id)}
 				<option value={job.id}>
-					{job.name} · {m.task[job.task]} · {formatDateTime(job.created_at)}
+					{job.name} · {m.task[shownTask(job)]} · {formatDateTime(job.created_at)}
 				</option>
 			{/each}
 		</select>

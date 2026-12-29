@@ -95,6 +95,23 @@ fn refused<T: std::fmt::Debug>(result: Result<T, EngineError>) -> String {
     }
 }
 
+/// The pages of a kept document's bibliography are looked for on this computer, and read only
+/// by an engine on it.
+#[tokio::test]
+async fn a_kept_document_s_bibliography_is_looked_for_and_never_sent() {
+    let k = kept();
+    let article = k.f.pdf("article.pdf", 3);
+    k.add(&article);
+    k.keep(true);
+    assert!(k.f.engine.bibliography_pages(&article).is_ok());
+    let mut request = cloud_job(Task::Analysis, vec![article]);
+    request.setups[0].preset_id = Some("analysis.references".into());
+    request.sources[0].chosen_pages = vec![kalamu_core::PageRange { first: 3, last: 3 }];
+    refused(k.f.engine.create_job(request));
+    assert!(k.f.store.list_jobs().unwrap_or_default().is_empty());
+    assert_eq!(k.f.fake.calls(), 0);
+}
+
 #[tokio::test]
 async fn new_job_on_a_kept_project_s_documents_is_refused_with_a_cloud_set_up() {
     let k = kept();

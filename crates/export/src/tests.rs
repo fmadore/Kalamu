@@ -20,10 +20,12 @@ mod own_server;
 mod page_xml;
 mod qdpx;
 mod records;
+mod references;
 mod researcher;
 mod right_to_left;
 mod screening;
 mod searchable_pdf;
+mod supported;
 mod tables;
 mod tei;
 mod visual_notes;
@@ -48,6 +50,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     }
 }
@@ -139,6 +142,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         renamed_speakers: vec![],
         listed_by_hand: vec![],
         cited: vec![],
+        references: None,
         passages: vec![],
         regions: vec![],
         region_readings: vec![],
@@ -158,6 +162,8 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         provenance,
         options: ExportOptions::default(),
         layout_source: None,
+        cited: Default::default(),
+        references: None,
     }
 }
 
@@ -294,6 +300,7 @@ fn analysis() -> ExportDocument {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: String::new(),
@@ -302,6 +309,7 @@ fn analysis() -> ExportDocument {
                 kind: FieldKind::List { max: None },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: String::new(),
@@ -312,6 +320,7 @@ fn analysis() -> ExportDocument {
                 },
                 reason: true,
                 no_dictionary: false,
+                part: None,
             },
         ],
     };
@@ -428,6 +437,7 @@ fn contents() -> ExportDocument {
                 kind: FieldKind::List { max: None },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: String::new(),
@@ -436,6 +446,7 @@ fn contents() -> ExportDocument {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ],
     };
@@ -1011,7 +1022,7 @@ fn every_format_has_one_exporter() {
     let mut unique = formats.clone();
     unique.dedup();
     assert_eq!(formats.len(), unique.len());
-    assert_eq!(formats.len(), 12);
+    assert_eq!(formats.len(), 15);
 }
 
 /// A one-page A4 PDF at `path`.
@@ -1356,6 +1367,7 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
             kind: FieldKind::List { max: None },
             reason: false,
             no_dictionary: false,
+            part: None,
         },
         Field {
             key: "summary".into(),
@@ -1364,6 +1376,7 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
             kind: FieldKind::Text,
             reason: false,
             no_dictionary: false,
+            part: None,
         },
     ];
     let rows = [units::Row {

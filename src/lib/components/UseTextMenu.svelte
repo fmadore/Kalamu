@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Sends a result's text, as the researcher corrected it, into a new round: an analysis, a
-	// correction, a translation, or a saved workflow. The text is frozen first (snapshots, #47), so nothing is
-	// read again and a later correction does not change what the new round read. A transcript
-	// can also be analysed as an interview at once, from a small dialog (`InterviewDialog`).
+	// Sends a result's text, as the researcher corrected it, into a new round: an analysis, the
+	// works it cites, a correction, a translation, or a saved workflow. The text is frozen first
+	// (snapshots, #47), so nothing is read again and a later correction does not change what the
+	// new round read. A transcript, which cites none, can also be analysed as an interview at once,
+	// from a small dialog (`InterviewDialog`).
 	import Icon from './Icon.svelte';
 	import InterviewDialog from './InterviewDialog.svelte';
 	import { Action } from '#lib/action.svelte.js';
@@ -11,6 +12,7 @@
 	import { type FromProject } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import type { Task } from '#lib/bindings/Task.js';
+	import type { Mode } from '#lib/newJob.js';
 
 	let {
 		jobId,
@@ -39,20 +41,19 @@
 	/** Freezing the text; what went wrong goes to the screen that shows the errors. */
 	const action = new Action({ report: (message) => onerror(message) });
 
-	type Choice = 'interview' | 'analyse' | 'correct' | 'translate' | 'workflow';
-	const choices: Choice[] = $derived([
-		...(task === 'audio_transcription' ? (['interview'] as const) : []),
-		'analyse',
-		'correct',
-		'translate',
-		'workflow'
-	]);
+	type Choice = 'interview' | 'analyse' | 'references' | 'correct' | 'translate' | 'workflow';
+	const choices: Choice[] = $derived(
+		task === 'audio_transcription'
+			? ['interview', 'analyse', 'correct', 'translate', 'workflow']
+			: ['analyse', 'references', 'correct', 'translate', 'workflow']
+	);
 	/** The interview's dialog, while it is open. */
 	let interviewing = $state(false);
 	/** The task each choice opens New job on, and the icon it shows. */
-	const TASKS: Record<Exclude<Choice, 'workflow'>, Task> = {
+	const TASKS: Record<Exclude<Choice, 'workflow'>, Mode> = {
 		interview: 'analysis',
 		analyse: 'analysis',
+		references: 'references',
 		correct: 'text_correction',
 		translate: 'translation'
 	};

@@ -10,6 +10,7 @@
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { describeScore, scoreNotes } from '#lib/scores.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { ceilingShown } from '#lib/spending.js';
 
 	let {
@@ -36,7 +37,7 @@
 <dl class="facts">
 	<div>
 		<dt>{m.jobs.task}</dt>
-		<dd>{m.task[job.task]}</dd>
+		<dd>{m.task[shownTask(summary)]}</dd>
 	</div>
 	<div>
 		<dt>{m.jobs.pieces}</dt>

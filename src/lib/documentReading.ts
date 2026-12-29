@@ -2,9 +2,11 @@
 // else the one reviewed, else the only one; several that compete are offered as a choice.
 
 import type { DocumentResult } from './bindings/DocumentResult.js';
+import type { InputKind } from './bindings/InputKind.js';
 import type { MeaningPassage } from './bindings/MeaningPassage.js';
 import type { ResultHits } from './bindings/ResultHits.js';
 import type { Messages } from './i18n/index.js';
+import { shownReading } from './shownTask.js';
 
 /** What a set-up of a job read of one file: a document's result, or its matches in a search. */
 type ReadFile = Pick<DocumentResult, 'job_id' | 'setup_id' | 'source_id' | 'file_name'>;
@@ -87,14 +89,19 @@ export function directProgress(
 	return basis === 'preferred' ? m.projects.document.notReviewed : null;
 }
 
-/** A competing result in the menu: its task and model, its job when two would read alike, and
- * its file when the job is the same too. */
-export function choiceLabel(r: DocumentResult, choices: DocumentResult[], m: Messages): string {
+/** A competing result of a document of `kind` in the menu: its task and model, its job when two
+ * would read alike, and its file when the job is the same too. */
+export function choiceLabel(
+	r: DocumentResult,
+	kind: InputKind,
+	choices: DocumentResult[],
+	m: Messages
+): string {
 	const model = modelIdentity(r);
 	const duplicate = choices.some(
 		(other) => other !== r && other.task === r.task && modelIdentity(other) === model
 	);
-	const parts = [m.task[r.task], model];
+	const parts = [m.task[shownReading(r.task, kind)], model];
 	if (duplicate) parts.push(r.job_name);
 	const file = fileToldApart(r, choices);
 	if (file) parts.push(file);

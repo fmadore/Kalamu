@@ -7,6 +7,8 @@ import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
+import type { Memo } from '../bindings/Memo.js';
+import type { Pipeline } from '../bindings/Pipeline.js';
 import type { Preset } from '../bindings/Preset.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
@@ -15,7 +17,17 @@ import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
-import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
+import { keptHolding, PROJECT_ID, projectCommand, seedProjects } from './mockProjects.js';
+import { newFilesCommand } from './mockNewFiles.js';
+import { handoffCommand } from './mockHandoff.js';
+import { literatureCommand } from './mockLiterature.js';
+import {
+	bibliographyJobCommand,
+	pagesCommand,
+	publicationRead,
+	publicationsPicked
+} from './mockBibliography.js';
+import { matrixCommand } from './mockMatrix.js';
 import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { referencesCommand } from './mockReferences.js';
@@ -30,7 +42,9 @@ import { queueCommand } from './mockQueue.js';
 import { analysisJob, audioJob, job, recording, source, summaries, video } from './mockJobs.js';
 import { jobCommand, keptPiece } from './mockJobCommand.js';
 import { labelledJobCommand } from './mockLabelled.js';
+import { evidenceCommand } from './mockEvidence.js';
 import { interviewCommand } from './mockInterview.js';
+import { inspectedText, TEXTS } from './mockTexts.js';
 import { themesCommand } from './mockThemes.js';
 import { interviewLength, textLength } from './mockInterviewLong.js';
 import { screeningLength } from './mockScreening.js';
@@ -41,14 +55,21 @@ import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
-import { keptFor, photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
+import {
+	BOX,
+	BOX_PHOTOS,
+	keptFor,
+	photoCommand,
+	READING_ROOM,
+	READING_ROOM_PHOTOS
+} from './mockPhotos.js';
 import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { questionsCommand } from './mockQuestions.js';
 import { decisionCommand, decisionCost } from './mockDecisions.js';
-import { jobPrice, pagesRead } from './mockEstimate.js';
+import { chosenPages, jobPrice, pagesRead } from './mockEstimate.js';
 import decisionModelsJson from './decisionModels.json';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
@@ -207,7 +228,9 @@ export function installMock(): void {
 						answer('key_status', {}) as import('../bindings/KeyStatus.js').KeyStatus[],
 						answer('offline_status', {}) as import('../bindings/OfflineStatus.js').OfflineStatus
 					),
-					settings: () => presetCommand('get_settings', {}) as Settings
+					settings: () => presetCommand('get_settings', {}) as Settings,
+					schema: (id) =>
+						(presetCommand('list_presets', {}) as Preset[]).find((p) => p.id === id)?.schema
 				})
 			: undefined;
 		if (chosen !== undefined) return chosen;
@@ -244,6 +267,29 @@ export function installMock(): void {
 		if (filed !== undefined) return filed;
 		const refound = originalsCommand(cmd, a);
 		if (refound !== undefined) return refound;
+		const cameIn = newFilesCommand(cmd, a, job);
+		if (cameIn !== undefined) return cameIn;
+		const handed = handoffCommand(
+			cmd,
+			a,
+			() => presetCommand('list_pipelines', {}) as Pipeline[],
+			analysisJob
+		);
+		if (handed !== undefined) return handed;
+		const compared = matrixCommand(
+			cmd,
+			a,
+			analysisJob,
+			() => presetCommand('list_pipelines', {}) as Pipeline[],
+			() => themesCommand('list_memos', { project: PROJECT_ID }) as Memo[]
+		);
+		if (compared !== undefined) return compared;
+		const publication = literatureCommand(cmd, a);
+		if (publication !== undefined) return publication;
+		const cited = bibliographyJobCommand(cmd, a);
+		if (cited !== undefined) return cited;
+		const paged = pagesCommand(cmd, a);
+		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;
@@ -285,6 +331,8 @@ export function installMock(): void {
 		if (region !== undefined) return region;
 		const interview = interviewCommand(cmd, a);
 		if (interview !== undefined) return interview;
+		const evidence = evidenceCommand(cmd, a);
+		if (evidence !== undefined) return evidence;
 		const themed = themesCommand(cmd, a);
 		if (themed !== undefined) return themed;
 		const jobAnswer = jobCommand(cmd, a);
@@ -746,16 +794,22 @@ export function installMock(): void {
 					txt: 'text',
 					md: 'text',
 					docx: 'text',
+					odt: 'text',
 					csv: 'text'
 				};
 				const reads = (taskRulesJson as TaskRules[]).find((r) => r.task === a.task)?.sources ?? [];
 				const ext = (p: string) => /\.([a-z0-9]+)$/i.exec(p)?.[1]?.toLowerCase();
 				const kind = (p: string) => kinds[ext(p) ?? ''] ?? null;
-				const kept = (p: string) => !ext(p) || reads.some((k) => k === kind(p));
-				// The sample folder of photographs is walked into its images.
-				const paths = (a.paths as string[]).flatMap((p) =>
-					p === PHOTO_FOLDER ? PHOTOS : p === READING_ROOM ? READING_ROOM_PHOTOS : [p]
-				);
+				// For a project's documents, no task is named: every kind Kalamu reads.
+				const kept = (p: string) =>
+					!ext(p) || (a.task === null ? kind(p) !== null : reads.some((k) => k === kind(p)));
+				// The sample folders of photographs are walked into their images.
+				const folders: Record<string, string[]> = {
+					[PHOTO_FOLDER]: PHOTOS,
+					[READING_ROOM]: READING_ROOM_PHOTOS,
+					[BOX]: BOX_PHOTOS
+				};
+				const paths = (a.paths as string[]).flatMap((p) => folders[p] ?? [p]);
 				return {
 					paths: paths.filter(kept),
 					refused: paths
@@ -795,6 +849,9 @@ export function installMock(): void {
 							pieces
 						};
 					}
+					if (/\.(odt|docx)$/.test(path)) return inspectedText(path, id);
+					const publication = publicationRead(path, id);
+					if (publication) return publication;
 					// A photograph: one page, its own content.
 					if (/\.(jpg|png)$/.test(path)) {
 						const sha256 = Array.from(path, (c) => c.charCodeAt(0).toString(16))
@@ -890,7 +947,9 @@ export function installMock(): void {
 					return 'C:\\Users\\you\\OneDrive\\Kalamu safety copies\\jobs-daily-2026-11-16-174502.sqlite';
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
-					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;
+					return params.has('photos') ? READING_ROOM : params.has('sideways') ? BOX : PHOTO_FOLDER;
+				if (params.has('texts')) return TEXTS;
+				if (params.has('publications')) return publicationsPicked();
 				// Recordings for transcription and project pickers; documents for quick_decision
 				// (whose filter starts with images) and document tasks.
 				if (
@@ -994,10 +1053,11 @@ function recordingPieces(request: EstimateRequest): {
  * chooses them: the first few, or the middle of each equal stretch after the first page. */
 function samplePageNumbers(request: EstimateRequest): { sample_page_numbers?: number[] } {
 	const n = request.sample_pages;
-	const count = request.sources[0]?.page_count;
-	if (!n || !count || n >= count) return {};
+	const chosen = chosenPages(request.sources[0]);
+	const count = chosen?.length ?? request.sources[0]?.page_count;
+	if (!n || !count || n >= count) return chosen ? { sample_page_numbers: chosen } : {};
 	const pages = request.sample_spread
 		? Array.from({ length: n }, (_, i) => 2 + Math.floor(((2 * i + 1) * (count - 1)) / (2 * n)))
 		: Array.from({ length: n }, (_, i) => i + 1);
-	return { sample_page_numbers: pages };
+	return { sample_page_numbers: chosen ? pages.map((p) => chosen[p - 1]) : pages };
 }

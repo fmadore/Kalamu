@@ -6,10 +6,12 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{
-    ArchivePlaces, Collection, CollectionId, DerivedFrom, DescriptionField, DictionaryStore,
-    Document, DocumentId, DocumentLink, Entry, EntryId, FilesRemoved, KeptApart, KeptAside, Memo,
-    MemoId, MemoTarget, Project, ProjectArchive, ProjectFileError, ProjectFileOpened, ProjectId,
-    ProjectStore, SampleSpec, Snapshot, SpeakerNames, StoredResult,
+    ArchivePlaces, Collection, CollectionId, DecidedBy, DerivedFrom, DescriptionField,
+    DictionaryStore, Document, DocumentId, DocumentLink, Entry, EntryId, FilesRemoved, Handoff,
+    HandoffDocument, HandoffId, HandoffInput, HandoffPipeline, HandoffReads, InputFrom, KeptApart,
+    KeptAside, Memo, MemoId, MemoTarget, Outcome, Project, ProjectArchive, ProjectFileError,
+    ProjectFileOpened, ProjectId, ProjectStore, SampleSpec, Snapshot, SpeakerNames, StoredResult,
+    TagDecision,
 };
 
 use super::*;
@@ -118,6 +120,58 @@ fn project(name: &str) -> Project {
         kept_here: None,
         created_at: Timestamp(1),
         updated_at: Timestamp(1),
+    }
+}
+
+/// The letter, kept by hand and handed on in the text `job` read, to `derived`.
+fn handoff(project: ProjectId, letter: &Document, job: &Job, derived: &Job) -> Handoff {
+    Handoff {
+        id: HandoffId::new(),
+        project_id: project,
+        approved_at: Timestamp(15),
+        job_id: derived.id,
+        job_name: derived.name.clone(),
+        collection: None,
+        reads: HandoffReads::Texts,
+        question: None,
+        sorts: Vec::new(),
+        pipeline: HandoffPipeline {
+            id: "evidence".into(),
+            name: "Evidence".into(),
+            task: derived.task,
+            saved_at: Timestamp(9),
+            version: "v1".into(),
+            setups: Vec::new(),
+        },
+        earlier: None,
+        named: false,
+        documents: vec![HandoffDocument {
+            document_id: letter.id,
+            title: letter.title.clone(),
+            file_name: letter.source.file_name.clone(),
+            sha256: letter.source.sha256.clone(),
+            decision: Some(TagDecision::Keep),
+            decided_by: Some(DecidedBy::Hand),
+            asked: None,
+            changed: false,
+            outcome: Outcome::Reads {
+                source_id: derived.sources[0].id,
+                input: HandoffInput {
+                    from: InputFrom::Reading {
+                        job_id: job.id,
+                        setup_id: job.setups[0].id,
+                        source_id: job.sources[0].id,
+                        job_name: job.name.clone(),
+                        task: job.task,
+                        model: job.setups[0].model.clone(),
+                    },
+                    file_name: derived.sources[0].file_name.clone(),
+                    sha256: derived.sources[0].sha256.clone(),
+                    missing: Vec::new(),
+                    prepared: None,
+                },
+            },
+        }],
     }
 }
 
@@ -383,6 +437,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
         (derived.id, derived.setups[0].id),
         Some(Timestamp(14)),
     )?;
+    store.put_handoff(&handoff(p.id, &doc, &job, &derived), &[])?;
     Ok(Fixture {
         dir,
         store,
@@ -519,6 +574,17 @@ fn a_project_comes_back_whole_on_another_computer() -> Result<(), ProjectFileErr
             document_id: doc.id
         }
     );
+    // What was handed on, its document and its jobs under their new identities.
+    let handed = there.handoffs(p)?;
+    assert_eq!(handed.len(), 1);
+    assert_eq!(handed[0].job_id, links[1].job_id);
+    let record = there.handoff(handed[0].id)?;
+    assert_eq!(record.project_id, p);
+    assert_eq!(record.documents[0].document_id, doc.id);
+    let Outcome::Reads { input, .. } = &record.documents[0].outcome else {
+        panic!("{:?}", record.documents[0].outcome);
+    };
+    assert!(matches!(input.from, InputFrom::Reading { job_id, .. } if job_id == job.id));
     assert_eq!(there.charges(job.id)?.len(), 1);
     let preferred = there.preferred(p)?;
     assert_eq!(

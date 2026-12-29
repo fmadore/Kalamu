@@ -362,7 +362,7 @@ fn read_by<'a>(
 /// another reading of it, or a reading where the answer read a text file's own words (and the
 /// reverse). An answer that read something else than the dialog would (a scan or a recording
 /// itself, a translation), or whose source cannot be found, is left as it stands.
-fn read_again(now: &TextOf, read: Option<&SourceFile>, loaded: &LoadedJobs) -> bool {
+pub(crate) fn read_again(now: &TextOf, read: Option<&SourceFile>, loaded: &LoadedJobs) -> bool {
     let Some(read) = read else {
         return false;
     };

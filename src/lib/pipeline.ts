@@ -8,6 +8,7 @@ import type { SourceFile } from './bindings/SourceFile.js';
 import { listNames, type Messages } from './i18n/index.js';
 import { duration } from './fileNotes.js';
 import type { Mode, YoutubeAsk } from './newJob.js';
+import { pagesToRead, pagesWords } from './pageRanges.js';
 
 /** The drawing a step is shown by. */
 export type Art =
@@ -20,6 +21,7 @@ export type Art =
 	| 'whole'
 	| 'fields'
 	| 'table'
+	| 'answers'
 	| 'rows'
 	| 'wave'
 	| 'cut'
@@ -38,7 +40,15 @@ export type Art =
 	| 'translate'
 	| 'beside';
 
-const LAID_OUT = ['toc', 'fields', 'table', 'rows', 'link', 'send'] as const satisfies Art[];
+const LAID_OUT = [
+	'toc',
+	'fields',
+	'table',
+	'answers',
+	'rows',
+	'link',
+	'send'
+] as const satisfies Art[];
 
 /** The steps laid out as tables, cards or words, by PipelineLayout; the others are pictures. */
 export type LaidOut = (typeof LAID_OUT)[number];
@@ -65,6 +75,8 @@ export interface Diagram {
 	fields: string[];
 	/** Whether the analysis is records: one row per entry, read page by page. */
 	records?: boolean;
+	/** Whether those entries are the works publications cite. */
+	bibliography?: boolean;
 	/** Names of the chosen models. */
 	models: string[];
 	/** Names of the models that combine a table of contents' pages. */
@@ -84,15 +96,20 @@ export function diagramSources(files: InspectedFile[]): DiagramSource[] {
 	return files.flatMap((f) => (f.source ? [{ ...f.source, pieces: f.pieces }] : []));
 }
 
-/** Pages of the first file as pieces: a spread split in two counts twice; an image is one.
- * Three before any file is added. */
+/** Pages read of the first file as pieces, those chosen where some were: a spread split in two
+ * counts twice; an image is one. Three before any file is added. */
 export function pageCount(first: DiagramSource | undefined): number {
-	return first ? (first.page_count ?? 1) * (first.split_spreads ? 2 : 1) : 3;
+	return first ? (pagesToRead(first) ?? 1) * (first.split_spreads ? 2 : 1) : 3;
 }
 
 /** The pieces a recording is sent in; three before any is added. */
 export function pieceCount(first: DiagramSource | undefined): number {
 	return first?.pieces ?? 3;
+}
+
+/** The closed questions shown: the set's as it asks them, or stand-ins until one is chosen. */
+export function questionsOf(questions: string[], m: Messages): string[] {
+	return questions.length > 0 ? questions : [1, 2, 3].map((n) => m.pipeline.question(n));
 }
 
 /** The fields shown: the prompt's, or examples until one with fields is chosen. */
@@ -124,22 +141,36 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 	const fileDetail = first
 		? [
 				first.file_name,
-				first.page_count ? m.newJob.pages(first.page_count) : '',
+				pagesWords(first, m),
 				first.duration_ms ? duration(Number(first.duration_ms), m) : ''
 			].filter(Boolean)
 		: undefined;
 	const pieces = pieceCount(first);
 	const ask = d.ask ?? 'transcript';
+	const spreads = first?.split_spreads ? m.pipeline.extractSpreads : undefined;
+	/** The works a publication cites, read on the pages of its bibliography. */
+	const references: Stage[] = [
+		{ art: 'stack', caption: m.pipeline.referencesSource, detail: fileDetail },
+		{
+			art: 'pages',
+			caption: first?.chosen_pages?.length
+				? m.pipeline.referencesChosen
+				: m.pipeline.referencesPages,
+			note: spreads
+		},
+		{
+			art: 'read',
+			caption: m.pipeline.referencesRead(model),
+			note: m.pipeline.referencesContext
+		},
+		{ art: 'rows', caption: m.pipeline.referencesTable, note: more }
+	];
 
 	switch (d.mode) {
 		case 'text_extraction':
 			return [
 				{ art: 'stack', caption: m.pipeline.extractSource, detail: fileDetail },
-				{
-					art: 'pages',
-					caption: m.pipeline.extractSplit,
-					note: first?.split_spreads ? m.pipeline.extractSpreads : undefined
-				},
+				{ art: 'pages', caption: m.pipeline.extractSplit, note: spreads },
 				{ art: placed ? 'place' : 'read', caption: m.pipeline.extractRead(model), note: placeNote },
 				{
 					art: 'joined',
@@ -157,16 +188,15 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 						]
 					: [])
 			];
+		case 'references':
+			return references;
 		case 'analysis':
+			if (d.bibliography) return references;
 			// Records read each page on their own, as an extraction does, and give a row per entry.
 			if (d.records) {
 				return [
 					{ art: 'stack', caption: m.pipeline.recordsSource, detail: fileDetail },
-					{
-						art: 'pages',
-						caption: m.pipeline.extractSplit,
-						note: first?.split_spreads ? m.pipeline.extractSpreads : undefined
-					},
+					{ art: 'pages', caption: m.pipeline.extractSplit, note: spreads },
 					{ art: 'read', caption: m.pipeline.recordsRead(model) },
 					{ art: 'rows', caption: m.pipeline.recordsTable, note: more }
 				];
@@ -234,14 +264,21 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				// A transcript is drawn as one; a description or a summary as an analysis's fields;
 				// closed questions as a table of probabilities.
 				ask === 'quick_decision'
-					? { art: 'table', caption: m.pipeline.youtubeAnswer[ask], note: more }
+					? { art: 'answers', caption: m.pipeline.youtubeAnswer[ask], note: more }
 					: ask === 'description' || ask === 'summary'
 						? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
 						: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
 			];
-		// Not offered in New job yet (#494): nothing to draw.
 		case 'quick_decision':
-			return [];
+			return [
+				{
+					art: first?.kind === 'audio' ? 'wave' : first?.kind === 'video' ? 'watch' : 'stack',
+					caption: m.pipeline.decisionSource,
+					detail: fileDetail
+				},
+				{ art: 'read', caption: m.pipeline.decisionRead(model), note: m.pipeline.decisionPieces },
+				{ art: 'answers', caption: m.pipeline.decisionTable, note: more }
+			];
 	}
 }
 
@@ -300,15 +337,26 @@ export function tocRows(pages: number, m: Messages): { title: string; pages: str
 	}));
 }
 
-/** The pages of a records table's rows: two entries on the first page, then the next page's
- * first, or a third entry when there is only one page. */
-export function recordPages(pages: number): string[] {
-	return ['1', '1', pages > 1 ? '2' : '1'];
+/** The pages of a records table's rows: two entries on the first page read, then the next
+ * page's first, or a third entry when there is only one page. `numbers` are the pages read when
+ * they are not all of them; they are counted from 1 otherwise. */
+export function recordPages(pages: number, numbers: number[] = []): string[] {
+	const at = (j: number) => String(numbers[j] ?? j + 1);
+	return [at(0), at(0), at(pages > 1 ? 1 : 0)];
 }
 
-/** The table's rows: the user's documents, or stand-ins until there are some. */
-export function tableRows(sources: DiagramSource[], m: Messages): string[] {
+/** The table's rows: the user's documents, or stand-ins until there are some (`videos`: for a
+ * job that reads YouTube videos). */
+export function tableRows(sources: DiagramSource[], m: Messages, videos = false): string[] {
+	const standIn = videos ? m.pipeline.video : m.pipeline.document;
 	return sources.length > 0
 		? sources.slice(0, sources.length > 3 ? 2 : 3).map((s) => s.file_name)
-		: [1, 2, 3].map((n) => m.pipeline.document(n));
+		: [1, 2, 3].map((n) => standIn(n));
 }
+
+/** Example answers for the table of closed questions: probabilities, row by row. */
+export const EXAMPLE_ANSWERS = [
+	[0.96, 0.08, 0.71],
+	[0.12, 0.88, 0.64],
+	[0.91, 0.35, 0.07]
+];

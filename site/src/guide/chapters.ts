@@ -26,6 +26,7 @@ export const GROUPS: Group[] = [
 			'transcribe',
 			'analyse',
 			'contents',
+			'references',
 			'correct',
 			'quick-decision',
 			'prompts',

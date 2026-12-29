@@ -1,7 +1,8 @@
 //! The light reads beside the job list: one job's line, counted for that job alone, and the
 //! jobs' own rows with nothing counted. Each says what the list says.
 
-use kalamu_core::{Charge, JobHead, JobLimits, Usage};
+use kalamu_core::bibliography::ReferencePart;
+use kalamu_core::{AnalysisSchema, Charge, Field, FieldKind, JobHead, JobLimits, Usage};
 
 use super::*;
 
@@ -92,6 +93,67 @@ fn one_job_s_line_is_the_list_s_line() -> Result<(), StoreError> {
         store.job_summary(JobId::new()),
         Err(StoreError::NotFound)
     ));
+    Ok(())
+}
+
+/// A job of YouTube videos is told from one that reads recordings or texts, whatever its task.
+#[test]
+fn a_job_of_youtube_videos_is_listed_as_one() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let video = || SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ").ok_or(StoreError::NotFound);
+    for (task, sources, videos) in [
+        (Task::AudioTranscription, vec![video()?], true),
+        (Task::Analysis, vec![video()?, video()?], true),
+        (Task::AudioTranscription, job().sources, false),
+    ] {
+        let mut job = job();
+        (job.task, job.sources) = (task, sources);
+        store.create_job(&job)?;
+        assert_eq!(store.job_summary(job.id)?.youtube, videos);
+    }
+    Ok(())
+}
+
+/// A job whose set-ups all read the works a publication cites is told from any other analysis.
+#[test]
+fn a_job_of_references_is_listed_as_one() -> Result<(), StoreError> {
+    let column = |part| Field {
+        key: "titre".into(),
+        label: "Titre".into(),
+        instructions: String::new(),
+        kind: FieldKind::Text,
+        reason: false,
+        no_dictionary: true,
+        part,
+    };
+    let rows = |part| AnalysisSchema {
+        fields: vec![Field {
+            kind: FieldKind::Entries {
+                fields: vec![column(part)],
+            },
+            ..column(None)
+        }],
+    };
+    let bibliography = || rows(Some(ReferencePart::Title));
+    let store = SqliteStore::in_memory()?;
+    for (schemas, references) in [
+        (vec![Some(bibliography())], true),
+        (vec![Some(bibliography()), Some(bibliography())], true),
+        (vec![Some(bibliography()), Some(rows(None))], false),
+        (vec![Some(rows(None))], false),
+        (vec![None], false),
+    ] {
+        let mut job = job();
+        job.task = Task::Analysis;
+        let setup = job.setups.remove(0);
+        for schema in schemas {
+            let mut setup = setup.clone();
+            (setup.id, setup.prompt.schema) = (SetupId::new(), schema);
+            job.setups.push(setup);
+        }
+        store.create_job(&job)?;
+        assert_eq!(store.job_summary(job.id)?.references, references);
+    }
     Ok(())
 }
 

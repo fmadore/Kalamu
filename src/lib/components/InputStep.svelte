@@ -2,6 +2,7 @@
 	// What New job reads: the files or the videos' links, several images as the pages of one
 	// document, a long document tried on a few pages first, a volume from a digital library, and
 	// the files another task reads, set aside.
+	import BibliographyOffer from './BibliographyOffer.svelte';
 	import FileList from './FileList.svelte';
 	import LibraryDialog from './LibraryDialog.svelte';
 	import LinkList from './LinkList.svelte';
@@ -64,6 +65,10 @@
 		inspecting={files.inspecting}
 		onadd={(paths) => files.add(paths)}
 		photos={files.photos}
+		looking={files.sides.checking}
+		pages={files.pages}
+		paged={choices.pagedIds}
+		bibliography={choices.bibliography}
 		onleaveout={(id) => files.leaveOut(id)}
 		onlibrary={choices.rule.page_documents ? () => (libraryOpen = true) : undefined}
 		onextracttext={choices.rule.reads_text_layer
@@ -81,6 +86,7 @@
 			onnatural={() => void files.orderPages(true)}
 		/>
 	{/if}
+	{#if choices.bibliography}<BibliographyOffer pages={files.pages} />{/if}
 	<!-- A long document: a few pages first, a sample the results step also shows. -->
 	{#if offersSample(choices.task, choices.paged, sources) && (!choices.sample || choices.sampleSpread)}
 		<SampleOffer

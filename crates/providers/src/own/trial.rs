@@ -480,6 +480,7 @@ fn form() -> AnalysisSchema {
         kind: FieldKind::Text,
         reason: false,
         no_dictionary: false,
+        part: None,
     };
     AnalysisSchema {
         fields: vec![

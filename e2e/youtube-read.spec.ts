@@ -103,3 +103,80 @@ test.describe('with reduced motion', () => {
 		await onOneLine(page);
 	});
 });
+
+test('closed questions of a video: a table of answers drawn, and a level of detail said for videos', async ({
+	page
+}) => {
+	const main = await openView(page, 'new');
+	await main.getByRole('button', { name: /^Read a YouTube video/ }).click();
+	await main.getByRole('radio', { name: /^Closed questions/ }).check();
+	// The questions of the saved set are the table's columns, a probability in each cell.
+	const table = main.getByRole('figure').locator('table');
+	await expect(table.locator('th').nth(1)).toHaveText(/^Is this page/);
+	await expect(table.locator('tbody tr').first()).toContainText(/Video 1\s*0\.96/);
+	await main.getByText('More options').click();
+	await expect(main.getByLabel('Level of detail')).toBeVisible();
+	await expect(main).toContainText('Low and medium are the same for a video.');
+	await expect(main).not.toContainText('each picture or PDF page');
+});
+
+test('a job of videos is listed under the name it was asked by, with a camera', async ({
+	page
+}) => {
+	const main = await openView(page, 'all-jobs');
+	const row = main.getByRole('row', { name: /Conférences Ramadan 2023/ });
+	await expect(row).toContainText('Read a YouTube video');
+	await expect(row).toContainText('3 videos');
+	await expect(row.locator('svg.lucide-video')).toBeVisible();
+	await expect(row.locator('svg.lucide-mic')).toHaveCount(0);
+	// The filter tells it from the recordings, as the list does.
+	const task = main.getByRole('combobox', { name: 'Task' });
+	await task.selectOption({ label: 'Transcribe audio' });
+	await expect(main.getByRole('row', { name: /Radio Al Houda/ })).toBeVisible();
+	await expect(row).toHaveCount(0);
+	await task.selectOption({ label: 'Read a YouTube video' });
+	await expect(main.locator('tbody tr')).toHaveCount(1);
+	// The sidebar, which lists the job open whatever its age, shows it so too.
+	await row.getByRole('button', { name: 'Conférences Ramadan 2023', exact: true }).click();
+	const listed = page.getByRole('navigation').locator('[data-job]', { hasText: 'Ramadan 2023' });
+	await expect(listed.locator('svg.lucide-video')).toBeAttached();
+	await expect(listed).toContainText('Read a YouTube video');
+});
+
+test('each task keeps its circle on the first line of its name', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 1000 });
+	const main = await openView(page, 'new', '&lang=fr');
+	const apart = await main.locator('.task').evaluateAll((tasks) =>
+		tasks.map((task) => {
+			const circle = task.querySelector('.radio')!.getBoundingClientRect();
+			const name = task.querySelector('.named')!.getBoundingClientRect();
+			return { above: name.top - circle.top, beside: name.left - circle.right };
+		})
+	);
+	expect(apart).toHaveLength(9);
+	for (const { above, beside } of apart) {
+		expect(above).toBeLessThanOrEqual(0);
+		expect(beside).toBeGreaterThan(0);
+	}
+});
+
+test('what a video can be asked for keeps its words in its own box at any width', async ({
+	page
+}) => {
+	for (const width of [1760, 1280, 1000, 560]) {
+		await page.setViewportSize({ width, height: 1000 });
+		const main = await openView(page, 'new', '&lang=fr');
+		await main
+			.getByRole('button', { name: /YouTube/ })
+			.first()
+			.click();
+		const ask = main.getByRole('region', { name: 'Ce que vous demandez à la vidéo' });
+		await expect(ask.locator('.choice')).toHaveCount(5);
+		const spilled = await ask
+			.locator('.choice')
+			.evaluateAll((boxes) =>
+				boxes.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)
+			);
+		expect(spilled, `at ${width} px`).toEqual([]);
+	}
+});

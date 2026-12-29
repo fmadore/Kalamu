@@ -447,7 +447,8 @@ impl Engine {
     /// Makes one change to a page's rows in a records analysis (a cell typed, a row added or
     /// removed), on the page's answers as the researcher left them: the model's stay as they
     /// are, the page's corrected answers hold the change, and the page stays reviewed or not as
-    /// it was. A page not read has no rows to change.
+    /// it was. A page not read has no rows to change, and those of a bibliography are changed as
+    /// references ([`Engine::edit_reference`]).
     pub fn edit_rows(
         &self,
         job_id: JobId,
@@ -462,6 +463,7 @@ impl Engine {
             .iter()
             .find(|s| s.id == setup_id)
             .and_then(|s| s.prompt.schema.as_ref())
+            .filter(|schema| !kalamu_core::bibliography::is_bibliography(schema))
             .ok_or(EngineError::Rows(kalamu_core::RowError::NotRecords))?;
         let pieces = self.store.source_pieces(job_id, setup_id, source_id)?;
         let piece = pieces

@@ -9,7 +9,6 @@ import type { LineBreaks } from './bindings/LineBreaks.js';
 import type { OutputDestination } from './bindings/OutputDestination.js';
 import type { Pace } from './bindings/Pace.js';
 import type { Refused } from './bindings/Refused.js';
-import type { Task } from './bindings/Task.js';
 import type { Mode, Together, YoutubeAsk } from './newJob.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import type { JobCost } from './newJobCost.svelte.js';
@@ -109,7 +108,7 @@ export function forgetForm(): void {
  * kept so it cannot come back over the new start.
  */
 export function formToOpen(opening: {
-	task?: Task;
+	task?: Mode;
 	paths?: string[];
 	sources?: unknown[];
 	project?: FromProject;

@@ -186,7 +186,25 @@ async fn a_volume_is_read_fetched_once_into_the_data_folder_and_read_as_one_docu
         );
     }
     assert!(command_line(["run", "-p", "l", "--library", "x", "a.pdf"]).is_err());
-    assert!(command_line(["run", "-p", "l", "--pages", "1"]).is_err());
+    let words = ["run", "-p", "l", "--library", "x", "--bibliography-pages"];
+    assert!(
+        command_line(words).is_err(),
+        "looked for in files, not in a volume"
+    );
+    // Pages of a file, where there is only the volume.
+    let words = [
+        "run",
+        "-p",
+        "letters",
+        "--library",
+        &address,
+        "--pages",
+        "a.pdf=1",
+        "--out",
+        &results,
+    ];
+    let refused = cli(&shell, &library, &words).await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

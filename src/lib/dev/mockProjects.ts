@@ -19,6 +19,7 @@ import type { QueueView } from '../bindings/QueueView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import { FIELDS, kept, type Draft } from '../described.js';
 import { decideTags, decisionOfTags } from './mockDecided.js';
+import { literature, literatureProject } from './mockLiterature.js';
 import { dictionaryCommand } from './mockDictionary.js';
 import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
 import { screeningChoices, screeningCommand } from './mockScreening.js';
@@ -117,6 +118,7 @@ function described(document: Document): Described[] {
 /** Fills the sample project from the sample jobs, once. */
 export function seedProjects(sample: MockJobs): void {
 	if (documents.length > 0) return;
+	if (literature()) return seedLiterature();
 	jobs = [sample.job, sample.audioJob, sample.analysisJob];
 	const doc = (id: string, title: string, source: SourceFile, age: number): Document => ({
 		id,
@@ -180,6 +182,33 @@ export function seedProjects(sample: MockJobs): void {
 	preferred.add(`${DOCUMENT_ID}/${sample.job.setups[1].id}`);
 }
 
+/** The sample project as a literature review (`?literature`). */
+function seedLiterature(): void {
+	const { name, description, collection, ...held } = literatureProject(PROJECT_ID);
+	projects = projects.map((p) => (p.id === PROJECT_ID ? { ...p, name, description } : p));
+	collections = [
+		{ id: collection.id, project_id: PROJECT_ID, name: collection.name, created_at: now - 40 * day }
+	];
+	members = collection.members.map((d) => [collection.id, d]);
+	({ documents, links, jobs } = held);
+}
+
+/** Gives a document a tag it does not carry, as when the sample selection begins. */
+export function tagDocument(id: string, tag: string): void {
+	documents = documents.map((d) =>
+		d.id === id && !d.tags.includes(tag) ? { ...d, tags: [...d.tags, tag] } : d
+	);
+}
+
+/** A project's name, and whether it is kept on this computer. */
+export function projectNamed(id: string): { name: string; kept: boolean } {
+	const project = projects.find((p) => p.id === id);
+	return { name: project?.name ?? '', kept: project?.kept_here != null };
+}
+
+export const collectionNamed = (id: string): string =>
+	collections.find((c) => c.id === id)?.name ?? '';
+
 /** The collections a document is in, in the order they were joined. */
 export function collectionsOf(id: string): string[] {
 	return members.filter(([, d]) => d === id).map(([c]) => c);
@@ -213,7 +242,8 @@ function tagsOf(of: Document[]): { name: string; documents: number }[] {
 		.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-function results(documentId: string): DocumentResult[] {
+/** What the sample jobs made of a document. */
+export function results(documentId: string): DocumentResult[] {
 	return links
 		.filter(([d]) => d === documentId)
 		.flatMap(([, jobId, sourceId]) => {
@@ -327,7 +357,16 @@ const emptyQueue: QueueView = {
 			reviewed: 0,
 			flagged: 0,
 			unresolved: 0,
-			reasons: { failed: 0, not_read: 0, truncated: 0, disagrees: 0, stale: 0, not_reviewed: 0 }
+			reasons: {
+				failed: 0,
+				not_read: 0,
+				truncated: 0,
+				passages: 0,
+				references: 0,
+				disagrees: 0,
+				stale: 0,
+				not_reviewed: 0
+			}
 		},
 		items: [],
 		sample: null

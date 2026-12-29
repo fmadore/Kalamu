@@ -29,7 +29,7 @@ pub use choice::{
     ResolvedSetupsAsk, SetupBlocker, SetupChoice, TaskChoices, TaskChoicesAsk, VIDEOS, merge_needs,
     needs_of, reads_input, vocabulary_of,
 };
-pub use cost::{CostEstimate, Workload, embedding_cost};
+pub use cost::{CostEstimate, REFERENCES_OUTPUT_TOKENS_PER_PAGE, Workload, embedding_cost};
 pub use decision::{DecisionEntry, DecisionModel, Resolution};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;

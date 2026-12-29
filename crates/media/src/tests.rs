@@ -1,7 +1,9 @@
 use std::io::Cursor;
 
 use image::{DynamicImage, ImageFormat, RgbImage};
-use kalamu_core::{PageHalf, PageSample, PieceRef, WarningKind, YOUTUBE_LINK};
+use kalamu_core::{
+    PageHalf, PageRange, PageSample, PagesRead, PieceRef, WarningKind, YOUTUBE_LINK,
+};
 
 use super::*;
 use crate::pdf::sample_pdf;
@@ -139,6 +141,66 @@ fn a_spread_sample_takes_pages_through_the_document() -> Result<(), MediaError> 
         open.text_pieces(PageSample::Spread(3))?,
         [PieceRef::page(3), PieceRef::page(6), PieceRef::page(9)]
     );
+    Ok(())
+}
+
+#[test]
+fn pages_chosen_are_those_read_and_a_sample_is_taken_among_them() -> Result<(), MediaError> {
+    let open = OpenSource::Pdf(Box::new(PdfSource::from_bytes(&sample_pdf(
+        &[A4; 10], true,
+    ))?));
+    let chosen = |sample| PagesRead {
+        chosen: vec![
+            PageRange { first: 2, last: 4 },
+            PageRange { first: 8, last: 8 },
+        ],
+        sample,
+    };
+    let pages = |numbers: &[u32]| -> Vec<PieceRef> {
+        numbers
+            .iter()
+            .map(|number| PieceRef::page(*number))
+            .collect()
+    };
+    let all = chosen(PageSample::All);
+    assert_eq!(
+        open.pieces(false, all.clone(), crate::DEFAULT_PIECE_MS),
+        pages(&[2, 3, 4, 8])
+    );
+    assert_eq!(open.text_pieces(all)?, pages(&[2, 3, 4, 8]));
+    assert_eq!(
+        open.text_pieces(chosen(PageSample::First(2)))?,
+        pages(&[2, 3])
+    );
+    Ok(())
+}
+
+/// What a bibliography is looked for in, and the pages known to say nothing before a model is
+/// asked.
+#[test]
+fn a_text_gives_each_page_s_lines_and_says_which_are_blank() -> Result<(), MediaError> {
+    let dir = tempfile::tempdir().map_err(|e| MediaError::Pdf(e.to_string()))?;
+    let path = dir.path().join("notes.txt");
+    let text = "--- Page 1 (left) ---\nBibliographie\n--- Page 1 (right) ---\nSow, F.\n\
+                --- Page 2 ---\n * * *\n--- Page 3 ---\nIndex\n";
+    std::fs::write(&path, text).map_err(|e| MediaError::Pdf(e.to_string()))?;
+    let open = OpenSource::Text(crate::TextSource::open(&path)?);
+    let lines = |number: u32, text: &str| (number, text.to_string());
+    assert_eq!(
+        open.page_texts()?,
+        [
+            lines(1, "Bibliographie\nSow, F."),
+            lines(2, "* * *"),
+            lines(3, "Index")
+        ],
+        "a page's two halves are one page"
+    );
+    assert_eq!(open.blank_pieces()?, [PieceRef::page(2)]);
+
+    // A PDF's page without a text may be a scan: none is known to be blank.
+    let scan = OpenSource::Pdf(Box::new(PdfSource::from_bytes(&sample_pdf(&[A4], false))?));
+    assert_eq!(scan.page_texts()?, [lines(1, "")]);
+    assert!(scan.blank_pieces()?.is_empty());
     Ok(())
 }
 

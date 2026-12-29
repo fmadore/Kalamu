@@ -99,7 +99,7 @@ export const home: typeof en = french({
 			],
 			[
 				'Citations',
-				'Chaque citation d’un brouillon Word vérifiée dans sa source, jusqu’au numéro de page.'
+				'Chaque citation de votre brouillon vérifiée dans sa source, jusqu’au numéro de page.'
 			],
 			[
 				'Des réponses avec leurs passages',
@@ -175,7 +175,8 @@ export const home: typeof en = french({
 			['Pour sous-titrer un enregistrement', 'SRT, WebVTT'],
 			['Pour garder les mots à leur place sur la page', 'PDF interrogeable, ALTO XML, PAGE XML'],
 			['Pour préparer une édition', 'TEI XML'],
-			['Pour poursuivre le codage dans NVivo, MAXQDA ou ATLAS.ti', 'projet REFI-QDA']
+			['Pour poursuivre le codage dans NVivo, MAXQDA ou ATLAS.ti', 'projet REFI-QDA'],
+			['Pour emporter des références dans Zotero ou EndNote', 'BibTeX, RIS, CSL JSON']
 		],
 		method: 'Pour votre section de méthode',
 		sentence:

@@ -51,16 +51,20 @@ pub async fn delete_collection(
 }
 
 /// Files inspected by `inspect_files`, added as documents. Into a project kept on this
-/// computer, a job running now that would send one of them elsewhere is paused.
+/// computer, a job running now that would send one of them elsewhere is paused. `given` is what
+/// the researcher chose or dropped to add them: the project looks in the folders among it from
+/// now on for what is new (#589).
 #[tauri::command]
 pub async fn add_documents(
     app: AppHandle,
     project: ProjectId,
     sources: Vec<SourceFile>,
     collection: Option<CollectionId>,
+    given: Vec<String>,
 ) -> CmdResult<Vec<DocumentId>> {
     super::with_state(app, move |state| {
         let documents = state.projects.add_documents(project, sources, collection)?;
+        super::new_files::looker(state).added_from(project, &given)?;
         state.engine.pause_kept_jobs();
         Ok(documents)
     })

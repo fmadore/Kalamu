@@ -1,7 +1,8 @@
 // New job's photographs checked against each other (#216): the same page photographed twice,
 // a blurred photograph. The engine does the work, off the interface's thread; this keeps what it
 // found, asks again only when photographs are added (removing one or moving a page needs no new
-// check: its warnings simply go), and remembers what the researcher chose to keep.
+// check: its warnings simply go), and remembers what the researcher chose to keep. A photograph
+// seen on the way to lie on its side is told of with its file's own warnings (`newJobSides`).
 
 import type { InputWarning } from './bindings/InputWarning.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
@@ -44,8 +45,13 @@ export class JobPhotos {
 	#run = 0;
 
 	/** `photos` gives the photographs in the order they are read: the files', or the pages' of
-	 * the document they make. Called while New job is set up, so its effect ends with it. */
-	constructor(photos: () => SourceFile[]) {
+	 * the document they make; `sideways` takes what was found of those asked about, for the
+	 * photographs lying on their side. Called while New job is set up, so its effect ends with
+	 * it. */
+	constructor(
+		photos: () => SourceFile[],
+		sideways: (asked: string[], warnings: InputWarning[]) => void
+	) {
 		$effect(() => {
 			const list = photos();
 			if (list.length === 0) {
@@ -55,19 +61,26 @@ export class JobPhotos {
 			}
 			if (list.every((s) => this.#asked.has(s.id))) return;
 			const sources = $state.snapshot(list) as SourceFile[];
-			const timer = setTimeout(() => void this.#check(sources), SETTLE_MS);
+			const timer = setTimeout(() => void this.#check(sources, sideways), SETTLE_MS);
 			return () => clearTimeout(timer);
 		});
 	}
 
-	async #check(sources: SourceFile[]) {
+	async #check(
+		sources: SourceFile[],
+		sideways: (asked: string[], warnings: InputWarning[]) => void
+	) {
 		const run = ++this.#run;
-		this.#asked = new Set(sources.map((s) => s.id));
+		const asked = sources.map((s) => s.id);
+		this.#asked = new Set(asked);
 		this.checking = true;
 		try {
 			const found = await api.checkPhotos(sources);
 			// Stopped by a newer check, or one has started since: that one settles it.
-			if (found && run === this.#run) this.found = found;
+			if (found && run === this.#run) {
+				this.found = found;
+				sideways(asked, found.warnings);
+			}
 		} catch {
 			// A check that cannot run says nothing: the photographs are sent as they are.
 		} finally {
@@ -75,7 +88,8 @@ export class JobPhotos {
 		}
 	}
 
-	/** Stops a check still running, when New job is left. */
+	/** Stops a check still running, and the look at the other files' pages, when New job is
+	 * left. */
 	stop() {
 		this.#run++;
 		this.checking = false;

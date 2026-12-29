@@ -120,6 +120,11 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<ProvenanceCited>>")]
     pub cited: Vec<ProvenanceCited>,
+    /// For an analysis that reads bibliographies (#664), how many references it holds and the
+    /// page each was read on, by the key it has in every file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub references: Option<crate::bibliography::ProvenanceReferences>,
     /// Passages the researcher asked a model to correct from the review and accepted: each
     /// written into their corrections, the model's output left as it was. Not in `usage` or
     /// `cost_usd`, which count the results of the job's own pieces.

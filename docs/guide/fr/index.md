@@ -22,6 +22,7 @@ fournisseur en ligne que vous choisissez, ou par un modèle sur votre propre ord
 | Des entretiens | [Transcrire un enregistrement](transcribe.md), puis [Un entretien](analyse.md#un-entretien) |
 | Des journaux, un registre, un dossier de nombreuses pièces | [Table des matières détaillée](contents.md), ou [une ligne par entrée](analyse.md#un-registre-ou-un-annuaire-en-tableau) |
 | Des articles et des livres à trier | [Lesquels parlent de ma question ?](projects.md#lesquels-parlent-de-ma-question) |
+| Une bibliographie à emporter dans Zotero | [Extraire les références bibliographiques](references.md) |
 | Des textes prêts à l’emploi | [Analyser des textes](analyse.md), ou [les traduire](correct.md#traduire-un-texte) |
 
 ## Ce qu’il vous faut

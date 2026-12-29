@@ -159,8 +159,8 @@ test('each theme says plainly whether it comes from the guide, and a guide theme
 }) => {
 	const pane = await answers(page);
 	const tontine = pane.locator('[data-entry="1"]').first();
-	await expect(tontine.locator('.origin')).toHaveText("Origin The researcher's guide");
-	await expect(pane.locator('[data-entry="0"]').first().locator('.origin')).toHaveText(
+	await expect(tontine.locator('.chip')).toHaveText("Origin The researcher's guide");
+	await expect(pane.locator('[data-entry="0"]').first().locator('.chip')).toHaveText(
 		'Origin The interview'
 	);
 	await expect(pane.getByRole('heading', { name: 'Guide themes not found' })).toBeVisible();
@@ -209,11 +209,11 @@ test('a long interview read in parts says so, names the part not read, and reads
 }) => {
 	const pane = await answers(page, '&interview-parts');
 	await expect(
-		pane.getByText('This interview was long: it was read in 3 parts, then brought together.')
+		pane.getByText('This transcript was long: it was read in 3 parts, then brought together.')
 	).toBeVisible();
 	await expect(
 		pane.getByText(
-			'The part from 00:04:20 to 00:11:40 could not be read: its themes and quotations are missing.'
+			'The part from 00:04:20 to 00:11:40 could not be read: the answers leave it out.'
 		)
 	).toBeVisible();
 	await expect(pane.getByText('The provider is overloaded. Try again later.')).toBeVisible();
@@ -231,7 +231,7 @@ test.describe('a long interview in French', () => {
 		const pane = page.getByRole('main').getByRole('region', { name: 'Réponses' });
 		await expect(
 			pane.getByText(
-				'Cet entretien était long : il a été lu en 3 morceaux, puis le tout a été rassemblé.'
+				'Cette transcription était longue : elle a été lue en 3 morceaux, puis le tout a été rassemblé.'
 			)
 		).toBeVisible();
 		await expect(pane.getByRole('button', { name: 'Le relire' })).toBeVisible();
@@ -362,7 +362,7 @@ test('a passage selected in the transcript is added as the researcher’s quotat
 	await expect(quotes.last()).toHaveText('Les premiers mois, mes clientes étaient mes voisines');
 	// Marked as the researcher's, with the speaker and time of its turn.
 	const mine = first.locator('[data-quote="2"]');
-	await expect(mine).toHaveClass(/hand/);
+	await expect(mine.locator('blockquote')).toHaveClass(/hand/);
 	await expect(mine.getByText('Added by you')).toBeVisible();
 	await expect(mine).toContainText('Mariam · 00:01:09');
 	const toast = page

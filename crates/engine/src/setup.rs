@@ -54,6 +54,21 @@ impl NewJob {
         }
     }
 
+    /// Whether its results would go beside files that have no folder of their own: a video, or
+    /// text frozen from a video's transcript; pages fetched from a library, which lie in
+    /// Kalamu's data folder.
+    pub fn needs_folder(&self) -> bool {
+        let online = |s: &SourceFile| {
+            s.kind == InputKind::YouTube
+                || s.from_library()
+                || s.derived_from
+                    .as_ref()
+                    .is_some_and(|d| d.original_path.starts_with("http"))
+        };
+        self.output.destination == OutputDestination::BesideSources
+            && self.sources.iter().any(online)
+    }
+
     /// The providers new work's set-ups send to, the step that combines included, in order
     /// (repeats kept): what consent is asked for before the work is made.
     pub fn providers_of<'a>(setups: impl IntoIterator<Item = &'a SetupRequest>) -> Vec<ProviderId> {
@@ -87,6 +102,33 @@ pub(crate) fn settle_reading(source: &mut SourceFile) {
 }
 
 impl Engine {
+    /// A job's set-up as a pipeline that is not saved, for other files to be read as its own
+    /// were: its task, its set-ups as they were asked for, its settings, formats and
+    /// destination. Its sample's few pages, and what ties it to an earlier job or to a saved
+    /// pipeline, are its own.
+    pub fn pipeline_of(&self, job: JobId) -> Result<kalamu_prompts::Pipeline, EngineError> {
+        let job = self.job(job)?;
+        let setups = job.setups.iter();
+        Ok(kalamu_prompts::Pipeline {
+            id: String::new(),
+            name: job.name,
+            task: job.task,
+            setups: setups
+                .map(|setup| crate::rest::request_of(job.task, setup))
+                .collect(),
+            settings: JobSettings {
+                sample_pages: None,
+                sample_spread: false,
+                pipeline: None,
+                answers_of: None,
+                ..job.settings
+            },
+            formats: job.output.formats,
+            destination: job.output.destination,
+            updated_at: Timestamp(0),
+        })
+    }
+
     pub fn create_job(&self, new: NewJob) -> Result<Job, EngineError> {
         self.create_job_for(new, None)
     }
@@ -114,6 +156,13 @@ impl Engine {
             source.settle_pages();
             self.attach_preparations(source)?;
             settle_reading(source);
+            // Of the pages chosen, those it has, in order.
+            source
+                .settle_chosen_pages()
+                .map_err(|pages| EngineError::ChosenPages {
+                    file: source.file_name.clone(),
+                    pages,
+                })?;
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
@@ -123,6 +172,7 @@ impl Engine {
             new.task,
             &new.sources,
             &new.setups,
+            self.reads_references(new.task, &new.setups),
             &mut new.output.formats,
         );
         let setups = self.freeze_setups(&catalog, new.task, &new.settings, &new.setups)?;
@@ -152,22 +202,12 @@ impl Engine {
         if new.sources.is_empty() || new.setups.is_empty() {
             return Err(EngineError::EmptyJob);
         }
-        // A video, or text frozen from a video's transcript, has no folder to write beside; nor
-        // have pages fetched from a library, which lie in Kalamu's data folder.
-        let online = |s: &SourceFile| {
-            s.kind == InputKind::YouTube
-                || s.from_library()
-                || s.derived_from
-                    .as_ref()
-                    .is_some_and(|d| d.original_path.starts_with("http"))
-        };
-        if new.output.destination == OutputDestination::BesideSources
-            && new.sources.iter().any(online)
-        {
+        if new.needs_folder() {
             return Err(EngineError::LinkNeedsFolder);
         }
         let by_page = self.reads_by_page(new)?;
         Self::check_job(catalog, new, by_page)?;
+        self.check_chosen_pages(new)?;
         self.check_cited(new)?;
         self.check_reading(catalog, new, by_page)
     }
@@ -176,14 +216,23 @@ impl Engine {
     /// ([`crate::plan::reads_by_page`] for a job made); refused when some set-ups would and
     /// others would not, as their results would not line up.
     pub fn reads_by_page(&self, new: &NewJob) -> Result<bool, EngineError> {
-        if new.task != Task::Analysis {
+        self.rows_by_page(new.task, &new.setups)
+    }
+
+    /// [`Engine::reads_by_page`] of a job of these set-ups.
+    pub(crate) fn rows_by_page(
+        &self,
+        task: Task,
+        setups: &[SetupRequest],
+    ) -> Result<bool, EngineError> {
+        if task != Task::Analysis {
             return Ok(false);
         }
         let mut records = Vec::new();
-        for request in &new.setups {
+        for request in setups {
             let preset = match request.preset_id.as_deref() {
                 Some(id) => self.with_prompts(|p| p.get(id))?,
-                None => self.with_prompts(|p| p.default_for(new.task)),
+                None => self.with_prompts(|p| p.default_for(task)),
             };
             records.push(
                 preset
@@ -249,8 +298,10 @@ impl Engine {
                 options.themes = None;
             }
             // The page before is for records alone, whose pages it reads one after another:
-            // dropped for any other set-up, so its requests and keys stay as they were.
-            options.page_before &= crate::page_before::reads_with_page_before(task, &prompt);
+            // dropped for any other set-up, so its requests and keys stay as they were. A
+            // bibliography is always read so: an entry cut by a page break is then one entry.
+            options.page_before = crate::page_before::reads_with_page_before(task, &prompt)
+                && (options.page_before || crate::references::of_bibliography(&prompt));
             // A quick decision's questions, keys given and checked, within what one request to
             // its model takes; dropped for any other task, so its keys stay as they were.
             options.questions = if task == Task::QuickDecision {

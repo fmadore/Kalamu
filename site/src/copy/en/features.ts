@@ -38,7 +38,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Texts you already have',
-				'Word, plain text, Markdown and CSV files, or the text inside a PDF.',
+				'Word, LibreOffice, plain text, Markdown and CSV files, or the text inside a PDF.',
 				guide('tasks')
 			],
 			[
@@ -48,7 +48,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Problems found before you pay',
-				'Two pages on one scan, low resolution, a page that leans, the same page photographed twice, a recording too quiet.',
+				'Two pages on one scan, low resolution, a page that leans or lies on its side, the same page photographed twice, a recording too quiet.',
 				guide('prepare-files', 'what-kalamu-checks-for-you')
 			],
 			[
@@ -177,7 +177,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Articles and books',
-				'The argument, method, sources and findings of each publication, for a literature review.',
+				'The argument, sources and findings of each publication, for a literature review. Ask for the passages, and each answer stands beside the words it rests on, with their page.',
 				page('literature', 'en')
 			],
 			[
@@ -194,6 +194,11 @@ const parts: FeaturePart[] = [
 				'Table of contents',
 				'An issue, an archival file or a book divided into its items, with pages and summaries. Each can then be read, analysed or cut out on its own.',
 				guide('contents')
+			],
+			[
+				'References for Zotero',
+				'The bibliography of an article, a book or a thesis read into references, each checked beside its page. For EndNote and LaTeX too.',
+				guide('references')
 			],
 			[
 				'Correction',
@@ -224,6 +229,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'documents-and-collections')
 			],
 			[
+				'What is new in its folders',
+				'Open a project, and Kalamu says which files came into its folders since. You add them, and have them read as the others were.',
+				guide('projects', 'add-what-is-new')
+			],
+			[
 				'Descriptions and Zotero',
 				'Repository, shelfmark, date, interviewee, consent. References exported from Zotero fill them in, citation keys included.',
 				guide('describe-sources')
@@ -232,6 +242,16 @@ const parts: FeaturePart[] = [
 				'Which of these speak of my question?',
 				'Hundreds of reports put to your research question, each with a reason and the passages. You keep it or set it aside.',
 				guide('projects', 'which-of-these-speak-of-my-question')
+			],
+			[
+				'Go on with what you kept',
+				'The documents you kept, given to a saved analysis. Kalamu shows what it will read first, and records on whose decision each one went.',
+				guide('projects', 'continue-with-what-you-kept')
+			],
+			[
+				'Side by side',
+				'What your analyses answered of each document, in one table. Every answer opens on the passages it rests on, and the table goes to Excel.',
+				guide('projects', 'compare-documents-side-by-side')
 			],
 			[
 				'Search by word',
@@ -255,7 +275,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Quotations checked',
-				'Your draft in Word compared with your sources, notes included, down to the page number.',
+				'Your draft, in Word or LibreOffice, compared with your sources, notes included, down to the page number.',
 				guide('search', 'check-your-quotations')
 			],
 			[
@@ -392,6 +412,11 @@ const parts: FeaturePart[] = [
 				'To go on coding',
 				'A REFI-QDA project for NVivo, MAXQDA or ATLAS.ti.',
 				guide('export', 'for-nvivo-maxqda-or-atlasti')
+			],
+			[
+				'To cite',
+				'BibTeX, RIS or CSL JSON, for Zotero, EndNote or LaTeX.',
+				guide('references', 'open-them-in-zotero')
 			],
 			[
 				'To catalogue',

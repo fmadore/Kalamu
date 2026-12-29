@@ -3,4 +3,4 @@
 /**
  * Why a set-up as chosen cannot start.
  */
-export type Blocker = "no_model" | "key_missing" | "not_downloaded" | "unavailable" | "cannot_read" | "speakers_not_downloaded";
+export type Blocker = "no_model" | "key_missing" | "not_downloaded" | "unavailable" | "cannot_read" | "speakers_not_downloaded" | "needs_text";

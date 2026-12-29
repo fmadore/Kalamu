@@ -10,7 +10,6 @@
 	import JobMenu from './JobMenu.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
-	import type { Task } from '#lib/bindings/Task.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import {
@@ -26,7 +25,9 @@
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { focusRow, Selection } from '#lib/selection.svelte.js';
 	import { forget, go } from '#lib/nav.svelte.js';
+	import type { Mode } from '#lib/newJob.js';
 	import { forgetJobs } from '#lib/progress.svelte.js';
+	import { shownTask } from '#lib/shownTask.js';
 	import { app, refreshJobs, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
@@ -41,7 +42,7 @@
 	const VIEW_KEY = 'kalamu.jobs.view';
 	const left = recall(VIEW_KEY, readJobListView, DEFAULT_JOB_LIST_VIEW);
 	let query = $state('');
-	let task = $state<Task | ''>(left.task);
+	let task = $state<Mode | ''>(left.task);
 	let status = $state<StatusFilter>(left.status);
 	let sort = $state<JobSort>(left.sort);
 	$effect(() => keep(VIEW_KEY, { task, status, sort }));
@@ -60,7 +61,7 @@
 	});
 
 	// The choices of the filters: only the tasks and states some job has.
-	const tasks = $derived([...new Set(app.jobs.map((j) => j.task))]);
+	const tasks = $derived([...new Set(app.jobs.map(shownTask))]);
 	const states = $derived([...new Set(app.jobs.map((j) => j.status))]);
 	const anyWaiting = $derived(app.jobs.some((j) => app.waiting[j.id]));
 	// A filter no job answers any longer, kept from an earlier visit, stops filtering.
@@ -313,12 +314,16 @@
 									/>
 								{:else}
 									<button class="link" onclick={() => go({ name: 'jobs', jobId: job.id })}>
-										<Icon name={job.task} size={14} /><span>{job.name}</span>
+										<Icon name={shownTask(job)} size={14} /><span>{job.name}</span>
 									</button>
 								{/if}
 								<span class="meta">
-									<span class="kind">{m.task[job.task]}</span>
-									<span class="num">{m.allJobs.files(job.source_count)}</span>
+									<span class="kind">{m.task[shownTask(job)]}</span>
+									<span class="num">
+										{job.youtube
+											? m.allJobs.videos(job.source_count)
+											: m.allJobs.files(job.source_count)}
+									</span>
 									{#if job.workflow}
 										<span class="workflow" title={job.workflow}>
 											<Icon name="workflow" size={12} />{job.workflow}
@@ -326,7 +331,7 @@
 									{/if}
 								</span>
 							</td>
-							<td class="task muted">{m.task[job.task]}</td>
+							<td class="task muted">{m.task[shownTask(job)]}</td>
 							<td class="state">
 								{#if waits}
 									<span class="chip warn">{m.workflows.stepState[waits.state]}</span>

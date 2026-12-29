@@ -45,7 +45,7 @@ Il y a trois sortes de réponse :
 | **Nemotron 3.5 Decision 8B** | Sur cet ordinateur, avec 16 Go de mémoire | Les textes d’environ 4 000 mots au plus |
 
 Gemini Decision 2 coûte environ 0,06 $ pour mille pages, et les trois autres rien. Ils sont moins bons pour les questions qui demandent de connaître le monde : voir [Décisions rapides sur cet ordinateur](offline.md#decisions-rapides-sur-cet-ordinateur), qui donne aussi leurs licences. Chez Google, une page de
-PDF part comme une image, avec vos questions. **Niveau de détail**, sous **Plus d’options**, lui fait voir de plus petits caractères, pour un peu plus cher.
+PDF part comme une image, avec vos questions. **Niveau de détail**, sous **Plus d’options**, lui fait voir de plus petits caractères, pour un peu plus cher. Pour une vidéo, **Bas** et **Moyen (habituel)** reviennent au même, et **Élevé** distingue les petits caractères à l’écran pour environ trois fois le prix.
 
 > Avec l’offre gratuite de Google, Google peut utiliser ce que vous envoyez pour améliorer ses produits. Prenez une clé payante pour ce qui doit rester privé.
 
@@ -76,7 +76,7 @@ Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en éch
 
 Ce que vous avez décidé à la main n’est jamais remplacé, sauf si vous le demandez. Appliquer de nouveau avec d’autres seuils met les étiquettes à jour. Chaque fois, Kalamu ajoute au projet un mémo avec la question, les seuils, les nombres, la date et le modèle, pour votre section de méthode.
 
-Vous pouvez ensuite [lancer un traitement sur les seuls documents gardés](projects.md#travailler-sur-plusieurs-ou-sur-un-seul). Trier n’envoie rien et ne coûte rien.
+Vous pouvez ensuite [confier les documents gardés à une configuration enregistrée](projects.md#continuer-avec-ce-que-vous-avez-garde), en gardant la trace de ce qui a continué : le lien sous les seuils y mène. Trier n’envoie rien et ne coûte rien.
 
 ### Vérifier les seuils sur un échantillon {#verifier-les-seuils-sur-un-echantillon}
 

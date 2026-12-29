@@ -197,7 +197,7 @@ pub struct QuotationArgs {
 pub struct DraftArgs {
     /// The project, by name (any case) or the first characters of its id.
     project: String,
-    /// The Word file (.docx); it is only read.
+    /// The draft, a Word or LibreOffice file (.docx, .odt); it is only read.
     draft: PathBuf,
     #[command(flatten)]
     scope: Scope,
@@ -223,7 +223,7 @@ pub fn quotation(ctx: &Ctx, args: QuotationArgs, out: Out) -> Result<Code, CliEr
     Ok(Code::Done)
 }
 
-/// Checks every quotation of a Word draft.
+/// Checks every quotation of a draft.
 pub fn check_draft(ctx: &Ctx, args: DraftArgs, out: Out) -> Result<Code, CliError> {
     let view = find::view(ctx, &args.project)?;
     let scope = args.scope.read(&view)?;

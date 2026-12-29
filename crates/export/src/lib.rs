@@ -20,6 +20,7 @@ mod markdown;
 mod page_xml;
 mod qdpx;
 mod records;
+pub mod references;
 mod report;
 mod searchable_pdf;
 mod subtitles;
@@ -52,6 +53,9 @@ pub fn all() -> Vec<Box<dyn Exporter>> {
         Box::new(alto::AltoExporter),
         Box::new(page_xml::PageXmlExporter),
         Box::new(tei::TeiExporter),
+        Box::new(references::BibtexExporter),
+        Box::new(references::RisExporter),
+        Box::new(references::CslJsonExporter),
     ]
 }
 

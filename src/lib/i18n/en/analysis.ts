@@ -153,8 +153,42 @@ export const cited = {
 	listenTo: (said: string) => `Listen: ${said}`,
 	showInText: 'Show in the text',
 	showInTextOf: (said: string) => `Show in the text: ${said}`,
+	/** Opens the page a passage stands on, its image beside its text. */
+	openPage: 'Open the page',
+	openPageOf: (said: string) => `Open the page: ${said}`,
 	quotes: 'Quotations',
-	noQuote: 'No quotation left.',
+	/** Above the answers: what Kalamu checked, and what is left to the researcher. */
+	checked:
+		'Kalamu found each of these passages in the text, word for word. Whether they support the answer is for you to say: read them, then press Confirm.',
+	noQuote: 'No passage supports this.',
+	noQuoteYet:
+		'No passage supports this yet. Select one in the text, then right-click it to add it here.',
+	/** Under a quotation the researcher should look at first. */
+	unsure:
+		'These words stand in several places, and the model did not say which. Check that this is the right one.',
+	changedSince: 'The text has been corrected here since the analysis read it.',
+	/** Before words the model gave as the text's, which are not. */
+	notInText: 'The model quoted words that are not in the text:',
+	alsoNotInText: 'The model also quoted words that are not in the text:',
+	/** A field the researcher corrected, as it was. */
+	modelWrote: (label: string, value: string) => `${label}, as the model wrote it: ${value}`,
+	confirm: 'Confirm',
+	confirmEntry: (title: string) => `Confirm “${title}”`,
+	confirmThis: 'Confirm this entry',
+	confirmHint: 'You have read the passages, and they support what this says',
+	unconfirmHint: 'Take your confirmation back',
+	confirmedByYou: 'Confirmed by you',
+	/** The model's answers no passage shows, under those kept. */
+	leftOutTitle: (n: number) =>
+		n === 1 ? '1 answer without a passage' : `${n} answers without a passage`,
+	leftOutHint: (n: number): string =>
+		n === 1
+			? 'The model gave it, but no words of the text show it. Put it back to keep it, then add a passage to it.'
+			: 'The model gave them, but no words of the text show them. Put back one you want to keep, then add a passage to it.',
+	nothingQuoted: 'The model quoted nothing for it.',
+	putBack: 'Put back',
+	putBackOne: (title: string) => `Put back “${title}”`,
+	putBackDone: (title: string) => `“${title}” put back among the answers`,
 	edit: 'Edit',
 	editEntry: (title: string) => `Edit “${title}”`,
 	editThis: 'Edit this entry',
@@ -174,17 +208,17 @@ export const cited = {
 			? '1 entry was left out: none of its quotations was found in the text.'
 			: `${n} entries were left out: none of their quotations was found in the text.`,
 	/** In the editor of the other answers, where quotations are not changed. */
-	inCards: 'Themes and quotations are changed in their cards, outside this editor.',
-	/** Above the answers of a long interview read in parts. */
+	inCards: 'These answers and their quotations are changed in their cards, outside this editor.',
+	/** Above the answers of a long transcript read in parts. */
 	readInParts: (n: number) =>
-		`This interview was long: it was read in ${n} parts, then brought together.`,
+		`This transcript was long: it was read in ${n} parts, then brought together.`,
 	/** A part that could not be read, by its minutes when the transcript has times. */
 	partNotRead: (from: string | null, to: string | null, first: number, last: number) =>
 		from && to
-			? `The part from ${from} to ${to} could not be read: its themes and quotations are missing.`
+			? `The part from ${from} to ${to} could not be read: the answers leave it out.`
 			: from
-				? `The part from ${from} to the end could not be read: its themes and quotations are missing.`
-				: `Turns ${first} to ${last} could not be read: their themes and quotations are missing.`,
+				? `The part from ${from} to the end could not be read: the answers leave it out.`
+				: `Turns ${first} to ${last} could not be read: the answers leave them out.`,
 	readAgain: 'Read it again',
 	readingAgain: 'The part is being read again.',
 	/** The menu of a passage selected in the transcript, and what it does. */
@@ -195,8 +229,6 @@ export const cited = {
 	addEntry: 'Add entry',
 	addEntryTo: (field: string) => `Add entry to “${field}”`,
 	newEntryWithSelection: 'New entry with this passage…',
-	addEntryPlaceholder: 'Theme or heading',
-	addEntryDescription: 'Description or why it matters (optional)',
 	entryAdded: (title: string) => `“${title}” added to the answers`
 };
 

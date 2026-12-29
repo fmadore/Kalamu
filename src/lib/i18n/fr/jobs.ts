@@ -41,6 +41,8 @@ export const queue: Messages['queue'] = {
 		failed: 'En échec',
 		not_read: 'Non lu',
 		truncated: 'Tronqué',
+		passages: 'Passages à vérifier',
+		references: 'Références à vérifier',
 		disagrees: 'Les modèles divergent',
 		stale: 'Source modifiée',
 		not_reviewed: 'Non relu'
@@ -66,6 +68,14 @@ export const queue: Messages['queue'] = {
 		truncatedFilter: 'Arrêté par le filtre du fournisseur : la fin manque peut-être',
 		truncatedOther: 'Arrêté avant la fin par le fournisseur : la fin manque peut-être',
 		truncatedRepetition: 'Arrêté parce qu’il se répétait : rien de la réponse n’a été gardé',
+		leftOut: (n: number) =>
+			n <= 1 ? `Aucun passage n’appuie ${n} réponse` : `Aucun passage n’appuie ${n} réponses`,
+		unsure: (n: number) =>
+			n <= 1
+				? `${n} passage figure à plusieurs endroits`
+				: `${n} passages figurent à plusieurs endroits`,
+		references: (n: number) =>
+			n <= 1 ? `${n} référence à vérifier` : `${n} références à vérifier`,
 		disagreesWords: (labels: string, words: number) =>
 			`Lit autrement que ${labels} : ${words <= 1 ? `${words} mot` : `${words} mots`}`,
 		disagreesFields: (labels: string, fields: string) =>
@@ -314,6 +324,7 @@ export const allJobs: Messages['allJobs'] = {
 	columnCost: 'Dépensé',
 	columnDate: 'Créé le',
 	files: (n: number) => (n <= 1 ? `${n} fichier` : `${n} fichiers`),
+	videos: (n: number) => (n <= 1 ? `${n} vidéo` : `${n} vidéos`),
 	noMatch: 'Aucun traitement ne correspond à ces filtres.',
 	selectAll: 'Sélectionner tous les traitements affichés',
 	select: (name: string) => `Sélectionner « ${name} »`,

@@ -177,6 +177,7 @@ pub(crate) fn read_document(
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     };
     let document = Document {

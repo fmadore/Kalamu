@@ -29,7 +29,8 @@ Typical lines on the standard output:
 
 A job's `status` is `pending`, `running`, `paused`, `interrupted`, `completed`,
 `completed_with_errors` or `cancelled`. A job run without a pipeline says `"pipeline":null`; one
-made by `interview`, `projects screen` or `pseudonyms analyse` names its `project` instead.
+made by `interview`, `projects screen` or `pseudonyms analyse` names its `project` instead, and one
+made by `projects continue` its `project`, its `pipeline` and its `selection`.
 
 **Errors.** A command that fails writes its reason as a sentence on the standard error, starting
 `kalamu-cli:`. With `--json` it also writes an `error` line on the standard output, with the same
@@ -131,7 +132,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `pages_chosen` with `--pages` or `--bibliography-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, and `waiting_for_connection` with `--wait-for-connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, and those of `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
@@ -148,13 +149,16 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished`, `not_written` |
 | `sample review` | `review_sample`, `review_sample_removed` |
 | `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `projects continue`, `continued` | `selection_preview`, `job_created`, `progress`, `job_finished`; `selection`, `selection_record` |
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
+| `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
 | `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
+| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning`, `not_read` |
+| `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like`; with `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
@@ -188,10 +192,10 @@ The exit code tells a script how the command ended:
 | `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. A `watch` waits until it can be used. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
-| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some new files could not be read (`run --only-new`). |
+| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`). |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
-| `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
+| `9` | Kalamu waits for you: a workflow run, whose step you check before `runs approve`; or a selection that changed since the code given to `projects continue --approve`, shown again with its new code. |
 | `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. A `watch` always ends so, or by itself with the code of what ended it. |
 
 ## Examples

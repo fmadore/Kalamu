@@ -73,6 +73,9 @@ export const newJob = {
 		needLinks: 'Add at least one YouTube link to start.',
 		needFormat: 'Choose at least one output format to start.',
 		needModel: 'Choose a model that can read these files to start.',
+		/** A prompt that quotes the text, with a scan or a recording that has none yet. */
+		needText:
+			'The prompt chosen quotes the text, and a scan, a PDF or a recording has none yet. Read these files into text first, then choose Use this text in a new job.',
 		openKeys: 'Open Settings › API keys',
 		openServers: 'Open Settings › Ollama and other servers',
 		shortFormat: {
@@ -87,7 +90,10 @@ export const newJob = {
 			searchable_pdf: 'Searchable PDF',
 			alto: 'ALTO XML',
 			page_xml: 'PAGE XML',
-			tei: 'TEI XML'
+			tei: 'TEI XML',
+			bibtex: '.bib',
+			ris: '.ris',
+			csl_json: 'CSL JSON'
 		}
 	},
 	filesTitle: 'Files',
@@ -105,7 +111,7 @@ export const newJob = {
 		folders: (names: string, task: string) =>
 			`Nothing added from ${names}: no file in it that ${task} reads.`,
 		kinds:
-			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, CSV).',
+			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, LibreOffice, CSV).',
 		youtube:
 			'Here videos are added by their YouTube link. Recordings and video files on this computer are read by “Transcribe audio”.',
 		instead: (task: string) => `${task} instead`,
@@ -115,6 +121,58 @@ export const newJob = {
 	noFiles: 'No files yet.',
 	remove: 'Remove',
 	pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+	/** What is read of a file some pages of which were chosen (#664). A text's pages, or its
+	 * passages, are not counted before it is read: `count` is then null. */
+	pagesChosen: (pages: string, count: number | null): string => {
+		const one = /^\d+$/.test(pages);
+		if (count === null) return `${one ? 'page or passage' : 'pages or passages'} ${pages}`;
+		return `${one ? 'page' : 'pages'} ${pages} of ${count}`;
+	},
+	/** At Start: the pages read of those the files have. */
+	pagesReadOf: (read: number, count: number) => `${read} of ${count} pages`,
+	/** Under a file's row: the pages of it to read. */
+	choosePages: {
+		open: 'Choose pages…',
+		openHint: 'Read only some of this file’s pages',
+		label: 'Pages to read',
+		hint: (count: number) =>
+			`From 1 to ${count}, counted from the start of the file: the number printed on a page may be another. Leave empty to read every page.`,
+		hintText:
+			'The pages the text marks, or its passages, counted from 1. Leave empty to read all of it.',
+		keep: 'Keep',
+		every: 'Read every page',
+		find: 'Find its bibliography',
+		finding: 'Looking in its text…',
+		/** After looking for its bibliography, under the file. */
+		none: 'No bibliography found in its text: every page will be read. If you know its pages, choose them.',
+		noText:
+			'This file has no text to look in: every page will be read. If you know the pages of its bibliography, choose them.'
+	},
+	/** The pages of the files' bibliographies, looked for in the text the files have. */
+	bibliographies: {
+		title: 'Read only the bibliographies',
+		offer: (n: number): string =>
+			n === 1
+				? 'Kalamu can look in the file’s text, on this computer, for the pages its bibliography is on. The other pages are then neither sent nor paid for.'
+				: `Kalamu can look in the text of ${n} files, on this computer, for the pages their bibliographies are on. The other pages are then neither sent nor paid for.`,
+		find: (n: number): string => (n === 1 ? 'Find its pages' : 'Find their pages'),
+		looking: (at: number, total: number) => `Looking in file ${at} of ${total}…`,
+		stop: 'Stop',
+		found: (found: number, files: number): string => {
+			const where =
+				files === 1
+					? ''
+					: found === files
+						? `Found in the ${files} files. `
+						: `Found in ${found} of ${files} files. `;
+			return `${where}The pages are beside each file’s name: look at them, and choose others where they are wrong.`;
+		},
+		none: (files: number) =>
+			files === 1
+				? 'No bibliography was found in the file’s text: every page will be read.'
+				: `No bibliography was found in the text of the ${files} files: every page will be read.`,
+		every: 'Read every page'
+	},
 	hoursMinutes: (h: number, min: string) => `${h} h ${min} min`,
 	minutes: (min: number) => `${min} min`,
 	seconds: (s: number) => `${s} s`,
@@ -253,6 +311,8 @@ export const newJob = {
 	pipelineReplaceConfirm: (name: string) =>
 		`A pipeline is already called “${name}”. Replace it with these settings?`,
 	pipelineApplied: (name: string) => `Settings of “${name}” applied. Add the files.`,
+	/** New job opened on files to be read as an earlier job read its own (#589). */
+	setUpAs: (job: string) => `Set up as “${job}” was. Check it, then click Start.`,
 	pipelineDelete: (name: string) => `Delete the pipeline “${name}”`,
 	pipelineDeleteConfirm: (name: string) =>
 		`Delete the pipeline “${name}”? Jobs already run with it are kept.`,
@@ -607,6 +667,15 @@ export const prepare = {
 		n === 1
 			? 'It will be turned, cropped and split as the page shown is, and kept for its own photo.'
 			: 'They will be turned, cropped and split as the page shown is, each kept for its own photo.',
+	/** The same, for the photos lying on their side as the one shown does (#607). */
+	sameLying: (n: number) =>
+		n === 1
+			? 'Do the same for the other photo turned on its side'
+			: `Do the same for the ${n} other photos turned on their side`,
+	sameLyingHint: (n: number): string =>
+		n === 1
+			? 'Look at it once it is turned: if it was lying the other way, it is upside down now, which Kalamu does not see.'
+			: 'Look at them once they are turned: one that was lying the other way is upside down now, which Kalamu does not see.',
 	sameOthersPhotographed: (n: number): string =>
 		n === 1 ? 'It will be read as photographed.' : 'They will be read as photographed.',
 	savedOthers: (name: string, n: number) =>
@@ -634,6 +703,15 @@ export const warning = {
 	/** A text file read as older Windows programs save Western European text. */
 	not_utf8:
 		'This text is not saved as UTF-8. Kalamu reads it as Windows-1252, as older Windows programs save Western European languages. For another language, save it as UTF-8 and add it again.',
+	/** What a word processor's file holds beside its words, said after its name and not as a
+	 * problem: the words are all read. */
+	only_words: (pictures: number, comments: number) => {
+		const held = [
+			pictures > 0 && (pictures === 1 ? '1 picture' : `${pictures} pictures`),
+			comments > 0 && (comments === 1 ? '1 comment' : `${comments} comments`)
+		];
+		return `${held.filter(Boolean).join(' and ')} not read`;
+	},
 	unsupported_image: (detail: string) => detail,
 	large_file: 'This file is large; it will be split before sending.',
 	tool_missing:
@@ -645,9 +723,19 @@ export const warning = {
 		`Very quiet recording (about ${db} dB): quiet speech may be missed. Evening out the volume usually helps.`,
 	same_page: (first: string, second: string) => `${first} and ${second} look like the same page`,
 	blurred: (name: string) => `${name} looks blurred`,
+	/** Pages lying on their side (#607), then what to do about them. `lookedAt` is how many of the
+	 * file's pages were looked at, when it was not all of them. */
+	sideways: (pages: string, lookedAt: number | null) =>
+		`Looks turned on its side (page ${pages}): its lines run from top to bottom. Models misread such a page, in words that look right.${
+			lookedAt === null ? '' : ` ${lookedAt} of the file’s pages were looked at: others may be too.`
+		}`,
+	sidewaysTurn: 'Turn it upright in Turn or crop…, unless it is written that way.',
+	sidewaysPdf:
+		'Kalamu cannot turn the pages of a PDF: turn them upright in a PDF editor, then add the file again, unless they are written that way.',
+	sidewaysChecking: 'Looking for pages turned on their side…',
 	/** The check of photographs against each other: retakes of one page, blurred photos. */
 	photos: {
-		checking: 'Looking for photos taken twice and blurred photos…',
+		checking: 'Looking for photos taken twice, blurred or turned on their side…',
 		sharper: (name: string) => `${name} is sharper. Sending both would pay for the page twice.`,
 		asSharp: 'Both look about as sharp. Sending both would pay for the page twice.',
 		blurredWhy: 'Blurred letters are often misread. Retake it if you can.',
@@ -667,7 +755,7 @@ export const warning = {
 export const tips = {
 	title: 'Tips for better results',
 	scanning:
-		'One page per image or PDF page, not an open double-page spread; flat and fully in frame; even light without shadows or flash glare; 300–400 dpi; colour or greyscale rather than black and white for faded or handwritten material.',
+		'One page per image or PDF page, not an open double-page spread; upright, flat and fully in frame; even light without shadows or flash glare; 300–400 dpi; colour or greyscale rather than black and white for faded or handwritten material.',
 	recording:
 		'Microphone close to the speakers, a quiet room, one recording per interview, and a short spoken introduction with names and date.',
 	youtubePublic:
@@ -682,6 +770,12 @@ export const tips = {
 		'Scans and text both work: the model reads a PDF’s pages itself. For faded print or handwriting, extracting and correcting the text first means every answer rests on a reading you have checked.',
 	analysisFields:
 		'Describe each field as you would to a research assistant, give choices that do not overlap, and ask for a reason. Try it on a few documents first, and compare two models where the answer is a judgement, such as tone.',
+	referencesUnit:
+		'One file per publication: an article, a book, a thesis. Each work is listed with the page it is printed on, so a work cited by two publications is listed twice, once for each.',
+	referencesPages:
+		'Read only the pages of the bibliography where you can: it costs less, and a work named in the text or in a note is not taken for one of the list.',
+	referencesCheck:
+		'In the review, start with the references to check: those the model was unsure of, those with a part missing, and those cut by the end of a page.',
 	contentsUnit:
 		'One file per issue, archival file or volume: it is read page by page, then the pages are combined. Put photographs of one archival file together into a single PDF first.',
 	contentsCheck:
@@ -691,7 +785,7 @@ export const tips = {
 	correctionCheck:
 		'The review highlights every change against the original text. Check names, numbers and dates, which machine reading gets wrong most often.',
 	translationInput:
-		'Kalamu translates text that already exists: a text or Word file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
+		'Kalamu translates text that already exists: a text, Word or LibreOffice file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
 	translationCheck:
 		'The review shows each page of the text beside its translation. Check names, figures and dates, and the words the model marked as unsure, such as [word?].'
 };
@@ -701,6 +795,9 @@ export const pageBefore = {
 	title: 'Entries that run over a page',
 	label: 'Read each page with the page before',
 	hint: 'For a register or a list whose entries run from one page to the next. Each page is sent with the last entry read on the page before: an entry cut by the page break is marked as continued, and a date such as “the 14th of the said month” is completed beside what is written, with the words it comes from. The pages of a document are then read one after another, which takes longer.',
+	/** For the works a publication cites (#664), whose pages are always read so. */
+	bibliography:
+		'Each page is always sent with the last reference read on the page before, so that a reference cut by the page break can be put together again. The pages of a document are read one after another.',
 	cost: (tokens: string, price: string | null) =>
 		price
 			? `Each page sends and writes about ${tokens} more tokens: about ${price} more for this job.`
@@ -713,7 +810,8 @@ export const pageBefore = {
 		no_entries: 'The page before has no entry: this page was read alone.',
 		not_in_job: 'The page before is not in this job: this page was read alone.',
 		not_read: 'The page before could not be read: this page was read alone.',
-		cut_off: 'The page before was cut off: this page was read alone.'
+		cut_off: 'The page before was cut off: this page was read alone.',
+		alone: 'This page was read alone.'
 	},
 	leftOut: (n: number) =>
 		n === 1

@@ -418,6 +418,24 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Json],
         ),
+        // The works two invented publications cite, set against the list of what they print
+        // (`references.rs`): an article whose bibliography a page break cuts, and a scan in two
+        // columns.
+        plan(
+            "roadmap-references",
+            Task::Analysis,
+            &["cited-article.pdf", "cited-scan.jpg"],
+            [
+                ("gemini", "gemini-helium"),
+                ("openai", "gpt-6-luna"),
+                ("anthropic", "claude-haiku-5-5"),
+                ("mistral", "mistral-5-nano"),
+            ]
+            .map(|(provider, model)| setup(provider, model, Some("analysis.references"), plain()))
+            .into(),
+            JobSettings::default(),
+            vec![ExportFormat::Bibtex, ExportFormat::Csv, ExportFormat::Json],
+        ),
         // A table of contents in economy mode with Claude Sonnet 5.6, at `low`, where the first
         // run found articles on two pages only, and at a higher effort.
         plan(

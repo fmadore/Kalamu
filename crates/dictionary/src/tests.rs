@@ -38,6 +38,7 @@ fn list(key: &str, label: &str) -> Field {
         kind: FieldKind::List { max: None },
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -61,6 +62,7 @@ fn source(name: &str) -> SourceFile {
         prepared: Vec::new(),
         origin_sha256: None,
         origin_path: None,
+        chosen_pages: Vec::new(),
         read_as: None,
     }
 }
@@ -122,6 +124,7 @@ impl Fixture {
                     kind: FieldKind::Text,
                     reason: false,
                     no_dictionary: false,
+                    part: None,
                 },
             ],
         };
@@ -639,11 +642,14 @@ fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_exclud
                         kind: FieldKind::Text,
                         reason: false,
                         no_dictionary: false,
+                        part: None,
                     }],
                     max: None,
+                    answer: false,
                 },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: "local_terms_and_idioms".into(),
@@ -657,11 +663,14 @@ fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_exclud
                         kind: FieldKind::Text,
                         reason: false,
                         no_dictionary: false,
+                        part: None,
                     }],
                     max: None,
+                    answer: false,
                 },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ],
     };
@@ -703,13 +712,7 @@ fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_exclud
         },
         quote: "quote".into(),
         turn: 1,
-        end_turn: None,
-        speaker: None,
-        speakers: Vec::new(),
-        start_ms: None,
-        end_ms: None,
-        page: None,
-        added: false,
+        ..Evidence::default()
     };
     let cited_field = |key: &str, head_key: &str, vals: &[&str]| FieldAnswer {
         key: key.into(),
@@ -725,12 +728,10 @@ fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_exclud
                         context: None,
                     }],
                     evidence: vec![ev.clone()],
-                    claims: Vec::new(),
-                    added: false,
+                    ..CitedEntry::default()
                 })
                 .collect(),
-            left_out: 0,
-            dropped: 0,
+            ..CitedValue::default()
         }),
         reason: None,
         inferred: None,

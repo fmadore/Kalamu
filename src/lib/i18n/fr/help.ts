@@ -45,8 +45,10 @@ export const glossary: Messages['glossary'] = {
 		nameSteps:
 			'Sur un nom d’une analyse : le précédent ou le suivant (Début et Fin : le premier ou le dernier)',
 		nameMenu: 'Sur un nom d’une analyse : le menu pour le renommer ou le retirer',
-		nextDifference: 'Passage suivant où les modèles divergent, ses versions ouvertes',
-		previousDifference: 'Passage précédent où les modèles divergent',
+		nextDifference:
+			'Passage suivant où les modèles divergent, ses versions ouvertes ; dans une bibliographie, référence suivante à vérifier',
+		previousDifference:
+			'Passage précédent où les modèles divergent ; dans une bibliographie, référence précédente à vérifier',
 		closeReadings: 'Fermer les versions, depuis leur propre champ aussi',
 		moveReadings: 'Écarter les versions, depuis la poignée à leur gauche ; avec Maj, plus loin',
 		splitter:
@@ -184,6 +186,11 @@ export const glossary: Messages['glossary'] = {
 		page_xml:
 			'Le texte de chaque page dans un fichier à part (nom.p0001.page.xml), avec l’emplacement de chaque zone, ligne et mot, au format PAGE que lisent Transkribus, eScriptorium et Aletheia. Seulement avec les modèles qui indiquent l’emplacement du texte sur la page : Tesseract place chaque mot ; Mistral OCR, LightOnOCR-3 et Soma-1X Lite placent les blocs, dont les lignes sont alors estimées et signalées comme telles. Les corrections gardent l’emplacement de leurs mots.',
 		tei: 'Le texte en TEI P5, le standard des éditions savantes, pour continuer l’encodage dans Oxygen, FairCopy ou TEI Publisher : ses pages, paragraphes et lignes, ou ses tours de parole avec qui parle et quand, et un en-tête avec la source telle que vous la décrivez, le modèle et ce que vous avez relu. Produit par règle, sans appel à un modèle et sans rien deviner.',
+		bibtex:
+			'Les références lues dans une bibliographie, pour LaTeX, Zotero ou JabRef : une entrée pour chacune, avec une clé de citation qui reste la même d’un export à l’autre. Seulement pour les travaux que cite une publication ; ceux que vous écartez n’y sont pas.',
+		ris: 'Les mêmes références pour Zotero, EndNote, Mendeley et la plupart des catalogues de bibliothèques.',
+		csl_json:
+			'Les mêmes références pour Zotero, Pandoc et les outils qui rédigent les citations dans un style choisi. Des trois, c’est le format qui en garde le plus.',
 		provenance:
 			'Toujours écrit à côté des résultats : comment ils ont été produits (voir Provenance).'
 	}

@@ -69,6 +69,11 @@ const CONTENTS_OUTPUT_TOKENS_PER_PAGE: f64 = 500.0;
 /// Hydrogen's 900 tokens a page on a 4-page sample in the 1.8.0 test pass; a denser register
 /// writes more.
 const RECORDS_OUTPUT_TOKENS_PER_PAGE: f64 = 400.0;
+/// What a page of a bibliography writes more than a register's: a row for each work it cites,
+/// with the words printed and what they say in some twenty columns. The bibliographies of ten
+/// articles and books hold about 2,500 characters a page, some fifteen works, and such a row is
+/// about 700 characters of JSON.
+pub const REFERENCES_OUTPUT_TOKENS_PER_PAGE: u32 = 3_200;
 /// What the second step of a table of contents writes per page combined: about the length of
 /// the consolidated summaries.
 const MERGE_OUTPUT_TOKENS_PER_PAGE: f64 = 250.0;

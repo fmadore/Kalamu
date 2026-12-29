@@ -43,6 +43,9 @@ pub enum Blocker {
     /// Speakers are to be labelled on this computer, and the models that tell them apart are
     /// not downloaded.
     SpeakersNotDownloaded,
+    /// The prompt quotes the text it reads, and one of the files is not a text yet: a scan, a
+    /// PDF, a recording. Said by the engine, which has the prompts.
+    NeedsText,
 }
 
 impl From<CannotRun> for Blocker {
@@ -151,6 +154,10 @@ pub struct ResolvedSetups {
     /// others only (#607).
     #[serde(default)]
     pub unplaced: Vec<usize>,
+    /// The sources, by their place in those asked about, read page by page, or passage by
+    /// passage, so that pages can be chosen in them (#664).
+    #[serde(default)]
+    pub paged: Vec<usize>,
     /// At least one set-up, and nothing in `blockers`.
     pub ready: bool,
     /// What keeps the set-ups from starting, in their order.
@@ -253,6 +260,8 @@ impl Catalog {
             requests,
             offered_formats,
             unplaced,
+            // The engine's to say, which reads the prompts.
+            paged: Vec::new(),
             blockers,
         }
     }

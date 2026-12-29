@@ -6,10 +6,11 @@
 
 use std::collections::HashMap;
 
+use kalamu_core::new_files::{FolderFile, ProjectFolder};
 use kalamu_core::{
-    Collection, CollectionId, Document, DocumentId, DocumentLink, JobId, KeptAside,
-    PreferredResult, Project, ProjectCounts, ProjectId, ProjectStore, SampleSpec, SetupId,
-    SourceId, StoreError, Task, Timestamp,
+    Collection, CollectionId, Document, DocumentId, DocumentLink, Handoff, HandoffId,
+    HandoffSummary, JobId, KeptAside, PreferredResult, Project, ProjectCounts, ProjectId,
+    ProjectStore, SampleSpec, SetupId, SourceId, StoreError, Task, Timestamp,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
@@ -245,7 +246,7 @@ fn add_member_on(conn: &Connection, cid: CollectionId, did: DocumentId) -> Resul
 }
 
 /// Ties a job's source to a document on `conn`, which may be a transaction's; once only.
-fn put_link_on(conn: &Connection, link: &DocumentLink) -> Result<(), StoreError> {
+pub(crate) fn put_link_on(conn: &Connection, link: &DocumentLink) -> Result<(), StoreError> {
     conn.execute_cached(
         "INSERT OR IGNORE INTO document_links (document_id, job_id, source_id, linked_at)
          VALUES (?1, ?2, ?3, ?4)",
@@ -645,6 +646,47 @@ impl ProjectStore for SqliteStore {
         scope: &str,
     ) -> Result<Vec<(JobId, SetupId)>, StoreError> {
         checks::set_aside_of(self, project, scope)
+    }
+
+    fn project_folders(&self, project: ProjectId) -> Result<Vec<ProjectFolder>, StoreError> {
+        super::new_files::folders(self, project)
+    }
+
+    fn folder_files(&self, project: ProjectId) -> Result<Vec<FolderFile>, StoreError> {
+        super::new_files::files(self, project)
+    }
+
+    fn put_project_folder(
+        &self,
+        project: ProjectId,
+        folder: &ProjectFolder,
+    ) -> Result<(), StoreError> {
+        super::new_files::put_folder(self, project, folder)
+    }
+
+    fn note_in_folders(
+        &self,
+        project: ProjectId,
+        folders: &[ProjectFolder],
+        files: &[FolderFile],
+    ) -> Result<(), StoreError> {
+        super::new_files::note(self, project, folders, files)
+    }
+
+    fn put_handoff(&self, handoff: &Handoff, links: &[DocumentLink]) -> Result<(), StoreError> {
+        super::handoffs::put(self, handoff, links)
+    }
+
+    fn handoffs(&self, project: ProjectId) -> Result<Vec<HandoffSummary>, StoreError> {
+        super::handoffs::list(self, project)
+    }
+
+    fn handoff(&self, id: HandoffId) -> Result<Handoff, StoreError> {
+        super::handoffs::get(self, id)
+    }
+
+    fn handoff_of_job(&self, job: JobId) -> Result<Option<HandoffSummary>, StoreError> {
+        super::handoffs::of_job(self, job)
     }
 
     fn memos(&self, project: ProjectId) -> Result<Vec<kalamu_core::Memo>, StoreError> {

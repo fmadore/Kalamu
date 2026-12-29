@@ -32,6 +32,12 @@ pub enum ExportFormat {
     /// TEI P5 (#37): the text with its pages, lines and turns as the Text Encoding Initiative
     /// writes them, made by rule from the stored text.
     Tei,
+    /// The works a publication cites (#664) for LaTeX, Zotero and JabRef.
+    Bibtex,
+    /// The same references for Zotero, EndNote and Mendeley.
+    Ris,
+    /// The same references as CSL JSON, for Zotero, Pandoc and citation styles.
+    CslJson,
 }
 
 impl ExportFormat {
@@ -51,6 +57,10 @@ impl ExportFormat {
             // Never `.xml` alone, which the ALTO file's name ends with too.
             Self::PageXml => "page.xml",
             Self::Tei => "tei.xml",
+            Self::Bibtex => "bib",
+            Self::Ris => "ris",
+            // Never `.json` alone, which is the result's own.
+            Self::CslJson => "csl.json",
         }
     }
 
@@ -96,6 +106,12 @@ impl ExportFormat {
         }
         let number: u32 = digits.parse().ok()?;
         (self.per_page() && self.page_suffix(number) == suffix).then_some(number)
+    }
+
+    /// Written only from an analysis that reads bibliographies ([`crate::bibliography`]): each
+    /// reference as an entry of a format that names works.
+    pub fn needs_references(self) -> bool {
+        matches!(self, Self::Bibtex | Self::Ris | Self::CslJson)
     }
 
     /// Subtitles: written only from text whose lines have times, a transcript or a translation
@@ -265,6 +281,26 @@ pub struct ExportDocument {
     /// those pages while `source` remains the frozen text the correction read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout_source: Option<SourceFile>,
+    /// For an analysis whose fields cite the text, what its quotations are written with.
+    #[serde(default)]
+    pub cited: ExportCited,
+    /// For an analysis that reads bibliographies, the document's references: what every file is
+    /// made from but the JSON result, which has its rows too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub references: Option<crate::bibliography::DocumentReferences>,
+}
+
+/// What an analysis that cites its text is written with beside its answers as the researcher
+/// left them (`ExportPart::fields`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ExportCited {
+    /// The model's own answers, where the researcher corrected them; empty when they did not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub model: Vec<crate::FieldAnswer>,
+    /// Where the passages stand that the text's source no longer holds as they were read: it was
+    /// corrected, or read again, since the text was frozen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<crate::Anchor>,
 }
 
 impl ExportDocument {
@@ -322,6 +358,19 @@ pub enum ExportError {
 pub struct ExportFile {
     pub suffix: String,
     pub bytes: Vec<u8>,
+    /// It has nothing to say this time: written only in the place of one an earlier export of
+    /// the same results left, which said something that no longer holds.
+    pub only_over: bool,
+}
+
+impl ExportFile {
+    pub fn new(suffix: impl Into<String>, bytes: Vec<u8>) -> Self {
+        Self {
+            suffix: suffix.into(),
+            bytes,
+            only_over: false,
+        }
+    }
 }
 
 /// Turns stored results into one output format. Adding a format means adding an exporter and
@@ -338,10 +387,8 @@ pub trait Exporter: Send + Sync {
     /// unless the format writes one per page ([`ExportFormat::per_page`]), each named with
     /// [`ExportFormat::page_suffix`].
     fn export_files(&self, document: &ExportDocument) -> Result<Vec<ExportFile>, ExportError> {
-        Ok(vec![ExportFile {
-            suffix: self.format().extension().to_owned(),
-            bytes: self.export(document)?,
-        }])
+        let suffix = self.format().extension();
+        Ok(vec![ExportFile::new(suffix, self.export(document)?)])
     }
 }
 

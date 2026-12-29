@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { offeredName } from './paths.js';
+import { offeredName, withoutExtension } from './paths.js';
 
 const save = vi.hoisted(() =>
 	vi.fn<(options: { defaultPath: string }) => Promise<string | null>>(async () => null)
@@ -9,6 +9,17 @@ vi.mock('./dialogPlugin.js', () => ({ dialogPlugin: async () => ({ save }) }));
 vi.mock('./tauri.js', () => ({ isTauri: () => true, api: {}, PRIVACY_URL: '' }));
 
 const { pickJsonSave, pickTableSave, pickTextSave } = await import('./dialogs.js');
+
+describe('a file’s name without its extension', () => {
+	it('loses the last one only', () => {
+		for (const [name, without] of [
+			['chapitre-2.odt', 'chapitre-2'],
+			['Chapitre 2.v3.DOCX', 'Chapitre 2.v3'],
+			['notes', 'notes']
+		])
+			expect(withoutExtension(name)).toBe(without);
+	});
+});
 
 describe('a name offered for a file to save', () => {
 	it('is one name, whatever a project or a prompt is called', () => {

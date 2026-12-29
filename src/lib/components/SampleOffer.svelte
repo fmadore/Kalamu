@@ -31,8 +31,8 @@
 	const t = m.newJob.trySample;
 </script>
 
-<section class="notice offer" aria-labelledby="sample-offer-title">
-	<div class="text">
+<section class="notice suggestion" aria-labelledby="sample-offer-title">
+	<div class="said">
 		<h2 id="sample-offer-title">{t.title}</h2>
 		<p>{chosen ? (two ? t.chosenTwo(n) : t.chosen(n)) : t.offer(pages, n)}</p>
 	</div>
@@ -47,31 +47,3 @@
 		{/if}
 	</div>
 </section>
-
-<style>
-	/* A suggestion, not a warning: the calm ground of the form's panels, under the files and
-	   in line with them, past the steps' numbers. */
-	.offer {
-		margin-left: 2.75rem;
-		justify-content: space-between;
-		align-items: flex-start;
-		background: var(--surface-1);
-		border: 1px solid var(--line);
-		color: var(--text-body);
-	}
-	.text {
-		display: grid;
-		gap: var(--space-1);
-		flex: 1 1 18rem;
-		min-width: 0;
-	}
-	h2 {
-		margin: 0;
-		font-size: var(--type-sm);
-		font-weight: 600;
-	}
-	p {
-		margin: 0;
-		max-width: 70ch;
-	}
-</style>

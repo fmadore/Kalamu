@@ -213,7 +213,7 @@ impl Job {
     fn pieces_before_opening(&self, source: &SourceFile) -> u32 {
         let paged =
             matches!(source.kind, InputKind::Pdf | InputKind::Image) && self.task != Task::Analysis;
-        let pages = match source.page_count {
+        let pages = match source.pages_to_read() {
             Some(pages) if paged && pages > 0 => pages,
             _ => return 1,
         };
@@ -238,6 +238,16 @@ pub struct JobSummary {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub source_count: u32,
+    /// Its sources are YouTube videos: it is listed as *Read a YouTube video*, whichever of its
+    /// tasks that was (a transcript, a description, a summary, closed questions).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub youtube: bool,
+    /// It reads the works its publications cite: it is listed as *Extract bibliographic
+    /// references* rather than as the analysis it is to the engine.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub references: bool,
     pub setup_count: u32,
     pub pieces_total: u32,
     pub pieces_finished: u32,
@@ -438,6 +448,20 @@ pub struct JobSources {
 }
 
 impl Job {
+    /// Whether its sources are YouTube videos, which no job reads beside files.
+    pub fn reads_youtube(&self) -> bool {
+        !self.sources.is_empty() && self.sources.iter().all(|s| s.kind == InputKind::YouTube)
+    }
+
+    /// Whether every one of its set-ups reads the works a publication cites (#664).
+    pub fn reads_references(&self) -> bool {
+        let of = |setup: &Setup| {
+            let schema = setup.prompt.schema.as_ref();
+            schema.is_some_and(crate::bibliography::is_bibliography)
+        };
+        !self.setups.is_empty() && self.setups.iter().all(of)
+    }
+
     /// The models its set-ups call, each once, in set-up order.
     pub fn models(&self) -> Vec<String> {
         let mut models: Vec<String> = Vec::new();

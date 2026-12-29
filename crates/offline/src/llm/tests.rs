@@ -151,6 +151,7 @@ pub(super) fn summary() -> AnalysisSchema {
             kind: FieldKind::Text,
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     };
     schema.assign_keys();

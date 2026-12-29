@@ -26,6 +26,7 @@
 		type Shown
 	} from '#lib/decisionSort.js';
 	import { listNames, messages } from '#lib/i18n/index.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { Paging } from '#lib/paging.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { api } from '#lib/tauri.js';
@@ -154,6 +155,7 @@
 	const places = $derived(view ? shownPlaces(view.sort.files, shown) : []);
 	const drawn = $derived(paging.of(places));
 	const projectNames = $derived(listNames((view?.projects ?? []).map((p) => p.name)));
+	const keptSome = $derived(view?.decisions.some((d) => d.decision === 'keep') ?? false);
 	const rowOf = (sourceId: string) => setup?.sources.find((s) => s.source_id === sourceId);
 
 	function moveLower(v: number) {
@@ -303,6 +305,20 @@
 					{checking ? t.check.close : t.check.open}
 				</button>
 			</div>
+			{#if keptSome}
+				<!-- The decisions are the project's documents': going on with them is there (#671). -->
+				<div class="onwards">
+					{#each view.projects as p (p.id)}
+						<button
+							type="button"
+							class="link"
+							onclick={() => go({ name: 'projects', projectId: p.id, pane: 'handoff' })}
+						>
+							{t.continueIn(p.name)}
+						</button>
+					{/each}
+				</div>
+			{/if}
 		{/if}
 	{/if}
 	{#if checking && lastView && lastView.projects.length > 0}
@@ -425,6 +441,12 @@
 		flex-wrap: wrap;
 		gap: var(--space-3);
 		align-items: center;
+	}
+	.onwards {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+		font-size: var(--type-sm);
 	}
 	.show {
 		justify-self: start;

@@ -9,4 +9,11 @@ max: number | null, } | { "type": "choice", values: Array<string>, } | { "type":
 /**
  * At most this many entries, the most important first.
  */
-max: number | null, };
+max: number | null, 
+/**
+ * Each entry is an answer, and its quotations what supports it: the model gives none
+ * it has no words for, and the answer is shown before them. Otherwise the quotations
+ * are what was asked for, and an entry's one field (why a passage matters) follows
+ * them.
+ */
+answer?: boolean, };

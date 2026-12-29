@@ -72,16 +72,19 @@ export const task: Messages['task'] = {
 		'Vidéos publiques à partir de leur lien, son et image : transcription, description ou résumé. Rien n’est téléchargé',
 	analysis: 'Analyser des textes',
 	analysisHint:
-		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word, PDF et résultats antérieurs',
+		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word et LibreOffice, PDF et résultats antérieurs',
 	contents: 'Table des matières détaillée',
 	contentsHint:
 		'Numéros de journaux et de magazines, dossiers d’archives, livres : une entrée par article ou par pièce, avec ses pages',
+	references: 'Extraire les références bibliographiques',
+	referencesHint:
+		'Les travaux cités par des articles, des livres et des thèses, une ligne par référence, vérifiés à côté de leur page et exportés pour Zotero ou LaTeX',
 	text_correction: 'Corriger un texte existant',
 	text_correctionHint:
-		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, PDF',
+		'Texte issu d’une lecture automatique, d’une bibliothèque numérique ou d’un PDF, corrigé page par page : TXT, Word, LibreOffice, PDF',
 	translation: 'Traduire un texte',
 	translationHint:
-		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, PDF',
+		'Un texte que vous avez déjà, dans un fichier, un PDF ou un résultat antérieur, traduit dans une autre langue page par page : TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Décision rapide',
 	quick_decisionHint:
 		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle'
@@ -93,6 +96,9 @@ export const useText: Messages['useText'] = {
 	hint: 'Transmet le texte, tel que vous l’avez corrigé, à un nouveau traitement, sans relire les fichiers. Les corrections faites ensuite ne parviennent pas au nouveau traitement.',
 	analyse: 'L’analyser',
 	analyseHint: 'Personnes et lieux, un résumé, sa tonalité, ou vos propres champs.',
+	references: 'En extraire les références',
+	referencesHint:
+		'Les travaux qu’il cite, chacun avec ses auteurs, sa date et son titre, pour Zotero ou un tableur.',
 	correct: 'Le corriger',
 	correctHint:
 		'Un modèle corrige les erreurs de lecture en conservant l’orthographe et la formulation ; chaque modification est signalée.',
@@ -192,7 +198,10 @@ export const format: Messages['format'] = {
 	searchable_pdf: 'PDF interrogeable',
 	alto: 'ALTO XML (position des mots)',
 	page_xml: 'PAGE XML (un fichier par page)',
-	tei: 'TEI XML'
+	tei: 'TEI XML',
+	bibtex: 'BibTeX (.bib)',
+	ris: 'RIS (.ris)',
+	csl_json: 'CSL JSON (.csl.json)'
 };
 
 export const close: Messages['close'] = {

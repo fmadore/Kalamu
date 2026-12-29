@@ -17,13 +17,12 @@
 	import ThenStep from './ThenStep.svelte';
 	import type { Pipeline } from '#lib/bindings/Pipeline.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
-	import type { Task } from '#lib/bindings/Task.js';
 	import { ask } from '#lib/dialogs.js';
 	import { describeError, pipelineTaken } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { primary } from '#lib/platform.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
+	import { detailOf, glossaryTerms, type Mode, nameOfFile } from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobCost } from '#lib/newJobCost.svelte.js';
@@ -50,7 +49,14 @@
 	let {
 		opening = {}
 	}: {
-		opening?: { task?: Task; paths?: string[]; sources?: SourceFile[]; project?: FromProject };
+		opening?: {
+			task?: Mode;
+			paths?: string[];
+			sources?: SourceFile[];
+			project?: FromProject;
+			/** An earlier job, to read these files as it read its own. */
+			like?: string;
+		};
 	} = $props();
 
 	const m = messages();
@@ -70,6 +76,7 @@
 			mode: () => choices.mode,
 			task: () => choices.task,
 			rule: () => choices.rule,
+			paged: () => choices.pagedIds,
 			frozen: from.frozen,
 			error: (message) => (error = message)
 		},
@@ -213,15 +220,14 @@
 		const fail = (e: unknown) => (error = describeError(e, m));
 		// Coming back to the form left here: only the task's prompts are read again.
 		if (kept) {
-			api
-				.listPresets(task)
-				.then((p) => {
-					choices.presets = p;
-				})
-				.catch(fail);
+			choices.loadPrompts().catch(fail);
 		} else {
-			choices
-				.loadTask(opening.task ?? choices.mode)
+			const begun = opening.like
+				? api
+						.jobPipeline(opening.like)
+						.then((job) => choices.applyPipeline(job, m.newJob.setUpAs(job.name)))
+				: choices.loadTask(opening.task ?? choices.mode);
+			begun
 				.then(() => {
 					// Text frozen from a job's corrected results, or an item's pages cut out of its
 					// document: already inspected, nothing to do.
@@ -250,6 +256,8 @@
 			release();
 			stop();
 			files.photos.stop();
+			files.sides.stop();
+			files.pages.stop();
 		};
 	});
 </script>
@@ -307,6 +315,8 @@
 			presets={choices.presets}
 			drafts={choices.drafts}
 			records={choices.records}
+			bibliography={choices.bibliography}
+			questions={choices.questionSet?.questions.map((q) => q.instructions) ?? []}
 			{catalog}
 			offeredFormats={choices.offeredFormats}
 			namesOf={choices.namesOf}
@@ -348,6 +358,7 @@
 				model={choices.models[0]}
 				single={oneModel}
 				resolution={choices.drafts[0]?.resolution}
+				seen={detailOf(choices.mode, sources)}
 				onchoose={(set) => choices.askQuestions(set)}
 				onresolution={(level) => choices.readAt(level)}
 			/>
@@ -381,6 +392,7 @@
 			bind:togetherPages={choices.togetherPages}
 			bind:pageBefore={choices.pageBefore}
 			records={choices.records}
+			bibliography={choices.bibliography}
 			pageBeforeCost={pageBeforeCost(cost.rows)}
 			bind:withPage={choices.withPage}
 			withPageOffered={choices.withPageOffered}

@@ -80,16 +80,19 @@ export const task = {
 		'Public videos from their link, sound and picture: a transcript, a description or a summary. Nothing is downloaded',
 	analysis: 'Analyse texts',
 	analysisHint:
-		'Summaries, people and places, tone: you choose what to find. Texts, Word files, PDFs and earlier results',
+		'Summaries, people and places, tone: you choose what to find. Texts, Word and LibreOffice files, PDFs and earlier results',
 	contents: 'Detailed table of contents',
 	contentsHint:
 		'Newspaper and magazine issues, archival files, books: one entry per article or item, with its pages',
+	references: 'Extract bibliographic references',
+	referencesHint:
+		'The works that articles, books and theses cite, one row each, checked beside their page and exported for Zotero or LaTeX',
 	text_correction: 'Correct existing text',
 	text_correctionHint:
-		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, PDF',
+		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, LibreOffice, PDF',
 	translation: 'Translate a text',
 	translationHint:
-		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, PDF',
+		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, LibreOffice, PDF',
 	quick_decision: 'Quick decision',
 	quick_decisionHint:
 		'The same short questions asked of every file, answered yes or no, with one choice or on a scale'
@@ -101,6 +104,9 @@ export const useText = {
 	hint: 'Sends the text, as you corrected it, to a new job without reading the files again. Corrections you make afterwards do not reach the new job.',
 	analyse: 'Analyse it',
 	analyseHint: 'People and places, a summary, its tone, or fields of your own.',
+	references: 'Extract its references',
+	referencesHint:
+		'The works it cites, each with its authors, date and title, for Zotero or a spreadsheet.',
 	correct: 'Correct it',
 	correctHint:
 		'A model fixes reading errors, keeping the spelling and wording; every change is shown.',
@@ -222,7 +228,10 @@ export const format = {
 	searchable_pdf: 'Searchable PDF',
 	alto: 'ALTO XML (word positions)',
 	page_xml: 'PAGE XML (one file per page)',
-	tei: 'TEI XML'
+	tei: 'TEI XML',
+	bibtex: 'BibTeX (.bib)',
+	ris: 'RIS (.ris)',
+	csl_json: 'CSL JSON (.csl.json)'
 };
 
 export const close = {

@@ -7,6 +7,7 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import BookBookmark from '@lucide/svelte/icons/book-bookmark';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
@@ -51,9 +52,11 @@
 	import Settings from '@lucide/svelte/icons/settings';
 	import SpellCheck from '@lucide/svelte/icons/spell-check';
 	import Star from '@lucide/svelte/icons/star';
+	import Table2 from '@lucide/svelte/icons/table-2';
 	import Tag from '@lucide/svelte/icons/tag';
 	import TextSearch from '@lucide/svelte/icons/text-search';
 	import Unlink from '@lucide/svelte/icons/unlink';
+	import Video from '@lucide/svelte/icons/video';
 	import WorkflowIcon from '@lucide/svelte/icons/workflow';
 	import X from '@lucide/svelte/icons/x';
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
@@ -93,6 +96,7 @@
 		settings: Settings,
 		close: X,
 		compare: Columns2,
+		table: Table2,
 		copy: Copy,
 		crop: Crop,
 		download: Download,
@@ -109,8 +113,10 @@
 		tag: Tag,
 		text_extraction: FileText,
 		audio_transcription: Mic,
+		youtube: Video,
 		analysis: TextSearch,
 		contents: ListTree,
+		references: BookBookmark,
 		text_correction: SpellCheck,
 		translation: Languages,
 		quick_decision: ListChecks,

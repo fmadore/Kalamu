@@ -92,9 +92,14 @@ pub(crate) fn filled(schema: &AnalysisSchema, ctx: &RenderContext) -> AnalysisSc
                     FieldKind::Entries { fields: inner } => FieldKind::Entries {
                         fields: filled_fields(inner, ctx),
                     },
-                    FieldKind::Cited { fields: inner, max } => FieldKind::Cited {
+                    FieldKind::Cited {
+                        fields: inner,
+                        max,
+                        answer,
+                    } => FieldKind::Cited {
                         fields: filled_fields(inner, ctx),
                         max: *max,
+                        answer: *answer,
                     },
                     other => other.clone(),
                 },
@@ -129,6 +134,19 @@ fn describe_fields(fields: &[kalamu_core::Field], indent: &str, out: &mut String
             FieldKind::Entries { .. } => {
                 "a list of entries, each with the fields below".to_string()
             }
+            FieldKind::Cited {
+                max, answer: true, ..
+            } => format!(
+                "{}, each with the fields below and, in `{}`, one or more quotations of the text that show it: for each, the number of the turn in `{}` and the words exactly as they stand there in `{}`; leave out an answer that no words of the text show, and give an empty list when none is left",
+                match max {
+                    Some(1) => "a list of at most one answer".to_string(),
+                    Some(max) => format!("a list of answers (at most {max}), most important first"),
+                    None => "a list of answers, most important first".to_string(),
+                },
+                kalamu_core::analysis::cited::QUOTES,
+                kalamu_core::analysis::cited::TURN,
+                kalamu_core::analysis::cited::WORDS,
+            ),
             FieldKind::Cited { max, .. } => format!(
                 "a list of entries{}, most important first, each with the fields below and one or more quotations of the text in `{}`: for each, the number of the turn in `{}` and the words exactly as said there in `{}`",
                 max.map(|m| format!(" (at most {m})")).unwrap_or_default(),

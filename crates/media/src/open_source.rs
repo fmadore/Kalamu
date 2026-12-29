@@ -4,8 +4,8 @@
 use std::path::Path;
 
 use kalamu_core::{
-    InputKind, InputWarning, PageSample, PieceRef, Preparation, PreparedInput, SourceFile,
-    SourceId, StopSignal, Task, TextReading, WarningKind, YOUTUBE_LINK,
+    InputKind, InputWarning, PagesRead, PieceRef, Preparation, PreparedInput, SourceFile, SourceId,
+    StopSignal, Task, YOUTUBE_LINK,
 };
 
 use crate::audio::{AudioSource, Playback};
@@ -87,11 +87,16 @@ impl OpenSource {
 
     /// The pieces to process, in reading order: every page, each spread as two pages when the
     /// user asked for it (a prepared page as two pages exactly when its preparation has a
-    /// fold), and only the pages of `sample` when trying a sample; recordings in
-    /// pieces of at most about `piece_ms`, cut at pauses (which decodes the whole file).
+    /// fold), and only those of `pages` when some were chosen or a sample is tried; recordings
+    /// in pieces of at most about `piece_ms`, cut at pauses (which decodes the whole file).
     /// Empty for a recording whose pass was stopped; see [`Self::try_pieces`].
-    pub fn pieces(&self, split_spreads: bool, sample: PageSample, piece_ms: u64) -> Vec<PieceRef> {
-        self.try_pieces(split_spreads, sample, piece_ms)
+    pub fn pieces(
+        &self,
+        split_spreads: bool,
+        pages: impl Into<PagesRead>,
+        piece_ms: u64,
+    ) -> Vec<PieceRef> {
+        self.try_pieces(split_spreads, pages, piece_ms)
             .unwrap_or_default()
     }
 
@@ -101,11 +106,11 @@ impl OpenSource {
     pub fn try_pieces(
         &self,
         split_spreads: bool,
-        sample: PageSample,
+        pages: impl Into<PagesRead>,
         piece_ms: u64,
     ) -> Result<Vec<PieceRef>, MediaError> {
         let mut pieces = Vec::new();
-        let pages = match self {
+        let count = match self {
             Self::Pdf(pdf) => pdf.page_count(),
             Self::Image(img) => img.page_count(),
             Self::Pages(set) => set.page_count(),
@@ -115,7 +120,7 @@ impl OpenSource {
                 return Ok(vec![PieceRef::Whole]);
             }
         };
-        for number in sample.pages(pages) {
+        for number in pages.into().of(count) {
             let spread = match self {
                 Self::Pdf(pdf) => split_spreads && pdf.is_spread(number),
                 Self::Image(img) => img.splits(number, split_spreads),
@@ -137,10 +142,10 @@ impl OpenSource {
     }
 
     /// The pieces a correction sends: every page of a PDF (its text layer, so spreads are not
-    /// split), the pages or passages of a text file; only those of `sample` when trying a
-    /// sample, a text file's passages counted as its pages. Images and recordings hold no text
-    /// to correct.
-    pub fn text_pieces(&self, sample: PageSample) -> Result<Vec<PieceRef>, MediaError> {
+    /// split), the pages or passages of a text file; only those of `pages` when some were
+    /// chosen or a sample is tried, a text file's passages counted as its pages. Images and
+    /// recordings hold no text to correct.
+    pub fn text_pieces(&self, pages: impl Into<PagesRead>) -> Result<Vec<PieceRef>, MediaError> {
         let pieces: Vec<PieceRef> = match self {
             Self::Pdf(pdf) => (1..=pdf.page_count()).map(PieceRef::page).collect(),
             Self::Text(text) => text.sections()?.into_iter().map(|(p, _)| p).collect(),
@@ -152,11 +157,52 @@ impl OpenSource {
                 return Err(MediaError::NeedsConversion(Unprepared::NoTextToCorrect));
             }
         };
-        let kept = sample.pages(pieces.len() as u32);
-        Ok(kept
-            .into_iter()
-            .filter_map(|n| pieces.get((n as usize).checked_sub(1)?).cloned())
+        Ok(pages.into().among(pieces))
+    }
+
+    /// The pages or passages of a text that hold no letter nor figure: known to say nothing
+    /// before any model is asked. Of any other source, none is: a page without a text layer may
+    /// be a scan.
+    pub fn blank_pieces(&self) -> Result<Vec<PieceRef>, MediaError> {
+        let Self::Text(text) = self else {
+            return Ok(Vec::new());
+        };
+        let blank = |text: &str| !text.chars().any(char::is_alphanumeric);
+        let sections = text.sections()?.into_iter();
+        Ok(sections
+            .filter(|(_, text)| blank(text))
+            .map(|(piece, _)| piece)
             .collect())
+    }
+
+    /// The text of each page of a PDF or a text, or of each passage, line by line, by its
+    /// number: what a bibliography is looked for in. Empty for a page without text; no page at
+    /// all of a photograph or a recording.
+    pub fn page_texts(&self) -> Result<Vec<(u32, String)>, MediaError> {
+        match self {
+            Self::Pdf(pdf) => Ok((1..=pdf.page_count())
+                .map(|number| (number, pdf.page_lines(number)))
+                .collect()),
+            Self::Text(text) => {
+                let mut pages: Vec<(u32, String)> = Vec::new();
+                for (piece, text) in text.sections()? {
+                    let (PieceRef::Page { number, .. } | PieceRef::Passage { number }) = piece
+                    else {
+                        continue;
+                    };
+                    match pages.last_mut() {
+                        // The two halves of a page.
+                        Some((last, page)) if *last == number => {
+                            page.push('\n');
+                            page.push_str(&text);
+                        }
+                        _ => pages.push((number, text)),
+                    }
+                }
+                Ok(pages)
+            }
+            _ => Ok(Vec::new()),
+        }
     }
 
     /// Whether the passages of [`Self::text_pieces`] are cut otherwise than an earlier version
@@ -513,17 +559,14 @@ impl OpenSource {
         }
     }
 
-    /// Problems likely to hurt the result, found from page sizes, metadata and how a text is
-    /// saved.
+    /// What may hurt the result or is not read, found from page sizes, metadata and how a text
+    /// is saved.
     pub fn warnings(&self, source_id: SourceId) -> Vec<InputWarning> {
         let kinds = match self {
             Self::Pdf(pdf) => checks::pdf_warnings(pdf),
             Self::Image(img) => checks::image_warnings(img.shape()),
             Self::Pages(set) => set.warnings(),
-            Self::Text(text) => match text.reading() {
-                Ok(TextReading::Windows1252) => vec![WarningKind::NotUtf8],
-                _ => Vec::new(),
-            },
+            Self::Text(text) => text.warning().into_iter().collect(),
             // Recordings are checked with FFmpeg by `recording_warnings`; a YouTube video is not
             // seen before the provider reads it.
             Self::Audio(_) | Self::Video(_) | Self::YouTube(_) => Vec::new(),

@@ -893,7 +893,10 @@
       "docx",
       "json",
       "xlsx",
-      "csv"
+      "csv",
+      "bibtex",
+      "ris",
+      "csl_json"
     ],
     "answers_in_language": true,
     "needs_language": false,

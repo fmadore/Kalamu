@@ -71,6 +71,8 @@ describe('the review queue', () => {
 			'failed',
 			'not_read',
 			'truncated',
+			'passages',
+			'references',
 			'disagrees',
 			'stale',
 			'not_reviewed'
@@ -105,6 +107,14 @@ describe('the review queue', () => {
 		expect(reasonText({ kind: 'truncated', reason: 'repetition' }, en)).toContain(
 			'repeating itself'
 		);
+		expect(reasonText({ kind: 'passages', left_out: 2, unsure: 1 }, en)).toBe(
+			'No passage shows 2 answers; 1 passage stands in several places'
+		);
+		expect(reasonText({ kind: 'passages', left_out: 0, unsure: 3 }, en)).toBe(
+			'3 passages stand in several places'
+		);
+		expect(reasonText({ kind: 'references', to_check: 1 }, en)).toBe('1 reference to check');
+		expect(reasonText({ kind: 'references', to_check: 4 }, fr)).toBe('4 références à vérifier');
 		expect(reasonText({ kind: 'disagrees', with: ['pro'], words: 1, fields: [] }, en)).toBe(
 			'Reads differently from pro: 1 word'
 		);

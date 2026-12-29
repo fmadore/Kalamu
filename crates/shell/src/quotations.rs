@@ -1,6 +1,7 @@
-//! A Word draft's quotations checked against a project (#478), as both shells do it: the draft
-//! read by `kalamu-media`, checked by `kalamu-search`, and what was found written as a table and
-//! as a report to print. Nothing is sent, and the draft is only read.
+//! A draft's quotations checked against a project (#478), as both shells do it: the draft, a
+//! Word or LibreOffice file, read by `kalamu-media`, checked by `kalamu-search`, and what was
+//! found written as a table and as a report to print. Nothing is sent, and the draft is only
+//! read.
 
 use std::path::{Path, PathBuf};
 
@@ -20,7 +21,7 @@ pub enum NotChecked {
     Search(SearchError),
 }
 
-/// Checks the quotations of the Word file at `path`.
+/// Checks the quotations of the draft at `path`.
 pub fn check_draft(
     search: &Search,
     project: ProjectId,

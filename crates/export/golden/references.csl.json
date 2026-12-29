@@ -1,0 +1,212 @@
+[
+  {
+    "ISBN": "978-2-07-036002-4",
+    "citation-key": "ba2001etat",
+    "collection-title": "Études",
+    "edition": "2e éd.",
+    "editor": [
+      {
+        "family": "Bâ",
+        "given": "M."
+      }
+    ],
+    "id": "ba2001etat",
+    "issued": {
+      "date-parts": [
+        [
+          2001
+        ]
+      ]
+    },
+    "publisher": "Éd. du Fleuve & Fils",
+    "publisher-place": "Dakar",
+    "title": "L’État & l’islam {essai} : 50 % de foi_pratique",
+    "type": "book",
+    "volume": "3"
+  },
+  {
+    "author": [
+      {
+        "family": "Diallo",
+        "given": "A."
+      },
+      {
+        "family": "Koné",
+        "given": "S."
+      }
+    ],
+    "citation-key": "diallo2019archives",
+    "container-title": "Revue des études locales",
+    "id": "diallo2019archives",
+    "issue": "2",
+    "issued": {
+      "date-parts": [
+        [
+          2019
+        ]
+      ]
+    },
+    "page": "41–58",
+    "title": "Archives et mémoire",
+    "type": "article-journal",
+    "volume": "12"
+  },
+  {
+    "DOI": "10.1000/ab_12",
+    "author": [
+      {
+        "family": "Diallo",
+        "given": "A."
+      }
+    ],
+    "citation-key": "diallo2019archivesa",
+    "container-title": "Histoire et mémoire au Burkina Faso",
+    "editor": [
+      {
+        "family": "Bâ",
+        "given": "M."
+      },
+      {
+        "family": "King",
+        "given": "Jean",
+        "suffix": "Jr."
+      }
+    ],
+    "id": "diallo2019archivesa",
+    "issued": {
+      "date-parts": [
+        [
+          2019
+        ]
+      ]
+    },
+    "page": "7",
+    "publisher-place": "Paris",
+    "title": "Archives du Sahel",
+    "translator": [
+      {
+        "family": "Müller",
+        "given": "F."
+      }
+    ],
+    "type": "chapter",
+    "year-suffix": "a"
+  },
+  {
+    "author": [
+      {
+        "family": "Diallo",
+        "given": "A."
+      }
+    ],
+    "citation-key": "diallocarnets",
+    "id": "diallocarnets",
+    "issued": {
+      "literal": "n.d."
+    },
+    "publisher": "Université de Ouagadougou",
+    "title": "Carnets",
+    "type": "thesis"
+  },
+  {
+    "author": [
+      {
+        "literal": "Ministère de la Culture, Burkina Faso"
+      },
+      {
+        "literal": "others"
+      }
+    ],
+    "citation-key": "ministere1957rapport",
+    "id": "ministere1957rapport",
+    "issued": {
+      "date-parts": [
+        [
+          1957,
+          3,
+          12
+        ]
+      ]
+    },
+    "publisher-place": "Ouagadougou",
+    "title": "Rapport annuel",
+    "type": "report"
+  },
+  {
+    "citation-key": "ref1981unesco",
+    "container-title": "The Times",
+    "id": "ref1981unesco",
+    "issued": {
+      "date-parts": [
+        [
+          1981,
+          3
+        ]
+      ]
+    },
+    "title": "The UNESCO General History",
+    "type": "article-newspaper"
+  },
+  {
+    "author": [
+      {
+        "family": "أحمد",
+        "given": "محمد"
+      }
+    ],
+    "citation-key": "ref1998",
+    "id": "ref1998",
+    "issued": {
+      "date-parts": [
+        [
+          1998
+        ]
+      ]
+    },
+    "publisher-place": "القاهرة",
+    "title": "تاريخ الإسلام",
+    "type": "book"
+  },
+  {
+    "URL": "https://example.org/a_b?q={x}",
+    "accessed": {
+      "date-parts": [
+        [
+          2020,
+          5,
+          3
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "أحمد",
+        "given": "محمد"
+      }
+    ],
+    "citation-key": "refb",
+    "id": "refb",
+    "note": "———. https://example.org/a_b?q={x}, consulted 3 May 2020.",
+    "type": "webpage"
+  },
+  {
+    "accessed": {
+      "literal": "au printemps"
+    },
+    "citation-key": "ref1919lettre",
+    "container-title": "ANOM",
+    "id": "ref1919lettre",
+    "issued": {
+      "date-parts": [
+        [
+          1919
+        ],
+        [
+          1921
+        ]
+      ]
+    },
+    "title": "Lettre",
+    "type": "manuscript"
+  }
+]

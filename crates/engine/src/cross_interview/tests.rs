@@ -129,16 +129,14 @@ impl Provider for CrossMock {
                                 inferred: None,
                                 context: None,
                             }],
-                            evidence: Vec::new(),
                             claims: vec![Claim {
                                 turn: Some(1),
                                 end_turn: None,
                                 words: "We divided the plots together.".into(),
                             }],
-                            added: false,
+                            ..Default::default()
                         }],
-                        left_out: 0,
-                        dropped: 0,
+                        ..Default::default()
                     }),
                     reason: None,
                     inferred: None,

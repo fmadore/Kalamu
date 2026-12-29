@@ -26,6 +26,8 @@
 		presets,
 		drafts,
 		records,
+		bibliography = false,
+		questions = [],
 		catalog,
 		offeredFormats,
 		namesOf,
@@ -47,6 +49,10 @@
 		drafts: Draft[];
 		/** Whether the analysis is records: one row per entry, read page by page. */
 		records: boolean;
+		/** Whether those entries are the works publications cite. */
+		bibliography?: boolean;
+		/** The closed questions a quick decision asks, as the chosen set words them. */
+		questions?: string[];
 		catalog: Catalog;
 		/** Export formats offered for the chosen set-ups, from Rust (`resolve_setups`). */
 		offeredFormats: ExportFormat[];
@@ -54,7 +60,8 @@
 		namesOf: (test: (model: ModelInfo | undefined) => boolean) => string[];
 		/** Pages of each document a sample reads; null for all. */
 		sample: number | null;
-		/** The page numbers the sample reads of the first document, as the estimate gives them. */
+		/** The pages read of the first document when they are a sample's or those chosen, as the
+		 * estimate gives them. */
 		samplePageNumbers?: number[];
 		/** Each recording's pieces with the models chosen, as the estimate counts them. */
 		recordings?: RecordingPieces[];
@@ -101,6 +108,8 @@
 		files={readFiles}
 		fields={chosenFields}
 		{records}
+		{bibliography}
+		{questions}
 		models={namesOf((model) => model !== undefined)}
 		mergeModels={mergeNames}
 		searchable={searchableFrom}

@@ -88,10 +88,10 @@ export const quotations: Messages['quotations'] = {
 	oneHint:
 		'Mettez [...] là où la citation est coupée. Les capitales, la ponctuation et les espaces ne sont pas comparées.',
 	check: 'La vérifier',
-	draft: 'Vérifier un brouillon Word…',
+	draft: 'Vérifier un brouillon…',
 	draftHint:
-		'Lit un fichier .docx : ce qui est entre guillemets, à partir de cinq mots, et les paragraphes détachés comme des citations, dans le texte et dans les notes.',
-	fileType: 'Document Word',
+		'Lit un fichier Word ou LibreOffice (.docx, .odt) : ce qui est entre guillemets, à partir de cinq mots, et les paragraphes détachés comme des citations, dans le texte et dans les notes.',
+	fileType: 'Document Word ou LibreOffice',
 	checking: 'Vérification…',
 	of: (name) => `Citations de ${name}`,
 	noneInDraft:

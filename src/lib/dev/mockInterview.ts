@@ -9,7 +9,6 @@
 // which could not be read. Development builds only.
 
 import type { CitedEdit } from '../bindings/CitedEdit.js';
-import type { CitedEvidence } from '../bindings/CitedEvidence.js';
 import type { CitedValue } from '../bindings/CitedValue.js';
 import type { FieldAnswer } from '../bindings/FieldAnswer.js';
 import type { Job } from '../bindings/Job.js';
@@ -18,6 +17,7 @@ import type { NewJob } from '../bindings/NewJob.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import type { Turn } from '../bindings/Turn.js';
 import { clock } from '../pieces.js';
+import { chars, editCited, quoteOf } from './mockCited.js';
 import { audioSetup, EXPORT_OPTIONS, job, source } from './mockJobs.js';
 import { inParts, readInParts } from './mockInterviewLong.js';
 
@@ -69,9 +69,6 @@ const said: [string, number, string][] = [
 ];
 const END_MS = 700_000;
 
-/** Characters, as the engine counts them (an emoji is one). */
-const chars = (s: string) => Array.from(s).length;
-
 /** The frozen transcript: one line per turn, its time and speaker before the words. */
 const lines = said.map(([who, ms, words]) => `[${clock(ms)}] ${who}: ${words}`);
 export const interviewText = lines.join('\n');
@@ -92,22 +89,9 @@ export const interviewTurns: Turn[] = (() => {
 	});
 })();
 
+const transcript = { text: interviewText, turns: interviewTurns };
 /** A quotation of turn `n` (from 1), placed as the engine places it. */
-function quote(n: number, words: string): CitedEvidence {
-	const turn = interviewTurns[n - 1];
-	const [, , text] = said[n - 1];
-	const at = text.indexOf(words);
-	if (at < 0) throw new Error(`not in turn ${n}: ${words}`);
-	const start = turn.start + chars(text.slice(0, at));
-	return {
-		anchor: { part: 0, start, end: start + chars(words) },
-		quote: words,
-		turn: n,
-		speaker: turn.speaker,
-		start_ms: turn.start_ms,
-		end_ms: turn.end_ms
-	};
-}
+const quote = (n: number, words: string) => quoteOf(transcript, n, words);
 
 const text = (key: string, value: string): FieldAnswer => ({ key, value });
 
@@ -378,72 +362,6 @@ export function interviewSummaries(base: JobSummary): JobSummary[] {
 	];
 }
 
-/** A passage of the frozen text, in characters, as the researcher's quotation, as
- * `core::analysis::cited::evidence_at` finds it: its spaces at either end left out, within one
- * turn. */
-function addedAt(start: number, end: number): CitedEvidence | null {
-	const all = Array.from(interviewText);
-	const chosen = all.slice(start, end).join('');
-	const from = start + (chosen.length - chosen.trimStart().length);
-	const to = end - (chosen.length - chosen.trimEnd().length);
-	const n = interviewTurns.findIndex((t) => t.start <= from && to <= t.end);
-	if (to <= from || n < 0) return null;
-	const turn = interviewTurns[n];
-	return {
-		anchor: { part: 0, start: from, end: to },
-		quote: all.slice(from, to).join(''),
-		turn: n + 1,
-		speaker: turn.speaker,
-		start_ms: turn.start_ms,
-		end_ms: turn.end_ms,
-		added: true
-	};
-}
-
-/** One change to a cited field, as `core::analysis::cited::edit` makes it. */
-export function editCited(answers: FieldAnswer[], key: string, change: CitedEdit): FieldAnswer[] {
-	const out: FieldAnswer[] = structuredClone(answers);
-	const value = out.find((a) => a.key === key)?.value;
-	if (typeof value !== 'object' || value === null || Array.isArray(value))
-		throw { id: 'cited.not_cited', detail: key };
-	if (change.kind === 'add_entry') {
-		const evidence: CitedEvidence[] = [];
-		if (change.start !== undefined && change.end !== undefined) {
-			const added = addedAt(change.start, change.end);
-			if (!added) throw { id: 'cited.not_in_turn' };
-			evidence.push(added);
-		}
-		value.entries.push({
-			answers: Object.entries(change.answers).map(([k, v]) => ({ key: k, value: v })),
-			evidence,
-			added: true
-		});
-		return out;
-	}
-	const entry = value.entries[change.entry];
-	if (!entry) throw { id: 'cited.no_entry', detail: String(change.entry) };
-	if (change.kind === 'add_quotation') {
-		const added = addedAt(change.start, change.end);
-		if (!added) throw { id: 'cited.not_in_turn' };
-		if (
-			!entry.evidence.some(
-				(e) => e.anchor.start === added.anchor.start && e.anchor.end === added.anchor.end
-			)
-		)
-			entry.evidence.push(added);
-	} else if (change.kind === 'remove_entry') value.entries.splice(change.entry, 1);
-	else if (change.kind === 'remove_quotation') {
-		if (!entry.evidence[change.quotation])
-			throw { id: 'cited.no_quotation', detail: String(change.quotation) };
-		entry.evidence.splice(change.quotation, 1);
-	} else {
-		const kept = entry.answers.find((a) => a.key === change.key);
-		if (kept) kept.value = change.value;
-		else entry.answers.push({ key: change.key, value: change.value });
-	}
-	return out;
-}
-
 /** The job New job's dialog created last, for the end-to-end tests to read. */
 declare global {
 	interface Window {
@@ -471,8 +389,10 @@ export function interviewCommand(cmd: string, a: Record<string, unknown>): unkno
 				? {
 						snapshot_id: 'snapshot-interview',
 						sha256: 'cd'.repeat(32),
-						text: interviewText,
-						turns: interviewTurns
+						...transcript,
+						pages: [],
+						opens: [],
+						changed: []
 					}
 				: undefined;
 		case 'derived_state':
@@ -495,7 +415,8 @@ export function interviewCommand(cmd: string, a: Record<string, unknown>): unkno
 			piece.corrected_fields = editCited(
 				piece.corrected_fields ?? piece.ai_fields,
 				String(a.key),
-				a.change as CitedEdit
+				a.change as CitedEdit,
+				transcript
 			);
 			return null;
 		}

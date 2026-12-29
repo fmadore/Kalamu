@@ -12,46 +12,63 @@
 	} = $props();
 </script>
 
-<div class="choices" style="--cols: {options.length}">
-	{#each options as option (option.value)}
-		<label class={['choice', { selected: value === option.value }]}>
-			<input type="radio" bind:group={value} value={option.value} />
-			<span>
-				<strong>
-					{option.label}{#if option.price}<span class="mono price">{option.price}</span>{/if}
-				</strong>
-				<span class="hint">{option.hint}</span>
-			</span>
-		</label>
-	{/each}
+<div class="strip">
+	<div class="choices" style="--n: {options.length}">
+		{#each options as option (option.value)}
+			<label class={['choice', { selected: value === option.value }]}>
+				<input type="radio" bind:group={value} value={option.value} />
+				<span>
+					<strong>
+						{option.label}{#if option.price}<span class="mono price">{option.price}</span>{/if}
+					</strong>
+					<span class="hint">{option.hint}</span>
+				</span>
+			</label>
+		{/each}
+	</div>
 </div>
 
 <style>
 	.hint {
 		max-width: 60ch;
 	}
+	.strip {
+		container-type: inline-size;
+	}
+	/* Side by side while each option has 10rem, else one under the other, whatever the window
+	   and however many they are: `--beside` is then a length past any it is held to, and
+	   `--under` one below zero, or the reverse. */
 	.choices {
 		--r: calc(var(--radius-card) - 1px);
-		display: grid;
-		grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+		--beside: calc((100cqi - var(--n) * 10rem) * 999);
+		--under: calc(-1 * var(--beside));
+		display: flex;
+		flex-wrap: wrap;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 	}
 	.choice {
 		display: flex;
+		flex: 1 1 var(--under);
 		gap: var(--space-3);
 		align-items: start;
+		min-width: 0;
 		padding: var(--space-3) var(--space-4);
-		border-left: 1px solid var(--line);
+		border: 0 solid var(--line);
 		cursor: pointer;
 		transition: background-color 120ms ease-out;
 	}
+	.choice + .choice {
+		border-left-width: clamp(0px, var(--beside), 1px);
+		border-top-width: clamp(0px, var(--under), 1px);
+	}
+	/* The strip's own corners: the top ones or the left ones for the first, the others for the
+	   last. */
 	.choice:first-child {
-		border-left: 0;
-		border-radius: var(--r) 0 0 var(--r);
+		border-radius: var(--r) clamp(0px, var(--under), var(--r)) 0 clamp(0px, var(--beside), var(--r));
 	}
 	.choice:last-child {
-		border-radius: 0 var(--r) var(--r) 0;
+		border-radius: 0 clamp(0px, var(--beside), var(--r)) var(--r) clamp(0px, var(--under), var(--r));
 	}
 	.choice:hover {
 		background: var(--surface-1);
@@ -76,24 +93,5 @@
 		font-size: var(--type-sm);
 		font-weight: 500;
 		color: var(--text-bright);
-	}
-	@media (max-width: 760px) {
-		.choices {
-			grid-template-columns: 1fr;
-		}
-		.choice {
-			border-left: 0;
-			border-top: 1px solid var(--line);
-			border-radius: 0;
-		}
-		.choice:first-child {
-			border-top: 0;
-			border-top-left-radius: var(--r);
-			border-top-right-radius: var(--r);
-		}
-		.choice:last-child {
-			border-bottom-left-radius: var(--r);
-			border-bottom-right-radius: var(--r);
-		}
 	}
 </style>

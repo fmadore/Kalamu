@@ -46,14 +46,18 @@ const TAKEN = new Date('2026-12-22T10:30:00Z');
 
 const button = (within, name) => within.getByRole('button', { name, exact: true }).first();
 
-/** The estimate comes once the files are read. */
-const priced = (page) =>
-	page
+/** The estimate comes once the files are read, and about then their pages are looked at: the note
+ *  that says so has come and gone, before the estimate or after it. */
+async function priced(page, m) {
+	const estimate = page
 		.getByRole('main')
 		.getByText(/\d[.,]\d{2,3}/)
 		.filter({ visible: true })
-		.first()
-		.waitFor();
+		.first();
+	const looking = page.getByRole('status').filter({ hasText: m.warning.sidewaysChecking });
+	const looked = looking.waitFor().then(() => looking.waitFor({ state: 'detached' }));
+	await Promise.all([estimate.waitFor(), looked]);
+}
 
 /** Each scene: how it is reached (the preview's address, then what is clicked) and, for the
  *  website's, the window's size and the part of it that is shown. `m` is the catalog of the
@@ -66,12 +70,34 @@ const SCENES = {
 		arrange: (page, m) => button(page, m.themes.tab).click(),
 		clip: async () => ({ x: 512, y: 68, width: 728, height: 495 })
 	},
+	'site/comparison': {
+		at: 'view=matrix&literature',
+		window: [1560, 900],
+		// The table alone, with the two kinds of answer that tell most, and one of them opened.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			const chosen = main.getByRole('button', { name: m.matrix.columns(5, 5) });
+			await chosen.click();
+			const columns = main.getByRole('group', { name: m.matrix.columnsLegend });
+			for (const at of [1, 3, 4]) await columns.getByRole('checkbox').nth(at).uncheck();
+			await main.getByRole('button', { name: m.matrix.columns(2, 5) }).click();
+			const row = main.locator('tr[data-row]').first();
+			await row.locator('button[data-opens*="sources_and_data"]').click();
+			await page.locator('#comparison-opened').waitFor();
+			await page.locator('table').evaluate((table) => table.scrollIntoView({ block: 'start' }));
+		},
+		async clip(page) {
+			const { x, y, width } = await page.locator('table').boundingBox();
+			const opened = await page.locator('#comparison-opened').boundingBox();
+			return { x, y, width, height: opened.y + opened.height - y };
+		}
+	},
 	'site/new-job': {
 		at: 'view=new',
 		window: [1296, 660],
 		async arrange(page, m) {
 			await button(page, m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 			// The form starts at the files: the choice of a pipeline above them is for later jobs.
 			await page
 				.locator('main section')
@@ -88,14 +114,14 @@ const SCENES = {
 		at: 'view=new',
 		async arrange(page, m) {
 			await button(page.getByRole('main'), m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 		}
 	},
 	'guide/sample-first': {
 		at: 'view=new&long',
 		async arrange(page, m) {
 			await button(page.getByRole('main'), m.newJob.addFiles).click();
-			await priced(page);
+			await priced(page, m);
 		}
 	},
 	'guide/empty-project': {
@@ -146,6 +172,52 @@ const SCENES = {
 					fr: 'Quels rapports les associations catholiques et musulmanes avaient-elles avec l’administration coloniale ?'
 				}[language]
 			);
+		}
+	},
+	'guide/reviewed-selection': {
+		at: 'view=project&docs=12&reviewed',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.handoff.tab).click();
+			const pipeline = main.getByRole('combobox', { name: m.handoff.pipeline });
+			await pipeline.selectOption({ index: 2 });
+			await main.locator('[data-group="reads"] summary').click();
+		}
+	},
+	'guide/comparison-table': {
+		at: 'view=matrix&literature',
+		window: [1280, 960],
+		// An answer opened with its passage, under the settings of the table.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await main.getByRole('combobox', { name: m.projects.sortBy }).selectOption('year');
+			// The rows come in their new order a moment later, the earliest of these first.
+			const row = main.locator('tr[data-row]').first();
+			await row.filter({ hasText: 'Fall 2012' }).waitFor();
+			await row.locator('button[data-opens*="central_argument"]').click();
+			await page.locator('#comparison-opened').waitFor();
+		}
+	},
+	'guide/references-pages': {
+		at: 'view=new&publications',
+		// The pages of each publication's bibliography, beside its name.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.newJob.addFiles).click();
+			await main.getByRole('button', { name: m.task.references }).click();
+			const offer = main.getByRole('region', { name: m.newJob.bibliographies.title });
+			await offer.getByRole('button').first().click();
+			await offer.getByRole('button', { name: m.newJob.bibliographies.every }).waitFor();
+		}
+	},
+	'guide/references': {
+		at: 'view=review-references',
+		window: [1280, 800],
+		// The first reference to check, its reason beside it.
+		async arrange(page) {
+			await page.locator('[data-ref]').first().waitFor();
+			await page.keyboard.press('f');
+			await page.waitForTimeout(600);
 		}
 	},
 	'guide/dictionary': {

@@ -10,13 +10,19 @@
 		collectionId,
 		documentId,
 		pane,
-		selection
+		selection,
+		handoffId,
+		pipelineId,
+		documents
 	}: {
 		projectId?: string;
 		collectionId?: string;
 		documentId?: string;
 		pane?: ProjectPane;
 		selection?: string[];
+		handoffId?: string;
+		pipelineId?: string;
+		documents?: string[];
 	} = $props();
 </script>
 
@@ -28,6 +34,14 @@
 	{/key}
 {:else}
 	{#key projectId}
-		<ProjectWorkspace {projectId} {collectionId} opening={pane} {selection} />
+		<ProjectWorkspace
+			{projectId}
+			{collectionId}
+			opening={pane}
+			{selection}
+			{handoffId}
+			{pipelineId}
+			{documents}
+		/>
 	{/key}
 {/if}

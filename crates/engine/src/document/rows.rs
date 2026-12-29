@@ -48,14 +48,14 @@ impl Rows {
 
     /// A fingerprint of everything the document's text is made from: the same rows give the same
     /// text, whatever the job, since the answer kept under a key never changes. What changes the
-    /// document but not its text is left out: a piece marked as reviewed, a speaker's role, a
-    /// region drawn on a page.
+    /// document but not its text is left out: a piece marked as reviewed, a reference checked, a
+    /// speaker's role, a region drawn on a page.
     pub(crate) fn made_from(&self) -> Result<String, StoreError> {
         let pieces: Vec<_> = self
             .states
             .iter()
             .map(|state| {
-                let correction = self.corrections.of(state);
+                let correction = self.corrections.of(state).filter(|c| c.changes());
                 (
                     &state.piece,
                     // A piece that failed keeps its place between two others; one still to be

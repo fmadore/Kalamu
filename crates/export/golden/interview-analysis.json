@@ -1,4 +1,19 @@
 {
+  "exceptions": [
+    {
+      "answer_by": "model",
+      "answer_id": "c6a83393d186",
+      "details": "Description: Elle commence au port sans savoir ce qui l’attend. · Origin: The researcher's guide",
+      "entry": "Les débuts",
+      "field": "Themes",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "problem": "some_not_in_text",
+      "quoted": "\"On nous a tout appris sur place.\"",
+      "review_status": "reviewed",
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+    }
+  ],
   "parts": [
     {
       "corrected": true,
@@ -34,10 +49,12 @@
                   "start_ms": 75000,
                   "turn": 4
                 }
-              ]
+              ],
+              "id": 1
             }
           ],
-          "left_out": 0
+          "left_out": 0,
+          "numbered": 1
         },
         "summary": "Awa raconte ses débuts au port de pêche en 1998 et une phrase devenue la devise de son équipe.",
         "themes": {
@@ -84,6 +101,10 @@
                   "start_ms": 12000,
                   "turn": 2
                 }
+              ],
+              "id": 1,
+              "rejected": [
+                "On nous a tout appris sur place."
               ]
             },
             {
@@ -126,10 +147,12 @@
                   "start_ms": 12000,
                   "turn": 2
                 }
-              ]
+              ],
+              "id": 2
             }
           ],
-          "left_out": 1
+          "left_out": 1,
+          "numbered": 3
         }
       },
       "label": "",
@@ -313,6 +336,105 @@
       "pages": 0
     }
   },
+  "quotations": [
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "c6a83393d186",
+      "details": "Description: Elle commence au port sans savoir ce qui l’attend. · Origin: The researcher's guide",
+      "end": "00:01:10",
+      "entry": "Les débuts",
+      "field": "Themes",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "passage_id": "b6872a51904e",
+      "place_unsure": false,
+      "quotation": "J’ai commencé en 1998.",
+      "review_status": "reviewed",
+      "speaker": "Awa",
+      "start": "00:00:12",
+      "text_changed": false,
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "turn": "2"
+    },
+    {
+      "added_by": "researcher",
+      "answer_by": "model",
+      "answer_id": "c6a83393d186",
+      "details": "Description: Elle commence au port sans savoir ce qui l’attend. · Origin: The researcher's guide",
+      "end": "00:01:10",
+      "entry": "Les débuts",
+      "field": "Themes",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "passage_id": "fbdd83db9597",
+      "place_unsure": false,
+      "quotation": "Au début, on ne savait pas.",
+      "review_status": "reviewed",
+      "speaker": "Awa",
+      "start": "00:00:12",
+      "text_changed": false,
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "turn": "2"
+    },
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "8dc03c5532a7",
+      "details": "Description: Une phrase reprise par toute l’équipe. · Origin: The interview",
+      "entry": "Une devise",
+      "field": "Themes",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "passage_id": "431b4819d78a",
+      "place_unsure": false,
+      "quotation": "« on ne savait pas » est devenu notre devise",
+      "review_status": "reviewed",
+      "speaker": "Awa",
+      "start": "00:01:15",
+      "text_changed": false,
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "turn": "4"
+    },
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "8dc03c5532a7",
+      "details": "Description: Une phrase reprise par toute l’équipe. · Origin: The interview",
+      "end": "00:01:10",
+      "entry": "Une devise",
+      "field": "Themes",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "passage_id": "fbdd83db9597",
+      "place_unsure": false,
+      "quotation": "Au début, on ne savait pas.",
+      "review_status": "reviewed",
+      "speaker": "Awa",
+      "start": "00:00:12",
+      "text_changed": false,
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "turn": "2"
+    },
+    {
+      "added_by": "model",
+      "answer_by": "model",
+      "answer_id": "5adcf97723bd",
+      "entry": "La phrase résume une expérience collective.",
+      "field": "Quotations",
+      "file": "entretien-awa.txt",
+      "model": "gemini-3.8-flash",
+      "passage_id": "09f8c274a350",
+      "place_unsure": false,
+      "quotation": "est devenu notre devise.",
+      "review_status": "reviewed",
+      "speaker": "Awa",
+      "start": "00:01:15",
+      "text_changed": false,
+      "text_sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "turn": "4"
+    }
+  ],
   "schema": "kalamu-result",
   "schema_version": 1,
   "setup": {

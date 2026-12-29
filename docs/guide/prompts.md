@@ -69,9 +69,9 @@ results. If you leave the page with **Unsaved changes**, Kalamu asks about them 
 
 An analysis is a set of fields to fill in for each document, and each field becomes a column in
 the spreadsheet. **Add a field** starts from a common one (Summary, People, Places,
-Organisations, Keywords, Tone) or from an empty one, **Other**. Give it a **Name**, choose the
-kind of **Answer**, and say under **What belongs here** what counts, in a sentence: *towns,
-villages and regions; mosques count as places*.
+Organisations, Keywords, Tone, Answer with supporting passages) or from an empty one, **Other**. Give
+it a **Name**, choose the kind of **Answer**, and say under **What belongs here** what counts, in a
+sentence: *towns, villages and regions; mosques count as places*.
 
 | Answer | For |
 | --- | --- |
@@ -79,11 +79,12 @@ villages and regions; mosques count as places*.
 | **List of names or terms** | People, places, keywords. **At most** limits how many. |
 | **One choice** | A single answer from your own list, such as Positive, Neutral or Negative, typed under **Choices, separated by commas**. |
 | **Several choices** | Any number of answers from your list: the themes of a codebook. |
-| **Passages quoted from the text** | Quotations that Kalamu checks word for word against the document. This kind comes with the ready-made analyses that use it and is not made here. |
+| **Answer with supporting passages** | An answer written out, over the passages of the text it rests on. **How many** asks for **One answer**, such as the central argument, or **Several answers**, such as the sources used, **At most** limiting them. [How it works](analyse.md#answers-with-the-passages-that-show-them). |
+| **Passages quoted from the text** | Quotations alone, as in the analyses of an interview. This kind comes with the ready-made analyses that use it and is not made here. |
 
 **Ask for a reason** makes the model say in a few words why it chose an answer. It is worth ticking
 for anything that takes judgement, such as tone: the reason shows whether the model read the
-passage as you would.
+passage as you would. It is not offered beside passages, which say more.
 
 Names found by a list field can feed the project's [dictionary](dictionary.md).
 

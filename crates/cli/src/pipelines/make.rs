@@ -10,8 +10,10 @@ use std::path::PathBuf;
 
 use clap::Args;
 use kalamu_catalog::{Catalog, ModelInfo};
+use kalamu_core::bibliography::is_bibliography;
 use kalamu_core::{
-    ExportFormat, JobSettings, OutputDestination, Pace, SetupRequest, Task, Timestamp,
+    AnalysisSchema, ExportFormat, JobSettings, OutputDestination, Pace, SetupRequest, Task,
+    Timestamp, records,
 };
 use kalamu_prompts::{Pipeline, Preset};
 use serde_json::json;
@@ -146,8 +148,9 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         check_languages(model, &languages)?;
     }
     let questions = super::questions::asked(&shell.data, asked, task)?;
+    let schemas: Vec<&AnalysisSchema> = prompts.iter().filter_map(|p| p.schema.as_ref()).collect();
     let formats = if asked.formats.is_empty() {
-        default_formats(shell, task, &rules.formats)
+        default_formats(shell, task, &rules.formats, &schemas)
     } else {
         let mut formats = Vec::new();
         for f in &asked.formats {
@@ -168,6 +171,13 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
                 return Err(CliError::Usage(format!(
                     "{} does not report text positions, so it cannot write {}",
                     ids(&models),
+                    f.trim()
+                )));
+            }
+            if format.needs_references() && !schemas.iter().any(|s| is_bibliography(s)) {
+                return Err(CliError::Usage(format!(
+                    "{} is written only for the works a publication cites: read them with \
+                     --prompt references",
                     f.trim()
                 )));
             }
@@ -339,8 +349,14 @@ fn resolve<'c>(
 }
 
 /// New job's formats for a task: a table of contents' document and spreadsheet, else the
-/// settings' formats for text or for recordings, those the task writes.
-fn default_formats(shell: &Shell, task: Task, writes: &[ExportFormat]) -> Vec<ExportFormat> {
+/// settings' formats for text or for recordings, those the task writes, with what an analysis of
+/// these fields starts with.
+fn default_formats(
+    shell: &Shell,
+    task: Task,
+    writes: &[ExportFormat],
+    schemas: &[&AnalysisSchema],
+) -> Vec<ExportFormat> {
     let usual = match task {
         Task::Contents => vec![ExportFormat::Markdown, ExportFormat::Xlsx],
         Task::AudioTranscription => shell.settings.audio_formats.clone(),
@@ -348,5 +364,8 @@ fn default_formats(shell: &Shell, task: Task, writes: &[ExportFormat]) -> Vec<Ex
         Task::QuickDecision => writes.to_vec(),
         _ => shell.settings.text_formats.clone(),
     };
-    usual.into_iter().filter(|f| writes.contains(f)).collect()
+    let usual = usual.into_iter().filter(|f| writes.contains(f)).collect();
+    schemas.iter().fold(usual, |formats, schema| {
+        records::starting_formats(schema, &formats)
+    })
 }

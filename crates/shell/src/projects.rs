@@ -10,7 +10,7 @@ use std::path::Path;
 use kalamu_core::disk::{TooLittleRoom, room_to_take_in, room_to_write};
 use kalamu_core::originals::set_against;
 use kalamu_core::{
-    ArchivePlaces, Job, JobId, OriginalsProgress, OriginalsSearch, ProjectArchive, ProjectError,
+    ArchivePlaces, Job, JobId, LookProgress, OriginalsSearch, ProjectArchive, ProjectError,
     ProjectFileError, ProjectFileOpened, ProjectFileProgress, ProjectFileSaved, ProjectId,
     SourceDocuments, SourceId, StopSignal,
 };
@@ -190,7 +190,7 @@ pub fn find_originals(
     project: ProjectId,
     folder: &str,
     stop: &StopSignal,
-    tell: &mut dyn FnMut(OriginalsProgress),
+    tell: &mut dyn FnMut(LookProgress),
 ) -> Result<OriginalsSearch, NotLookedFor> {
     let missing = projects
         .missing_originals(project)
@@ -267,8 +267,7 @@ pub fn review_manifest(
 }
 
 /// The documents' descriptions as their export writes them: the JSON, and the table beside it.
-/// Every part with where it came from, or the columns of a saved export profile, the
-/// dictionary read only when a column writes through its labels.
+/// Every part with where it came from, or the columns of a saved export profile.
 pub fn descriptions(
     projects: &kalamu_projects::Projects,
     dictionary: &kalamu_dictionary::Dictionary,
@@ -277,20 +276,32 @@ pub fn descriptions(
     profile: Option<&kalamu_core::ExportProfile>,
 ) -> Result<(String, kalamu_core::Table), NotRead> {
     Ok(match profile {
-        Some(profile) => {
-            let labels = if profile.columns.iter().any(|c| c.value.reads_labels()) {
-                dictionary.labels(project)?
-            } else {
-                kalamu_core::Labels::default()
-            };
-            (
-                projects.export_profiled_json(project, collection, profile, &labels)?,
-                projects.profiled_table(project, collection, profile, &labels)?,
-            )
-        }
+        Some(profile) => profiled(projects, dictionary, project, collection, profile)?,
         None => (
             projects.export_descriptions_json(project, collection)?,
             projects.descriptions_table(project, collection)?,
         ),
     })
+}
+
+/// Documents through the columns of a saved export profile, those of a project or of its
+/// collection, or those a comparison table shows with the readings that stand in it: the JSON,
+/// and the table beside it. The dictionary is read only when a column writes through its labels.
+pub fn profiled<'a>(
+    projects: &kalamu_projects::Projects,
+    dictionary: &kalamu_dictionary::Dictionary,
+    project: ProjectId,
+    of: impl Into<kalamu_projects::ProfiledOf<'a>>,
+    profile: &kalamu_core::ExportProfile,
+) -> Result<(String, kalamu_core::Table), NotRead> {
+    let labels = if profile.columns.iter().any(|c| c.value.reads_labels()) {
+        dictionary.labels(project)?
+    } else {
+        kalamu_core::Labels::default()
+    };
+    let of = of.into();
+    Ok((
+        projects.export_profiled_json(project, of, profile, &labels)?,
+        projects.profiled_table(project, of, profile, &labels)?,
+    ))
 }

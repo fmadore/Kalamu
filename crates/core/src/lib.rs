@@ -12,6 +12,7 @@ pub mod alphabets;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
+pub mod bibliography;
 pub mod brought;
 pub mod consent;
 pub mod contents;
@@ -31,6 +32,7 @@ pub mod file_names;
 pub mod fingerprint;
 pub mod found;
 pub mod glossary;
+pub mod handoff;
 pub mod identity;
 pub mod ids;
 pub mod job;
@@ -44,9 +46,11 @@ pub mod meaning;
 pub mod members;
 pub mod memo;
 pub mod model_load;
+pub mod new_files;
 pub mod ordered;
 pub mod originals;
 pub mod page_blocks;
+pub mod page_ranges;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;
@@ -105,6 +109,10 @@ pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
     BatchRecord, UploadList, UploadLog,
 };
+pub use bibliography::{
+    CitedReference, PageRows, ReferenceAt, ReferenceCounts, ReferenceEdit, ReferenceEditError,
+    ReferencePart,
+};
 pub use consent::Consents;
 pub use decision::{
     Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
@@ -118,14 +126,19 @@ pub use embedding::{
 };
 pub use event::ProgressEvent;
 pub use export::{
-    CsvCells, ExportDocument, ExportError, ExportFile, ExportFormat, ExportOptions, ExportPart,
-    Exporter, Table,
+    CsvCells, ExportCited, ExportDocument, ExportError, ExportFile, ExportFormat, ExportOptions,
+    ExportPart, Exporter, Table,
 };
 pub use fingerprint::CacheKey;
+pub use handoff::{
+    AskedOf, CannotReadWhy, DecidedBy, Handoff, HandoffCollection, HandoffCounts, HandoffDocument,
+    HandoffInput, HandoffPipeline, HandoffQuestion, HandoffReads, HandoffSetup, HandoffSort,
+    HandoffSummary, InputFrom, Outcome, SinceEarlier, TagDecision,
+};
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SearchId,
-    SetupId, SourceId, Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId, RunId,
+    SearchId, SetupId, SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
@@ -143,16 +156,18 @@ pub use meaning::{
 pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
+pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
-pub use originals::{
-    DifferentFile, FoundOriginal, MissingOriginal, OriginalsProgress, OriginalsSearch,
-};
+pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
+pub use page_ranges::{PageRange, PagesRead};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
 pub use prepared::{Preparation, PreparationError, PreparedPage};
 pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, ProfileValue};
-pub use progress::{ERRORS_LISTED, FileError, FileProgress, JobProgress, UnwrittenFiles};
+pub use progress::{
+    ERRORS_LISTED, FileError, FileProgress, JobProgress, LookProgress, UnwrittenFiles,
+};
 pub use project::{
     Collection, DescribedBy, DescriptionField, Document, DocumentLink, PreferredResult, Project,
     ProjectCounts, ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,
@@ -218,11 +233,12 @@ pub const PIPELINE_VERSION: u32 = 1;
 mod interface_lists {
     /// The lists the interface would otherwise copy from Rust's enums and rules: the parts of a
     /// source description in order, every task in New job's order and those whose results are
-    /// a text, the queue's reasons, the extensions of each kind of file and the kinds each task
-    /// reads (the file pickers), the formats written only from a model that reports layout, and
-    /// those written only from text whose lines have times (subtitles), those written only for a
-    /// PDF source (a searchable PDF), the limits of a passage corrected from the review, and the
-    /// characters a system refuses in a file's name.
+    /// a text, the queue's reasons, the extensions of each kind of file, those a draft may have
+    /// and the kinds each task reads (the file pickers), the formats written only from a model
+    /// that reports layout, those written only from text whose lines have times (subtitles), those
+    /// written only for a PDF source (a searchable PDF) and those written only of a bibliography
+    /// (BibTeX, RIS, CSL JSON), the limits of a passage corrected from
+    /// the review, and the characters a system refuses in a file's name.
     /// `cargo test` keeps `src/lib/coreLists.json` current, as it does `searchRules.json`; the
     /// interface imports it, so the two sides cannot drift.
     #[test]
@@ -236,24 +252,15 @@ mod interface_lists {
             .iter()
             .map(|t| (t.as_str().to_string(), serde_json::json!(t.source_kinds())))
             .collect();
-        let mut layout_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_layout() && !layout_formats.contains(format) {
-                layout_formats.push(*format);
+        let formats = |needs: fn(ExportFormat) -> bool| {
+            let mut found: Vec<ExportFormat> = Vec::new();
+            for format in Task::ALL.iter().flat_map(|t| t.formats()) {
+                if needs(*format) && !found.contains(format) {
+                    found.push(*format);
+                }
             }
-        }
-        let mut timed_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_times() && !timed_formats.contains(format) {
-                timed_formats.push(*format);
-            }
-        }
-        let mut pdf_formats: Vec<ExportFormat> = Vec::new();
-        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
-            if format.needs_pdf_source() && !pdf_formats.contains(format) {
-                pdf_formats.push(*format);
-            }
-        }
+            found
+        };
         let lists = serde_json::json!({
             "description_fields": crate::DescriptionField::ALL,
             "description_fields_archival": crate::DescriptionField::ARCHIVAL,
@@ -271,10 +278,13 @@ mod interface_lists {
                 "context": crate::passage_correction::CONTEXT_CHARS,
             },
             "extensions": extensions,
+            "draft_extensions": crate::draft::EXTENSIONS,
             "task_sources": task_sources,
-            "layout_formats": layout_formats,
-            "timed_formats": timed_formats,
-            "pdf_formats": pdf_formats,
+            "layout_formats": formats(ExportFormat::needs_layout),
+            "timed_formats": formats(ExportFormat::needs_times),
+            "pdf_formats": formats(ExportFormat::needs_pdf_source),
+            "reference_formats": formats(ExportFormat::needs_references),
+            "bibliography_formats": crate::bibliography::STARTING_FORMATS,
             "refused_in_file_names": crate::file_names::REFUSED,
         });
         crate::test_support::write_interface_json("src/lib/coreLists.json", &lists)

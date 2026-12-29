@@ -97,7 +97,16 @@ async fn a_projects_texts_are_read_as_a_whole_sending_nothing() {
         "{csv}"
     );
     assert!(written("quotations.docx").exists());
-    // The draft is only read, and what is not a Word file is said to be none.
+    // The same chapter written in LibreOffice.
+    let odt = written("chapter.odt");
+    let text = "They “read a page about the town of Kankan” (p. 1).";
+    std::fs::write(&odt, kalamu_media::sample_odt(text, "Triaud, p. 23.")).unwrap();
+    let list = path("of the odt.xlsx");
+    let odt = odt.display().to_string();
+    ok(&shell, &["check-draft", "letters", &odt, "--export", &list]);
+    let csv = std::fs::read_to_string(written("of the odt.csv")).unwrap();
+    assert!(csv.contains(",close,"), "{csv}");
+    // The draft is only read, and what is no word processor's file is said to be none.
     assert_eq!(std::fs::read(&draft).unwrap(), bytes);
     assert_eq!(
         code(&shell, &["check-draft", "letters", &path("counts.csv")]),

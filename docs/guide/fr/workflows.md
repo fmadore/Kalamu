@@ -41,7 +41,9 @@ formulaire : la tâche, le ou les modèles, le prompt, les langues, les retours
 formats, le dossier des résultats. Les fichiers n’en font pas partie. Les configurations
 enregistrées apparaissent en haut de Nouveau traitement, sous **Partir d’une configuration** : un
 clic remplit le formulaire, et vous ajoutez le lot de fichiers suivant. Pour en changer une,
-enregistrez les nouveaux réglages sous son nom : Kalamu demande avant de la remplacer.
+enregistrez les nouveaux réglages sous son nom : Kalamu demande avant de la remplacer. Dans un
+projet, une configuration peut aussi recevoir [les documents que vous avez
+gardés](projects.md#continuer-avec-ce-que-vous-avez-garde).
 
 Exportez-en une pour la citer ou la transmettre à un collègue. Kalamu écrit deux fichiers :
 

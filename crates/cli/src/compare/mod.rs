@@ -11,7 +11,6 @@ mod read;
 use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
-use kalamu_core::Pace;
 use kalamu_engine::Estimate;
 
 use crate::exit::{CliError, Code};
@@ -153,14 +152,6 @@ pub async fn dispatch(shell: &Shell, args: CompareArgs, out: Out) -> Result<Code
             with,
         } => read::diff(shell, &job, file.as_deref(), &setup, &with, out),
         CompareAction::DiffFiles { left, right } => read::diff_files(&left, &right, out),
-    }
-}
-
-/// An estimate's price at the job's pace: economy mode's batches cost less than the usual price.
-pub(crate) fn at_pace(pace: Pace, estimate: &Estimate) -> Option<f64> {
-    match pace {
-        Pace::Fast => estimate.total_usd,
-        Pace::Economy => estimate.total_economy_usd.or(estimate.total_usd),
     }
 }
 

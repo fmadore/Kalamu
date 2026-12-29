@@ -11,55 +11,18 @@ use super::*;
 
 const QUESTION: &str = "Les commerçantes du marché et la municipalité";
 
-/// A scan of two pages read by the fake model, each page corrected by the researcher, frozen
-/// as *Use this text* freezes it.
+/// Two scanned pages of a council's minutes, read and corrected.
 async fn read_pages(f: &Interviews) -> SourceFile {
-    let path = f.dir.path().join("conseil-1957.pdf");
-    std::fs::write(
-        &path,
-        kalamu_media::sample_pdf(&[(595.0, 842.0), (595.0, 842.0)], false),
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
-    let scan = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
     let job = f
-        .engine
-        .create_job(NewJob {
-            name: "Conseil".into(),
-            task: Task::TextExtraction,
-            sources: vec![scan],
-            setups: vec![setup("fake", "fake-model", None, None)],
-            settings: Default::default(),
-            output: OutputSettings {
-                formats: vec![ExportFormat::Txt],
-                destination: f.folder(),
-                ..Default::default()
-            },
-        })
-        .unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(f.run(job.id).await, JobStatus::Completed);
-    let pages = [
-        "Le conseil municipal s’est réuni le 3 mars.\n\nIl a voté le budget du marché.",
-        "Les commerçantes du marché demandent un abri contre la pluie.",
-    ];
-    for (index, text) in pages.iter().enumerate() {
-        f.engine
-            .save_correction(Correction {
-                job_id: job.id,
-                setup_id: job.setups[0].id,
-                source_id: job.sources[0].id,
-                index: index as u32,
-                text: Some((*text).into()),
-                fields: None,
-                reviewed: true,
-                updated_at: Timestamp::now(),
-            })
-            .unwrap_or_else(|e| panic!("{e}"));
-    }
-    let mut frozen = f
-        .engine
-        .snapshot(job.id, job.setups[0].id)
-        .unwrap_or_else(|e| panic!("{e}"));
-    frozen.remove(0)
+        .scan_read(
+            "conseil-1957.pdf",
+            &[
+                "Le conseil municipal s’est réuni le 3 mars.\n\nIl a voté le budget du marché.",
+                "Les commerçantes du marché demandent un abri contre la pluie.",
+            ],
+        )
+        .await;
+    f.freeze(&job)
 }
 
 fn screening(f: &Interviews, sources: Vec<SourceFile>) -> Job {

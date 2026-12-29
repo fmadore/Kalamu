@@ -88,7 +88,8 @@ describe('shownJobs', () => {
 	const jobs = [
 		job('a', { name: 'Lettres de l’évêque', task: 'text_extraction' }),
 		job('b', { name: 'Entretiens', task: 'audio_transcription', status: 'paused' }),
-		job('c', { name: 'Sermons', task: 'analysis', workflow: 'Revue de presse' })
+		job('c', { name: 'Sermons', task: 'analysis', workflow: 'Revue de presse' }),
+		job('d', { name: 'Prêche filmé', task: 'analysis', youtube: true })
 	];
 	const sources = new Map([
 		['a', ['lettre_1957.pdf']],
@@ -103,7 +104,7 @@ describe('shownJobs', () => {
 		expect(ids('revue presse')).toEqual(['c']);
 		expect(ids('1957 lettres')).toEqual(['a']);
 		expect(ids('nothing')).toEqual([]);
-		expect(ids('')).toEqual(['a', 'b', 'c']);
+		expect(ids('')).toEqual(['a', 'b', 'c', 'd']);
 	});
 
 	it('filters by task and status, and by waiting for the researcher', () => {
@@ -116,6 +117,20 @@ describe('shownJobs', () => {
 		expect(
 			shownJobs(jobs, { ...none, status: 'waiting' }, sources, { c: {} }).map((j) => j.id)
 		).toEqual(['c']);
+	});
+
+	it('finds a YouTube video under its own name, whatever its task', () => {
+		expect(shownJobs(jobs, { ...none, task: 'youtube' }, sources, {}).map((j) => j.id)).toEqual([
+			'd'
+		]);
+	});
+
+	it('finds the works publications cite apart from the other analyses', () => {
+		const cited = job('works', { task: 'analysis', references: true });
+		const shown = (task: 'analysis' | 'references') =>
+			shownJobs([...jobs, cited], { ...none, task }, sources, {}).map((j) => j.id);
+		expect(shown('references')).toEqual(['works']);
+		expect(shown('analysis')).toEqual(['c']);
 	});
 });
 
@@ -138,6 +153,7 @@ describe('readJobListView', () => {
 		const kept = { task: 'analysis', status: 'waiting', sort: 'name' };
 		expect(readJobListView(kept)).toEqual(kept);
 		expect(readJobListView({ task: '', status: 'paused', sort: 'oldest' })?.status).toBe('paused');
+		expect(readJobListView({ ...kept, task: 'youtube' })?.task).toBe('youtube');
 	});
 
 	it('sets back each value that is not one of today’s, and refuses what is no view', () => {

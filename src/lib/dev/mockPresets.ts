@@ -9,6 +9,7 @@ import { contentsPresets } from './mockContents.js';
 import { recordsPreset } from './mockRecords.js';
 import { researchCommand, researchPresets, screeningPreset } from './mockResearch.js';
 import { EXPORT_OPTIONS } from './mockJobs.js';
+import { literature, literaturePipeline } from './mockLiterature.js';
 import { SHIPPED_PROMPTS } from '../i18n/index.js';
 import shippedFields from '../i18n/defaultFields.json';
 import shippedNames from '../i18n/defaultNames.json';
@@ -16,14 +17,8 @@ import type { Field } from '../bindings/Field.js';
 import type { Task } from '../bindings/Task.js';
 import { say } from './mockNames.js';
 
-/** The prompts made for a YouTube video (#476), as the prompts crate ships them. */
-const videoPresets: Preset[] = (
-	[
-		['audio_transcription.video_visual_notes', 'audio_transcription'],
-		['analysis.video_description', 'analysis'],
-		['analysis.video_summary', 'analysis']
-	] as const
-).map(([id, task]: readonly [string, Task]) => {
+/** A default prompt as the prompts crate ships it, its text filled in as it is listed. */
+function shippedPreset(id: string, task: Task): Preset {
 	const fields = (shippedFields as Record<string, Field[]>)[id];
 	return {
 		id,
@@ -34,10 +29,25 @@ const videoPresets: Preset[] = (
 		user_prompt: '',
 		builtin: true,
 		modified: false,
-		made_for: 'youtube',
 		...(fields ? { schema: { fields } } : {})
 	};
-});
+}
+
+/** The prompts made for a YouTube video (#476). */
+const videoPresets: Preset[] = (
+	[
+		['audio_transcription.video_visual_notes', 'audio_transcription'],
+		['analysis.video_description', 'analysis'],
+		['analysis.video_summary', 'analysis']
+	] as const
+).map(([id, task]) => ({
+	...shippedPreset(id, task),
+	made_for: 'youtube'
+}));
+/** A literature review's answers, each with the passages that show it (#670). */
+const literaturePreset = shippedPreset('analysis.literature_evidence', 'analysis');
+/** The works a publication cites, one row each (#664). */
+const referencesPreset = shippedPreset('analysis.references', 'analysis');
 
 const settings: Settings = {
 	concurrency: 2,
@@ -324,6 +334,8 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const shipped = [
 				...presets,
 				...videoPresets,
+				literaturePreset,
+				referencesPreset,
 				interview,
 				screeningPreset,
 				recordsPreset,
@@ -343,6 +355,9 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 				: ordered;
 		}
 		case 'list_pipelines':
+			// A literature review has the pipeline that asks its questions.
+			if (literature() && !pipelines.some((p) => p.id === literaturePipeline().id))
+				pipelines = [...pipelines, literaturePipeline()];
 			return pipelines;
 		case 'save_pipeline': {
 			const pipeline = a.pipeline as Pipeline;

@@ -239,6 +239,18 @@ fn read_shape(page: &PageFile) -> Result<Shape, MediaError> {
     Shape::read(std::io::BufReader::new(file), &extension(path))
 }
 
+/// Checks each page's file as reading it would, with nothing decoded: hashed only when the time
+/// it was last changed moved.
+pub(crate) fn check_files(pages: &[PageFile]) -> Result<(), MediaError> {
+    for page in pages {
+        let (path, metadata) = as_added(page)?;
+        if !same_time(page, &metadata) && crate::hash_file(path)? != page.sha256 {
+            return Err(MediaError::PageChanged(page.file_name.clone()));
+        }
+    }
+    Ok(())
+}
+
 /// The page's file and what the disk says of it, refused when its size is not the one it was
 /// added with.
 fn as_added(page: &PageFile) -> Result<(&Path, std::fs::Metadata), MediaError> {

@@ -63,6 +63,23 @@ async fn a_transcript_too_long_for_the_model_is_refused_before_anything_is_sent_
     assert_eq!(f.model.calls(), 0);
     assert!(f.engine.store.list_jobs().unwrap_or_default().is_empty());
 
+    // A reviewed selection leaves it out, and says so, before it makes a job (#671).
+    let new = NewJob {
+        name: "Analyse".into(),
+        task: Task::Analysis,
+        sources: vec![long.clone(), f.text_file("short.txt", &paragraph(90))],
+        setups: vec![setup(
+            "interviewer",
+            "interviewer-1",
+            Some("analysis.interview"),
+            Some("Le port"),
+        )],
+        settings: Default::default(),
+        output: Default::default(),
+    };
+    let out = f.engine.too_long(&new).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.into_iter().collect::<Vec<_>>(), [long.id]);
+
     // The estimate says the same before Start.
     let source = long.id;
     let row = &estimate(&f, vec![long], Some("analysis.interview")).rows[0];
@@ -184,30 +201,36 @@ async fn an_analysis_that_cites_nothing_is_measured_whole() {
     assert!(plain_analysis(&f, vec![fits]).is_ok());
 }
 
-/// A Word file is compressed: one of 60,000 letters takes fewer bytes than the model reads
-/// characters, was taken to fit, unread, and sent (#581).
+/// A word processor's file is compressed: one of 60,000 letters takes fewer bytes than the model
+/// reads characters, was taken to fit, unread, and sent (#581).
 #[tokio::test]
-async fn a_word_file_is_measured_by_its_words_not_by_its_size() {
+async fn a_word_processors_file_is_measured_by_its_words_not_by_its_size() {
     let f = interviews_reading(10_000);
-    let word = |name: &str, letters: usize| {
+    let file = |name: &str, bytes: Vec<u8>| {
         let path = f.dir.path().join(name);
-        let bytes = kalamu_media::sample_docx(&"a".repeat(letters), "n");
         assert!((bytes.len() as u64) < 40_000, "{} bytes", bytes.len());
         std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
         kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"))
     };
-    let long = word("long.docx", 60_000);
-    let named = estimate(&f, vec![long.clone()], None).rows[0]
-        .too_long
-        .clone();
-    assert_eq!(named.len(), 1);
-    let refused = plain_analysis(&f, vec![long]);
-    assert!(
-        matches!(&refused, Err(EngineError::TextTooLong { file, .. }) if file == "long.docx"),
-        "{refused:?}"
-    );
-    let fits = word("fits.docx", 39_000);
-    assert!(plain_analysis(&f, vec![fits]).is_ok());
+    let (long, fits) = ("a".repeat(60_000), "a".repeat(39_000));
+    let docx = |name, text: &str| file(name, kalamu_media::sample_docx(text, "n"));
+    let odt = |name, text: &str| file(name, kalamu_media::sample_odt(text, "n"));
+    for (long, fits) in [
+        (docx("long.docx", &long), docx("fits.docx", &fits)),
+        (odt("long.odt", &long), odt("fits.odt", &fits)),
+    ] {
+        let named = estimate(&f, vec![long.clone()], None).rows[0]
+            .too_long
+            .clone();
+        assert_eq!(named.len(), 1);
+        let name = long.file_name.clone();
+        let refused = plain_analysis(&f, vec![long]);
+        assert!(
+            matches!(&refused, Err(EngineError::TextTooLong { file, .. }) if *file == name),
+            "{refused:?}"
+        );
+        assert!(plain_analysis(&f, vec![fits]).is_ok());
+    }
 }
 
 #[tokio::test]

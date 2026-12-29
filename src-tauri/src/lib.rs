@@ -91,9 +91,11 @@ pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
 /// Name of the event carrying [`kalamu_core::ProjectFileProgress`]: how far a project file is
 /// written or opened, in bytes of the files it carries.
 pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
-/// Name of the event carrying [`kalamu_core::OriginalsProgress`]: how far a search of a folder for
+/// Name of the event carrying [`kalamu_core::LookProgress`]: how far a search of a folder for
 /// a project's missing originals has looked.
 pub const ORIGINALS_PROGRESS_EVENT: &str = "originals-progress";
+/// The same for a look in a project's folders for what is new.
+pub const NEW_FILES_PROGRESS_EVENT: &str = "new-files-progress";
 /// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
 /// volume are fetched, after each page.
 pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
@@ -230,6 +232,7 @@ pub fn run() {
             commands::presets::export_presets,
             commands::presets::import_presets,
             commands::pipelines::list_pipelines,
+            commands::pipelines::job_pipeline,
             commands::pipelines::save_pipeline,
             commands::pipelines::delete_pipeline,
             commands::pipelines::export_pipeline,
@@ -257,6 +260,7 @@ pub fn run() {
             commands::jobs::inspect_files,
             commands::jobs::image_document,
             commands::jobs::check_photos,
+            commands::jobs::check_sides,
             commands::jobs::stop_photo_checks,
             commands::jobs::page_to_prepare,
             commands::jobs::save_preparations,
@@ -411,6 +415,21 @@ pub fn run() {
             commands::project_jobs::set_result_aside,
             commands::project_jobs::keep_aside,
             commands::project_jobs::export_review_manifest,
+            commands::handoff::handoff_preview,
+            commands::handoff::approve_handoff,
+            commands::handoff::handoffs,
+            commands::handoff::handoff,
+            commands::handoff::handoff_of_job,
+            commands::handoff::export_handoff,
+            commands::matrix::answer_matrix,
+            commands::matrix::export_answer_matrix,
+            commands::matrix::export_matrix_evidence,
+            commands::bibliography::typed_pages,
+            commands::bibliography::bibliography_pages,
+            commands::bibliography::document_references,
+            commands::bibliography::edit_reference,
+            commands::bibliography::reference_counts,
+            commands::bibliography::export_references,
             commands::project_file::plan_project_file,
             commands::project_file::save_project_file,
             commands::project_file::open_project_file,
@@ -418,6 +437,11 @@ pub fn run() {
             commands::originals::find_originals,
             commands::originals::stop_finding_originals,
             commands::originals::relink_originals,
+            commands::new_files::count_new_files,
+            commands::new_files::find_new_files,
+            commands::new_files::stop_looking_for_new_files,
+            commands::new_files::leave_new_files_out,
+            commands::new_files::ask_of_project_folder,
             commands::dictionary::dictionary_view,
             commands::dictionary::dictionary_evidence,
             commands::dictionary::dictionary_merge,
@@ -614,7 +638,7 @@ mod tests {
             "edit_workflow",
             "the editor's rules on the prompts held in memory",
         ),
-        ("stop_photo_checks", "raises a stop signal"),
+        ("stop_photo_checks", "raises stop signals"),
         ("pause_meaning", "raises a stop signal"),
         ("cancel_meaning", "raises a stop signal"),
         ("cancel_meaning_answer", "raises a stop signal"),

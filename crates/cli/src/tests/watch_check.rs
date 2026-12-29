@@ -105,6 +105,24 @@ async fn a_watch_is_refused_a_pipeline_that_cannot_read_as_files_land() {
     let (refused, _) = checked(&mut shell, &["-p", "Nothing of the kind"]).await;
     assert_eq!(refused.unwrap_err().code(), Code::NotFound);
 
+    // Pages are looked for only by a job that reads page by page.
+    let mut interviews = pipelines::find(&shell, "Letters").unwrap();
+    interviews.id = String::new();
+    interviews.name = "Interviews".into();
+    interviews.task = Task::AudioTranscription;
+    PipelineLibrary::open(&f.data().join("pipelines"))
+        .unwrap()
+        .save(interviews)
+        .unwrap();
+    let mut shell = f.shell();
+    let words = ["-p", "Interviews", "--bibliography-pages"];
+    let (refused, _) = checked(&mut shell, &words).await;
+    let refused = refused.unwrap_err();
+    assert_eq!(refused.code(), Code::Usage);
+    assert!(refused.to_string().contains("page by page"), "{refused}");
+    let words = ["-p", "Letters", "--bibliography-pages"];
+    assert_eq!(checked(&mut shell, &words).await.0.unwrap(), Code::Done);
+
     // The economy pace waits for its answers only where the provider has a batch service.
     let letters = pipelines::find(&shell, "Letters").unwrap();
     let mut slow = letters.clone();

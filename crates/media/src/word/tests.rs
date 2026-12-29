@@ -2,7 +2,17 @@
 
 use std::io::{Cursor, Write};
 
+use kalamu_core::draft::Draft;
+
 use super::*;
+
+fn draft(bytes: &[u8]) -> Result<Draft, String> {
+    Ok(read(bytes)?.draft())
+}
+
+fn text(bytes: &[u8]) -> Result<String, String> {
+    Ok(read(bytes)?.text())
+}
 
 /// A Word file of these parts, as Word writes them.
 fn file(parts: &[(&str, &str)]) -> Vec<u8> {

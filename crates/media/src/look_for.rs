@@ -1,122 +1,67 @@
-//! A project's originals looked for in a folder the researcher chose (#213): its files and those
-//! of its sub-folders listed, down to [`MAX_DEPTH`] folders and up to [`MAX_FILES`] files, and
-//! each one of a missing original's size or name read to its fingerprint. Files are only read,
-//! never moved or changed; links are not followed, so a folder that links back to itself is not
-//! walked for ever. The signal stops it between files and within a large one.
+//! A project's originals looked for in a folder the researcher chose (#213): the folder gone
+//! through ([`walk`]), and each file of a missing original's size or name read to its
+//! fingerprint. Files are only read, never moved or changed. The signal stops it between files
+//! and within a large one.
 
 use std::fs::File;
 use std::io::{BufReader, Read};
-use std::path::{Path, PathBuf};
+use std::ops::ControlFlow;
+use std::path::Path;
 
 use kalamu_core::StopSignal;
-use kalamu_core::originals::{
-    Looked, MAX_DEPTH, MAX_FILES, MissingOriginal, OriginalsProgress, SeenFile, worth_reading,
-};
+use kalamu_core::originals::{Looked, MissingOriginal, SeenFile, worth_reading};
+use kalamu_core::progress::LookProgress;
 use sha2::{Digest, Sha256};
 
 use crate::MediaError;
-
-/// How far a search may go: [`MAX_DEPTH`] and [`MAX_FILES`], smaller in tests.
-#[derive(Debug, Clone, Copy)]
-pub struct Bounds {
-    pub depth: usize,
-    pub files: u32,
-}
-
-impl Default for Bounds {
-    fn default() -> Self {
-        Self {
-            depth: MAX_DEPTH,
-            files: MAX_FILES,
-        }
-    }
-}
+use crate::walk::{Bounds, walk};
 
 /// Looks through `folder` for the files `missing` names, by size or name, reading each such
-/// file to its fingerprint; `progress` is told after each file. A folder that cannot be read
-/// below the one chosen is passed over; the one chosen must be readable.
+/// file to its fingerprint; `progress` is told after each file. The folder must be readable.
 pub fn look_for(
     folder: &Path,
     missing: &[MissingOriginal],
     bounds: Bounds,
     stop: &StopSignal,
-    progress: &mut dyn FnMut(OriginalsProgress),
+    progress: &mut dyn FnMut(LookProgress),
 ) -> Result<Looked, MediaError> {
-    let read_err = |path: &Path, e: std::io::Error| MediaError::Read {
-        path: path.display().to_string(),
-        message: e.to_string(),
-    };
-    std::fs::read_dir(folder).map_err(|e| read_err(folder, e))?;
     let mut looked = Looked::default();
-    let mut told = OriginalsProgress::default();
-    // Depth first, each folder's entries by name, so the same folder is looked through alike.
-    let mut folders: Vec<(PathBuf, usize)> = vec![(folder.to_path_buf(), 0)];
-    while let Some((dir, depth)) = folders.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        let mut entries: Vec<_> = entries.flatten().collect();
-        entries.sort_by_key(|e| e.file_name());
-        let mut below = Vec::new();
-        for entry in entries {
+    let mut told = LookProgress::default();
+    let walked = walk(folder, bounds, stop, &|_| true, &mut |_, files| {
+        for file in files {
             if stop.is_stopped() {
-                looked.stopped = true;
-                return Ok(looked);
+                return ControlFlow::Break(());
             }
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            if kind.is_symlink() {
-                continue;
-            }
-            let path = entry.path();
-            if kind.is_dir() {
-                if depth < bounds.depth {
-                    below.push((path, depth + 1));
-                } else {
-                    looked.cut_short = true;
-                }
-                continue;
-            }
-            if !kind.is_file() {
-                continue;
-            }
-            if looked.looked_at >= bounds.files {
-                looked.cut_short = true;
-                return Ok(looked);
-            }
-            looked.looked_at += 1;
-            told.looked_at = looked.looked_at;
-            let file_name = entry.file_name().to_string_lossy().into_owned();
-            let size = entry.metadata().map(|m| m.len()).unwrap_or(u64::MAX);
-            if worth_reading(missing, &file_name, size) {
+            told.looked_at += 1;
+            let size = file.stamp().map_or(u64::MAX, |stamp| stamp.size);
+            if worth_reading(missing, &file.file_name, size) {
+                let path = file.path();
                 match fingerprint(&path, stop) {
                     Ok(Some(sha256)) => {
                         told.hashed += 1;
                         looked.seen.push(SeenFile {
                             path: path.display().to_string(),
-                            file_name,
+                            file_name: file.file_name.clone(),
                             sha256,
                         });
                     }
-                    Ok(None) => {
-                        looked.stopped = true;
-                        return Ok(looked);
-                    }
+                    Ok(None) => return ControlFlow::Break(()),
                     // A file that cannot be read is no match.
                     Err(_) => {}
                 }
             }
             progress(told);
         }
-        // Reversed, so the first by name is looked through first.
-        folders.extend(below.into_iter().rev());
-    }
+        ControlFlow::Continue(())
+    })?;
+    looked.looked_at = told.looked_at;
+    looked.stopped = walked.stopped;
+    looked.cut_short = walked.cut_short;
     Ok(looked)
 }
 
 /// A file's SHA-256, lowercase hex; `None` when stopped part-way.
-fn fingerprint(path: &Path, stop: &StopSignal) -> std::io::Result<Option<String>> {
+pub(crate) fn fingerprint(path: &Path, stop: &StopSignal) -> std::io::Result<Option<String>> {
     let mut reader = BufReader::new(File::open(path)?);
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];

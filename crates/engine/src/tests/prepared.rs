@@ -685,14 +685,14 @@ async fn the_photo_check_sees_a_marked_page_upright() {
         .collect();
 
     let same_page = |sources: &[SourceFile]| {
-        let report = p
+        let mut report = p
             .engine
             .check_photos(sources, &StopSignal::default())
             .unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(report.warnings.len(), 1, "{:?}", report.warnings);
-        assert_eq!(report.warnings[0].source_id, sources[1].id);
+        let same = report.warnings.remove(0);
+        assert_eq!(same.source_id, sources[1].id);
         assert!(matches!(
-            report.warnings[0].kind,
+            same.kind,
             WarningKind::SamePage { other, .. } if other == sources[0].id
         ));
         // Both are shown upright.
@@ -701,8 +701,9 @@ async fn the_photo_check_sees_a_marked_page_upright() {
             let shown = image::load_from_memory(&view.page).unwrap_or_else(|e| panic!("{e}"));
             assert!(shown.width() < shown.height());
         }
+        report.warnings
     };
-    same_page(&sources);
+    assert_eq!(same_page(&sources), []);
 
     let on_its_side = Preparation {
         turns: 1,
@@ -714,5 +715,9 @@ async fn the_photo_check_sees_a_marked_page_upright() {
         .save_preparation(&sources[1], 1, on_its_side)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(turned[1].prepared[0].preparation.turns, 2);
-    same_page(&turned);
+    // Turned on its side by hand, it is said to lie so.
+    let lying = same_page(&turned);
+    assert_eq!(lying.len(), 1);
+    assert_eq!(lying[0].source_id, sources[1].id);
+    assert!(matches!(lying[0].kind, WarningKind::Sideways { .. }));
 }

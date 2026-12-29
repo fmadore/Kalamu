@@ -246,9 +246,26 @@ export const pipeline: Messages['pipeline'] = {
 		`${model} relève les entrées de chaque page dans l’ordre de lecture, selon vos colonnes`,
 	recordsTable:
 		'Une ligne par entrée, avec son fichier, sa page et sa place sur la page, prête pour un tableur',
+	referencesSource: 'Une publication : un PDF, une numérisation ou son texte',
+	referencesPages: 'Les pages de sa bibliographie, ou toutes les pages',
+	referencesChosen: 'Les pages choisies, un segment par page',
+	referencesRead: (model: string) =>
+		`${model} recopie chaque référence telle qu’imprimée, puis en relève les éléments`,
+	referencesContext:
+		'Chaque page est lue avec la précédente, pour les références qui courent sur deux pages',
+	referencesTable:
+		'Une ligne par travail cité, avec sa page, prête pour Zotero, LaTeX ou un tableur',
 	recordsPage: 'Page',
 	exampleFields: ['Résumé', 'Personnes', 'Lieux', 'Tonalité'],
 	document: (n: number) => `Document ${n}`,
+	video: (n: number) => `Vidéo ${n}`,
+	question: (n: number) => `Question ${n}`,
+	decisionSource: 'Des images, des PDF, des textes, des enregistrements ou des vidéos',
+	decisionRead: (model: string) =>
+		`${model} répond à vos questions fermées, et dit à quel point il est sûr de chaque réponse`,
+	decisionPieces:
+		'Les questions portent sur chaque page séparément ; sur un texte ou une vidéo, en entier',
+	decisionTable: 'Un tableau des réponses : une ligne par fichier, une colonne par question',
 	audioSource: 'Un enregistrement',
 	audioCut: (pieces: number, minutes: number) =>
 		pieces === 1

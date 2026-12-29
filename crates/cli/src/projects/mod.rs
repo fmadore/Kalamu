@@ -1,18 +1,23 @@
 //! `kalamu-cli projects`: the app's projects, organised from the command line by the same code
 //! as the *Projects* page (`kalamu_projects`, and `crates/shell/src/projects.rs` for what the app's
 //! commands do around each call): listed, made, renamed, archived, kept on this computer and
-//! deleted; their documents added, renamed, merged and deleted; jobs tied to them; collections,
+//! deleted; their documents added, renamed, merged and deleted; what is new in their folders;
+//! jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review
-//! list exported. Organising never calls a model; the search, the search by meaning and the
-//! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
+//! list exported; its documents compared by what its analyses answered of them; a saved pipeline
+//! run on the documents kept. Organising never calls a model; the search, the search by meaning
+//! and the themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
 mod args;
 pub(crate) mod chosen;
+mod continued;
 mod descriptions;
 mod dictionary;
 mod files;
 mod find;
+mod matrix;
 mod meaning;
+mod new_files;
 mod organise;
 pub(crate) mod profiles;
 mod pseudonyms;
@@ -28,13 +33,15 @@ use std::sync::Arc;
 
 use kalamu_core::{JobId, ProjectArchive, SetupId, SourceId};
 use kalamu_projects::Projects;
+use kalamu_shell::new_files::Looker;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 
 pub use args::ProjectsArgs;
-use args::{Action, CollectionAction, ExportAction, MemoAction};
+use args::{Action, CollectionAction, ExportAction, MemoAction, NewFilesAction};
+pub(crate) use files::say_written;
 pub(crate) use find::{project as find_project, refused};
 pub(crate) use search::open_search;
 
@@ -51,6 +58,15 @@ impl<'a> Ctx<'a> {
             shell,
             projects: Projects::new(shell.store.clone(), shell.store.clone()),
             archive: shell.store.clone(),
+        }
+    }
+
+    /// What looks in the projects' folders for what is new, as the app's page does.
+    pub fn looker(&self) -> Looker {
+        Looker {
+            projects: self.projects.clone(),
+            exports: self.shell.exports.clone(),
+            data: self.shell.data.clone(),
         }
     }
 }
@@ -186,6 +202,11 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
             folder,
             relink,
         } => files::find_originals(c, &project, &folder, relink, out),
+        Action::NewFiles {
+            project,
+            left_out,
+            action,
+        } => new_files::dispatch(c, &project, left_out, action, out),
         Action::Memos { project, action } => files::memos(c, &project, action, out),
         Action::Export { what } => files::export(c, what, out),
         Action::Search(asked) => search::search(c, *asked, out),
@@ -205,5 +226,14 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Dictionary { project, action } => dictionary::dispatch(c, &project, action, out),
         Action::Pseudonyms { project, action } => pseudonyms::dispatch(c, &project, action, out),
         Action::Screen(asked) => screen::screen(c, *asked, out),
+        Action::Matrix {
+            project,
+            with_answers,
+            asked,
+        } => matrix::show(c, &project, *asked, with_answers, out),
+        Action::Continue(asked) => continued::go_on(c, *asked, out),
+        Action::Continued { project, selection } => {
+            continued::went_on(c, &project, selection.as_deref(), out)
+        }
     }
 }

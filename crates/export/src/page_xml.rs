@@ -83,9 +83,9 @@ impl Exporter for PageXmlExporter {
         Ok(layout
             .pages
             .iter()
-            .map(|laid| ExportFile {
-                suffix: ExportFormat::PageXml.page_suffix(laid.number),
-                bytes: page(doc, laid).into_bytes(),
+            .map(|laid| {
+                let suffix = ExportFormat::PageXml.page_suffix(laid.number);
+                ExportFile::new(suffix, page(doc, laid).into_bytes())
             })
             .collect())
     }

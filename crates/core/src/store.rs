@@ -54,10 +54,24 @@ impl Correction {
         })
     }
 
+    /// Whether it changes what the model answered: not a piece only marked as reviewed, nor a
+    /// page of a bibliography whose references were only checked
+    /// ([`crate::analysis::PageContext::only_checked`]). The store's counts say the same.
+    pub fn changes(&self) -> bool {
+        let only_checked = |answers: &[crate::FieldAnswer]| {
+            let kept = answers.first().and_then(|a| a.context.as_ref());
+            kept.is_some_and(|context| context.only_checked)
+        };
+        self.text.is_some() || self.fields.as_deref().is_some_and(|f| !only_checked(f))
+    }
+
     /// The text the correction puts in place of the model's: an analysis's corrected answers
-    /// set out again by its `schema`, else the corrected text; none for a piece only marked as
-    /// reviewed. What the exports and the job page's latest result read.
+    /// set out again by its `schema`, else the corrected text; none for one that changes nothing
+    /// ([`Correction::changes`]). What the exports and the job page's latest result read.
     pub fn text_left(&self, schema: Option<&crate::AnalysisSchema>) -> Option<String> {
+        if !self.changes() {
+            return None;
+        }
         match (&self.fields, schema) {
             (Some(answers), Some(schema)) => Some(schema.render(answers)),
             _ => self.text.clone(),
@@ -336,6 +350,20 @@ pub trait JobStore: Send + Sync {
         }
         Ok(out)
     }
+    /// When the answers stored under `keys` were given, by key, read together; a key with
+    /// nothing stored is left out.
+    fn answered_at(
+        &self,
+        keys: &[CacheKey],
+    ) -> Result<std::collections::HashMap<String, crate::Timestamp>, StoreError> {
+        let mut out = std::collections::HashMap::with_capacity(keys.len());
+        for key in keys {
+            if let Some(result) = self.cached_result(key)? {
+                out.insert(key.0.clone(), result.created_at);
+            }
+        }
+        Ok(out)
+    }
     /// What a job's own calls cost, in US dollars: the results its pieces stored, not those
     /// reused from the cache, the answers billed but refused ([`Charge`]), and the passages
     /// corrected from its review.
@@ -531,6 +559,26 @@ pub trait JobStore: Send + Sync {
     /// Keeps a snapshot of corrected text; one already kept under its id is left as it is.
     fn put_snapshot(&self, snapshot: &crate::Snapshot) -> Result<(), StoreError>;
     fn snapshot(&self, id: &str) -> Result<crate::Snapshot, StoreError>;
+    /// The pages or parts each of these frozen texts lacks ([`crate::Snapshot::missing`]), by
+    /// the text's id, read together; one that lacks none, or is no longer kept, is left out.
+    /// Where the store can, the texts themselves are not read.
+    fn snapshots_missing(
+        &self,
+        ids: &[&str],
+    ) -> Result<std::collections::HashMap<String, Vec<u32>>, StoreError> {
+        let mut out = std::collections::HashMap::new();
+        for id in ids {
+            match self.snapshot(id) {
+                Ok(snapshot) if snapshot.missing.is_empty() => {}
+                Ok(snapshot) => {
+                    out.insert(snapshot.id, snapshot.missing);
+                }
+                Err(StoreError::NotFound) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
     /// Keeps one snapshot of a comparison's reference (#361) with its text, both or neither;
     /// deleting the comparison deletes the link and the text, deleting the job it was taken
     /// from deletes neither.

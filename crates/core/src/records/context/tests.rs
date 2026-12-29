@@ -16,6 +16,7 @@ fn column(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -211,11 +212,13 @@ fn a_value_completed_is_kept_beside_its_cell_only_where_its_words_are_found() {
     assert_eq!(rows[1][1].inferred, None);
     assert_eq!(
         settled[0].context,
-        Some(PageContext {
+        Some(Box::new(PageContext {
             before: Before::Read,
             continues: false,
             left_out: 1,
-        })
+            rows: Vec::new(),
+            only_checked: false,
+        }))
     );
 }
 
@@ -309,6 +312,9 @@ fn a_page_follows_the_one_before_it_and_not_one_further_on() {
     assert!(follows(&half(3, PageHalf::Right), &half(4, PageHalf::Left)));
     assert!(!follows(&half(3, PageHalf::Left), &half(4, PageHalf::Left)));
     assert!(!follows(&PieceRef::Whole, &page(1)));
+    let passage = |number| PieceRef::Passage { number };
+    assert!(follows(&passage(1), &passage(2)));
+    assert!(!follows(&passage(1), &passage(3)) && !follows(&passage(1), &page(2)));
 }
 
 #[test]

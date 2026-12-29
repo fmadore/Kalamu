@@ -6,12 +6,12 @@ why it is built as it is in the [decisions](decisions/). A finished item leaves 
 
 ## Where things stand
 
-On 27 December 2026:
+On 28 December 2026:
 
 | Where | Version |
 | --- | --- |
 | [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.3.0](release-2.3.0.md), since 27 December |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.16.0, since 16 December; 2.2.0 submitted on 23 December |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 2.2.0; 2.3.0 submitted |
 | Mac App Store | No version yet; 2.2.0 submitted on 23 December |
 
 What was tried by hand on real machines is in the test passes for
@@ -24,8 +24,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **The stores**: 2.2.0 was submitted to both on 23 December. Follow Microsoft's certification and
-  Apple's review, then submit 2.3.0 ([store-listing.md](store-listing.md)).
+- **The stores**: follow Microsoft's certification of 2.3.0 and Apple's review of 2.2.0, sent on
+  23 December, then submit 2.3.0 to Apple ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
@@ -84,12 +84,15 @@ what its row lists gets an issue of its own when the work is taken up.
 | Reviewed-result snapshots | Frozen structured results (analyses, tables of contents), reviewed-only snapshots, snapshot retention policy | [#47](https://github.com/fmadore/Kalamu/issues/47) (closed) |
 | Project dictionary | Live large-field merge evaluation, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
 | Multi-step workflows | Multi-input steps (text + accepted dictionary), project-level & export steps, engine-computed whole-run estimates, reusing prior review corrections across reruns | [#49](https://github.com/fmadore/Kalamu/issues/49) (closed) |
+| Reviewed selections given to a pipeline | Items of a table of contents, rows of a register, the dictionary's version, a project's export as a step | [#671](https://github.com/fmadore/Kalamu/issues/671) |
+| Literature review matrix | A synthesis of competing interpretations from passages the researcher chose, what the documents selected leave uncovered | [#675](https://github.com/fmadore/Kalamu/issues/675) |
+| References a publication cites | Works cited in footnotes and archival sources; the same work met in several publications brought together; a look-up in a catalogue, asked each time and shown beside what is printed; the prompt tried live on a scan and in Arabic (`roadmap-references`, one of the [live checks](development.md#live-checks)) | [#664](https://github.com/fmadore/Kalamu/issues/664) |
 | Document units (items) | Sub-page boundaries (columns/passages), printed page numbers, reusing whole-issue extractions, items as project documents, bounded combining for huge issues, image-document items | [#50](https://github.com/fmadore/Kalamu/issues/50) |
 | Ordered image documents | Reordering/editing pages on existing jobs, multi-image analyses, adding image documents to projects before a job, pairing existing transcriptions with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) (closed) |
 | Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) (closed) |
 | Context-aware processing | Next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
-| Quality review queue | Optional versioned field validation rules, invalid evidence-anchor flags (with `#47`) | [#85](https://github.com/fmadore/Kalamu/issues/85) (closed) |
+| Quality review queue | Optional versioned field validation rules | [#85](https://github.com/fmadore/Kalamu/issues/85) (closed) |
 | Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a check that a glossary was followed, a page much shorter or longer than its source pointed out, the guide on where small offline models fail (variant readings, verse) | [#167](https://github.com/fmadore/Kalamu/issues/167) (closed) |
 | Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |
 | Assisted pseudonymisation | Optional replacement table in project file, additional export formats, model-proposed replacements, contextual identifiers & audio muting | [#214](https://github.com/fmadore/Kalamu/issues/214) (closed) |
@@ -100,15 +103,14 @@ what its row lists gets an issue of its own when the work is taken up.
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
 | Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample | [#494](https://github.com/fmadore/Kalamu/issues/494) |
-| Quotations of a draft | Tried on real chapters, `.odt` drafts, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) (closed) |
+| Quotations of a draft | Tried on real chapters, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) (closed) |
 | Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) (closed) |
 | Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) (closed) |
 
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
 ([#587](https://github.com/fmadore/Kalamu/issues/587)), which model reads a project best
-([#588](https://github.com/fmadore/Kalamu/issues/588)), what is new in a project's folders
-([#589](https://github.com/fmadore/Kalamu/issues/589)) and more kinds of file
-([#590](https://github.com/fmadore/Kalamu/issues/590)).
+([#588](https://github.com/fmadore/Kalamu/issues/588)) and, now that LibreOffice files are read, EPUB, saved
+web pages and RTF ([#590](https://github.com/fmadore/Kalamu/issues/590)).
 
 ### 5. Smaller open items
 

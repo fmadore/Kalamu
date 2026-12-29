@@ -246,11 +246,28 @@ export const pipeline = {
 		`${model} lists each page’s entries in reading order, in your columns`,
 	recordsTable:
 		'One row per entry, with its file, page and place on the page, ready for a spreadsheet',
+	/** The works a publication cites, one row each (Extract bibliographic references). */
+	referencesSource: 'A publication: a PDF, a scan or its text',
+	referencesPages: 'The pages of its bibliography, or every page',
+	referencesChosen: 'The pages you chose, one piece per page',
+	referencesRead: (model: string) =>
+		`${model} copies each reference as it is printed, then notes its parts`,
+	referencesContext: 'Each page is read with the page before, for a reference that runs on',
+	referencesTable:
+		'One row per work cited, with its page, ready for Zotero, LaTeX or a spreadsheet',
 	/** The heading of the records table's column of page numbers. */
 	recordsPage: 'Page',
 	/** Stand-ins for a prompt's fields, when it has none to show. */
 	exampleFields: ['Summary', 'People', 'Places', 'Tone'],
 	document: (n: number) => `Document ${n}`,
+	video: (n: number) => `Video ${n}`,
+	/** Stand-ins for the closed questions, until a question set is chosen. */
+	question: (n: number) => `Question ${n}`,
+	decisionSource: 'Pictures, PDFs, texts, recordings or videos',
+	decisionRead: (model: string) =>
+		`${model} answers your closed questions, and says how sure it is of each answer`,
+	decisionPieces: 'Asked about each page on its own; about a text or a video, whole',
+	decisionTable: 'A table of the answers: one row per file, one column per question',
 	audioSource: 'A recording',
 	// The length of a piece is DEFAULT_PIECE_MS in crates/media/src/audio.rs.
 	audioCut: (pieces: number, minutes: number): string =>

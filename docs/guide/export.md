@@ -23,6 +23,7 @@ Every file holds the text **as you corrected it**. New job offers the formats th
 | Searchable PDF | Your PDF with the text behind the picture, so that it can be searched and copied. Made only from a PDF |
 | ALTO XML, PAGE XML | The text with its place on the page, for digital libraries, Transkribus or eScriptorium. Needs a model that gives places, or a [correction](correct.md#keep-the-words-in-their-place) of its text |
 | TEI XML | A scholarly edition, to go on encoding in Oxygen, FairCopy or TEI Publisher |
+| BibTeX (`.bib`), RIS (`.ris`), CSL JSON (`.csl.json`) | The works a publication cites, in [Zotero, EndNote or LaTeX](references.md#open-them-in-zotero). Made only by **Extract bibliographic references** |
 | REFI-QDA project (`.qdpx`) | Interviews and coded passages in [your qualitative analysis software](#for-nvivo-maxqda-or-atlasti) |
 
 When several models read the same files, only those that give places have a searchable PDF, ALTO XML or

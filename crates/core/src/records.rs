@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
-use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue};
+use crate::{
+    AnalysisSchema, ExportFormat, Field, FieldAnswer, FieldKind, FieldValue, bibliography,
+};
 
 pub mod context;
 
@@ -27,6 +29,20 @@ pub fn group(schema: &AnalysisSchema) -> Option<&Field> {
 /// Whether an analysis of these fields reads page by page, one row per entry.
 pub fn is_records(schema: &AnalysisSchema) -> bool {
     group(schema).is_some()
+}
+
+/// The formats an analysis of these fields starts with, given the researcher's `usual` ones:
+/// rows are read in a spreadsheet, added to them; a bibliography has its own, as a table of
+/// contents does.
+pub fn starting_formats(schema: &AnalysisSchema, usual: &[ExportFormat]) -> Vec<ExportFormat> {
+    if bibliography::is_bibliography(schema) {
+        return bibliography::STARTING_FORMATS.to_vec();
+    }
+    let mut formats = usual.to_vec();
+    if is_records(schema) && !formats.contains(&ExportFormat::Xlsx) {
+        formats.push(ExportFormat::Xlsx);
+    }
+    formats
 }
 
 /// The group's columns, in order; none for an analysis that is not records.
@@ -239,7 +255,7 @@ pub fn corrected_rows(
 }
 
 /// A row with one answer per column, in the columns' order: a column the row lacks is empty.
-fn complete(columns: &[Field], row: &[FieldAnswer]) -> Vec<FieldAnswer> {
+pub(crate) fn complete(columns: &[Field], row: &[FieldAnswer]) -> Vec<FieldAnswer> {
     columns
         .iter()
         .map(|column| {
@@ -257,7 +273,7 @@ fn complete(columns: &[Field], row: &[FieldAnswer]) -> Vec<FieldAnswer> {
         .collect()
 }
 
-fn empty(column: &Field) -> FieldValue {
+pub(crate) fn empty(column: &Field) -> FieldValue {
     match column.kind {
         FieldKind::List { .. } | FieldKind::Choices { .. } => FieldValue::List(Vec::new()),
         _ => FieldValue::Text(String::new()),

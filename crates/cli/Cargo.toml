@@ -55,7 +55,7 @@ kalamu-storage.workspace = true
 kalamu-store.workspace = true
 reqwest.workspace = true
 # A key typed unseen at a terminal for `keys save` (Apache-2.0).
-rpassword = "7.5.5"
+rpassword = "8.0.0"
 serde.workspace = true
 serde_json.workspace = true
 # The proofs the app and the command line exchange over the local channel (`handshake.rs`).

@@ -47,6 +47,55 @@ fn a_model_says_why_it_cannot_run() {
     );
 }
 
+/// A prompt that quotes the text it reads has nothing to quote in a scan or a recording: said
+/// before the job is started, as the new job would refuse it, and for no other prompt or file.
+#[test]
+fn a_prompt_that_quotes_its_text_says_which_set_up_waits_for_one() {
+    let f = fixture();
+    let path = f.dir.path().join("article.txt");
+    std::fs::write(&path, "Un article.").unwrap_or_else(|e| panic!("{e}"));
+    let text = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let catalog = kalamu_catalog::Catalog::bundled();
+    let choice = |preset: &str| {
+        let mut choice = catalog.choice_of(Task::Analysis, &fake(), "fake-model", None);
+        choice.preset_id = Some(preset.into());
+        choice
+    };
+    let ask = |kinds: &[InputKind]| ResolvedSetupsAsk {
+        task: Task::Analysis,
+        setups: vec![
+            choice("analysis.summary_publication"),
+            choice("analysis.literature_evidence"),
+        ],
+        sources: Some(
+            kinds
+                .iter()
+                .map(|kind| SourceFile {
+                    kind: *kind,
+                    ..text.clone()
+                })
+                .collect(),
+        ),
+        needs: Vec::new(),
+        kept_here: false,
+    };
+    let waiting = |kinds: &[InputKind]| {
+        let resolved = f.engine.resolve_setups(&ask(kinds));
+        let found: Vec<usize> = resolved
+            .blockers
+            .iter()
+            .filter(|b| b.reason == Blocker::NeedsText)
+            .map(|b| b.setup)
+            .collect();
+        assert!(found.is_empty() || !resolved.ready);
+        found
+    };
+    assert!(waiting(&[InputKind::Text]).is_empty());
+    assert_eq!(waiting(&[InputKind::Text, InputKind::Pdf]), [1]);
+    assert_eq!(waiting(&[InputKind::Image]), [1]);
+    assert_eq!(waiting(&[InputKind::Audio]), [1]);
+}
+
 struct NoKeys;
 
 impl KeySource for NoKeys {

@@ -30,7 +30,7 @@ pub use unplaced::Unplaced;
 pub(crate) use untouched::Found;
 pub(crate) use whole::write_atomic;
 pub use whole::write_whole;
-pub use written::{WrittenFrom, written_from};
+pub use written::{WrittenFrom, is_a_result, written_from};
 
 impl Engine {
     /// Writes the outputs of each set-up whose pieces of a source are [`settled`]; true when one
@@ -346,6 +346,9 @@ pub(crate) fn write_format(
     let mut written = Vec::with_capacity(files.len());
     for file in files {
         let path = result_path(dir, base, &file.suffix, &document.source.path);
+        if file.only_over && !path.is_file() {
+            continue;
+        }
         write_atomic(&path, &file.bytes)?;
         let listed = listed(&path, &file.bytes);
         written.push(Written { path, listed });

@@ -14,8 +14,9 @@ total_usd: number | null,
  */
 total_economy_usd: number | null, 
 /**
- * The pages a sample reads of the first document, numbered from 1, for New job's diagram
- * (#215): left out when every page is read, or the document's pages are not known.
+ * The pages read of the first document, numbered from 1, when they are not all of them (a
+ * sample, or those chosen), for New job's diagram (#215): left out when every page is read,
+ * or the document's pages are not known.
  */
 sample_page_numbers?: Array<number>, 
 /**

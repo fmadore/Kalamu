@@ -1,8 +1,8 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.16.0 is live and 2.2.0 was submitted on 23 December 2026
-(the first version, 1.0.0, was certified on 2 November 2026), in
+first, where 2.2.0 is live and 2.3.0 is submitted (as of 28 December 2026; the first version,
+1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where no
 version is published yet and 2.2.0 was submitted on 23 December 2026. The
@@ -25,12 +25,11 @@ screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). I
 add French (France) under **Store listings** → *Manage additional languages*, then fill it from
 [French (France)](#french-france) below. German follows once the interface is translated.
 
-*What's new* holds two texts. 2.3.0's covers what came since 2.2.0. 2.2.0's, submitted on
-23 December 2026, also covers 2.0.0 and 2.1.0, which did not go to the Store; it leaves this page
-once that version is live. If 2.3.0 is submitted before then, paste both, cut to 1,500 characters.
+*What's new* holds 2.3.0's text, which covers what came since 2.2.0. A version's text leaves this
+page once the next one is submitted and it is live.
 
-**If 2.2.0 has to be submitted again, leave TEI out**: the description, the features and the French
-texts name TEI export, which comes with 2.3.0. Paste those blocks as they are at the `v2.2.0` tag.
+**If 2.3.0 has to be submitted again, paste its blocks as they are at the `v2.3.0` tag**: those
+here also name sideways pages, a check that comes with the next version.
 
 **Before pasting**, replace the provider model names if the catalogue has changed, and check
 that the features listed still match the app.
@@ -87,28 +86,6 @@ Offline: transcribe Kazakh, Kyrgyz, Uzbek, Tajik and Turkmen; read print from Ce
 Fixed: Kalamu asks before downloading any model too large for your computer.
 ```
 
-### What's new in this version — 2.2.0
-
-```text
-Sort thousands of files with your own closed questions, search images and recordings by meaning, run stronger offline models, and use Kalamu from the command line. This update brings everything added since 1.16.0.
-
-Quick decision: ask each text, page, recording or video questions such as "Is this page handwritten?" and get a probability for each answer, with Gemini Decision 2 or, except for videos, offline. Sort and decide then files them as kept, set aside or to check. Write your questions in Prompts › Question sets.
-
-Offline models stay loaded between pages, and the next page is prepared ahead. New: LightOnOCR-3 4B, Soma-1X Lite for African languages and historical handwriting, larger Gemma 4 models, Qwen 4 and Mistral 5 Nano. Kalamu says which ones suit your computer.
-
-Search by meaning can also find images, PDF pages, recordings and videos, on this computer.
-
-Read a YouTube video can describe what is shown as well as what is said.
-
-Cloud models: Gemini Helium, Claude Opus 5.6 and Sonnet 5.6, Mistral 5 Flash and Nano, and Voxtral 3.1.
-
-Command line: kalamu-cli now comes with the app, to run jobs, projects and searches from a terminal, even while Kalamu is open.
-
-Also: costs shown in euros, pounds or other currencies, and .mov, .mkv, .webm and .avi videos read directly.
-
-Fixed: merging documents keeps their memos and descriptions, unsaved notes ask before you leave, and long offline answers no longer time out.
-```
-
 ### Features — one feature per line
 
 ```text
@@ -129,7 +106,7 @@ Save roughly half on large collections with cheaper mode using your provider's 2
 Interrupted jobs resume where they stopped so you never pay twice; long jobs keep running in the background when closed
 Save job settings as reusable pipelines, or chain pipelines into multi-step workflows that pause for your review
 Export to text, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, searchable PDF, ALTO XML, PAGE XML, and TEI, each with provenance.json
-Pre-flight file checks flag double-page spreads, low resolution, duplicate or blurred photos, and quiet audio, with suggested fixes
+Pre-flight file checks flag double-page spreads, sideways pages, low resolution, duplicate or blurred photos, and quiet audio, with suggested fixes
 API keys stay in Windows Credential Manager and files go straight to your chosen provider, with no telemetry or developer server
 Light and dark themes, native Windows x64 and ARM64 support, free and open source under the MIT licence
 ```
@@ -226,28 +203,6 @@ Hors ligne : transcrivez le kazakh, le kirghize, l’ouzbek, le tadjik et le tu
 Corrigé : Kalamu demande confirmation avant de télécharger tout modèle trop grand pour votre ordinateur.
 ```
 
-### Nouveautés de cette version — 2.2.0
-
-```text
-Triez des milliers de fichiers avec vos propres questions fermées, cherchez images et enregistrements par le sens, utilisez de meilleurs modèles hors ligne et la ligne de commande. Cette mise à jour réunit tous les ajouts depuis 1.16.0.
-
-Décision rapide : posez à chaque texte, page, enregistrement ou vidéo des questions comme « Cette page est-elle manuscrite ? » et obtenez une probabilité par réponse, avec Gemini Decision 2 ou, sauf pour les vidéos, hors ligne. Trier et décider classe ensuite les fichiers. Écrivez vos questions dans Prompts › Jeux de questions.
-
-Les modèles hors ligne restent chargés entre les pages. Nouveaux : LightOnOCR-3 4B, Soma-1X Lite (langues africaines, manuscrits historiques), de plus grands Gemma 4, Qwen 4 et Mistral 5 Nano. Kalamu dit lesquels conviennent à votre ordinateur.
-
-La recherche par le sens trouve aussi images, pages de PDF, enregistrements et vidéos, sur cet ordinateur.
-
-Une vidéo YouTube peut être décrite pour ce qu’elle montre, pas seulement transcrite.
-
-Modèles en ligne : Gemini Helium, Claude Opus 5.6 et Sonnet 5.6, Mistral 5 Flash et Nano, Voxtral 3.1.
-
-Ligne de commande : kalamu-cli accompagne l’application, même pendant que Kalamu est ouvert.
-
-Aussi : coûts affichés en euros ou dans d’autres devises ; vidéos .mov, .mkv, .webm et .avi lues directement.
-
-Corrigé : fusionner des documents garde leurs mémos et descriptions ; les longues réponses hors ligne n’expirent plus.
-```
-
 ### Fonctionnalités — une par ligne
 
 ```text
@@ -268,7 +223,7 @@ Voir le coût estimé avant tout envoi, et tester un long document sur trois pag
 Les traitements interrompus reprennent là où ils se sont arrêtés sans rien payer deux fois ; les longs traitements tournent fenêtre fermée
 Enregistrer les réglages d’un traitement comme configuration, ou enchaîner des étapes avec des pauses pour votre relecture
 Exporter en texte, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, PDF interrogeable, ALTO XML, PAGE XML et TEI avec provenance.json
-Vérifier vos fichiers avant envoi : doubles pages, faible résolution, photos floues ou en double et audio trop faible, avec corrections
+Vérifier vos fichiers avant envoi : doubles pages, pages couchées, faible résolution, photos floues ou en double et audio trop faible, avec corrections
 Clés d’API stockées dans le Gestionnaire d’identification de Windows ; fichiers envoyés directement au fournisseur choisi, sans télémétrie
 Thèmes clair et sombre, versions natives Windows x64 et ARM64, gratuit et open source sous licence MIT
 ```
@@ -625,8 +580,8 @@ App Store Connect's limits, checked when this text was written: name and subtitl
 characters, promotional text 170, description 4,000, keywords 100 (comma-separated, without
 spaces after the commas, and no other company's trademark, Guideline 2.3.7), review notes
 4,000. The text here fits: name 6, subtitle 25, promotional
-text 163, description 3961, keywords 100,
-review notes 3401.
+text 163, description 3987, keywords 100,
+review notes 3850.
 
 Differences from the Microsoft Store text: macOS words (the Keychain, "your Mac"); no Buy Me a
 Coffee line, since the store build hides that link as well as the external **Get a key** links to
@@ -663,22 +618,22 @@ Read scanned archives and manuscripts, transcribe interviews, and analyse texts 
 ### Description
 
 ```text
-Kalamu is a free desktop app for researchers working with scanned archives, manuscripts, oral-history interviews, and text collections. Run your sources through Google Gemini, OpenAI, Anthropic Claude, or Mistral with your own API key, or work completely offline, then check every line beside its source. Kalamu estimates costs before sending anything; cloud usage is billed directly by your provider. After a one-time download, you can also transcribe audio, read printed pages, and run local text analyses on your Mac for free.
+Kalamu is a free desktop app for researchers working with scanned archives, manuscripts, oral-history interviews, and text collections. Run your sources through Google Gemini, OpenAI, Anthropic Claude, or Mistral with your own API key, or work completely offline, then check every line beside its source. Kalamu estimates costs before sending anything; cloud usage is billed directly by your provider. After a one-time download, transcribing audio, reading printed pages, and analysing texts on your Mac are free.
 
 EXTRACT AND CORRECT TEXT
-Read printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Combine photographs of the same file into one document, or read a digitised volume from a library's IIIF manifest address. Pre-flight checks flag double-page spreads, low-resolution scans, duplicate or blurred photos, and quiet audio. Test a long document on three pages first. Clean up noisy digital-library OCR or translate texts side by side with the original.
+Read printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Combine photographs of one file into a document, or read a digitised volume from a library's IIIF manifest. Checks flag double-page spreads, sideways pages, low-resolution scans, duplicate or blurred photos, and quiet audio. Test a long document on three pages first. Clean up noisy digital-library OCR or translate texts side by side with the original.
 
 TRANSCRIBE
-Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper (on your Mac's GPU), Cohere Transcribe 2 (fourteen languages) and GigaAM (Central Asia, the Caucasus and Russian) transcribe with no account or key, with optional offline speaker labelling, keeping all audio local. With Gemini, transcribe public YouTube videos straight from their link.
+Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper (on your Mac's GPU), Cohere Transcribe 2 (fourteen languages) and GigaAM (Central Asia, the Caucasus and Russian) transcribe with no account or key, with optional speaker labelling, keeping all audio local. With Gemini, transcribe public YouTube videos from their link.
 
 CONTENTS AND ANALYSES
-Turn a newspaper issue, archival file, or book into a table of contents with one entry per article and page numbers. Analyse texts with custom fields: summaries, named people and places, tone, or themes from your own codebook. Extract themes and verbatim quotes (with speaker and timestamp) from interview transcripts. Offline, Google's Gemma 4 E4B and E2B run analyses on your Mac; they are weaker than cloud models, so check their output carefully.
+Turn a newspaper issue, archival file, or book into a table of contents with one entry per article and page numbers. Analyse texts with custom fields: summaries, named people and places, tone, or themes from your own codebook. Extract themes and verbatim quotes (with speaker and timestamp) from interview transcripts. Offline, Google's Gemma 4 E4B and E2B run analyses on your Mac; they are weaker than cloud models, so check their output.
 
 CHECK EVERY RESULT
-Every page sits beside its text, and every recording beside its transcript. Your edits live in a separate layer so raw AI output is never overwritten. Overlay detected text regions on a scan, draw your own box around a faint line or marginal note to re-read just that section, and compare two models on the same pages with inline diff highlighting and error rates.
+Every page sits beside its text, and every recording beside its transcript. Your edits live in a separate layer so raw AI output is never overwritten. Overlay detected text regions on a scan, draw a box around a faint line or marginal note to re-read just that part, and compare two models on the same pages, with their differences marked and error rates.
 
 PROJECTS
-Organise documents with collections and tags, keeping every result produced from each source. Search across your project by keywords or by meaning, and explore similar texts on a 2D map. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages. Reconcile people, places, and terms in a project dictionary. Save a whole project as one portable file, verify its integrity before relying on it, and chain reusable pipelines into workflows that pause for your review.
+Organise documents with collections and tags, every result kept with its source. Search across your project by keywords or by meaning, and explore similar texts on a 2D map. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages. Reconcile people, places, and terms in a project dictionary. Save a whole project as one file whose integrity can be verified, and chain pipelines into workflows that pause for your review.
 
 SAFE FOR LARGE JOBS
 Work is saved piece by piece: interrupted jobs resume where they stopped without paying twice. Switch on cheaper mode to use your provider's batch service at roughly half the standard price.
@@ -687,7 +642,7 @@ OPEN FORMATS
 Export to plain text, Markdown, Word, JSON, CSV, Excel, subtitles, searchable PDF, ALTO XML, PAGE XML, and TEI XML, each with a provenance.json file recording the model, prompt, and settings for your methods section.
 
 YOUR DATA
-Before your first job with any cloud provider, Kalamu explains what will be sent and asks for confirmation. Files go straight from your Mac to your provider; offline, nothing leaves your Mac. API keys stay in the macOS Keychain. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions or credits. AI output can sound fluent while being wrong, so check a sample against the original source.
+Before your first job with a cloud provider, Kalamu says what will be sent and asks you to confirm. Files go straight from your Mac to your provider; offline, nothing leaves your Mac. API keys stay in the macOS Keychain. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions or credits. AI output can sound fluent and be wrong, so check a sample against the source.
 
 Requires macOS 14 or later on Apple Silicon. Interface and user guide in English and French; documents in any language your chosen model reads. Free and open source (MIT).
 
@@ -704,9 +659,9 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. If it asks, 2.3.0's
-[text](#whats-new-in-this-version--230) works as it is. 2.2.0's works without its *Command line*
-paragraph and those words in its first sentence: the Mac App Store build does not carry
-`kalamu-cli`.
+[text](#whats-new-in-this-version--230) works as it is. 2.2.0's, on this page at the `v2.3.0` tag,
+works without its *Command line* paragraph and those words in its first sentence: the Mac App Store
+build does not carry `kalamu-cli`.
 
 ### URLs and copyright
 

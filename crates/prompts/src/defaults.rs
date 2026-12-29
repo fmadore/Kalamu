@@ -9,7 +9,8 @@
 //! faithful, searchable), the entities its NER rules and the tone its sentiment scales (labels,
 //! never numbers, with a reason), without their collection-specific parts. The scholarly
 //! publication summary has no ancestor there: its fields follow what a social-science literature
-//! review compares. The image description has none either: it keeps the summary's rules (only
+//! review compares; the evidence for one (#670) asks fewer questions and each answer with the
+//! passages that show it. The image description has none either: it keeps the summary's rules (only
 //! what the source shows, no inference, the first sentence on its own) for what an image shows,
 //! and lists only the names its own text gives (#168).
 //!
@@ -86,12 +87,14 @@ fn field(label: &str, instructions: &str, kind: FieldKind, reason: bool) -> Fiel
         kind,
         reason,
         no_dictionary: false,
+        part: None,
     }
 }
 
 fn field_no_dict(label: &str, instructions: &str, kind: FieldKind, reason: bool) -> Field {
     Field {
         no_dictionary: true,
+        part: None,
         ..field(label, instructions, kind, reason)
     }
 }
@@ -243,6 +246,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         made_for: None,
     },
     Default {
+        id: "analysis.literature_evidence",
+        task: Task::Analysis,
+        name: "Evidence for a literature review",
+        description: "The central argument, the sources used, the findings and the limitations an article, chapter or book states, each with the passages that show it, found word for word in the text with their page.",
+        instructions: include_str!("../defaults/analysis-literature-evidence.md"),
+        user_prompt: analysis::EVIDENCE_REQUEST,
+        schema: Some(analysis::literature_evidence),
+        merge: None,
+        dense: false,
+        made_for: None,
+    },
+    Default {
         id: "analysis.entities",
         task: Task::Analysis,
         name: "People, places and organisations",
@@ -322,6 +337,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         instructions: include_str!("../defaults/records-register.md"),
         user_prompt: records::RECORDS_REQUEST,
         schema: Some(records::register),
+        merge: None,
+        dense: false,
+        made_for: None,
+    },
+    Default {
+        id: "analysis.references",
+        task: Task::Analysis,
+        name: "Bibliographic references, one row per work cited",
+        description: "The reference list of an article, a book or a thesis: every work cited, in printed order, as printed and part by part (authors, date, title, where it was published, pages, DOI), to check against the page and bring into Zotero.",
+        instructions: include_str!("../defaults/records-references.md"),
+        user_prompt: records::REFERENCES_REQUEST,
+        schema: Some(records::references),
         merge: None,
         dense: false,
         made_for: None,

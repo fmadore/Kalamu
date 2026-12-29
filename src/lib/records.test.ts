@@ -5,13 +5,19 @@ import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import {
 	allRecords,
+	analysisFormats,
+	BIBLIOGRAPHY_FORMATS,
 	cellText,
 	columnsOf,
 	groupOf,
+	isBibliography,
 	pageBeforeCost,
 	pageContextOf,
 	readingRule,
-	rowsOf
+	REFERENCE_FORMATS,
+	rowsOf,
+	suitedFormats,
+	withoutReferences
 } from './records.js';
 
 const text = (key: string): Field => ({
@@ -36,6 +42,17 @@ const register: AnalysisSchema = {
 
 const summary: AnalysisSchema = { fields: [text('summary')] };
 
+/** One row per work cited: some of its columns are the parts of a reference. */
+const bibliography: AnalysisSchema = {
+	fields: [
+		{
+			...register.fields[0],
+			key: 'references',
+			kind: { type: 'entries', fields: [{ ...text('printed'), part: 'printed' }, text('mine')] }
+		}
+	]
+};
+
 describe('records', () => {
 	it('are an analysis whose only field is a repeating group', () => {
 		expect(groupOf(register)?.key).toBe('entries');
@@ -51,6 +68,24 @@ describe('records', () => {
 		expect(allRecords([register, summary])).toBe(false);
 		expect(allRecords([register, undefined])).toBe(false);
 		expect(allRecords([])).toBe(false);
+	});
+
+	it('are a bibliography when a column is a part of a reference', () => {
+		expect(isBibliography(bibliography)).toBe(true);
+		expect(isBibliography(register)).toBe(false);
+		expect(isBibliography(summary)).toBe(false);
+		expect(isBibliography(undefined)).toBe(false);
+	});
+
+	it('are written as the files their readers open, a bibliography’s its own', () => {
+		expect(suitedFormats([summary])).toEqual([]);
+		expect(suitedFormats([register])).toEqual(['xlsx']);
+		expect(suitedFormats([bibliography, register])).toEqual(BIBLIOGRAPHY_FORMATS);
+		expect(suitedFormats([bibliography, summary])).toEqual([]);
+		expect(analysisFormats(register, ['docx'])).toEqual(['docx', 'xlsx']);
+		expect(analysisFormats(bibliography, ['docx'])).toEqual(BIBLIOGRAPHY_FORMATS);
+		expect(analysisFormats(summary, ['docx'])).toEqual(['docx']);
+		expect(withoutReferences(['docx', ...REFERENCE_FORMATS, 'xlsx'])).toEqual(['docx', 'xlsx']);
 	});
 
 	it('read a page’s rows and their cells, an empty page holding none', () => {

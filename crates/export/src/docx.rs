@@ -62,11 +62,15 @@ impl Exporter for DocxExporter {
                 }
             }
         }
-        let parts = if doc.task == Task::Contents {
+        let references = crate::references::list(doc);
+        let parts = if doc.task == Task::Contents || references.is_some() {
             0
         } else {
             doc.parts.len()
         };
+        for reference in references.iter().flatten() {
+            docx = docx.add_paragraph(said(reference, |run| run));
+        }
         for i in 0..parts {
             if let Some(marker) = crate::marker(doc, i) {
                 docx = docx.add_paragraph(said(&marker, heading));

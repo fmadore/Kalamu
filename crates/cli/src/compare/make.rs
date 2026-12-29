@@ -9,7 +9,7 @@ use kalamu_core::{Job, ProviderId, SourceId};
 use kalamu_engine::{CompareAsked, CompareDocuments, CompareEstimate, CompareRequest};
 use serde_json::json;
 
-use super::{Choice, Go, at_pace, nothing_to_pay};
+use super::{Choice, Go, nothing_to_pay};
 use crate::choose;
 use crate::commands::{Begin, Unreachable, agree, follow};
 use crate::exit::{CliError, Code};
@@ -142,7 +142,7 @@ pub(crate) async fn make(
         return Err(kalamu_engine::EngineError::SameSetup(request.model).into());
     }
     let providers = sent_to(shell, earlier, &request);
-    let price = at_pace(earlier.settings.pace, &estimate.estimate);
+    let price = estimate.estimate.at(earlier.settings.pace);
     say_estimate(shell, earlier, &request, &estimate, &providers, out);
     if go.estimate {
         return Ok(Code::Done);
@@ -181,7 +181,7 @@ fn say_estimate(
         .as_ref()
         .map_or(earlier.sources.len(), Vec::len);
     let model = format!("{}/{}", request.provider.as_str(), request.model);
-    let price = at_pace(earlier.settings.pace, &estimate.estimate);
+    let price = estimate.estimate.at(earlier.settings.pace);
     let cost = if nothing_to_pay(&estimate.estimate) {
         format!("nothing to pay for {model}: it runs on this computer")
     } else {

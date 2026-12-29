@@ -12,6 +12,11 @@ export function baseName(path: string): string {
 	return pathParts(path).pop() ?? '';
 }
 
+/** A file's name without its extension, `chapitre-2` for `chapitre-2.odt`. */
+export function withoutExtension(name: string): string {
+	return name.replace(/\.[^.]+$/, '');
+}
+
 /** A name offered for a file to save, made of a project's name, a document's title, a prompt's:
  * one name, never a path to somewhere else, without what Windows or macOS refuse in one. */
 export function offeredName(name: string): string {

@@ -355,6 +355,7 @@ fn assemble(
         search_generation: Arc::default(),
         search_preparation: Arc::default(),
         photo_check: Mutex::default(),
+        side_check: Mutex::default(),
         offline,
         keys,
         grants: Arc::new(grants),

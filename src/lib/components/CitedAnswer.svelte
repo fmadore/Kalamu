@@ -1,12 +1,14 @@
 <script lang="ts">
-	// An answer that quotes the text: one card per entry, a theme's name over its description and
-	// its quotations as the engine found them in the text, each with who speaks and when. A
-	// quotation plays in its transcript's review from its turn, or, without a recording, is shown
-	// where it stands in the text beside the answers. An entry's fields are typed anew, an entry or
-	// one quotation removed, each in the corrected answers and taken back from its toast; a
-	// quotation's words are never changed. One the researcher added from the text takes their
-	// blue rule and says so. Where a theme comes from (a choice) is a plain chip. In a comparison each set-up's cards stand under its
-	// siglum, not collated. What the engine could not find in the text is said under them.
+	// An answer that quotes the text: one card per entry (`CitedCard`), a theme's name over its
+	// description and its quotations, or an answer over the passages that show it. An entry's
+	// fields are typed anew, an entry or one quotation removed, an entry confirmed, one the model
+	// had no words for put back (`CitedLeftOut`), each in the corrected answers and taken back
+	// from its toast or its own button; a quotation's words are never changed. In a comparison
+	// each set-up's cards stand under its siglum, not collated. What the engine could not find in
+	// the text is said under them.
+	import CitedCard from './CitedCard.svelte';
+	import CitedEntryForm from './CitedEntryForm.svelte';
+	import CitedLeftOut from './CitedLeftOut.svelte';
 	import Icon from './Icon.svelte';
 	import { siglum } from '#lib/apparatus.js';
 	import type { Field } from '#lib/bindings/Field.js';
@@ -17,18 +19,21 @@
 		citedOf,
 		draftChanges,
 		entryDraft,
+		leftOutOf,
+		ownFields,
 		quoteStart,
-		saidBy,
+		wordsNotShown,
 		type Card,
-		type CardNote
+		type LeftOut
 	} from '#lib/cited.js';
 	import type { CitedAnswers } from '#lib/citedAnswers.svelte.js';
-	import { choiceLabel, messages } from '#lib/i18n/index.js';
+	import { messages } from '#lib/i18n/index.js';
 
 	let {
 		field,
 		setups,
 		answersOf,
+		modelOf,
 		comparing,
 		cited
 	}: {
@@ -36,13 +41,15 @@
 		setups: Setup[];
 		/** A set-up's answers as the researcher left them; none before it answered. */
 		answersOf: (s: Setup) => FieldAnswer[] | null;
+		/** A set-up's own answers, before the researcher corrected them. */
+		modelOf: (s: Setup) => FieldAnswer[];
 		comparing: boolean;
 		cited: CitedAnswers;
 	} = $props();
 	const m = messages();
 	const c = m.cited;
 
-	const own = $derived(field.kind.type === 'cited' ? field.kind.fields : []);
+	const own = $derived(ownFields(field));
 	/** The entry whose fields are being typed anew. */
 	const isEditing = (s: Setup, entry: number) =>
 		cited.editing?.setupId === s.id &&
@@ -51,6 +58,10 @@
 
 	/** The entry of the researcher's own being added to this field. */
 	const adding = $derived(cited.adding?.key === field.key ? cited.adding : null);
+
+	/** Whether an entry begins with a sentence (an answer) rather than a name: that field is then
+	 * typed in a box, not on one line. */
+	const sentences = $derived(field.kind.type === 'cited' && field.kind.answer === true);
 
 	function startAdding(s: Setup) {
 		cited.alone(() => {
@@ -72,7 +83,7 @@
 			s,
 			field.key,
 			[{ kind: 'add_entry', answers }],
-			c.entryAdded(title),
+			c.entryAdded(quoteStart(title, 10)),
 			{ entry: count },
 			null
 		);
@@ -86,6 +97,11 @@
 			const draft = entryDraft(value, own);
 			cited.editing = { setupId: s.id, key: field.key, entry, draft, before: { ...draft } };
 		});
+	}
+
+	function stopEditing(s: Setup, entry: number) {
+		cited.editing = null;
+		void cited.focus(s.id, field.key, { entry }, true);
 	}
 
 	async function saveEditing(s: Setup, entry: number) {
@@ -106,7 +122,7 @@
 	}
 
 	function removeEntry(s: Setup, card: Card, entry: number, count: number) {
-		const said = card.title ? c.entryRemoved(card.title) : c.thisRemoved;
+		const said = card.title ? c.entryRemoved(quoteStart(card.title, 10)) : c.thisRemoved;
 		const after = count > 1 ? { entry: Math.min(entry, count - 2) } : null;
 		cited.alone(
 			() =>
@@ -127,31 +143,36 @@
 		);
 	}
 
+	/** The researcher's word that an entry's passages support it, or takes it back: the button
+	 * keeps the focus, and is what takes it back. */
+	function confirm(s: Setup, entry: number, confirmed: boolean) {
+		const at = { entry, act: 'confirm' as const };
+		void cited.change(s, field.key, [{ kind: 'confirm', entry, confirmed }], null, at, at);
+	}
+
+	function putBack(s: Setup, entry: LeftOut, at: number) {
+		const said = c.putBackDone(quoteStart(entry.title || field.label, 10));
+		const after = { entry: entry.place };
+		cited.alone(
+			() => void cited.change(s, field.key, [{ kind: 'put_back', left_out: at }], said, after, null)
+		);
+	}
+
 	function keys(e: KeyboardEvent) {
-		if (e.key === 'Escape' && cited.editing) {
-			e.stopPropagation();
-			const at = { entry: cited.editing.entry };
-			const s = cited.editing.setupId;
-			cited.editing = null;
-			void cited.focus(s, field.key, at, true);
-		}
+		if (e.key !== 'Escape' || !cited.editing) return;
+		e.stopPropagation();
+		const { setupId, entry } = cited.editing;
+		cited.editing = null;
+		void cited.focus(setupId, field.key, { entry }, true);
 	}
 </script>
-
-{#snippet noteOf(note: CardNote)}
-	{const f = $derived(own.find((x) => x.key === note.key))}
-	{#if f?.kind.type === 'choice'}
-		<!-- A choice (where a theme comes from) said plainly, in the interface language. -->
-		<p class="chip origin">{f.label} <strong>{choiceLabel(f, note.value)}</strong></p>
-	{:else}
-		<p class="note own-direction">{note.value}</p>
-	{/if}
-{/snippet}
 
 {#each setups as s, i (s.id)}
 	{const answers = $derived(answersOf(s))}
 	{const value = $derived(answers ? citedOf(answers, field.key) : null)}
-	{const cards = $derived(cardsOf(value, own))}
+	{const cards = $derived(cardsOf(value, field, citedOf(modelOf(s), field.key)))}
+	{const leftOut = $derived(leftOutOf(value, field))}
+	{const first = $derived(!comparing && s.id === setups[0]?.id)}
 	{#if answers}
 		<div
 			class="cited"
@@ -173,163 +194,43 @@
 							{const edit = $derived(cited.editing)}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div class="edit" onkeydown={keys}>
-								{#each own as f, k (f.key)}
-									<label class="field">
-										<span>{f.label}</span>
-										{#if f.kind.type === 'choice'}
-											<select bind:value={edit.draft[f.key]}>
-												<option value=""></option>
-												{#each f.kind.values as v (v)}<option value={v}>
-														{choiceLabel(f, v)}
-													</option>{/each}
-											</select>
-										{:else if k === 0 && own.length > 1}
-											<!-- svelte-ignore a11y_autofocus -->
-											<input type="text" dir="auto" bind:value={edit.draft[f.key]} autofocus />
-										{:else}
-											<textarea class="own-direction" rows="2" bind:value={edit.draft[f.key]}
-											></textarea>
-										{/if}
-									</label>
-								{/each}
-								<div class="edit-actions">
-									<button
-										class="btn sm"
-										onclick={() => {
-											cited.editing = null;
-											void cited.focus(s.id, field.key, { entry: e }, true);
-										}}
-									>
-										{m.common.cancel}
-									</button>
-									<button
-										class="btn sm primary"
-										disabled={cited.busy}
-										onclick={() => saveEditing(s, e)}
-									>
-										{m.common.save}
-									</button>
-								</div>
+								<CitedEntryForm
+									fields={own}
+									bind:draft={edit.draft}
+									{sentences}
+									save={m.common.save}
+									busy={cited.busy}
+									onsave={() => saveEditing(s, e)}
+									oncancel={() => stopEditing(s, e)}
+								/>
 							</div>
 						{:else}
-							{#if card.title || card.added}
-								<div class="card-head">
-									{#if card.title}<h3 class="own-direction">{card.title}</h3>{/if}
-									{#if card.added}<span class="chip hand">{c.addedByYou}</span>{/if}
-								</div>
-							{/if}
-							{#if card.notesFirst}
-								{#each card.notes as note (note.key)}{@render noteOf(note)}{/each}
-							{/if}
-							{#if card.quotes.length === 0}
-								<p class="muted none">{c.noQuote}</p>
-							{:else}
-								<ul class="quotes" aria-label={c.quotes}>
-									{#each card.quotes as q, n (n)}
-										{const said = $derived(saidBy(q))}
-										{const plays = $derived(cited.recording(q) !== null)}
-										<li data-quote={n} class={{ hand: q.added }}>
-											<blockquote lang="" dir="auto">{q.quote}</blockquote>
-											<div class="said">
-												<button
-													class="btn sm"
-													data-act="open"
-													aria-label={said
-														? plays
-															? c.listenTo(said)
-															: c.showInTextOf(said)
-														: undefined}
-													onclick={() => cited.open(q)}
-												>
-													<Icon name={plays ? 'play' : 'file'} size={12} />{plays
-														? c.listen
-														: c.showInText}
-												</button>
-												{#if said}<span class="by" dir="auto" aria-hidden="true">{said}</span>{/if}
-												{#if q.added}<span class="chip hand">{c.addedByYou}</span>{/if}
-												<button
-													class="btn ghost sm icon remove"
-													aria-label={c.removeQuote(quoteStart(q.quote))}
-													title={c.removeQuote(quoteStart(q.quote))}
-													disabled={cited.busy}
-													onclick={() => removeQuote(s, card, e, n)}
-												>
-													<Icon name="close" size={14} />
-												</button>
-											</div>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							{#if !card.notesFirst}
-								{#each card.notes as note (note.key)}{@render noteOf(note)}{/each}
-							{/if}
-							<div class="card-actions">
-								<button
-									class="btn ghost sm"
-									data-act="edit"
-									aria-label={card.title ? c.editEntry(card.title) : c.editThis}
-									disabled={cited.busy}
-									onclick={() => startEditing(s, e)}
-								>
-									<Icon name="edit" size={12} />{c.edit}
-								</button>
-								<button
-									class="btn ghost sm"
-									aria-label={card.title ? c.removeEntry(card.title) : c.removeThis}
-									disabled={cited.busy}
-									onclick={() => removeEntry(s, card, e, cards.length)}
-								>
-									<Icon name="close" size={12} />{c.remove}
-								</button>
-							</div>
+							<CitedCard
+								{card}
+								{own}
+								{cited}
+								quotable={first}
+								onedit={() => startEditing(s, e)}
+								onremove={() => removeEntry(s, card, e, cards.length)}
+								onremovequote={(n) => removeQuote(s, card, e, n)}
+								onconfirm={(confirmed) => confirm(s, e, confirmed)}
+							/>
 						{/if}
 					</li>
 				{/each}
 			</ol>
-			{#if !comparing && s.id === setups[0]?.id}
+			{#if first}
 				{#if adding?.setupId === s.id}
 					<div class="card edit">
-						{#each own as f, k (f.key)}
-							<label class="field">
-								<span>{f.label}</span>
-								{#if f.kind.type === 'choice'}
-									<select bind:value={adding.draft[f.key]}>
-										<option value=""></option>
-										{#each f.kind.values as v (v)}<option value={v}>
-												{choiceLabel(f, v)}
-											</option>{/each}
-									</select>
-								{:else if k === 0 && own.length > 1}
-									<!-- svelte-ignore a11y_autofocus -->
-									<input
-										type="text"
-										dir="auto"
-										placeholder={c.addEntryPlaceholder}
-										bind:value={adding.draft[f.key]}
-										autofocus
-									/>
-								{:else}
-									<textarea
-										class="own-direction"
-										rows="2"
-										placeholder={c.addEntryDescription}
-										bind:value={adding.draft[f.key]}></textarea>
-								{/if}
-							</label>
-						{/each}
-						<div class="edit-actions">
-							<button class="btn sm" onclick={() => (cited.adding = null)}>
-								{m.common.cancel}
-							</button>
-							<button
-								class="btn sm primary"
-								disabled={cited.busy}
-								onclick={() => saveAdding(s, cards.length)}
-							>
-								{c.addEntry}
-							</button>
-						</div>
+						<CitedEntryForm
+							fields={own}
+							bind:draft={adding.draft}
+							{sentences}
+							save={c.addEntry}
+							busy={cited.busy}
+							onsave={() => saveAdding(s, cards.length)}
+							oncancel={() => (cited.adding = null)}
+						/>
 					</div>
 				{:else}
 					<div class="add-row">
@@ -344,8 +245,20 @@
 					</div>
 				{/if}
 			{/if}
-			{#if value && value.left_out > 0}<p class="left">{c.leftOut(value.left_out)}</p>{/if}
-			{#if value && value.dropped > 0}<p class="left">{c.dropped(value.dropped)}</p>{/if}
+			{#if leftOut.length > 0}
+				<CitedLeftOut
+					entries={leftOut}
+					busy={cited.busy}
+					onputback={(at) => putBack(s, leftOut[at], at)}
+				/>
+			{/if}
+			{#if value}
+				<!-- What an answer kept before Kalamu kept these words and entries only counts. -->
+				{const words = $derived(wordsNotShown(value))}
+				{const entries = $derived(value.dropped - leftOut.length)}
+				{#if words > 0}<p class="muted none">{c.leftOut(words)}</p>{/if}
+				{#if entries > 0}<p class="muted none">{c.dropped(entries)}</p>{/if}
+			{/if}
 		</div>
 	{/if}
 {/each}
@@ -385,85 +298,8 @@
 		border-radius: var(--radius-card);
 		background: var(--surface-1);
 	}
-	.card-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
 	.add-row {
 		display: flex;
-	}
-	h3 {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: var(--type-md);
-		font-weight: 600;
-		color: var(--text-bright);
-	}
-	.note {
-		margin: 0;
-		font-size: var(--type-md);
-		color: var(--text-body);
-	}
-	.origin {
-		justify-self: start;
-		font-family: var(--font-ui);
-	}
-	.quotes {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--space-3);
-	}
-	blockquote {
-		margin: 0;
-		padding-inline-start: var(--space-3);
-		border-inline-start: 3px solid var(--line-strong);
-		font-size: var(--type-md);
-		font-style: italic;
-		color: var(--text-bright);
-	}
-	/* French guillemets keep their no-break spaces. */
-	:global(:root:lang(fr)) blockquote {
-		quotes: '«\a0' '\a0»';
-	}
-	blockquote::before {
-		content: open-quote;
-	}
-	blockquote::after {
-		content: close-quote;
-	}
-	/* A quotation the researcher added: their blue rule, as every correction of theirs. */
-	.hand blockquote {
-		border-inline-start-color: var(--hand);
-	}
-	.said {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		margin-top: var(--space-1);
-		padding-left: var(--space-3);
-		font-family: var(--font-ui);
-	}
-	.by {
-		font-size: var(--type-xs);
-		color: var(--text-secondary);
-	}
-	.remove {
-		margin-left: auto;
-	}
-	.btn.icon {
-		width: var(--control-sm);
-		padding: 0;
-	}
-	.card-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		justify-content: flex-end;
 		font-family: var(--font-ui);
 	}
 	.edit {
@@ -471,21 +307,9 @@
 		gap: var(--space-2);
 		font-family: var(--font-ui);
 	}
-	.edit input,
-	.edit textarea,
-	.edit select {
-		width: 100%;
-	}
-	.edit-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
-	}
-	.none,
-	.left {
+	.none {
 		margin: 0;
 		font-family: var(--font-ui);
 		font-size: var(--type-sm);
-		color: var(--text-muted);
 	}
 </style>

@@ -16,6 +16,7 @@ fn column(label: &str, kind: FieldKind) -> Field {
         kind,
         reason: false,
         no_dictionary: false,
+        part: None,
     }
 }
 
@@ -222,11 +223,13 @@ fn register_read_with_the_page_before() -> ExportDocument {
         row
     };
     let read_with = |mut part: ExportPart, before, continues| {
-        part.fields[0].context = Some(PageContext {
+        part.fields[0].context = Some(Box::new(PageContext {
             before,
             continues,
             left_out: 0,
-        });
+            rows: Vec::new(),
+            only_checked: false,
+        }));
         part
     };
     let first = page(

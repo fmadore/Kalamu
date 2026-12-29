@@ -3,7 +3,7 @@
 	// read, and the tasks that read it, to move them there.
 	import Icon from './Icon.svelte';
 	import { listNames, messages } from '#lib/i18n/index.js';
-	import { type Mode, taskOf } from '#lib/newJob.js';
+	import type { Mode } from '#lib/newJob.js';
 	import type { SetAside } from '#lib/newJobForm.svelte.js';
 
 	let {
@@ -47,7 +47,7 @@
 	<div class="set-aside-actions">
 		{#each aside.readers as reader (reader)}
 			<button class="btn sm" title={set.insteadHint} onclick={() => onswitch(reader)}>
-				<Icon name={taskOf(reader)} size={14} />{set.instead(m.task[reader])}
+				<Icon name={reader} size={14} />{set.instead(m.task[reader])}
 			</button>
 		{/each}
 		<button

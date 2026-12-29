@@ -20,10 +20,11 @@ impl Engine {
         if !matches!(new.task, Task::Analysis | Task::QuickDecision) {
             return Ok(());
         }
+        let in_pages = self.reads_references(new.task, &new.setups);
         for request in &new.setups {
             let cites = self.request_cites(new.task, request)?;
             if let Some((_, long)) = self
-                .unreadable_texts(catalog, new.task, request, cites, &new.sources)
+                .unreadable_texts(catalog, new.task, request, cites, in_pages, &new.sources)
                 .into_iter()
                 .next()
             {
@@ -44,16 +45,19 @@ impl Engine {
     /// The texts an analysis's set-up cannot read, each with its place among the sources, in the
     /// order given: for a set-up that cites the text (`cites`), those it cannot read even in
     /// parts; for any other, and for a quick decision's, those longer than its model reads at
-    /// once. None for another task.
+    /// once. None for another task, nor for a job that reads its texts page by page
+    /// (`in_pages`, [`Engine::reads_references`]).
     pub(crate) fn unreadable_texts(
         &self,
         catalog: &Catalog,
         task: Task,
         request: &SetupRequest,
         cites: bool,
+        in_pages: bool,
         sources: &[SourceFile],
     ) -> Vec<(usize, TextTooLong)> {
         match (task, cites) {
+            _ if in_pages => Vec::new(),
             (Task::Analysis, true) => self.too_long_at(catalog, request, sources),
             (Task::Analysis, false) | (Task::QuickDecision, _) => {
                 too_long_whole(catalog, request, sources)

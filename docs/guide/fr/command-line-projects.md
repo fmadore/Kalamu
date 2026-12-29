@@ -15,8 +15,8 @@ projets et documents, le consentement, un projet gardé sur cet ordinateur, les 
 Ranger, chercher par les mots, relever un mot en contexte, vérifier des citations, la chronologie,
 décrire, le dictionnaire et les pseudonymes n’appellent jamais de modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
 note de préparation entre entretiens, les regroupements proposés du dictionnaire, un tri, une
-comparaison et l’analyse d’une copie pseudonymisée envoient quelque chose, et chacune dit quoi et à
-qui là où elle est décrite plus bas.
+configuration lancée sur les documents gardés, une comparaison et l’analyse d’une copie pseudonymisée
+envoient quelque chose, et chacune dit quoi et à qui là où elle est décrite plus bas.
 
 Un projet, une collection, un mémo ou un profil se désigne par son nom (sans tenir compte des
 majuscules) ou par les premiers caractères de son identifiant, tels que `projects show` les liste ;
@@ -40,7 +40,7 @@ supprimés avec lui ; les fichiers gardés ailleurs ne sont jamais touchés.
 ### Documents, collections et étiquettes {#documents-collections-etiquettes}
 
 ```bash
-kalamu-cli projects add entretiens enregistrements/*.m4a --collection "Première visite"
+kalamu-cli projects add entretiens enregistrements --collection "Première visite"   # un dossier, ou des fichiers
 kalamu-cli projects document entretiens "Entretien 3"    # sa description et tous ses résultats
 kalamu-cli projects rename-document entretiens ent3.m4a "Entretien 3"
 kalamu-cli projects merge-documents entretiens ent3-copie.m4a "Entretien 3"
@@ -53,6 +53,10 @@ kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
 kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-aside, ou clear
 ```
 
+- `add` prend des fichiers et des dossiers. Chaque fichier d’un dossier que Kalamu sait lire devient un
+  document, sous-dossiers compris, et Kalamu y cherche ensuite [ce qui est nouveau](#nouveaux-fichiers). Un
+  fichier que vous nommez et qui ne peut pas être lu arrête la commande avant tout ajout ; rencontré dans un
+  dossier, il est signalé, et les autres sont ajoutés (code `6`).
 - `merge-documents <PROJECT> <FROM> <INTO>` fond le premier document dans le second, avec ses
   résultats, ses liens, ses étiquettes et ses mémos, sa description pour les parties que le
   second laisse vides, et sa référence bibliographique si le second n’en a pas. Quand un même
@@ -67,6 +71,34 @@ kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-asi
   décident en nombre avec [`decide`](command-line-jobs.md#garder-et-ecarter).
 - `collections <PROJECT>` liste les collections ; `new`, `rename`, `delete` (ses documents restent
   dans le projet), `add` et `remove` (ils restent dans le projet) les changent.
+
+### Ce qui est nouveau dans ses dossiers (`new-files`) {#nouveaux-fichiers}
+
+`new-files` fait ce que fait **Ajouter les nouveaux fichiers…**
+([Projets](projects.md#ajouter-ce-qui-est-nouveau)) : il regarde dans les dossiers d’où viennent les documents
+du projet, et liste les fichiers que Kalamu sait lire et que le projet n’a pas.
+
+```bash
+kalamu-cli projects new-files entretiens                       # ce qui est nouveau, dossier par dossier
+kalamu-cli projects new-files entretiens add                   # tout ajouter (--collection pour le classer)
+kalamu-cli projects new-files entretiens add enregistrements/jour-2   # seulement ce qui y est nouveau, ou des fichiers
+kalamu-cli projects new-files entretiens leave-out bruit.wav   # ne plus le signaler comme nouveau
+kalamu-cli projects new-files entretiens look D:/terrain       # y chercher aussi désormais
+kalamu-cli projects new-files entretiens stop D:/Downloads     # et là, ne plus chercher
+```
+
+- `--left-out` liste aussi les fichiers laissés de côté. Nommez-en un après `add` pour l’ajouter quand même.
+- `add` s’arrête avec le code `6` quand un fichier ne peut pas être lu : les autres sont ajoutés, et celui-là
+  reste nouveau.
+- `look` fait ce que fait **Chercher dans un autre dossier…** : le dossier est parcouru avec ses sous-dossiers,
+  et tout ce qu’il contient et que le projet n’a pas est nouveau. `look --as-before` fait ce que fait
+  **Chercher ici**, pour un dossier où Kalamu ne cherche pas : seul ce qui est arrivé depuis est nouveau.
+- `stop` vaut aussi pour un sous-dossier d’un dossier parcouru.
+- La commande finit sur celle qui lit les nouveaux fichiers comme le dernier traitement du projet sur de tels
+  fichiers a lu les autres, avec [`run --like`](command-line-jobs.md#comme-un-traitement).
+
+Rien n’est surveillé entre deux commandes ; [`watch`](command-line-jobs.md#watch) le fait pour un dossier et une
+configuration.
 
 ### Les traitements liés aux documents {#traitements-lies}
 
@@ -153,6 +185,7 @@ kalamu-cli projects export descriptions entretiens inventaire.json --collection 
 kalamu-cli projects export descriptions entretiens inventaire.json --profile "Liste d’archives"
 kalamu-cli projects export answers entretiens 7b1e0d44 tri.xlsx
 kalamu-cli projects export review entretiens relecture.json
+kalamu-cli projects export selection entretiens 5b1e0d44 selection.json
 ```
 
 - `descriptions` fait ce que fait **Exporter les descriptions** : chaque élément avec sa
@@ -163,6 +196,14 @@ kalamu-cli projects export review entretiens relecture.json
 - `review` écrit la liste de relecture du projet, d’une collection (`--collection`) ou de documents
   (`--document`, répété) : ce qui vous attend, le tirage, et ce que vous avez mis de côté, avec vos
   décisions.
+- `selection` écrit ce que [`projects continue`](#continuer) a confié à une configuration, comme
+  **Exporter…** : une ligne par document de la sélection, ceux laissés de côté compris, avec votre
+  décision, la réponse du modèle, le texte lu, et le traitement et le fichier qu’il est devenu
+  ([ses colonnes](../../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1), en
+  anglais).
+
+`projects export matrix` et `projects export evidence` écrivent le
+[tableau comparatif](#tableau-comparatif).
 
 `projects export qda` écrit tout le projet pour NVivo, MAXQDA ou ATLAS.ti, comme **Exporter le projet
 (.qdpx)…** dans l’onglet **Thèmes** : un seul fichier REFI-QDA (`.qdpx` s’ajoute quand le nom a une
@@ -258,10 +299,10 @@ kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --exp
 
 ### Les citations (`projects quotation`, `projects check-draft`) {#citations}
 
-`projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon
-Word, qui est seulement lu. Chacune est dite exacte, proche, différente ou introuvable, avec son
-endroit et les mots qui diffèrent ([Vérifier vos citations](search.md#vérifier-vos-citations)).
-Rien n’est envoyé.
+`projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon Word ou
+LibreOffice (`.docx`, `.odt`), qui est seulement lu. Chacune est dite exacte, proche, différente ou
+introuvable, avec son endroit et les mots qui diffèrent
+([Vérifier vos citations](search.md#vérifier-vos-citations)). Rien n’est envoyé.
 
 ```bash
 kalamu-cli projects quotation entretiens "le marché de Kankan était fermé [...] cette année-là"
@@ -594,6 +635,98 @@ au fournisseur du modèle ; `--model`, `--language` (les langues dans lesquelle
 `--ceiling`, `--allow-send` et `--dry-run` fonctionnent comme pour
 [`interview`](command-line-jobs.md#entretien), et un projet gardé sur cet ordinateur est refusé avant
 toute chose (code `5`). Le traitement est suivi jusqu’à sa fin comme `run` en suit un.
+
+## Continuer avec les documents gardés (`projects continue`) {#continuer}
+
+`projects continue <PROJECT> --pipeline <NAME>` fait ce que fait **Continuer avec la sélection
+vérifiée** ([Projets](projects.md#continuer-avec-ce-que-vous-avez-garde)) : il confie à une
+configuration enregistrée les documents que vous avez gardés. Il faut deux commandes. La première
+montre la sélection, la seconde continue avec exactement ce qui a été montré.
+
+```bash
+kalamu-cli projects continue rapports --pipeline "Thèmes des rapports"
+kalamu-cli projects continue rapports --pipeline "Thèmes des rapports" --approve 3f9c02ab71de --ceiling 10
+kalamu-cli projects continued rapports                # ce qui a continué auparavant
+kalamu-cli projects continued rapports 5b1e0d44       # une sélection, document par document
+```
+
+La première range chaque document sous ce qu’il devient, comme la page, avec l’origine de la décision
+et la réponse du modèle. Viennent ensuite l’estimation, les fournisseurs et ce qui a changé depuis la
+dernière sélection, puis un code. Rien n’est créé et rien n’est envoyé.
+
+`--approve <CODE>` établit de nouveau la sélection. Si elle est toujours celle pour laquelle le code a
+été donné, elle devient un traitement, rattaché au projet et suivi jusqu’à sa fin comme `run` en suit
+un. Si quelque chose a changé (une étiquette, une correction, la configuration), elle est montrée de
+nouveau avec un nouveau code, rien n’est créé, et la commande s’arrête avec le code de sortie `9`.
+
+- `--collection <NAME>` : les documents de cette collection seulement.
+- `--read texts` ou `--read files` : ce que la configuration reçoit de chaque document, son texte tel
+  que vous l’avez corrigé ou le fichier lui-même. Les textes, pour une configuration qui lit des
+  textes.
+- `--question <QUESTION>` : la question dont les réponses figurent à côté de vos décisions, par ses
+  mots ou par le traitement qui l’a posée ; `none` pour aucune.
+- `--document <DOCUMENT>`, `--lacking` et `--outdated` : ces documents seulement, ou ceux dont le
+  [tableau comparatif](#tableau-comparatif) dit qu’ils restent à lire ou qu’ils ont été lus avec un
+  prompt antérieur.
+- `--leave-behind` : continuer sans les documents gardés qui ne peuvent pas être lus, ou qui l’ont été
+  plusieurs fois sans résultat retenu (`projects prefer` en choisit un). Sans cette option, ils
+  arrêtent la commande (code `2`).
+- `--again` : confier de nouveau les documents qu’une sélection antérieure a déjà confiés à la même
+  configuration, inchangés depuis.
+- `--name`, `--out`, `--ceiling` et `--allow-send` fonctionnent comme pour
+  [`run`](command-line-jobs.md#lancer-un-traitement-run).
+
+Donnez les mêmes options aux deux commandes, puisque le code vaut pour ce qu’elles montrent. Une
+configuration qui enverrait les documents d’un projet gardé sur cet ordinateur est refusée (code `5`).
+
+`continued` liste ce qui a continué, la dernière sélection d’abord ; nommez-en une, par les premiers
+caractères de son identifiant ou de celui de son traitement, pour voir ses documents tels qu’ils
+étaient ce jour-là. `status` nomme la sélection dont un traitement est issu.
+
+## Comparer les documents côte à côte (`projects matrix`) {#tableau-comparatif}
+
+`projects matrix <PROJECT>` est le **Tableau comparatif**
+([Projets](projects.md#comparer-les-documents-cote-a-cote)) : ce que les analyses du projet ont répondu
+de chaque document, et ce que sont devenus ceux qu’elles n’ont pas lus. La commande lit ce qui est
+enregistré. Aucun modèle n’est interrogé.
+
+```bash
+kalamu-cli projects matrix mosquees                   # ce que chaque document est devenu
+kalamu-cli projects matrix mosquees --with-answers    # ses réponses aussi, avec leurs passages
+kalamu-cli projects matrix mosquees --answer "Sources and data/Kind=Archives" \
+  --answer "Sources and data/Role=Used by the authors"
+kalamu-cli projects export matrix mosquees comparaison.xlsx --order year
+kalamu-cli projects export evidence mosquees passages.xlsx
+```
+
+Elle commence par les analyses de ces documents, chacune avec le nombre de ceux qu’elle a lus, et, pour
+celle qui est montrée, ses lectures et ses colonnes. Suit une ligne par document.
+
+- `--collection`, `--tag`, `--decision` (`kept`, `set-aside`, `undecided` ou `all`) : quels documents.
+  Ceux que vous avez gardés, ou tous si aucun ne l’est.
+- `--analysis <ANALYSIS>`, répété pour plusieurs : sinon l’analyse qui en a lu le plus.
+- `--reading <READING>` : la lecture qui compte quand un document a été lu plusieurs fois.
+  `projects prefer` choisit pour un seul document.
+- `--column` ou `--without-column <COLUMN>`, répétés : quelles colonnes, par leurs libellés. Ceux des
+  prompts fournis avec Kalamu, et leurs choix, sont ici en anglais, comme ils sont enregistrés.
+- `--words <WORDS>`, `--state <STATE>` et `--answer <COLUMN>=<VALUE>` restreignent les lignes. Dans une
+  colonne qui cite son texte, `<COLUMN>/<FIELD>=<VALUE>` demande ce que dit une entrée, et plusieurs
+  réponses demandées dans cette colonne sont cherchées dans la même entrée. Rien après le `=` trouve les
+  documents sans réponse.
+- `--order title`, `author` ou `year`.
+
+`projects export matrix` et `projects export evidence` écrivent les deux fichiers du menu **Exporter** du
+tableau, avec les mêmes options : un tableau filtré peut ainsi être écrit de nouveau plus tard.
+`--profile <NAME>` donne plutôt aux documents les colonnes d’un [profil d’export](#profils).
+[Ce que contient chaque colonne](../../formats.md#the-comparison-table), en anglais.
+
+Pour lire ce qui manque, `projects continue` accepte `--lacking` (les documents à qui les questions de la
+configuration n’ont pas été posées, ou qui ont changé depuis), `--outdated` (ceux lus avec un prompt
+antérieur), ou `--document`, répété, pour des documents que vous nommez :
+
+```bash
+kalamu-cli projects continue mosquees --pipeline "État de l’art" --lacking
+```
 
 ## Comparer des documents choisis (`projects compare`) {#comparer-des-documents}
 

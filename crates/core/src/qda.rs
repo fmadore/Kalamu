@@ -370,15 +370,10 @@ mod tests {
                 start,
                 end,
             },
-            quote: String::new(),
             turn: 1,
-            end_turn: None,
             speaker: Some("Awa".into()),
-            speakers: Vec::new(),
-            start_ms: None,
-            end_ms: None,
-            page: None,
             added,
+            ..Default::default()
         }
     }
 
@@ -403,6 +398,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: "description".into(),
@@ -411,6 +407,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ];
         let fields = vec![
@@ -421,9 +418,11 @@ mod tests {
                 kind: FieldKind::Cited {
                     fields: inner,
                     max: None,
+                    answer: false,
                 },
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
             Field {
                 key: "summary".into(),
@@ -432,6 +431,7 @@ mod tests {
                 kind: FieldKind::Text,
                 reason: false,
                 no_dictionary: false,
+                part: None,
             },
         ];
         let answers = vec![
@@ -446,18 +446,14 @@ mod tests {
                                 text("description", "Who inherits."),
                             ],
                             evidence: vec![evidence(3, 9, false), evidence(20, 31, true)],
-                            added: false,
-                            claims: Vec::new(),
+                            ..CitedEntry::default()
                         },
                         CitedEntry {
-                            answers: Vec::new(),
                             evidence: vec![evidence(40, 44, false)],
-                            added: false,
-                            claims: Vec::new(),
+                            ..CitedEntry::default()
                         },
                     ],
-                    left_out: 0,
-                    dropped: 0,
+                    ..CitedValue::default()
                 }),
                 reason: None,
                 inferred: None,

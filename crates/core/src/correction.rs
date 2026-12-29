@@ -38,6 +38,7 @@ fn one_field(label: &str, instructions: &str) -> AnalysisSchema {
             kind: FieldKind::Text,
             reason: false,
             no_dictionary: false,
+            part: None,
         }],
     }
 }

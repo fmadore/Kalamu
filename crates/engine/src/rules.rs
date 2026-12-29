@@ -141,12 +141,15 @@ pub fn task_rules(catalog: &Catalog) -> Vec<TaskRules> {
 
 /// The formats a job of these set-ups can write: those of its task, and a searchable PDF, ALTO
 /// and PAGE XML only when a set-up's model reports where text sits on the page or, for a text
-/// correction, a source is an extraction frozen with its text positions (#262).
+/// correction, a source is an extraction frozen with its text positions (#262); BibTeX, RIS and
+/// CSL JSON only when a set-up reads bibliographies (`references`,
+/// [`Engine::reads_references`]).
 pub(crate) fn writable_formats(
     catalog: &Catalog,
     task: Task,
     sources: &[kalamu_core::SourceFile],
     setups: &[crate::SetupRequest],
+    references: bool,
     formats: &mut Vec<ExportFormat>,
 ) {
     let layout = setups.iter().any(|s| {
@@ -157,7 +160,11 @@ pub(crate) fn writable_formats(
         && sources
             .iter()
             .any(|s| s.derived_from.as_ref().is_some_and(|d| d.placed)));
-    formats.retain(|f| task.formats().contains(f) && (layout || !f.needs_layout()));
+    formats.retain(|f| {
+        task.formats().contains(f)
+            && (layout || !f.needs_layout())
+            && (references || !f.needs_references())
+    });
 }
 
 impl Engine {
@@ -299,15 +306,23 @@ mod tests {
         let asked = vec![ExportFormat::Txt, ExportFormat::SearchablePdf];
         let mut formats = asked.clone();
         let gemini = [setup("gemini", "gemini-3.8-flash")];
-        writable_formats(&catalog, Task::TextExtraction, &[], &gemini, &mut formats);
+        let extraction = Task::TextExtraction;
+        writable_formats(&catalog, extraction, &[], &gemini, false, &mut formats);
         assert_eq!(formats, [ExportFormat::Txt]);
         let mut formats = asked.clone();
         let both = [
             setup("gemini", "gemini-3.8-flash"),
             setup("mistral", "mistral-ocr-4-1"),
         ];
-        writable_formats(&catalog, Task::TextExtraction, &[], &both, &mut formats);
+        writable_formats(&catalog, extraction, &[], &both, false, &mut formats);
         assert_eq!(formats, asked);
+        // BibTeX only of what reads bibliographies.
+        let asked = vec![ExportFormat::Bibtex, ExportFormat::Xlsx];
+        let mut formats = asked.clone();
+        writable_formats(&catalog, Task::Analysis, &[], &gemini, true, &mut formats);
+        assert_eq!(formats, asked);
+        writable_formats(&catalog, Task::Analysis, &[], &gemini, false, &mut formats);
+        assert_eq!(formats, [ExportFormat::Xlsx]);
     }
 
     /// The bundled catalogue's rules, written for the interface's tests and sample data, as

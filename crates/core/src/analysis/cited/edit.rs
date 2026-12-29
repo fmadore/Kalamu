@@ -1,9 +1,10 @@
 //! The researcher's changes to a cited field, a layer over the model's answer like every
-//! correction: an entry's fields typed anew, an entry removed, one quotation of an entry
-//! removed, or one added from a passage the researcher selected in the text, found there and
-//! marked as theirs ([`super::evidence_at`]). Quotations are never changed: a correction's
-//! quotations must be some of the model's, exactly, or ones the researcher added that the text
-//! holds where they say ([`keeps_evidence_in`]).
+//! correction: an entry's fields typed anew, an entry confirmed, removed, or put back among the
+//! others when it had been left out, one quotation of an entry removed, or one added from a
+//! passage the researcher selected in the text, found there and marked as theirs
+//! ([`super::evidence_at`]). What an entry says and its quotations are changed apart. Quotations
+//! are never changed: a correction's quotations must be some of the model's, exactly, or ones the
+//! researcher added that the text holds where they say ([`keeps_evidence_in`]).
 
 use std::collections::BTreeMap;
 
@@ -34,6 +35,11 @@ pub enum CitedEdit {
     /// A passage the researcher selected in the text, between characters `start` and `end` of
     /// it, added to an entry as their own quotation.
     AddQuotation { entry: u32, start: u32, end: u32 },
+    /// The researcher says that an entry's quotations support what it says, or no longer.
+    Confirm { entry: u32, confirmed: bool },
+    /// An entry of the model's left out, by its place among those, put back among the others with
+    /// no quotation: the researcher gives it theirs.
+    PutBack { left_out: u32 },
     /// A new entry added by the researcher, with its own fields and an optional initial quotation
     /// selected from the text.
     AddEntry {
@@ -55,6 +61,9 @@ pub enum CitedError {
     NoEntry(u32),
     #[error("The entry has no quotation {0}")]
     NoQuotation(u32),
+    /// An entry confirmed with no quotation that could support it.
+    #[error("An entry with no quotation cannot be confirmed: add a passage of the text to it")]
+    NothingToConfirm,
     #[error("The entries have no field \"{0}\"")]
     NoField(String),
     #[error("\"{value}\" is not one of the choices for \"{label}\"")]
@@ -63,8 +72,9 @@ pub enum CitedError {
     /// as found in the text.
     #[error("A quotation in \"{0}\" is not one found in the text")]
     Invented(String),
-    /// A passage selected to add as a quotation that is empty, or runs across two turns.
-    #[error("A quotation is taken from within one turn of the text")]
+    /// A passage selected to add as a quotation that is empty, runs over two pages of the text,
+    /// or over more of its turns than a quotation may.
+    #[error("A quotation is a short passage of the text, on one page of it")]
     NotInTurn,
 }
 
@@ -75,6 +85,7 @@ impl CitedError {
             Self::NotCited(_) => "cited.not_cited",
             Self::NoEntry(_) => "cited.no_entry",
             Self::NoQuotation(_) => "cited.no_quotation",
+            Self::NothingToConfirm => "cited.nothing_to_confirm",
             Self::NoField(_) => "cited.no_field",
             Self::NotAChoice { .. } => "cited.not_a_choice",
             Self::Invented(_) => "cited.invented",
@@ -145,31 +156,28 @@ pub fn edit_in(
                 .ok_or(CitedError::NotInTurn)?;
             evidence.push(added);
         }
-        let new_entry = CitedEntry {
+        let at = match out.iter().position(|a| a.key == key) {
+            Some(at) => at,
+            None => {
+                out.push(FieldAnswer::new(
+                    key,
+                    FieldValue::Cited(CitedValue::default()),
+                ));
+                out.len() - 1
+            }
+        };
+        let FieldValue::Cited(value) = &mut out[at].value else {
+            return Err(CitedError::NotCited(field.label.trim().to_string()));
+        };
+        value.number();
+        value.numbered += 1;
+        value.entries.push(CitedEntry {
+            id: value.numbered,
             answers: entry_answers,
             evidence,
             added: true,
-            claims: Vec::new(),
-        };
-        match out.iter_mut().find(|a| a.key == key) {
-            Some(answer) => {
-                let FieldValue::Cited(value) = &mut answer.value else {
-                    return Err(CitedError::NotCited(field.label.trim().to_string()));
-                };
-                value.entries.push(new_entry);
-            }
-            None => out.push(FieldAnswer {
-                key: key.to_string(),
-                value: FieldValue::Cited(CitedValue {
-                    entries: vec![new_entry],
-                    left_out: 0,
-                    dropped: 0,
-                }),
-                reason: None,
-                inferred: None,
-                context: None,
-            }),
-        }
+            ..CitedEntry::default()
+        });
         return Ok(out);
     }
     let at = entry_of(change).unwrap_or(0);
@@ -180,6 +188,26 @@ pub fn edit_in(
     let FieldValue::Cited(value) = &mut answer.value else {
         return Err(CitedError::NotCited(field.label.trim().to_string()));
     };
+    value.number();
+    if let CitedEdit::PutBack { left_out } = change {
+        if *left_out as usize >= value.unsupported.len() {
+            return Err(CitedError::NoEntry(*left_out));
+        }
+        let entry = value.unsupported.remove(*left_out as usize);
+        value.dropped = value.dropped.saturating_sub(1);
+        // Where the model had it.
+        let place = value.entries.partition_point(|e| e.id < entry.id);
+        value.entries.insert(
+            place,
+            CitedEntry {
+                id: entry.id,
+                answers: entry.answers,
+                rejected: entry.rejected,
+                ..CitedEntry::default()
+            },
+        );
+        return Ok(out);
+    }
     if at as usize >= value.entries.len() {
         return Err(CitedError::NoEntry(at));
     }
@@ -196,6 +224,7 @@ pub fn edit_in(
                 _ => CitedError::NoField(key.clone()),
             })?;
             let entry = &mut value.entries[at as usize];
+            entry.confirmed = false;
             match entry.answers.iter_mut().find(|a| &a.key == key) {
                 Some(answer) => answer.value = written,
                 None => entry.answers.push(FieldAnswer {
@@ -211,22 +240,31 @@ pub fn edit_in(
             value.entries.remove(at as usize);
         }
         CitedEdit::RemoveQuotation { quotation, .. } => {
-            let evidence = &mut value.entries[at as usize].evidence;
-            if *quotation as usize >= evidence.len() {
+            let entry = &mut value.entries[at as usize];
+            if *quotation as usize >= entry.evidence.len() {
                 return Err(CitedError::NoQuotation(*quotation));
             }
-            evidence.remove(*quotation as usize);
+            entry.evidence.remove(*quotation as usize);
+            entry.confirmed = false;
         }
         CitedEdit::AddQuotation { start, end, .. } => {
             let added = doc
                 .and_then(|doc| evidence_at(doc, *start, *end))
                 .ok_or(CitedError::NotInTurn)?;
-            let evidence = &mut value.entries[at as usize].evidence;
-            if !evidence.iter().any(|e| e.anchor == added.anchor) {
-                evidence.push(added);
+            let entry = &mut value.entries[at as usize];
+            if !entry.evidence.iter().any(|e| e.anchor == added.anchor) {
+                entry.evidence.push(added);
+                entry.confirmed = false;
             }
         }
-        CitedEdit::AddEntry { .. } => {}
+        CitedEdit::Confirm { confirmed, .. } => {
+            let entry = &mut value.entries[at as usize];
+            if *confirmed && entry.evidence.is_empty() {
+                return Err(CitedError::NothingToConfirm);
+            }
+            entry.confirmed = *confirmed;
+        }
+        CitedEdit::AddEntry { .. } | CitedEdit::PutBack { .. } => {}
     }
     Ok(out)
 }
@@ -236,15 +274,17 @@ fn entry_of(change: &CitedEdit) -> Option<u32> {
         CitedEdit::Answer { entry, .. }
         | CitedEdit::RemoveEntry { entry }
         | CitedEdit::RemoveQuotation { entry, .. }
-        | CitedEdit::AddQuotation { entry, .. } => Some(*entry),
-        CitedEdit::AddEntry { .. } => None,
+        | CitedEdit::AddQuotation { entry, .. }
+        | CitedEdit::Confirm { entry, .. } => Some(*entry),
+        CitedEdit::AddEntry { .. } | CitedEdit::PutBack { .. } => None,
     }
 }
 
 /// Checks a correction's cited fields against the model's answer before it is kept: each
 /// quotation must be one the model's answer holds for that field, exactly (its place, its
-/// words, its turn, speaker and times), and how many were left out stays the model's count.
-/// A cited field whose value is not entries is refused.
+/// words, its turn, speaker and times), and what was left out stays the model's: how many
+/// quotations and which words, and the entries the researcher has not put back. A cited field
+/// whose value is not entries is refused.
 pub fn keeps_evidence(
     fields: &[Field],
     model: &[FieldAnswer],
@@ -292,8 +332,24 @@ pub fn keeps_evidence_in(
             return Err(CitedError::Invented(label()));
         }
         value.left_out = theirs.left_out;
-        value.dropped = theirs.dropped;
+        value.unsupported.retain(|u| theirs.unsupported.contains(u));
+        let put_back = theirs
+            .unsupported
+            .len()
+            .saturating_sub(value.unsupported.len());
+        value.dropped = theirs.dropped.saturating_sub(put_back as u32);
+        value.numbered = value.numbered.max(theirs.numbered);
+        let gave = |id: u32| {
+            let kept = theirs.entries.iter().map(|e| (e.id, &e.rejected));
+            let apart = theirs.unsupported.iter().map(|u| (u.id, &u.rejected));
+            (kept.chain(apart))
+                .find(|(theirs, _)| id > 0 && *theirs == id)
+                .map(|(_, rejected)| rejected.clone())
+                .unwrap_or_default()
+        };
         for entry in &mut value.entries {
+            entry.confirmed &= !entry.evidence.is_empty();
+            entry.rejected = gave(entry.id);
             entry.claims.clear();
         }
     }

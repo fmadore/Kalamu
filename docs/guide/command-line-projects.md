@@ -14,8 +14,9 @@ consent, a project kept on this computer, and costs.
 
 Organising, searching by words, listing a word in context, checking quotations, the timeline,
 describing, the dictionary and pseudonyms never call a model: they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
-interviews, the dictionary's proposed merges, a screening, a comparison and a pseudonymised copy
-analysed send anything, and each says what and to whom where it is described below.
+interviews, the dictionary's proposed merges, a screening, a pipeline run on the documents kept, a
+comparison and a pseudonymised copy analysed send anything, and each says what and to whom where it
+is described below.
 
 A project, a collection, a memo or a profile is named by its name (any case) or the first
 characters of its id, as `projects show` lists them; a document by its title, its file's name or
@@ -39,7 +40,7 @@ elsewhere are never touched.
 ### Documents, collections and tags
 
 ```bash
-kalamu-cli projects add interviews recordings/*.m4a --collection "First visit"
+kalamu-cli projects add interviews recordings --collection "First visit"   # a folder, or files
 kalamu-cli projects document interviews "Interview 3"    # its description and every result
 kalamu-cli projects rename-document interviews int3.m4a "Interview 3"
 kalamu-cli projects merge-documents interviews int3-copy.m4a "Interview 3"
@@ -52,6 +53,10 @@ kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
 kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-aside, or clear
 ```
 
+- `add` takes files and folders. Each file of a folder that Kalamu reads becomes a document, sub-folders
+  included, and Kalamu looks there from then on for [what is new](#new-files). A file named that cannot be
+  read stops the command before anything is added; one met in a folder is named, and the others are added
+  (exit `6`).
 - `merge-documents <PROJECT> <FROM> <INTO>` merges the first document into the second, with its
   results, ties, tags and memos, its description for the parts the second leaves empty, and its
   bibliography reference if the second has none. When one job read both files with the same
@@ -64,6 +69,32 @@ kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-asi
   [`decide`](command-line-jobs.md#keeping-and-setting-aside-at-a-threshold-decide).
 - `collections <PROJECT>` lists the collections; `new`, `rename`, `delete` (its documents stay in
   the project), `add` and `remove` (they stay in the project) change them.
+
+### What is new in its folders (`new-files`) {#new-files}
+
+`new-files` is **Add what is new…** ([Projects](projects.md#add-what-is-new)): it looks in the folders the
+project's documents came from, and lists the files Kalamu reads that the project does not hold.
+
+```bash
+kalamu-cli projects new-files interviews                       # what is new, folder by folder
+kalamu-cli projects new-files interviews add                   # add it all (--collection to file it)
+kalamu-cli projects new-files interviews add recordings/day-2  # only what is new in there, or files by name
+kalamu-cli projects new-files interviews leave-out noise.wav   # not said to be new again
+kalamu-cli projects new-files interviews look D:/fieldwork     # look there too from now on
+kalamu-cli projects new-files interviews stop D:/Downloads     # and there no more
+```
+
+- `--left-out` lists the files left out too. Name one after `add` to add it after all.
+- `add` ends with exit `6` when a file cannot be read: the others are added, and that one is still new.
+- `look` is **Look in another folder…**: the folder is looked through with its sub-folders, and all it holds
+  that the project does not is new. `look --as-before` is **Look here**, for a folder listed as not looked in:
+  only what came since is new.
+- `stop` also works on a sub-folder of a folder looked through.
+- The command ends with the one that reads the new files as the project's last job on such files read the
+  others, with [`run --like`](command-line-jobs.md#like-an-earlier-job).
+
+Nothing is watched between two commands; [`watch`](command-line-jobs.md#watch) does that for
+a folder and a pipeline.
 
 ### Jobs tied to documents
 
@@ -147,6 +178,7 @@ kalamu-cli projects export descriptions interviews inventory.json --collection "
 kalamu-cli projects export descriptions interviews inventory.json --profile "Archive list"
 kalamu-cli projects export answers interviews 7b1e0d44 screening.xlsx
 kalamu-cli projects export review interviews review.json
+kalamu-cli projects export selection interviews 5b1e0d44 selection.json
 ```
 
 - `descriptions` is **Export descriptions**: every part with where it came from, or the columns of
@@ -157,6 +189,12 @@ kalamu-cli projects export review interviews review.json
 - `review` writes the review list of the project, a collection (`--collection`) or documents
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
+- `selection` writes what [`projects continue`](#continue) gave a pipeline, as **Export…** does: one row
+  for each document of the selection, those left behind included, with your decision, the model's answer,
+  the text that was read, and the job and file it became
+  ([its columns](../formats.md#the-selection-manifest-kalamu-selection-manifest-version-1)).
+
+`projects export matrix` and `projects export evidence` write the [comparison table](#matrix).
 
 `projects export qda` writes the whole project for NVivo, MAXQDA or ATLAS.ti, as the **Themes**
 tab's **Export project (.qdpx)…** does: one REFI-QDA file (`.qdpx` is added when the name has
@@ -248,10 +286,10 @@ kalamu-cli projects concordance interviews laïcité --export laicite.xlsx --exp
 
 ### Quotations (`projects quotation`, `projects check-draft`)
 
-`projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word
-draft, which is only read. Each is said to be exact, close, different or not found, with its place
-and the words that differ ([Check your quotations](search.md#check-your-quotations)). Nothing is
-sent.
+`projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word or
+LibreOffice draft (`.docx`, `.odt`), which is only read. Each is said to be exact, close, different or not
+found, with its place and the words that differ
+([Check your quotations](search.md#check-your-quotations)). Nothing is sent.
 
 ```bash
 kalamu-cli projects quotation interviews "the market of Kankan was closed [...] that year"
@@ -562,6 +600,91 @@ provider; `--model`, `--language` (the languages to answer in), `--name`, `--cei
 `--allow-send` and `--dry-run` work as for [`interview`](command-line-jobs.md#analysing-an-interview-interview),
 and a project kept on this computer is refused before anything else (exit `5`). The job is followed
 to its end as `run` follows one.
+
+## Continuing with the documents kept (`projects continue`) {#continue}
+
+`projects continue <PROJECT> --pipeline <NAME>` is **Continue with the reviewed selection**
+([Projects](projects.md#continue-with-what-you-kept)): it gives a saved pipeline the documents you
+kept. It takes two commands. The first shows the selection, the second goes on with exactly what was
+shown.
+
+```bash
+kalamu-cli projects continue reports --pipeline "Themes of the reports"
+kalamu-cli projects continue reports --pipeline "Themes of the reports" --approve 3f9c02ab71de --ceiling 10
+kalamu-cli projects continued reports                 # what went on before
+kalamu-cli projects continued reports 5b1e0d44        # one selection, document by document
+```
+
+The first lists every document under what becomes of it, as the page does, with whose decision it
+carries and what the model answered. The estimate, the providers and what changed since the last
+selection follow, then a code. Nothing is made and nothing is sent.
+
+`--approve <CODE>` works the selection out again. If it is still the one the code was given for, it
+becomes a job, tied to the project and followed to its end as `run` follows one. If anything changed
+(a tag, a correction, the pipeline), it is shown again with a new code, nothing is made, and the
+command ends with exit `9`.
+
+- `--collection <NAME>`: that collection's documents only.
+- `--read texts` or `--read files`: what the pipeline is given of each document, its text as you
+  corrected it or the file itself. The texts, for a pipeline that reads texts.
+- `--question <QUESTION>`: the question whose answers stand beside your decisions, by its words or by
+  the job that asked it; `none` for none.
+- `--document <DOCUMENT>`, `--lacking` and `--outdated`: these documents only, or those the
+  [comparison table](#matrix) says are left to read or were read under an earlier prompt.
+- `--leave-behind`: go on without the documents kept that cannot be read, or that were read several
+  times with no reading preferred (`projects prefer` chooses one). Without it they stop the command
+  (exit `2`).
+- `--again`: give again the documents an earlier selection gave the same pipeline, unchanged since.
+- `--name`, `--out`, `--ceiling` and `--allow-send` work as for [`run`](command-line-jobs.md#running-a-job-run).
+
+Give both commands the same options, since the code stands for what they show. A pipeline that would
+send the documents of a project kept on this computer is refused (exit `5`).
+
+`continued` lists what went on, the last selection first; name one, by the first characters of its id or
+of its job's, to see its documents as they were that day. `status` names the selection a job was made
+from.
+
+## Comparing documents side by side (`projects matrix`) {#matrix}
+
+`projects matrix <PROJECT>` is **Comparison table**
+([Projects](projects.md#compare-documents-side-by-side)): what the project's analyses answered of each
+document, and what became of those they did not read. It reads what is stored. No model is called.
+
+```bash
+kalamu-cli projects matrix mosques                    # what became of each document
+kalamu-cli projects matrix mosques --with-answers     # its answers too, with their passages
+kalamu-cli projects matrix mosques --answer "Sources and data/Kind=Archives" \
+  --answer "Sources and data/Role=Used by the authors"
+kalamu-cli projects export matrix mosques comparison.xlsx --order year
+kalamu-cli projects export evidence mosques passages.xlsx
+```
+
+It starts with the analyses of these documents, each with how many it read, and, for the one shown, its
+readings and its columns. A document follows on each line.
+
+- `--collection`, `--tag`, `--decision` (`kept`, `set-aside`, `undecided` or `all`): which documents. Those
+  kept, or all of them where none is.
+- `--analysis <ANALYSIS>`, repeated for several: the analysis that read the most otherwise.
+- `--reading <READING>`: the reading that counts where a document was read several times. `projects prefer`
+  chooses for one document.
+- `--column` or `--without-column <COLUMN>`, repeated: which columns, by their labels.
+- `--words <WORDS>`, `--state <STATE>` and `--answer <COLUMN>=<VALUE>` narrow the rows. In a column that
+  quotes its text, `<COLUMN>/<FIELD>=<VALUE>` asks what one entry says, and several asked of that column are
+  looked for in the same entry. Nothing after the `=` finds the documents without an answer.
+- `--order title`, `author` or `year`.
+
+`projects export matrix` and `projects export evidence` write the two files of the table's **Export**
+menu, with the same options, so a filtered table can be written again later. `--profile <NAME>` gives the
+documents the columns of an [export profile](#export-profiles-profiles) instead.
+[What each column holds](../formats.md#the-comparison-table).
+
+To read what is missing, `projects continue` takes `--lacking` (the documents that the pipeline's questions
+have not been asked of, or that changed since), `--outdated` (those read under an earlier prompt), or
+`--document`, repeated, for documents you name:
+
+```bash
+kalamu-cli projects continue mosques --pipeline "Literature review" --lacking
+```
 
 ## Comparing chosen documents (`projects compare`)
 

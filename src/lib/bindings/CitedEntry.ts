@@ -5,7 +5,23 @@ import type { FieldAnswer } from "./FieldAnswer";
 /**
  * One entry: its own fields' answers and its quotations.
  */
-export type CitedEntry = { answers: Array<FieldAnswer>, evidence: Array<CitedEvidence>, 
+export type CitedEntry = { 
+/**
+ * The entry's number in its field, from 1 in the order the model gave them, those left out
+ * counted, and kept whatever is corrected: what a file names the entry by. 0 in an answer
+ * kept before entries were numbered ([`CitedValue::number`]).
+ */
+id?: number, answers: Array<FieldAnswer>, evidence: Array<CitedEvidence>, 
+/**
+ * Words the model gave for this entry beside its quotations, and that the text does not
+ * hold: the model's, never shown as the text's.
+ */
+rejected?: Array<string>, 
+/**
+ * The researcher read the quotations and says they support what the entry says, both as
+ * they stand: a change to either takes it back.
+ */
+confirmed?: boolean, 
 /**
  * True when the researcher created this entry themselves in the review.
  */

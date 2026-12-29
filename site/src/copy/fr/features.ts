@@ -28,7 +28,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Textes que vous avez déjà',
-				'Fichiers Word, texte brut, Markdown et CSV, ou le texte contenu dans un PDF.',
+				'Fichiers Word, LibreOffice, texte brut, Markdown et CSV, ou le texte contenu dans un PDF.',
 				guide('tasks')
 			],
 			[
@@ -38,7 +38,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Les problèmes vus avant la dépense',
-				'Deux pages sur un même scan, une faible résolution, une page de travers, la même page photographiée deux fois, un enregistrement trop faible.',
+				'Deux pages sur un même scan, une faible résolution, une page de travers ou couchée sur le côté, la même page photographiée deux fois, un enregistrement trop faible.',
 				guide('prepare-files', 'ce-que-kalamu-vérifie-pour-vous')
 			],
 			[
@@ -167,7 +167,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Articles et livres',
-				'L’argument, la méthode, les sources et les résultats de chaque publication, pour un état de l’art.',
+				'L’argument, les sources et les résultats de chaque publication, pour un état de l’art. Demandez les passages, et chaque réponse est placée à côté des mots sur lesquels elle repose, avec leur page.',
 				page('literature', 'fr')
 			],
 			[
@@ -184,6 +184,11 @@ const parts: FeaturePart[] = [
 				'Table des matières',
 				'Un numéro, un dossier d’archives ou un livre divisé en ses pièces, avec pages et résumés. Chacune peut ensuite être lue, analysée ou extraite seule.',
 				guide('contents')
+			],
+			[
+				'Des références pour Zotero',
+				'La bibliographie d’un article, d’un livre ou d’une thèse devient une liste de références, vérifiées à côté de leur page. Pour EndNote et LaTeX aussi.',
+				guide('references')
 			],
 			[
 				'Correction',
@@ -214,6 +219,11 @@ const parts: FeaturePart[] = [
 				guide('projects', 'documents-et-collections')
 			],
 			[
+				'Ce qui est nouveau dans ses dossiers',
+				'À l’ouverture d’un projet, Kalamu dit quels fichiers sont arrivés dans ses dossiers. Vous les ajoutez, et les faites lire comme les autres.',
+				guide('projects', 'ajouter-ce-qui-est-nouveau')
+			],
+			[
 				'Descriptions et Zotero',
 				'Dépôt, cote, date, interlocuteur, consentement. Des références exportées de Zotero les remplissent, clés de citation comprises.',
 				guide('describe-sources')
@@ -222,6 +232,16 @@ const parts: FeaturePart[] = [
 				'Lesquels parlent de ma question ?',
 				'Des centaines de rapports confrontés à votre question de recherche, chacun avec une raison et les passages. Vous le gardez ou vous l’écartez.',
 				guide('projects', 'lesquels-parlent-de-ma-question')
+			],
+			[
+				'Continuer avec ce que vous avez gardé',
+				'Les documents gardés, confiés à une analyse enregistrée. Kalamu montre d’abord ce qu’elle lira, et note sur quelle décision chacun a continué.',
+				guide('projects', 'continuer-avec-ce-que-vous-avez-garde')
+			],
+			[
+				'Côte à côte',
+				'Ce que vos analyses ont répondu de chaque document, dans un seul tableau. Chaque réponse s’ouvre sur les passages dont elle vient, et le tableau va dans Excel.',
+				guide('projects', 'comparer-les-documents-cote-a-cote')
 			],
 			[
 				'Recherche par mot',
@@ -245,7 +265,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Citations vérifiées',
-				'Votre brouillon Word comparé à vos sources, notes comprises, jusqu’au numéro de page.',
+				'Votre brouillon, Word ou LibreOffice, comparé à vos sources, notes comprises, jusqu’au numéro de page.',
 				guide('search', 'vérifier-vos-citations')
 			],
 			[
@@ -385,6 +405,11 @@ const parts: FeaturePart[] = [
 				'Pour continuer à coder',
 				'Un projet REFI-QDA pour NVivo, MAXQDA ou ATLAS.ti.',
 				guide('export', 'pour-nvivo-maxqda-ou-atlasti')
+			],
+			[
+				'Pour citer',
+				'BibTeX, RIS ou CSL JSON, pour Zotero, EndNote ou LaTeX.',
+				guide('references', 'ouvrir-dans-zotero')
 			],
 			[
 				'Pour cataloguer',

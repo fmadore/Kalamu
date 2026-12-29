@@ -1,0 +1,19 @@
+document_id,document,authors,year,citation_key,state,Argument,Sources,Limits stated by the authors,no_answer,not_asked,without_passage,missing,review_status,analysis,prompt_fingerprint,model,read_at,job_id,decision,tags,file
+document-ba,ba,"Ba, Omar",2015,ba2015,read,The archive is silent.,Archives · Use: Only discussed (page 2),,Limits stated by the authors,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:02Z,job-2,keep,Kept,ba.pdf
+document-barry,barry,,,,read,Rain and locusts decided.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",,Limits stated by the authors,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:04Z,job-4,keep,Kept,barry.pdf
+document-cisse,cisse,,,,not_read,,,,,,,,,Evidence for the review,,,,,keep,Kept,cisse.pdf
+document-diallo,diallo,"Diallo, Aminata; Koné, Salif",2019,diallo2019,read,Imams shaped it.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",One city.,,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:02Z,job-2,keep,Kept,diallo.pdf
+document-haan-a,haan-a,"de Haan, Leo",1998,haan1998,read,Islands traded.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",,Limits stated by the authors,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:02Z,job-2,keep,Kept,haan-a.pdf
+document-haan-b,haan-b,"de Haan, Leo",1998,haan1998,read,Islands fished.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",Few boats.,,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:02Z,job-2,keep,Kept,haan-b.pdf
+document-kane,kane,,,,read; earlier_version,Trade made the town.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",,,Limits stated by the authors,,,not_reviewed,Evidence for the review,75092ef85cf3,gemini-3.8-flash,1970-01-01T00:00:01Z,job-1,keep,Kept,kane.pdf
+document-ly,ly,,,,failed,,,,,,,,,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,,job-2,keep,Kept,ly.pdf
+document-ndiaye,ndiaye,,,,waiting,,,,,,,,,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,,job-4,keep,Kept,ndiaye.pdf
+document-scan,scan,,,,read; incomplete,The strike began in the port.,,,Limits stated by the authors,,Sources,page 3,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-flash,1970-01-01T00:00:02Z,job-2,keep,Kept,scan.pdf
+document-sow,sow,,,,read,The school came first.,"Archives · Use: Used by the authors (page 4)
+Interviews · Use: Only discussed (page 9)",,Limits stated by the authors,,,,not_reviewed,Evidence for the review,64c9c8921bd2,gemini-3.8-pro,1970-01-01T00:00:03Z,job-3,keep,Kept,sow.pdf
+document-traore,traore,"Traoré, Mariam",2011,,to_choose,,,,,,,,,Evidence for the review,,,,,keep,Kept,traore.pdf

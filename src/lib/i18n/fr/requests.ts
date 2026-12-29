@@ -15,10 +15,14 @@ export const REQUEST = {
 		'Lisez l’entretien ci-dessus et remplissez chaque champ, en suivant les instructions données. Ne citez que des mots qui figurent dans la transcription, exactement tels qu’ils sont écrits, chacun avec le numéro de son tour de parole.',
 	SCREENING:
 		'Lisez le document ci-dessus et dites s’il parle de la question du chercheur, en suivant les instructions données. Ne citez que des mots qui figurent dans le document, exactement tels qu’ils sont écrits, chacun avec le numéro de son passage.',
+	EVIDENCE:
+		'Lisez la publication ci-dessus et remplissez chaque champ, en suivant les instructions données. Ne donnez une réponse que lorsque des mots du texte la montrent, cités exactement tels qu’ils sont écrits, chacun avec le numéro de son passage.',
 	IMAGE:
 		'Regardez l’image ci-dessus et remplissez chaque champ, en suivant les instructions données.',
 	RECORDS:
 		'Énumérez chaque entrée de cette page, dans l’ordre de lecture, et remplissez ses champs, en suivant les instructions données.',
+	REFERENCES:
+		'Énumérez chaque ouvrage cité dans la bibliographie de cette page, dans l’ordre imprimé, et remplissez ses champs, en suivant les instructions données. Quand cette page n’a pas de bibliographie, ne donnez aucune entrée.',
 	CONTENTS:
 		'Énumérez les articles ou les pièces de cette page et remplissez leurs champs, en suivant les instructions données.',
 	CORRECTION:

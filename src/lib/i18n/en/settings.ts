@@ -167,7 +167,7 @@ export const settings = {
 		formats: {
 			recording: 'Audio or video files on this computer: MP3, M4A, WAV, MP4…',
 			scan: 'Printed or handwritten pages: PDF, JPEG, PNG, TIFF…',
-			text: 'Texts to analyse, correct or translate: TXT, Word, Markdown, CSV, or PDFs with a text layer.',
+			text: 'Texts to analyse, correct or translate: TXT, Word, LibreOffice, Markdown, CSV, or PDFs with a text layer.',
 			youtube:
 				'Public YouTube links (watch, youtu.be, Shorts, live). Playlists and channels are not supported.'
 		},

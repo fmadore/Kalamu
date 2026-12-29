@@ -145,7 +145,9 @@ impl Task {
             Self::AudioTranscription | Self::Translation => {
                 &[Txt, Markdown, Docx, Srt, Vtt, Json, Xlsx, Csv, Tei]
             }
-            Self::Analysis => &[Txt, Markdown, Docx, Json, Xlsx, Csv],
+            // BibTeX, RIS and CSL JSON only when it reads bibliographies
+            // (`ExportFormat::needs_references`).
+            Self::Analysis => &[Txt, Markdown, Docx, Json, Xlsx, Csv, Bibtex, Ris, CslJson],
             // A correction writes ALTO, PAGE XML and a searchable PDF when a source is an
             // extraction frozen with text positions (`DerivedFrom::placed`, #262).
             Self::TextCorrection => &[

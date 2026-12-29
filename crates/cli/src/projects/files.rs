@@ -359,7 +359,7 @@ pub(super) fn table(
 }
 
 /// The files an export wrote said, or why it wrote none.
-pub(super) fn say_written(
+pub(crate) fn say_written(
     file: &Path,
     written: Result<Vec<(PathBuf, bool)>, TableNotWritten>,
     out: Out,
@@ -385,7 +385,8 @@ pub(super) fn say_written(
     Ok(())
 }
 
-/// A project's descriptions, an analysis's answers or its review list written to files.
+/// A project's descriptions, an analysis's answers, its documents compared, its review list or a
+/// selection that went on, written to files.
 pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError> {
     match what {
         ExportAction::Descriptions {
@@ -456,6 +457,30 @@ pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError>
             let json = manifest.json().map_err(refused)?;
             table(ctx, &file, Asked::Json(json), &manifest.table(), out)
         }
+        ExportAction::Selection {
+            project,
+            selection,
+            file,
+        } => {
+            let p = find::project(ctx, &project)?;
+            let all = ctx.projects.handoffs(p.id).map_err(refused)?;
+            let id = super::continued::one_of(&all, &selection, &p.name)?.id;
+            let record = ctx.projects.handoff(id).map_err(refused)?;
+            let manifest = ctx.projects.selection_manifest(record).map_err(refused)?;
+            let json = manifest.json().map_err(refused)?;
+            table(ctx, &file, Asked::Json(json), &manifest.table(), out)
+        }
+        ExportAction::Matrix {
+            project,
+            file,
+            profile,
+            asked,
+        } => super::matrix::export(ctx, &project, &file, *asked, profile.as_deref(), out),
+        ExportAction::Evidence {
+            project,
+            file,
+            asked,
+        } => super::matrix::export_evidence(ctx, &project, &file, *asked, out),
         ExportAction::Qda { project, file } => super::qda::project(ctx, &project, &file, out),
     }
 }
