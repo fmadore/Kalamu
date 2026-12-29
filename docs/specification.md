@@ -2146,7 +2146,9 @@ workbook by default. The same table gives the same workbook, byte for byte
   recording that fails on the graphics processor is transcribed again on the processor
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)). Where the voice-activity
   model is downloaded, and verified as they are, only each window's speech is decoded, its times
-  mapped back to the recording. Each window of about two minutes is decoded in the language chosen, or in the
+  mapped back to the recording; it is given quiet passages made louder, so that a recording made too
+  low keeps its words ([decision](decisions/2026-12-29-quiet-recordings-heard.md)), as with every offline speech
+  engine. Each window of about two minutes is decoded in the language chosen, or in the
   language detected on its loudest thirty seconds of speech, so a recording that changes
   language is followed. Lines are kept to subtitle length, cut between words at
   the times Whisper gives each word; the text joins them into one sentence a line. New job
