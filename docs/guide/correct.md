@@ -16,6 +16,9 @@ can be:
 - a text file from a digital library or an old project;
 - the text of an earlier job, sent on with **Use this text in a new job**.
 
+Text copied from a PDF often comes with its words run together, or with its Arabic back to front. Kalamu
+reads it from where the letters stand on the page: the words are apart, and in the order you read them.
+
 A model corrects it page by page and keeps the spelling and wording of the time. The review marks
 everything it changed from the original, so you check the changes and not the whole page. Three
 prompts are ready:

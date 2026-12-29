@@ -610,7 +610,7 @@ async fn a_job_without_the_page_before_sends_what_it_always_sent() {
             &at,
             setup,
             &job.settings.languages,
-            &crate::output::preprocessing(&source),
+            &crate::output::preprocessing(&source, false),
         );
         assert_eq!(piece.cache_key.as_deref(), Some(key.as_str()));
     }

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use kalamu_core::file_names::folded;
 use kalamu_core::provenance::ProvenanceFile;
 use kalamu_core::{
-    ExportError, ExportFormat, Job, JobId, OutdatedFiles, PieceRef, PieceState, PieceStatus,
-    ProgressEvent, Provenance, Setup, SetupId, SourceFile, SourceId, StoreError, Task,
+    ExportError, ExportFormat, InputKind, Job, JobId, OutdatedFiles, PieceRef, PieceState,
+    PieceStatus, ProgressEvent, Provenance, Setup, SetupId, SourceFile, SourceId, StoreError, Task,
 };
 
 use crate::control::lock;
@@ -414,8 +414,10 @@ fn existing_pages(dir: &Path, base: &str, format: ExportFormat) -> Vec<PathBuf> 
     pages.into_iter().map(|(_, path)| path).collect()
 }
 
-/// Fixes applied to a source's working copies, for provenance and the cache key.
-pub(crate) fn preprocessing(source: &SourceFile) -> Vec<String> {
+/// Fixes applied to a source's working copies, for provenance and the cache key. How the text of
+/// a PDF is read counts only where the model is sent that `text`: what it answers from the pages
+/// themselves stays its answer.
+pub(crate) fn preprocessing(source: &SourceFile, text: bool) -> Vec<String> {
     let mut out = Vec::new();
     if source.split_spreads {
         out.push("split_spreads".to_string());
@@ -423,7 +425,10 @@ pub(crate) fn preprocessing(source: &SourceFile) -> Vec<String> {
     if source.even_out_volume {
         out.push("even_out_volume".to_string());
     }
-    if let Some(step) = source.read_as.and_then(kalamu_core::TextReading::step) {
+    let read = source
+        .read_as
+        .filter(|_| text || source.kind != InputKind::Pdf);
+    if let Some(step) = read.and_then(kalamu_core::TextReading::step) {
         out.push(step.to_string());
     }
     out

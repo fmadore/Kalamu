@@ -143,7 +143,7 @@ impl Engine {
         } = told;
         let (engine, server) = self.where_read(&setup.provider);
         let online = source.kind == InputKind::YouTube;
-        let preprocessing = done_to(job, source, states);
+        let preprocessing = done_to(job, source, self.sends_text(job, setup), states);
         let provenance = Provenance {
             schema_version: 1,
             generator: GeneratorInfo {
@@ -346,8 +346,8 @@ fn prepared_pages(
 /// carries all the same), only what was done to it. A spread is split only where one was
 /// found, the volume evened out only in a recording, and a sample taken only of a document cut
 /// into more pages than it keeps (its first pages, or pages spread through it, of those chosen).
-fn done_to(job: &Job, source: &SourceFile, states: &[PieceState]) -> Vec<String> {
-    let mut done: Vec<String> = preprocessing(source)
+fn done_to(job: &Job, source: &SourceFile, text: bool, states: &[PieceState]) -> Vec<String> {
+    let mut done: Vec<String> = preprocessing(source, text)
         .into_iter()
         .filter(|step| match step.as_str() {
             "split_spreads" => states

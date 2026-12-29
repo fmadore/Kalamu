@@ -16,6 +16,7 @@ hayro.workspace = true
 hex.workspace = true
 image.workspace = true
 lopdf.workspace = true
+unicode-normalization.workspace = true
 quick-xml.workspace = true
 kalamu-core.workspace = true
 serde.workspace = true

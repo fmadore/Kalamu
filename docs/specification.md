@@ -399,7 +399,10 @@ text, often noisy: the text layer of a PDF from a digital library, a text file d
 beside it, or a frozen extraction from an earlier job. *Correct existing text* sends that text,
 page by page (or in passages of a few pages for a text file without page markers), with a prompt
 that fixes reading errors only and keeps the document's spelling, wording and style; its preset
-keeps iwac-ai-pipelines' OCR-correction rules, those for newspapers included. For a placed
+keeps iwac-ai-pipelines' OCR-correction rules, those for newspapers included. A PDF's own text is
+read from where its letters stand on the page, so its words are apart and its Arabic in the order it
+is read, whatever the file does
+([decision](decisions/2026-12-28-the-text-a-pdf-carries.md)). For a placed
 extraction (Tesseract, LightOnOCR-3 or Mistral OCR), frozen snapshots keep each page's boxes so
 the correction can still export ALTO XML, PAGE XML and a searchable PDF ([#262](https://github.com/fmadore/Kalamu/issues/262),
 [decision](decisions/2026-11-24-correction-keeps-alto.md)): the **OCR correction keeping the

@@ -27,11 +27,9 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
         out.push(WarningKind::DoublePageSpread { pages: spreads });
     }
 
-    let sampled: Vec<u32> = (1..=pages.min(SAMPLE)).collect();
     let mut readable_text_pages: Vec<u32> = Vec::new();
     let mut unreadable_pages: Vec<u32> = Vec::new();
-    for &n in &sampled {
-        let text = pdf.page_text(n).unwrap_or_default();
+    for (n, text) in (1..).zip(pdf.sampled_texts()) {
         let has_alnum = text.chars().filter(|c| c.is_alphanumeric()).count() > 40;
         let non_ws = text.chars().filter(|c| !c.is_whitespace()).count();
         let unreadable = if non_ws >= crate::text_quality::MIN_NON_WS_CHARS {
@@ -47,9 +45,7 @@ pub(crate) fn pdf_warnings(pdf: &PdfSource) -> Vec<WarningKind> {
     }
     // Only scanned pages: a born-digital page's images are logos and figures. An image narrower
     // than a 50 dpi page is a figure, not a scan.
-    let low: Vec<(u32, u32)> = sampled
-        .iter()
-        .copied()
+    let low: Vec<(u32, u32)> = (1..=pages.min(SAMPLE))
         .filter(|n| !readable_text_pages.contains(n))
         .filter_map(|n| pdf.image_dpi(n).map(|dpi| (n, dpi)))
         .filter(|&(_, dpi)| (MIN_SCAN_DPI..MIN_DPI).contains(&dpi))

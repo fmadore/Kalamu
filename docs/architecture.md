@@ -31,7 +31,8 @@ entry true in the pull request that changes its crate.
   corrected since (`cited/since.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
-- Which way a line of text reads, and where each of its characters is seen (`direction`).
+- Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
+  order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
   (`accents`).
 - The words of a page in letters of an alphabet that its languages do not use, and the alphabet of a letter
@@ -137,8 +138,9 @@ entry true in the pull request that changes its crate.
 
 - Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images (a TIFF's pages
   in `image_source/tiff_pages.rs`), FFmpeg, reading text inputs; a source opened once and asked for
-  its pieces (`open_source.rs`), and a PDF page's text line by line, for what is looked for by its lines
-  (`pdf/lines.rs`).
+  its pieces (`open_source.rs`).
+- The text a PDF carries: each letter with its place, as hayro would draw it (`pdf/letters.rs`), and the
+  lines, words and reading order those places give (`pdf/lines.rs`).
 - The files a drop of files and folders gives a task, or a project (`expand`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).

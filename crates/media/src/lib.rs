@@ -58,7 +58,7 @@ pub use open_source::{OpenSource, Photographed};
 pub use page_set::{PageSet, turns_by_file};
 pub use pdf::PdfSource;
 #[cfg(any(test, feature = "test-support"))]
-pub use pdf::{sample_pdf, scanned_pdf};
+pub use pdf::samples::{sample_pdf, sample_pdf_of_words, scanned_pdf};
 pub use photos::{Lines, PhotoReport, PhotoView, VIEW_WIDTH, check_lines, check_photos};
 pub use readable::{Reading, readable};
 pub use reason::Unprepared;
@@ -175,15 +175,18 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
     })
 }
 
-/// How a text file is read ([`kalamu_core::text_reading`]); `None` for a file of another kind,
-/// or one that cannot be read, which its job reports. A word processor's file that cannot be read
-/// now is read in full once it can.
+/// How the text of a file is read ([`kalamu_core::text_reading`]); `None` for a file of a kind
+/// that holds none, or a text that cannot be read, which its job reports. A word processor's file
+/// that cannot be read now is read in full once it can.
 pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
-    if kind != InputKind::Text {
-        return None;
+    match kind {
+        InputKind::Text => {
+            let text = TextSource::open(path).ok()?;
+            text.reading().ok().or_else(|| text.reading_once_read())
+        }
+        InputKind::Pdf => Some(TextReading::PdfByPlace),
+        InputKind::Image | InputKind::Audio | InputKind::Video | InputKind::YouTube => None,
     }
-    let text = TextSource::open(path).ok()?;
-    text.reading().ok().or_else(|| text.reading_once_read())
 }
 
 /// When a file was last modified, in milliseconds since 1970, where the system says.

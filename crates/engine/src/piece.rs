@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use kalamu_core::accents::joined;
 use kalamu_core::{
     CacheKey, Charge, FailureReason, Job, JobId, PieceState, PieceStatus, PreparedInput,
-    ProcessOutput, ProgressEvent, Provider, ProviderError, ProviderId, RequestSetting, SourceFile,
-    SpendingKind, Step, StopSignal, StoredResult, Task, Timestamp, Tuning, Usage,
+    ProcessOutput, ProgressEvent, Provider, ProviderError, ProviderId, RequestSetting, Setup,
+    SourceFile, SpendingKind, Step, StopSignal, StoredResult, Task, Timestamp, Tuning, Usage,
 };
 use kalamu_media::{MediaError, OpenSource};
 
@@ -217,6 +217,13 @@ impl Engine {
         let catalog = self.current_catalog();
         let model = catalog.model(step.provider, step.model);
         Ok(accepted_inputs(provider.as_ref(), model, job.task))
+    }
+
+    /// Whether a set-up's model is sent the text of a page rather than the page: a correction or
+    /// a translation, or a model that reads text alone.
+    pub(crate) fn sends_text(&self, job: &Job, setup: &Setup) -> bool {
+        self.accepted(job, setup.step())
+            .is_ok_and(|accepted| accepted == ["text/plain"])
     }
 
     /// A piece whose answer the cache serves ([`Engine::served`], which gave `state` its key):

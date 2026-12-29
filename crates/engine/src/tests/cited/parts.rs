@@ -391,7 +391,7 @@ async fn a_transcript_that_fits_is_read_whole_under_the_key_it_always_had() {
         .quotable_text(&source)
         .unwrap_or_else(|e| panic!("{e}"));
     let (content, at) = source.cache_identity(&PieceRef::Whole);
-    let mut fixes = crate::output::preprocessing(&source);
+    let mut fixes = crate::output::preprocessing(&source, false);
     fixes.push(text.fix().to_string());
     let key = kalamu_core::CacheKey::compute(
         Task::Analysis,

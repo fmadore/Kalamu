@@ -6,7 +6,7 @@ use kalamu_core::{
 };
 
 use super::*;
-use crate::pdf::sample_pdf;
+use crate::sample_pdf;
 
 const A4: (f32, f32) = (595.0, 842.0);
 const SPREAD: (f32, f32) = (1190.0, 842.0);
@@ -68,11 +68,7 @@ fn pdf_pages_become_standalone_single_page_pdfs() -> Result<(), MediaError> {
     let reread = PdfSource::from_bytes(&page)?;
     assert_eq!(reread.page_count(), 1);
     // Resources were inherited from the page tree and must survive the cut.
-    assert!(reread.has_text(1));
-    assert!(
-        lopdf::Document::load_mem(&page)
-            .is_ok_and(|d| d.extract_text(&[1]).is_ok_and(|t| t.contains("Page 2")))
-    );
+    assert!(reread.page_text(1, None)?.starts_with("Page 2 of the"));
     Ok(())
 }
 
