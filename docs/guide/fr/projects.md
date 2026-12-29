@@ -253,6 +253,7 @@ motifs :
 | --- | --- |
 | **En échec** | La page n’a pas pu être lue. **Ouvrir le traitement** mène au bouton qui essaie de nouveau |
 | **Tronqué** | La réponse s’est arrêtée trop tôt : la fin manque peut-être |
+| **Minutes sans paroles** | Une transcription n’a aucun mot pendant une minute ou plus : l’enregistrement est silencieux à cet endroit, ou le modèle a laissé de côté ce qui s’y dit |
 | **Passages à vérifier** | Une analyse qui cite son texte a donné des réponses qu’aucun passage n’appuie, ou un passage qui figure à plusieurs endroits ([Vérifier une analyse](review.md#verifier-une-analyse)) |
 | **Références à vérifier** | Une page de bibliographie contient une référence qui mérite un coup d’œil ([Vérifier les références](references.md#verifier-les-references)) |
 | **Traduction à vérifier** | Une page d’une traduction a un passage à relire avec son original ([Les passages à relire](correct.md#passages-a-relire)) |

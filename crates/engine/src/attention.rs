@@ -2,7 +2,8 @@
 //!
 //! The project chooses the results ([`ReviewScope`]); here each of their pieces is looked at
 //! once. A piece that failed or is not read yet is a processing problem, kept apart from the
-//! answers. An answer is listed when it stopped at the model's limit, when it cites its text and
+//! answers. An answer is listed when it stopped at the model's limit, when a transcript says
+//! nothing for a minute or more ([`kalamu_core::timed::wordless`]), when it cites its text and
 //! left answers no passage shows or passages that stand in several places, when references of a
 //! bibliography that begin there are still to check, when a translation is worth reading against
 //! its original at some places ([`crate::translated`]), when another set-up
@@ -24,10 +25,10 @@ use kalamu_core::sample::page_identity;
 use kalamu_core::table_tags::blanked;
 use kalamu_core::translated::signal;
 use kalamu_core::{
-    AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, JobReading,
-    PieceRef, PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope,
-    ReviewTarget, Setup, SetupId, Signal, SourceFile, SourceId, StopSignal, StoreError,
-    StoredResult, Task,
+    AnalysisSchema, Correction, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId,
+    JobReading, PieceRef, PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue,
+    ReviewScope, ReviewTarget, Setup, SetupId, Signal, SourceFile, SourceId, StopSignal,
+    StoreError, StoredResult, Task,
 };
 
 use crate::compare::words_apart;
@@ -35,6 +36,7 @@ use crate::cuts::part_of;
 use crate::references::ReadPage;
 use crate::sample::Pool;
 use crate::snapshot::Freshness;
+use crate::warnings::left_wordless;
 use crate::{Engine, EngineError};
 
 /// How many characters of a stored answer's fingerprint name its revision.
@@ -288,6 +290,13 @@ pub(crate) fn assess(
                         });
                     }
                     let corrected = loaded.reading.correction(piece);
+                    signals.extend(without_words(
+                        job,
+                        target.source_id,
+                        piece,
+                        result,
+                        corrected,
+                    ));
                     let left = corrected.and_then(|c| c.fields.as_deref());
                     let (left_out, unsure) =
                         cited::unsettled(left.unwrap_or(&result.output.fields));
@@ -338,6 +347,31 @@ pub(crate) fn assess(
         }
     }
     any_read
+}
+
+/// Where a transcript says nothing for a minute or more, whether or not it is marked reviewed:
+/// how many times, and the longest, placed in its recording.
+fn without_words(
+    job: &Job,
+    source: SourceId,
+    piece: &PieceState,
+    result: &StoredResult,
+    correction: Option<&Correction>,
+) -> Option<Signal> {
+    let source = job.sources.iter().find(|s| s.id == source);
+    let stretches = left_wordless(job, source, &piece.piece, result, correction);
+    let longest = stretches
+        .iter()
+        .max_by_key(|s| (s.lasts_ms(), std::cmp::Reverse(s.from_ms)))?;
+    let begins = match piece.piece {
+        PieceRef::Segment { start_ms, .. } => start_ms,
+        _ => 0,
+    };
+    Some(Signal::Wordless {
+        stretches: stretches.len() as u32,
+        longest_ms: longest.lasts_ms(),
+        from_ms: begins + longest.from_ms,
+    })
 }
 
 /// How many references still to check begin on each page of a document, by the page's place;

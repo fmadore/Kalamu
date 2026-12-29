@@ -38,6 +38,16 @@ pub fn jobs(shell: &Shell, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
+/// How many of a job's pieces were not read, or not to their end: `0 failed`, or `2 failed, 1 cut
+/// off`.
+pub(crate) fn not_whole(job: &JobSummary) -> String {
+    let failed = format!("{} failed", job.pieces_failed);
+    match job.pieces_truncated {
+        0 => failed,
+        cut_off => format!("{failed}, {cut_off} cut off"),
+    }
+}
+
 /// One job: where it stands, what it read with, what it cost.
 pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     let id = find_job(&shell.engine, job)?;
@@ -79,8 +89,10 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
         status_words(summary.status, summary.hold.as_ref())
     ));
     out.note(format!(
-        "  pieces    {} of {} done, {} failed",
-        summary.pieces_finished, summary.pieces_total, summary.pieces_failed
+        "  pieces    {} of {} done, {}",
+        summary.pieces_finished,
+        summary.pieces_total,
+        not_whole(&summary)
     ));
     out.note(format!(
         "  cost      {} (ceiling {})",

@@ -258,6 +258,7 @@ The dates come from the [descriptions](describe-sources.md), which a Zotero file
 | --- | --- |
 | **Failed** | The page could not be read. **Open job** leads to the button that tries again |
 | **Cut off** | The answer stopped early, so the end may be missing |
+| **Minutes without words** | A transcript has no words for a minute or more: the recording is silent there, or the model left out what is said |
 | **Passages to check** | An analysis that quotes its text gave answers no passage shows, or a passage that stands in several places ([Check an analysis](review.md#check-an-analysis)) |
 | **References to check** | A page of a bibliography holds a reference that deserves a look ([Check the references](references.md#check-the-references)) |
 | **Translation to check** | A page of a translation has a passage to read against its original ([The passages to read again](correct.md#the-passages-to-read-again)) |

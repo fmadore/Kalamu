@@ -160,7 +160,8 @@ describe('a correction saved', () => {
 				...view('a', 1),
 				warnings: ['no_speakers' as const],
 				other_letters: letters,
-				translation_doubts: [doubt, { ...doubt, key: 'b2' }]
+				translation_doubts: [doubt, { ...doubt, key: 'b2' }],
+				wordless: [{ from_ms: 0, to_ms: 90_000 }]
 			}
 		];
 		const next = corrected(views, {
@@ -174,14 +175,15 @@ describe('a correction saved', () => {
 		});
 		expect(next[0]).toBe(views[0]);
 		expect(next[1]).toBe(views[1]);
-		// The words named, and what a translation is to be read again for, are those of the text as
-		// it now reads; a warning on the answer stays.
+		// The words named, what a translation is to be read again for and the minutes without words
+		// are those of the text as it now reads; a warning on the answer stays.
 		expect(next[2]).toEqual({
 			...views[2],
 			corrected_text: 'mine',
 			reviewed: true,
 			other_letters: undefined,
-			translation_doubts: [doubt]
+			translation_doubts: [doubt],
+			wordless: undefined
 		});
 	});
 

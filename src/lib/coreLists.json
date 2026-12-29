@@ -120,6 +120,7 @@
     "failed",
     "not_read",
     "truncated",
+    "wordless",
     "passages",
     "references",
     "translation",

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use super::Gemini;
 use crate::http::base64;
-use crate::turns::{check_transcript, join_turns, speaker_label};
+use crate::turns::{check_transcript, join_turns, lines, speaker_label};
 
 /// The most terms Google's `customVocabulary` accepts in one request (Gemini Transcribe 1).
 const MAX_CUSTOM_VOCABULARY: usize = 1_000;
@@ -268,8 +268,9 @@ pub(super) fn parse(
 
 /// One part of the answer as segments: one for the part, or one for each run of words a
 /// speaker said when its words carry their own `speakerLabel` (#384: a long recording came back
-/// as a single part of 89 seconds, its speakers not on the part). A part without timed words
-/// gives nothing.
+/// as a single part of 89 seconds, its speakers not on the part); and several for a run that
+/// lasts longer than a turn (#687: three quarters of an hour came back as a single part). A part
+/// without timed words gives nothing.
 fn utterances(part: &Value) -> Vec<Segment> {
     let Some(said) = part.get("audioTranscription") else {
         return Vec::new();
@@ -294,31 +295,22 @@ fn utterances(part: &Value) -> Vec<Segment> {
             start = i;
         }
     }
-    let whole = runs.len() == 1;
+    // A part said by one speaker keeps its own text; a part cut between speakers is made of its
+    // words.
+    let own = part_text(part).filter(|_| runs.len() == 1);
+    let timed = |word: &Value| {
+        let start_ms = offset_ms(word.get("startOffset"));
+        let said = word.get("word").and_then(Value::as_str);
+        Segment {
+            start_ms,
+            end_ms: offset_ms(word.get("endOffset")).max(start_ms),
+            speaker: label_of(word, part_label).map(speaker),
+            text: said.unwrap_or_default().to_string(),
+            cue: None,
+        }
+    };
     runs.into_iter()
-        .filter_map(|run| {
-            let (first, last) = (run.first()?, run.last()?);
-            let joined = || {
-                run.iter()
-                    .filter_map(|w| w.get("word").and_then(Value::as_str))
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            };
-            // A part said by one speaker keeps its own text, with the spacing of languages
-            // written without spaces; a part cut between speakers is made of its words.
-            let text = if whole {
-                part_text(part).map(str::to_string).unwrap_or_else(joined)
-            } else {
-                joined()
-            };
-            Some(Segment {
-                start_ms: offset_ms(first.get("startOffset")),
-                end_ms: offset_ms(last.get("endOffset")),
-                speaker: label_of(first, part_label).map(speaker),
-                text,
-                cue: None,
-            })
-        })
+        .flat_map(|run| lines(&run.iter().map(timed).collect::<Vec<_>>(), own))
         .collect()
 }
 
@@ -526,6 +518,44 @@ mod tests {
                 (Some("Speaker 2"), "Merci à vous.", 5_000, 5_900),
             ]
         );
+    }
+
+    /// #687: without speakers, 46 minutes came back in one part, and as one line of the transcript.
+    #[test]
+    fn a_long_part_is_cut_into_lines_with_the_times_of_their_words() {
+        let sentence = ["Ina", "kwana?", "Mun", "gode", "wa", "Allah."];
+        let words: Vec<Value> = (0..600)
+            .map(|i| {
+                json!({
+                    "word": sentence[i % 6],
+                    "startOffset": format!("{:.3}s", 3.0 + i as f64 * 0.5),
+                    "endOffset": format!("{:.3}s", 3.4 + i as f64 * 0.5),
+                })
+            })
+            .collect();
+        let text = vec![sentence.join(" "); 100].join(" ");
+        let answer = json!({
+            "candidates": [{ "content": { "role": "model", "parts": [{
+                "text": text,
+                "audioTranscription": { "text": text, "words": words }
+            }]}}]
+        });
+        let out = parse(&answer, &PieceRef::Whole, false).unwrap_or_default();
+        // The model's text as it came, and a line about every twelve seconds.
+        assert_eq!(out.text, text);
+        assert!(
+            (20..=30).contains(&out.segments.len()),
+            "{}",
+            out.segments.len()
+        );
+        assert_eq!(out.segments[0].start_ms, 3_000);
+        assert_eq!(out.segments.last().map(|s| s.end_ms), Some(302_900));
+        assert!(
+            out.segments.windows(2).all(|two| {
+                two[0].end_ms <= two[1].start_ms && two[0].text.ends_with(['?', '.'])
+            })
+        );
+        assert!(out.warnings.is_empty(), "{:?}", out.warnings);
     }
 
     #[test]

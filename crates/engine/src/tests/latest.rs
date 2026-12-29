@@ -161,6 +161,7 @@ async fn a_saved_correction_says_what_the_review_shows_of_it() {
                 reviewed: view.reviewed,
                 other_letters: view.other_letters.clone(),
                 translation_doubts: view.translation_doubts.clone(),
+                wordless: view.wordless.clone(),
                 segments: None,
                 times_lost: None,
             }

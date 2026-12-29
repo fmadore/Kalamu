@@ -6,7 +6,7 @@
 
 use kalamu_core::{
     JobId, PieceRef, ProjectError, ProjectId, QueueCounts, QueueItem, ReviewQueue, SampleCounts,
-    SetupId, Signal, Table, Task, Timestamp,
+    SetupId, Signal, Table, Task, Timestamp, clock,
 };
 use serde::Serialize;
 
@@ -229,6 +229,7 @@ fn kind(signal: &Signal) -> String {
         Signal::Failed { .. } => "failed",
         Signal::NotRead => "not_read",
         Signal::Truncated { .. } => "truncated",
+        Signal::Wordless { .. } => "wordless",
         Signal::Passages { .. } => "passages",
         Signal::References { .. } => "references",
         Signal::Translation { .. } => "translation",
@@ -252,6 +253,17 @@ fn detail(signal: &Signal) -> Option<String> {
                 kalamu_core::CutReason::Repetition => "repetition",
             }
         )),
+        &Signal::Wordless {
+            stretches,
+            longest_ms,
+            from_ms,
+        } => {
+            let longest = format!("from {} to {}", clock(from_ms), clock(from_ms + longest_ms));
+            Some(match stretches {
+                1 => format!("wordless: {longest}"),
+                more => format!("wordless: {more} times, the longest {longest}"),
+            })
+        }
         Signal::Passages { left_out, unsure } => Some(format!(
             "passages: {left_out} answers no passage shows, {unsure} in several places"
         )),
@@ -305,5 +317,28 @@ fn listed_for(item: &QueueItem) -> &'static str {
         "sample"
     } else {
         "not_reviewed"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn minutes_without_words_are_placed_in_the_recording() {
+        let found = |stretches| {
+            let signal = Signal::Wordless {
+                stretches,
+                longest_ms: 188_000,
+                from_ms: 2_462_000,
+            };
+            assert_eq!(kind(&signal), "wordless");
+            detail(&signal).unwrap_or_default()
+        };
+        assert_eq!(found(1), "wordless: from 00:41:02 to 00:44:10");
+        assert_eq!(
+            found(3),
+            "wordless: 3 times, the longest from 00:41:02 to 00:44:10"
+        );
     }
 }

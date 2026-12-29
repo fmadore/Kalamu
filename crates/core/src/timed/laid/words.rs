@@ -2,7 +2,7 @@
 
 use unicode_normalization::UnicodeNormalization;
 
-use crate::timed::unspaced;
+use crate::timed::{ends_sentence, unspaced};
 
 /// A word of a text: where it stands, with the punctuation beside it, and its letters as they
 /// are compared.
@@ -110,10 +110,4 @@ pub(super) fn break_before(text: &str, words: &[Word], at: usize) -> Break {
     } else {
         Break::None
     }
-}
-
-/// Whether a word ends a sentence: a full stop or another such mark after its letters.
-fn ends_sentence(word: &str) -> bool {
-    word.trim_end_matches(|c: char| "\"'»”’)]」』】》".contains(c) || c.is_whitespace())
-        .ends_with(['.', '?', '!', '…', '。', '？', '！', '؟', '।', '።'])
 }

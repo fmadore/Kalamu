@@ -99,12 +99,11 @@ with the recording, and with Voxtral to Mistral, as context sent with the record
 translation a *Glossary* (typed, or added from a project's dictionary), each page goes to the
 model with the terms of it found on that page and the translations you wrote for them, and no
 other; what was sent with each page is kept with its result and written into `provenance.json`,
-with the whole glossary. For Gemini Transcribe 1,
-audio segments longer than 15 minutes (such as hour-long segments when *Label speakers* is off)
-or larger than 15 MB are uploaded through the Gemini API Files service rather than sent inline,
-so long requests do not time out; Kalamu deletes each uploaded file immediately after the
-transcription answer returns (and Google expires any file that could not be deleted after
-48 hours). When a register or a list is read with
+with the whole glossary. Gemini Transcribe 1 is sent a recording about 12 minutes at a time. An
+audio segment longer than 15 minutes or larger than 15 MB, which is rare, is uploaded through the
+Gemini API Files service rather than sent inline, so that the request does not time out; Kalamu
+deletes the uploaded file immediately after the transcription answer returns (and Google expires any
+file that could not be deleted after 48 hours). When a register or a list is read with
 *Read each page with the page before*, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
@@ -990,6 +989,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **29 December 2026 (Gemini Transcribe 1)**: a recording without speaker labels is sent about 12 minutes at
+  a time, as one with them is, rather than an hour, so few segments still go through the Gemini API Files
+  service.
 - **29 December 2026 (Omnilingual ASR)**: adds Omnilingual ASR 1B, a fourth offline transcription model,
   for the languages of West Africa and most others, downloaded when the user asks from a pinned
   repository on Hugging Face into `omnilingual-models` and verified by size and SHA-256. It runs inside

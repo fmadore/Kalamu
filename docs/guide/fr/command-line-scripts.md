@@ -88,8 +88,16 @@ traitement n’a aucun de ces formats. `status` donne la même chose dans sa pro
 ```
 
 Une fois un traitement terminé, une ligne `warning` nomme chaque page à vérifier. Ce qui a été remarqué
-est son `warning` : `no_speakers`, `empty_transcript`, `bad_timestamps`, `untranslated` pour une traduction
-qui rend son texte mot pour mot, ou `other_letters` avec les mots sous `letters`, par alphabet. `status` donne la même liste sous `warnings` :
+est son `warning` :
+
+- `truncated`, une réponse arrêtée avant sa fin, avec la raison sous `reason` : `limit`, `filter` ou `other`.
+- `no_speakers`, `empty_transcript`, `bad_timestamps`.
+- `wordless`, une transcription sans aucun mot pendant une minute ou plus, avec les moments sous
+  `stretches` : chacun a son `from_ms` et son `to_ms`, comptés depuis le début de l’enregistrement.
+- `untranslated`, une traduction qui rend son texte mot pour mot.
+- `other_letters`, avec les mots sous `letters`, par alphabet.
+
+`status` donne la même liste sous `warnings` :
 
 ```json
 {"event":"warning","file":"dictionnaire.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}

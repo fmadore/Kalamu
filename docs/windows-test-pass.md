@@ -877,8 +877,8 @@ brief's limits; the Ollama steps cost nothing.
   document only. An answer shows across its row, not in the Document column.
 - [ ] **J8. Gemini Transcribe 1** ([decision](decisions/2026-12-10-gemini-transcribe-1.md)):
   New job, Transcribe audio, your recording of 20 minutes or more with Gemini. With **Label
-  speakers** on, the note under it says *Cut at pauses into … pieces of about 12 min*; off,
-  pieces of up to an hour; the diagram counts the same pieces, and changes as the model does.
+  speakers** on or off, the note under it says *Cut at pauses into … pieces of about 12 min*; the
+  diagram counts the same pieces, and changes as the model does.
   Run it with speakers: the transcript reads straight across each cut, speakers named
   throughout, the cost near the estimate. `provenance.json` names Gemini Transcribe 1. Then
   **Analyse this interview**: its files are named after the recording, not after the

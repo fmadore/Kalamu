@@ -17,7 +17,7 @@ import type { ReasonCounts } from '../bindings/ReasonCounts.js';
 import type { ResultKey } from '../bindings/ResultKey.js';
 import type { SampleSpec } from '../bindings/SampleSpec.js';
 import { markedReviewedHere } from './mockJobCommand.js';
-import { analysisJob, audioJob, job } from './mockJobs.js';
+import { analysisJob, audioJob, job, SILENT } from './mockJobs.js';
 import { BULLETIN_TITLE, INTERVIEW_TITLE } from './mockNames.js';
 import { DOCUMENT_ID, documentsIn } from './mockProjects.js';
 
@@ -93,6 +93,27 @@ function unflagged(): QueueItem[] {
 	);
 }
 
+/** The interview's second part when it was read (`?silent`), three minutes of it without words. */
+function secondPartRead(): Partial<QueueItem> {
+	if (!SILENT) return {};
+	const [start_ms, end_ms] = [1_260_000, 2_520_000];
+	return {
+		piece: { kind: 'segment', index: 1, start_ms, end_ms },
+		revision: '3f9a1c07be52',
+		answered_at: now,
+		processing: false,
+		signals: [
+			{
+				kind: 'wordless',
+				stretches: 1,
+				longest_ms: SILENT.to_ms - SILENT.from_ms,
+				from_ms: start_ms + SILENT.from_ms
+			},
+			{ kind: 'not_reviewed' }
+		]
+	};
+}
+
 const page = (n: number) => ({ piece: { kind: 'page' as const, number: n }, index: n - 1 });
 
 function items(excluded: ResultKey[]): QueueItem[] {
@@ -111,7 +132,8 @@ function items(excluded: ResultKey[]): QueueItem[] {
 			revision: null,
 			answered_at: null,
 			processing: true,
-			signals: [{ kind: 'failed', error: 'The provider was busy (503) after 3 attempts.' }]
+			signals: [{ kind: 'failed', error: 'The provider was busy (503) after 3 attempts.' }],
+			...secondPartRead()
 		}),
 		item({
 			...page(1),
@@ -257,6 +279,7 @@ function reasonsOf(list: QueueItem[]): ReasonCounts {
 		failed: 0,
 		not_read: 0,
 		truncated: 0,
+		wordless: 0,
 		passages: 0,
 		references: 0,
 		translation: 0,

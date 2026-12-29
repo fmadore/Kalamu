@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use kalamu_core::list_items::{add_items, holds_item, rename_item, same_item, split_items};
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
-use kalamu_core::timed::{TimesLost, close_ends, lines_left};
+use kalamu_core::timed::{TimesLost, Wordless, close_ends, lines_left};
 use kalamu_core::{
     Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, OtherLetters, PieceRef,
     PieceState, PieceStatus, ResultWarning, RowEdit, Segment, SetupId, SourceId, StoredResult,
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::translated::Left;
-use crate::warnings::{noticed, to_check};
+use crate::warnings::{noticed, to_check, unsaid};
 use crate::{Engine, EngineError};
 
 /// One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -75,6 +75,11 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<OtherLetters>>")]
     pub other_letters: Vec<OtherLetters>,
+    /// Where its transcript, as the researcher left it, says nothing for a minute or more, from
+    /// the start of the piece (#687); none once it is marked reviewed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Wordless>>")]
+    pub wordless: Vec<Wordless>,
     /// Where its translation, as the researcher left it, is worth reading against `source_text`
     /// (#679); none once it is marked reviewed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -112,6 +117,10 @@ pub struct PieceCorrected {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<TranslationDoubt>>")]
     pub translation_doubts: Vec<TranslationDoubt>,
+    /// [`PieceView::wordless`] as they now are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Wordless>>")]
+    pub wordless: Vec<Wordless>,
     /// [`PieceView::segments`] as they now are, where a correction changes them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -150,10 +159,18 @@ pub struct ListedAdded {
 /// A piece's timed lines, and what a correction lost of their times.
 type Timed = (Vec<Segment>, Option<TimesLost>);
 
+/// What a correction just saved leaves of a transcript's timed lines, for the review to show.
+#[derive(Default)]
+struct LinesLeft {
+    segments: Option<Vec<Segment>>,
+    times_lost: Option<TimesLost>,
+    wordless: Vec<Wordless>,
+}
+
 /// A piece's timed lines as the review plays them, their speakers named as in `names`: with the
 /// researcher's words, or, where the correction has lost their times, as they were made, which
 /// is still where to listen.
-fn timed(
+pub(crate) fn timed(
     task: Task,
     result: &StoredResult,
     corrected: Option<&str>,
@@ -221,6 +238,11 @@ impl Engine {
             let (segments, times_lost) = result
                 .map(|r| timed(job.task, r, corrected_text.as_deref(), &speaker_names))
                 .unwrap_or_default();
+            let judged = times_lost.is_none() && !correction.is_some_and(|c| c.reviewed);
+            let wordless = result
+                .filter(|_| judged)
+                .map(|r| unsaid(&job, source, &state.piece, r, &segments))
+                .unwrap_or_default();
             out.push(PieceView {
                 setup_id: state.setup_id,
                 source_id,
@@ -246,6 +268,7 @@ impl Engine {
                 cut_reason,
                 warnings,
                 other_letters,
+                wordless,
                 translation_doubts: Vec::new(),
                 original_file: match (&state.piece, source) {
                     (PieceRef::Page { number, .. }, Some(source)) => {
@@ -303,8 +326,7 @@ impl Engine {
         let names = speakers.of(kept.setup_id, kept.source_id);
         let still = self.left_to_check(&kept, names)?;
         let corrected_text = kept.text.as_deref().map(|t| rename_text(t, names));
-        let timed = self.timed_as_left(&kept, corrected_text.as_deref(), names)?;
-        let (segments, times_lost) = timed.unzip();
+        let left = self.timed_as_left(&kept, corrected_text.as_deref(), names)?;
         Ok(PieceCorrected {
             setup_id: kept.setup_id,
             source_id: kept.source_id,
@@ -314,8 +336,9 @@ impl Engine {
             reviewed: kept.reviewed,
             other_letters: still.letters,
             translation_doubts: still.doubts,
-            segments,
-            times_lost: times_lost.flatten(),
+            wordless: left.wordless,
+            segments: left.segments,
+            times_lost: left.times_lost,
         })
     }
 
@@ -326,19 +349,31 @@ impl Engine {
         kept: &Correction,
         corrected: Option<&str>,
         names: &BTreeMap<String, String>,
-    ) -> Result<Option<Timed>, EngineError> {
+    ) -> Result<LinesLeft, EngineError> {
         let job = self.store.job(kept.job_id)?;
         if !matches!(job.task, Task::AudioTranscription | Task::Translation) {
-            return Ok(None);
+            return Ok(LinesLeft::default());
         }
         let pieces = self
             .store
             .source_pieces(kept.job_id, kept.setup_id, kept.source_id)?;
         let Some(piece) = pieces.iter().find(|p| p.index == kept.index) else {
-            return Ok(None);
+            return Ok(LinesLeft::default());
         };
-        let result = self.store.finished_result(piece)?;
-        Ok(result.map(|r| timed(job.task, &r, corrected, names)))
+        let Some(result) = self.store.finished_result(piece)? else {
+            return Ok(LinesLeft::default());
+        };
+        let (lines, times_lost) = timed(job.task, &result, corrected, names);
+        let source = job.sources.iter().find(|s| s.id == kept.source_id);
+        let wordless = match times_lost.is_none() && !kept.reviewed {
+            true => unsaid(&job, source, &piece.piece, &result, &lines),
+            false => Vec::new(),
+        };
+        Ok(LinesLeft {
+            segments: Some(lines),
+            times_lost,
+            wordless,
+        })
     }
 
     /// The start of one piece's text as the researcher left it ([`PieceAsLeft`]): what the job

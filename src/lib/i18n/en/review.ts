@@ -101,6 +101,12 @@ export const review = {
 		'Some timestamps from the model run backwards or past the end of this part. Check the timings against the recording.',
 	warningUntranslated:
 		'The model gave this text back word for word. Unless it was in the language asked for already, it is not translated: try another model.',
+	/** Where a transcript says nothing for a minute or more: `stretches` joins what `fromTo` says of
+	 * each, and `moreStretches` of those past the first few. */
+	wordless: (stretches: string) =>
+		`No words ${stretches}. The recording may be silent there, or the model left out what is said: listen to check.`,
+	fromTo: (from: string, to: string) => `from ${from} to ${to}`,
+	moreStretches: (n: number) => (n === 1 ? 'once more' : `${n} more times`),
 	/** Words in letters of an alphabet that the job's languages do not use, by alphabet: `found`
 	 * joins what `lettersIn` says of each. */
 	otherLetters: (found: string) =>

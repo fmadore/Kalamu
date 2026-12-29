@@ -6,8 +6,7 @@
 use std::collections::HashMap;
 
 use kalamu_core::Segment;
-
-use crate::transcription::text::append;
+use kalamu_core::timed::append;
 
 /// One diarised speech turn on the piece's clock, before alignment with ASR text.
 #[derive(Debug, Clone, PartialEq, Eq)]

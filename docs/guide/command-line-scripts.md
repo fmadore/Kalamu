@@ -87,8 +87,15 @@ text came without its place under `files`; with neither, the job has none of the
 ```
 
 Once a job has ended, a `warning` line names each page to check. What was noticed is its `warning`:
-`no_speakers`, `empty_transcript`, `bad_timestamps`, `untranslated` for a translation that gives its text
-back word for word, or `other_letters` with the words under `letters`, by alphabet. `status` lists the same under `warnings`:
+
+- `truncated`, an answer that stopped before its end, with why under `reason`: `limit`, `filter` or `other`.
+- `no_speakers`, `empty_transcript`, `bad_timestamps`.
+- `wordless`, a transcript with no words for a minute or more, with where under `stretches`: each has its
+  `from_ms` and `to_ms`, counted from the start of the recording.
+- `untranslated`, a translation that gives its text back word for word.
+- `other_letters`, with the words under `letters`, by alphabet.
+
+`status` lists the same under `warnings`:
 
 ```json
 {"event":"warning","file":"dictionary.pdf","piece":"7","setup":"Soma-1X Lite","warning":"other_letters","letters":[{"alphabet":"cyrillic","words":["dáлары"],"more":0}],"message":"letters from another alphabet, to check against the source: Cyrillic in “dáлары”"}

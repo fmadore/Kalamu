@@ -546,6 +546,72 @@ async fn quality_warnings_are_collected_by_the_engine_and_status() {
     assert_eq!(shown[1]["letters"], warned[1]["letters"]);
 }
 
+/// A page whose answer stopped before its end counts as read: the line that ends the run says that
+/// something is missing, `status` too, and each such page is named (#688).
+#[tokio::test(flavor = "multi_thread")]
+async fn what_was_cut_off_is_counted_and_named() {
+    struct Stops;
+
+    #[async_trait::async_trait]
+    impl Provider for Stops {
+        fn id(&self) -> ProviderId {
+            ProviderId::new("gemini")
+        }
+
+        fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
+            &["application/pdf"]
+        }
+
+        async fn process(
+            &self,
+            _key: &ApiKey,
+            request: ProcessRequest<'_>,
+        ) -> Result<ProcessOutput, ProviderError> {
+            Ok(ProcessOutput {
+                text: "Kankan, le 3 mai".into(),
+                truncated: request.input.piece == kalamu_core::PieceRef::page(2),
+                ..ProcessOutput::default()
+            })
+        }
+
+        async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+            Ok(vec![MODEL.into()])
+        }
+    }
+
+    let d = Desk::new();
+    let shell = Shell::assemble(
+        d.f.data(),
+        None,
+        Wiring {
+            providers: Some(vec![Arc::new(Stops)]),
+            keys: Arc::new(CliKeys::given(&[("gemini", "test-key")])),
+        },
+    )
+    .unwrap();
+    let asked = d.run(vec![d.scans().join("b.pdf")]);
+    let (code, said) = printed(commands::run(&shell, asked, OUT)).await;
+    assert_eq!(code.unwrap(), Code::Done);
+    let warned: Vec<_> = said.iter().filter(|e| e["event"] == "warning").collect();
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert_eq!(
+        [
+            &warned[0]["warning"],
+            &warned[0]["reason"],
+            &warned[0]["piece"]
+        ],
+        ["truncated", "limit", "2"]
+    );
+    let summary = jobs::summary(&shell.engine, d.job(&shell).id).unwrap();
+    assert_eq!(jobs::not_whole(&summary), "0 failed, 1 cut off");
+    let whole = kalamu_core::JobSummary {
+        pieces_failed: 2,
+        pieces_truncated: 0,
+        ..summary
+    };
+    assert_eq!(jobs::not_whole(&whole), "2 failed");
+}
+
 /// ALTO asked for and written for one of two models, or for none of the files: the command line
 /// says for whom it is not, as the job's page does (#607).
 #[tokio::test(flavor = "multi_thread")]

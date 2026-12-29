@@ -41,6 +41,7 @@ export const queue: Messages['queue'] = {
 		failed: 'En échec',
 		not_read: 'Non lu',
 		truncated: 'Tronqué',
+		wordless: 'Minutes sans paroles',
 		passages: 'Passages à vérifier',
 		references: 'Références à vérifier',
 		translation: 'Traduction à vérifier',
@@ -69,6 +70,10 @@ export const queue: Messages['queue'] = {
 		truncatedFilter: 'Arrêté par le filtre du fournisseur : la fin manque peut-être',
 		truncatedOther: 'Arrêté avant la fin par le fournisseur : la fin manque peut-être',
 		truncatedRepetition: 'Arrêté parce qu’il se répétait : rien de la réponse n’a été gardé',
+		wordless: (stretches: number, from: string, to: string) =>
+			stretches === 1
+				? `Aucun mot de ${from} à ${to}`
+				: `Aucun mot à ${stretches} moments, le plus long de ${from} à ${to}`,
 		leftOut: (n: number) =>
 			n <= 1 ? `Aucun passage n’appuie ${n} réponse` : `Aucun passage n’appuie ${n} réponses`,
 		unsure: (n: number) =>

@@ -1,6 +1,12 @@
 //! A diarizing model's segments read alike whatever the provider: its times in milliseconds,
-//! its speakers named `Speaker …`, and its clauses joined into turns.
+//! its speakers named `Speaker …`, its clauses joined into turns, and what it gives at once cut
+//! into lines (`lines`).
 
+mod lines;
+
+pub(crate) use lines::lines;
+
+use kalamu_core::timed::append;
 use kalamu_core::{CutReason, PieceRef, ProcessOutput, ProviderError, ResultWarning, Segment};
 use serde_json::Value;
 
@@ -56,7 +62,9 @@ pub(crate) fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
             && seg.start_ms.saturating_sub(last.end_ms) <= MAX_PAUSE_MS
             && seg.end_ms.saturating_sub(last.start_ms) <= MAX_TURN_MS
         {
-            last.text = format!("{} {}", last.text, seg.text).trim().to_string();
+            let mut text = last.text.trim().to_string();
+            append(&mut text, seg.text.trim());
+            last.text = text;
             last.end_ms = last.end_ms.max(seg.end_ms);
             continue;
         }
@@ -216,6 +224,12 @@ mod tests {
             ]
         );
         assert_eq!((turns[0].start_ms, turns[0].end_ms), (0, 2_000));
+        // A script written without spaces is given none.
+        let turns = join_turns(vec![
+            seg(0, 900, "Speaker A", "你好，"),
+            seg(1_000, 2_000, "Speaker A", "请坐。"),
+        ]);
+        assert_eq!(turns[0].text, "你好，请坐。");
         // Turns stay short enough for subtitles.
         let long: Vec<Segment> = (0..40)
             .map(|i| seg(i * 1_000, i * 1_000 + 900, "Speaker A", "mot"))

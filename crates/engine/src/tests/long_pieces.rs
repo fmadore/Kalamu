@@ -1,14 +1,14 @@
 //! How long a recording's pieces are: twenty minutes, or four fifths of a model's limit when
-//! it is shorter; and, without speakers, four fifths of the longer reach a model has then
-//! (Gemini Transcribe 1: an hour), only when the pieces are written in Opus.
+//! it is shorter; and, without speakers, four fifths of the longer reach a model has then, only
+//! when the pieces are written in Opus.
 
 use super::*;
 
 const MIN: u64 = 60_000;
 
-/// A fixture with the system's FFmpeg when it writes Opus, Gemini Transcribe 1 under the
-/// fake provider as `transcribe-model`, and the same model without its longer reach as
-/// `speakers-model`.
+/// A fixture with the system's FFmpeg when it writes Opus, and Gemini Transcribe 1 under the
+/// fake provider three times: as it is listed (`listed-model`), with a reach of 75 minutes when
+/// no speakers are asked (`transcribe-model`), and with its one limit (`speakers-model`).
 fn with_transcribe(ffmpeg: Option<kalamu_media::Ffmpeg>) -> Fixture {
     let f = fixture_with(ffmpeg);
     let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
@@ -19,11 +19,13 @@ fn with_transcribe(ffmpeg: Option<kalamu_media::Ffmpeg>) -> Fixture {
         .cloned()
         .unwrap_or_else(|| panic!("Gemini Transcribe 1 in the catalogue"));
     transcribe.provider = ProviderId::new("fake");
-    let mut speakers = transcribe.clone();
+    let (mut listed, mut speakers) = (transcribe.clone(), transcribe.clone());
+    listed.id = "listed-model".into();
     transcribe.id = "transcribe-model".into();
+    transcribe.limits.max_audio_minutes_without_speakers = Some(75);
     speakers.id = "speakers-model".into();
     speakers.limits.max_audio_minutes_without_speakers = None;
-    catalog.models.extend([transcribe, speakers]);
+    catalog.models.extend([listed, transcribe, speakers]);
     f.engine.set_catalog(catalog);
     f.fake.takes_audio.store(true, Ordering::SeqCst);
     f
@@ -49,20 +51,32 @@ fn job(f: &Fixture, models: &[&str], diarize: bool) -> Job {
     job
 }
 
+/// Sent an hour at a time, it left minutes of speech out and gave one time for the whole (#687).
 #[test]
-fn without_speakers_gemini_transcribe_1_is_sent_an_hour_at_a_time() {
+fn gemini_transcribe_1_is_sent_twelve_minutes_at_a_time_with_speakers_or_without() {
+    let f = with_transcribe(opus_ffmpeg());
+    for diarize in [true, false] {
+        assert_eq!(
+            f.engine.piece_length(&job(&f, &["listed-model"], diarize)),
+            12 * MIN
+        );
+    }
+}
+
+#[test]
+fn a_model_that_reaches_further_without_speakers_is_sent_longer_pieces() {
     let Some(ffmpeg) = opus_ffmpeg() else {
         eprintln!("skipped: no FFmpeg writing Opus on PATH");
         return;
     };
     let f = with_transcribe(Some(ffmpeg));
-    // 75 minutes in the catalogue, four fifths of it: the last piece may run to 75.
+    // Four fifths of its 75 minutes: the last piece may run to 75.
     assert_eq!(
         f.engine
             .piece_length(&job(&f, &["transcribe-model"], false)),
         60 * MIN
     );
-    // With speakers, Google's 15 minutes hold.
+    // With speakers, its 15 minutes hold.
     assert_eq!(
         f.engine.piece_length(&job(&f, &["transcribe-model"], true)),
         12 * MIN

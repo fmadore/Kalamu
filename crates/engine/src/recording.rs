@@ -122,9 +122,9 @@ impl Engine {
             return usual;
         };
         let limits = &info.limits;
-        // Without speakers, a model that reaches further then (Gemini Transcribe 1) is
-        // sent longer pieces than the usual twenty minutes, when they are written in
-        // Opus: an hour is about 15 MB of it, and FLAC would weigh ten times that.
+        // Without speakers, a model said to reach further then is sent longer pieces than the
+        // usual twenty minutes, when they are written in Opus: an hour is about 15 MB of it, and
+        // FLAC would weigh ten times that.
         let without = limits
             .max_audio_minutes_without_speakers
             .filter(|_| !options.diarize && self.writes_opus(task, provider, info));
