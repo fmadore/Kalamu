@@ -144,7 +144,7 @@ pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
     OutputDestination, OutputSettings, Pace, UnreadableJob,
 };
-pub use job_reading::{JobReading, ResultCounts};
+pub use job_reading::{JobReading, Priced, ResultCounts};
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use library::PageOrigin;
@@ -202,6 +202,7 @@ pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, Sear
 pub use setup::{
     INTERVIEW_PRESET, INTERVIEW_PRESETS, KEEP_LAYOUT_PRESET, MergeModel, MergeStep, PromptSnapshot,
     QUASI_IDENTIFIERS_PRESET, SCREENING_PRESET, Setup, SetupOptions, SetupRequest, Step,
+    TRANSLATED_SPEECH_PRESETS, VISUAL_NOTES_PRESET,
 };
 pub use snapshot::{
     Anchor, AnchorError, DerivedFrom, FrozenReference, Snapshot, SnapshotPart, Turn,

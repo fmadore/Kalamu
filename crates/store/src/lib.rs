@@ -415,6 +415,14 @@ impl JobStore for SqliteStore {
         counted::result_cost(self, job, setup, source)
     }
 
+    fn result_prices(
+        &self,
+        job: JobId,
+    ) -> Result<std::collections::HashMap<(SetupId, SourceId), kalamu_core::Priced>, StoreError>
+    {
+        counted::result_prices(self, job)
+    }
+
     fn stored_fields(
         &self,
         keys: &[CacheKey],

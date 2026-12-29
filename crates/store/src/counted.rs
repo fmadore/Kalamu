@@ -1,13 +1,14 @@
 //! What a project's screens read of its jobs without reading the jobs: each result counted
-//! where its pieces and corrections are kept, one result's cost from the index of costs, and
-//! the answers of several analyses in one query, their fields alone, and when each was given.
+//! where its pieces and corrections are kept, what one result, or each of a job's, cost from the
+//! index of costs, and the answers of several analyses in one query, their fields alone, and
+//! when each was given.
 //! Each answers what the store's plain reads answer ([`kalamu_core::JobStore`]'s own versions,
 //! built on them), which `tests/counted.rs` holds them to.
 
 use std::collections::HashMap;
 
 use kalamu_core::{
-    CacheKey, FieldAnswer, JobId, ResultCounts, SetupId, SourceId, StoreError, Timestamp,
+    CacheKey, FieldAnswer, JobId, Priced, ResultCounts, SetupId, SourceId, StoreError, Timestamp,
 };
 use rusqlite::{params, params_from_iter};
 
@@ -60,6 +61,16 @@ pub(crate) const COSTS: &str = "SELECT r.cost_usd FROM pieces p
     WHERE p.job_id = ?1 AND p.setup_id = ?2 AND p.source_id = ?3 AND p.status = 'done'
         AND r.cost_usd IS NOT NULL
     ORDER BY p.idx";
+
+/// What the priced answers of each of a job's results were billed, those taken from the cache
+/// too, and how long the parts of a recording among them are, read from `results_costs`.
+pub(crate) const PRICES: &str = "SELECT p.setup_id, p.source_id, SUM(r.cost_usd), COUNT(*),
+        COALESCE(SUM(MAX(json_extract(p.piece, '$.end_ms')
+            - json_extract(p.piece, '$.start_ms'), 0)), 0)
+    FROM pieces p
+    JOIN results r INDEXED BY results_costs ON r.cache_key = p.cache_key
+    WHERE p.job_id = ?1 AND p.status IN ('done', 'cached') AND r.cost_usd IS NOT NULL
+    GROUP BY p.setup_id, p.source_id";
 
 /// The answers stored under the keys asked for (`?1`, a JSON list): their fields alone.
 pub(crate) const FIELDS: &str = "SELECT cache_key, json_extract(output, '$.fields')
@@ -153,6 +164,33 @@ pub(crate) fn result_cost(
         total = Some(total.unwrap_or(0.0) + cost.map_err(db)?);
     }
     Ok(total)
+}
+
+pub(crate) fn result_prices(
+    store: &SqliteStore,
+    job: JobId,
+) -> Result<HashMap<(SetupId, SourceId), Priced>, StoreError> {
+    let conn = store.read();
+    let mut stmt = conn.prepare_cached(PRICES).map_err(db)?;
+    let rows = stmt
+        .query_map([job.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                Priced {
+                    cost_usd: row.get(2)?,
+                    pieces: row.get(3)?,
+                    ms: row.get::<_, i64>(4)?.max(0) as u64,
+                },
+            ))
+        })
+        .map_err(db)?;
+    let mut out = HashMap::new();
+    for row in rows {
+        let (setup, source, priced) = row.map_err(db)?;
+        out.insert(result(setup, source)?, priced);
+    }
+    Ok(out)
 }
 
 pub(crate) fn stored_fields(

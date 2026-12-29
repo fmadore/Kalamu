@@ -22,6 +22,7 @@ mod attention;
 mod batch;
 mod broken_run;
 mod brought;
+mod by_model;
 mod choosing;
 mod cited;
 mod compare_asked;

@@ -11,11 +11,14 @@
 //! what is compared is always the same part of the document, never two pieces of one number
 //! ([`crate::cuts`]): a set-up that cut it otherwise is scored over the whole recording when the
 //! reference covers all of it ([`against`]), and so is the agreement of two such set-ups.
+//!
+//! The same rates over all of a project's jobs, a row for each model, are [`by_model`]'s.
 
 mod against;
+mod by_model;
 
-use kalamu_core::speakers::rename_text;
-use kalamu_core::{Job, JobId, PieceRef, Setup, SetupId, SourceId, Task};
+use kalamu_core::speakers::{rename_text, words_said};
+use kalamu_core::{Job, JobId, PieceRef, Setup, SetupId, SourceId, Task, Timestamp};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -26,6 +29,9 @@ use crate::{Engine, EngineError};
 
 pub(crate) use against::reviewed;
 use against::{Against, read_whole};
+pub use by_model::{
+    AskedWith, ENOUGH_PAGES, ModelScore, ModelScores, OnSamePages, SamePages, TaskScores,
+};
 
 /// How one set-up reads against the researcher's reference.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -116,7 +122,30 @@ pub(crate) struct Scored {
     pub(crate) ai_text: Option<String>,
     pub(crate) corrected_text: Option<String>,
     pub(crate) reviewed: bool,
+    /// When the researcher last corrected it or marked it reviewed.
+    pub(crate) checked_at: Option<Timestamp>,
     pub(crate) cost_usd: Option<f64>,
+}
+
+/// A text as it is scored and set against another: of a transcript, the words said alone
+/// ([`words_said`]), so that a turn timed a second apart or a speaker named by the researcher is
+/// no word misread, and a model that names no speaker is not marked down for it.
+pub(crate) fn scored_text(task: Task, text: &str) -> String {
+    match task {
+        Task::AudioTranscription => words_said(text),
+        _ => text.to_string(),
+    }
+}
+
+/// The pieces with their texts as they are scored.
+fn as_scored(task: Task, mut pieces: Vec<Scored>) -> Vec<Scored> {
+    let texts = pieces
+        .iter_mut()
+        .flat_map(|p| [&mut p.ai_text, &mut p.corrected_text]);
+    for text in texts.flatten() {
+        *text = scored_text(task, text);
+    }
+    pieces
 }
 
 /// Extracted text, transcriptions, corrections and translations have a text to score, against
@@ -226,6 +255,7 @@ impl Engine {
                         .and_then(|c| c.text.as_deref())
                         .map(|t| rename_text(t, speaker_names)),
                     reviewed: correction.is_some_and(|c| c.reviewed),
+                    checked_at: correction.map(|c| c.updated_at),
                     cost_usd: result.as_ref().and_then(|r| r.cost_usd),
                 });
             }
@@ -269,7 +299,7 @@ impl Engine {
         source_id: SourceId,
     ) -> Result<ComparisonReport, EngineError> {
         let job = self.store.job(job_id)?;
-        let pieces = self.scored_pieces(&job, source_id)?;
+        let pieces = as_scored(job.task, self.scored_pieces(&job, source_id)?);
         let references = self.frozen_of(job_id)?;
         let frozen = references.by_source.get(&source_id);
         let scores = job
@@ -302,7 +332,7 @@ impl Engine {
         let mut totals = vec![(Tally::default(), None::<f64>); job.setups.len()];
         let mut sources = Vec::new();
         for source in &job.sources {
-            let pieces = self.scored_pieces(&job, source.id)?;
+            let pieces = as_scored(job.task, self.scored_pieces(&job, source.id)?);
             let frozen = references.by_source.get(&source.id);
             let tallies = self.tally(&job, &pieces, frozen);
             for ((total, total_cost), (tally, cost)) in totals.iter_mut().zip(&tallies) {

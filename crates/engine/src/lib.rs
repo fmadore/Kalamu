@@ -139,7 +139,10 @@ pub use reference::{MeasuredAgainst, ReferenceFrom, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceCorrected, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
-pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
+pub use scores::{
+    AskedWith, ComparisonReport, ENOUGH_PAGES, JobScores, ModelScore, ModelScores, OnSamePages,
+    PageComparison, SamePages, SetupScore, SourceScores, TaskScores,
+};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;

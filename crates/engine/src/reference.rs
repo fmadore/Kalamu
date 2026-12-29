@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::cuts::{extent, part_of, reading_order};
-use crate::scores::{Scored, reviewed};
+use crate::scores::{Scored, reviewed, scored_text};
 use crate::{Engine, EngineError};
 
 /// A document of a finished job that has a reference: what a comparison made from it can be
@@ -402,10 +402,11 @@ impl Engine {
                 whole: true,
             });
             frozen.whole &= reference.whole();
+            let task = reference.snapshot.task;
             frozen.pieces.extend(
                 reference
                     .pieces()
-                    .map(|(piece, text)| (piece.clone(), text.to_string())),
+                    .map(|(piece, text)| (piece.clone(), scored_text(task, text))),
             );
         }
         for frozen in by_source.values_mut() {
