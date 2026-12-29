@@ -2,7 +2,7 @@ use std::io::Cursor;
 
 use image::{DynamicImage, ImageFormat, RgbImage};
 use kalamu_core::{
-    PageHalf, PageRange, PageSample, PagesRead, PieceRef, WarningKind, YOUTUBE_LINK,
+    PageHalf, PageRange, PageSample, PagesRead, PieceRef, SourceId, WarningKind, YOUTUBE_LINK,
 };
 
 use super::*;
@@ -481,6 +481,48 @@ fn a_text_model_reads_a_pdf_page_from_its_text_layer() -> Result<(), MediaError>
         panic!("a scan has no text to send");
     };
     assert!(err.to_string().contains("without a text layer"), "{err}");
+    Ok(())
+}
+
+#[test]
+fn several_pieces_are_read_at_once_as_each_is_alone() -> Result<(), MediaError> {
+    let dir = tempfile::tempdir().map_err(|e| MediaError::Pdf(e.to_string()))?;
+    let path = dir.path().join("notes.txt");
+    let text = "--- Page 1 ---\nBibliographie\n--- Page 2 ---\n * * *\n--- Page 3 ---\nSow, F.\n";
+    std::fs::write(&path, text).map_err(|e| MediaError::Pdf(e.to_string()))?;
+    let words = crate::sample_pdf_of_words(&["Page de titre", "", "Dakar en 1957"]);
+    let pdf = || PdfSource::from_bytes(&words);
+    let half = |half| PieceRef::Page {
+        number: 1,
+        half: Some(half),
+    };
+    let asked = [
+        PieceRef::page(3),
+        PieceRef::page(2),
+        half(PageHalf::Left),
+        half(PageHalf::Right),
+        PieceRef::page(3),
+        PieceRef::Whole,
+    ];
+    for (source, says) in [
+        (OpenSource::Text(crate::TextSource::open(&path)?), "Sow, F."),
+        (OpenSource::Pdf(Box::new(pdf()?)), "Dakar en 1957"),
+        // As a job made before the text's letters were read by their places goes on reading it.
+        (
+            OpenSource::Pdf(Box::new(pdf()?.read_as(None))),
+            "Dakaren1957",
+        ),
+    ] {
+        let alone = |piece: &PieceRef| source.text_of(piece).ok();
+        // The last is no page: a PDF asked for pages alone goes through its file once.
+        for asked in [&asked[..], &asked[..5]] {
+            let asked: Vec<&PieceRef> = asked.iter().collect();
+            let expected: Vec<_> = asked.iter().map(|piece| alone(piece)).collect();
+            assert_eq!(source.texts_of(&asked), expected);
+            assert_eq!(expected[0].as_deref(), Some(says));
+            assert_eq!(expected[1], None);
+        }
+    }
     Ok(())
 }
 

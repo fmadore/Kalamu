@@ -81,6 +81,7 @@ model_downloaded
 model_gone
 model_left_out
 model_removed
+model_scores
 model_tried
 models_mixed
 neighbour
@@ -207,6 +208,9 @@ thresholds_measured
 thresholds_suggested
 tied
 timeline
+translation_checked
+translation_checks
+translation_page
 uncollected
 unfilled
 unit

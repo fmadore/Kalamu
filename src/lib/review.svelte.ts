@@ -79,7 +79,8 @@ export function corrected(views: PieceView[], saved: PieceCorrected): PieceView[
 					corrected_text: saved.corrected_text,
 					corrected_fields: saved.corrected_fields,
 					reviewed: saved.reviewed,
-					other_letters: saved.other_letters
+					other_letters: saved.other_letters,
+					translation_doubts: saved.translation_doubts
 				}
 			: view
 	);

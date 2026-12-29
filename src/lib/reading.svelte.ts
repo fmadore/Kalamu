@@ -37,6 +37,8 @@ interface Kept {
 	concordance?: { request: ConcordanceRequest; found: Concordance | null };
 	quotations?: { text: string; draft: string | null; report: QuotationReport };
 	timeline?: { groups: TimelineGroup[]; step: TimeStep; share: boolean };
+	/** The documents whose models are compared. */
+	models?: TextScope;
 	/** The control that opened a review from a concordance or a check. */
 	opened?: string;
 }

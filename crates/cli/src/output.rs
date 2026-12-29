@@ -80,6 +80,11 @@ pub fn usd(value: Option<f64>) -> String {
     value.map_or_else(|| "–".into(), |v| format!("${v:.4}"))
 }
 
+/// A rate as a percentage, or a dash when there is none.
+pub fn percent(rate: Option<f64>) -> String {
+    rate.map_or_else(|| "–".into(), |r| format!("{:.1}%", r * 100.0))
+}
+
 /// The first eight characters of an id, as `jobs` lists it; any unique start is accepted back.
 pub fn short(id: impl Display) -> String {
     id.to_string().chars().take(8).collect()

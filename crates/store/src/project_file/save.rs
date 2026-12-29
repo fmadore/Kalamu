@@ -47,8 +47,8 @@ pub(super) fn filter(table: &str) -> &'static str {
             "WHERE document_id IN (SELECT id FROM documents WHERE project_id = :project)
              AND job_id IN (SELECT value FROM json_each(:jobs))"
         }
-        "pieces" | "corrections" | "speaker_names" | "charges" | "passages" | "drawn_regions"
-        | "region_readings" | "frozen_references" => {
+        "pieces" | "corrections" | "speaker_names" | "accepted_doubts" | "charges" | "passages"
+        | "drawn_regions" | "region_readings" | "frozen_references" => {
             "WHERE (job_id, source_id) IN (SELECT value ->> 0, value ->> 1 FROM json_each(:pairs))"
         }
         "results" => {

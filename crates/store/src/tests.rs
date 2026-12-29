@@ -7,6 +7,7 @@ use kalamu_core::{
 use super::*;
 use kalamu_core::{PieceRef, PieceStatus, ProviderId, SetupId, SourceId, Timestamp};
 
+mod accepted_doubts;
 mod ahead;
 mod counted;
 mod documents;

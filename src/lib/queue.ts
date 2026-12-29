@@ -17,6 +17,10 @@ export type Reason = Signal['kind'];
 /** Every reason, in the order Rust lists them (`Signal::KINDS`, written by `cargo test`). */
 export const REASONS = lists.queue_reasons as Reason[];
 
+/** The reasons that ask for a look at an answer Kalamu has, in amber: neither a failure nor two
+ * readings that differ. */
+export const TO_LOOK_AT: Reason[] = ['truncated', 'passages', 'references', 'translation', 'stale'];
+
 /** The reasons shown, and whether items already reviewed stay in view. */
 export interface QueueFilter {
 	reasons: Reason[];
@@ -113,9 +117,18 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 				signal.unsure > 0 && d.unsure(signal.unsure)
 			]
 				.filter(Boolean)
-				.join('; ');
+				.join(m.common.semicolon);
 		case 'references':
 			return d.references(signal.to_check);
+		case 'translation':
+			return [
+				signal.paragraphs > 0 && d.untranslated(signal.paragraphs),
+				signal.numbers > 0 && d.numbers(signal.numbers),
+				signal.terms > 0 && d.terms(signal.terms),
+				signal.length !== null && d.length(signal.length)
+			]
+				.filter(Boolean)
+				.join(m.common.semicolon);
 		case 'disagrees':
 			return signal.fields.length > 0
 				? d.disagreesFields(

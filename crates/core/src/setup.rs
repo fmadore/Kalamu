@@ -123,6 +123,14 @@ pub struct SetupOptions {
 
 /// The default correction preset that keeps every line in its place for ALTO / PAGE XML / searchable PDF.
 pub const KEEP_LAYOUT_PRESET: &str = "text_correction.keep_layout";
+/// The ready-made prompts that write a recording's speech in another language than the one
+/// spoken: the one offered, and the one it replaced, which older jobs followed.
+pub const TRANSLATED_SPEECH_PRESETS: [&str; 2] = [
+    "audio_transcription.translate_english",
+    "audio_transcription.translate_french",
+];
+/// The ready-made prompt that adds to a video's transcript what its picture shows.
+pub const VISUAL_NOTES_PRESET: &str = "audio_transcription.video_visual_notes";
 /// The ready-made prompt that reads a document against the researcher's question (#51): a
 /// set-up that follows it sends the question typed for it.
 pub const SCREENING_PRESET: &str = "analysis.screening";

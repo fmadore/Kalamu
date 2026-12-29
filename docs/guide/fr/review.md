@@ -65,10 +65,12 @@ Le moyen le plus rapide de trouver les erreurs est de faire lire les mêmes page
 ### Quel modèle lit le mieux vos documents
 
 Corrigez quelques pages, ou marquez-les comme relues, et Kalamu compte ce que chaque modèle y a mal lu : son **taux d’erreur**, par caractère et par mot. Il est mesuré sur vos documents, pas sur le banc d’essai de quelqu’un d’autre : c’est une bonne raison de choisir
-un modèle pour la suite. Une erreur qui vous a échappé n’est pas comptée.
+un modèle pour la suite. Une erreur qui vous a échappé n’est pas comptée. Dans une transcription, seules les paroles comptent, pas les heures ni les noms des locuteurs.
 
 Deux modèles peuvent découper un même enregistrement à des moments différents. Kalamu ne compare jamais des minutes différentes entre elles. La relecture montre alors le texte d’un seul modèle à la fois, et **Afficher son texte**, sous **Modèles**, ouvre celui de l’autre. Les taux
 d’erreur portent sur tout l’enregistrement dès que vous avez corrigé ou relu toutes les parties de l’un d’eux.
+
+Chaque traitement donne les taux de ses propres pages. Un projet les rassemble tous : voyez [les modèles d’un projet](#modeles-d-un-projet).
 
 Pour une analyse, la page du traitement donne plutôt un **Accord entre les modèles**. Pour chaque champ, il dit combien de fois les deux ont donné la même réponse, avec le kappa de Cohen quand il s’agit d’un choix : l’accord qui reste une fois le hasard mis de côté. Un champ où ils
 divergent souvent est un champ à mieux décrire, ou à coder à la main.
@@ -88,6 +90,25 @@ Les scores sont mesurés par rapport à vos corrections telles qu’elles étaie
 Une comparaison peut être comparée à son tour. Les pages que vous y avez corrigées depuis comptent aussi, et la page nomme chaque traitement d’où viennent vos corrections, avec sa date.
 
 Depuis un terminal, `kalamu-cli compare` fait la même chose : voyez [Comparer des modèles](command-line-jobs.md#comparer).
+
+### Les modèles d’un projet {#modeles-d-un-projet}
+
+Au bout de quelques mois, les pages que vous avez corrigées sont réparties entre de nombreux traitements. **Modèles**, dans le panneau latéral du projet, réunit dans un seul tableau tous les modèles qui les ont lues : combien de pages vous avez vérifiées, ce que chacun y a mal lu, et ce que
+lui a coûté une page. Il y a un tableau par tâche, et une ligne par prompt et par jeu d’options, car un même modèle à qui l’on demande autre chose lit autrement. Rien n’est envoyé, et cela ne coûte rien.
+
+![Les modèles qui ont lu un projet, chacun avec les pages vérifiées, ses erreurs, le coût d’une page et sa comparaison sur les mêmes pages](../images/fr/models.png)
+*Un modèle peut faire moins d’erreurs sur les pages communes, et coûter plus cher par page.*
+
+- La phrase du haut répond à la question : lequel de deux modèles a fait le moins d’erreurs **sur les pages que les deux ont lues**. Des taux relevés sur des pages différentes ne se comparent pas : l’un a pu avoir les textes dactylographiés bien nets, et l’autre les lettres tachées.
+  **Comparer avec** place les autres à côté du modèle de votre choix, sur les pages qu’ils ont en commun.
+- **En tête** signale un modèle qu’aucun autre n’a dépassé, sur dix pages ou plus que les deux ont lues. **Peu de pages** en signale un dont moins de dix ont été vérifiées : une seule page difficile à lire y pèse lourd.
+- **Documents** et **Étiquette** limitent le tableau à une écriture, à une langue ou à un journal. Le modèle qui lit le mieux vos textes dactylographiés n’est peut-être pas celui qu’il faut pour vos lettres.
+- Si les modèles ont lu des pages différentes, le tableau le dit. **Comparer avec un autre modèle**, sur un traitement terminé, en fait lire un second sur les pages que vous avez déjà corrigées.
+- **Exporter le tableau…** l’écrit dans un classeur Excel accompagné d’un CSV.
+
+> **Une mise en garde.** Le texte que vous corrigez a été écrit par l’un des modèles. Si l’une de ses erreurs vous échappe, les autres passent pour s’être trompés alors qu’ils avaient bien lu ce mot. Corrigez avec soin les pages qui servent à comparer.
+
+Les traductions n’y figurent pas : un texte a plus d’une bonne traduction. Depuis un terminal, `kalamu-cli projects models` donne le même tableau : voyez [Quel modèle a le mieux lu](command-line-projects.md#models).
 
 ## Vérifier une analyse {#verifier-une-analyse}
 
@@ -139,5 +160,6 @@ Au clavier, appuyez deux fois sur **Tracer une zone** pour placer un cadre au mi
 - **Une réponse a été tronquée** à la longueur maximale que le modèle peut écrire. La page le dit. Envoyez moins de pages à la fois, ou prenez un modèle qui écrit des réponses plus longues.
 - **Un mot contient des lettres d’un autre alphabet**, comme un *а* cyrillique dans un mot yoruba, ou un *ș* roumain à la place du *ṣ*. Il paraît juste, et aucune recherche ne le trouve. La page nomme ces mots, dans un texte lu, une transcription ou une correction, jusqu’à ce que vous les corrigiez ou marquiez la page comme relue. Choisissez la **Langue** dans Nouveau traitement, pour que Kalamu sache quelles lettres attendre : avec **Détecter automatiquement**, il ne nomme que les mots qui mêlent des alphabets qui se ressemblent.
 - **Une traduction est revenue telle quelle**, mot pour mot. La page le dit, au-dessus du texte. C’est normal quand la page était déjà dans la langue demandée. Sinon, la page n’est pas traduite : [nommez sa langue](offline.md#les-textes-en-langues-africaines) dans le prompt, ou essayez un autre modèle.
+- **Une traduction a oublié un paragraphe, ou changé un nombre.** Les passages à relire sont listés au-dessus des deux textes : voir [Les passages à relire](correct.md#passages-a-relire).
 - **Un modèle a écrit quelque chose qui n’est pas sur la page.** Rien ne peut le repérer à votre place, et c’est pour cela que la relecture existe. Les petits modèles hors ligne le font plus souvent que les grands modèles en ligne.
 - **Un modèle a écrit quelque chose de choquant ou de dangereux.** **Signaler un problème**, dans la relecture, nous en avertit.

@@ -44,7 +44,7 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
     let summary = summary(&shell.engine, id)?;
     let job = shell.engine.job(id)?;
     let ceiling = shell.engine.job_ceiling(id)?;
-    let warnings = crate::warnings::of_job(&shell.engine, &job)?;
+    let warnings = crate::warnings::of_job(&shell.engine, &job, out)?;
     let unplaced = shell.engine.unplaced(&job);
     // Made by `projects continue`, or by the app's *Continue with the reviewed selection*.
     let made_of = Projects::new(shell.store.clone(), shell.store.clone())

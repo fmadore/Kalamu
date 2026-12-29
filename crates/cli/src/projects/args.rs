@@ -322,6 +322,9 @@ pub(super) enum Action {
     CheckDraft(reading::DraftArgs),
     /// Count a project's documents by year or decade, from the dates of their descriptions.
     Timeline(reading::TimelineArgs),
+    /// Say which model, prompt and options read a project's documents with the fewest errors,
+    /// from the pages reviewed; nothing is sent.
+    Models(models::ModelsArgs),
     /// Prepare a project's text for searching ahead of its first search.
     PrepareSearch {
         /// The project, by name (any case) or the first characters of its id.

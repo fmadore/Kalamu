@@ -8,7 +8,7 @@
 	import PreferredMark from './PreferredMark.svelte';
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
-	import { isKept, itemKey, placeOf, reasonText } from '#lib/queue.js';
+	import { isKept, itemKey, placeOf, reasonText, TO_LOOK_AT } from '#lib/queue.js';
 
 	let {
 		item,
@@ -88,7 +88,7 @@
 							'chip',
 							{
 								danger: s.kind === 'failed',
-								warn: s.kind === 'truncated' || s.kind === 'passages' || s.kind === 'stale',
+								warn: TO_LOOK_AT.includes(s.kind),
 								stale: s.kind === 'stale',
 								marker: s.kind === 'disagrees',
 								'not-read': s.kind === 'not_read',

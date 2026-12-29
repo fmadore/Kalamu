@@ -141,6 +141,44 @@ fn a_transcript_cut_otherwise_is_scored_over_the_whole_recording() {
     }
 }
 
+/// A turn's time and its speaker are no words said: a model that writes neither, or that heard
+/// the turn begin a second later, misread nothing, whoever the researcher said was speaking.
+#[test]
+fn a_transcript_is_scored_on_the_words_said() {
+    let f = fixture();
+    let turns: &[Read<'_>] = &[(
+        0,
+        24,
+        Some("[00:00:01] Speaker 1: Et l'école ?\n\n[00:00:04] Speaker 2: En 1962."),
+    )];
+    let later: &[Read<'_>] = &[(
+        0,
+        24,
+        Some("[00:00:02] Speaker 1: Et l'école ?\n\n[00:00:05] Speaker 2: En 1963."),
+    )];
+    let plain: &[Read<'_>] = &[(0, 24, Some("Et l'école ? En 1962."))];
+    let (job, source) = transcribed(&f, 24, &[turns, later, plain]);
+    f.engine
+        .save_speaker_names(
+            job.id,
+            kalamu_core::SpeakerNames {
+                setup_id: job.setups[0].id,
+                source_id: source,
+                names: [("Speaker 2".to_string(), "Imam Traoré".to_string())].into(),
+                roles: Default::default(),
+            },
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    review(&f, &job, source, 0, 0, None);
+    let report = compared(&f, &job, source);
+    let expected = [(0.0, 0.0), (1.0 / 21.0, 1.0 / 5.0), (0.0, 0.0)];
+    for (score, (cer, wer)) in report.scores.iter().zip(expected) {
+        assert_eq!(rates(score), (Some(cer), Some(wer), 1), "{}", score.label);
+    }
+    let agreement: Vec<f64> = report.pages[0].agreement.iter().map(|a| a.2).collect();
+    assert_eq!(agreement, [1.0 / 21.0, 0.0, 1.0 / 21.0]);
+}
+
 #[test]
 fn a_transcript_cut_otherwise_is_not_scored_on_other_minutes() {
     let f = fixture();

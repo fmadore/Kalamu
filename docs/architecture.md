@@ -9,9 +9,10 @@ entry true in the pull request that changes its crate.
 - Domain types (job, source file, piece, result, provenance, task, language), the traits below,
   errors, the pure rules both shells and several crates share (agreement between readings, what
   needs attention, a sample's steps: values in, values out, no I/O), and the shared readings of
-  stored results (a document's results, corrected text, speakers' names; a job's pieces and
-  corrections read once and looked up by set-up and source, `job_reading.rs`, `JobReading`,
-  `CorrectionIndex`).
+  stored results (a document's results, corrected text, speakers' names, the words said in a
+  transcript without them, `speakers.rs`; a job's pieces and corrections read once and looked up by
+  set-up and source, and what its answers were billed, `job_reading.rs`, `JobReading`,
+  `CorrectionIndex`, `Priced`).
 - Where a provider sends its files (`Reach`), which work touches a project kept on this computer
   (`KeptHere`), the researcher's consent to a provider as the engine asks it of the shell
   (`consent`, `Consents`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`;
@@ -29,14 +30,21 @@ entry true in the pull request that changes its crate.
   every file, table and count reads them (`cited/links.rs`), and as the cells of a row, the same in one
   analysis's export and in the comparison table's (`cited/rows.rs`). What became of a passage in a text
   corrected since (`cited/since.rs`).
+- The characters a passage of a frozen text holds, counted from the nearest place kept (`snapshot/spans.rs`),
+  and a quotation found there whatever its spaces, quotation marks and accents are written with
+  (`snapshot/forgiving.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
   order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
   (`accents`).
-- The words of a page in letters of an alphabet that its languages do not use, and the alphabet of a letter
-  (`alphabets`).
+- The words of a page in letters of an alphabet that its languages do not use, the alphabet of a letter and the
+  one most of a text is written in (`alphabets`).
+- The figures of every script and Roman ones (`figures`).
+- What in a translation is worth reading against its original (`translated`): both texts cut into passages
+  (`translated/passages.rs`), matched in order (`matched.rs`), their numbers compared however they are written
+  (`numbers.rs`), and the glossary's translations looked for as a sentence inflects them (`terms.rs`).
 - What stands inside a word without being a letter of it, for the search and for a name to be replaced
   (`letters`).
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
@@ -141,7 +149,9 @@ entry true in the pull request that changes its crate.
   its pieces (`open_source.rs`).
 - The text a PDF carries: each letter with its place, as hayro would draw it (`pdf/letters.rs`), and the
   lines, words and reading order those places give (`pdf/lines.rs`).
-- The files a drop of files and folders gives a task, or a project (`expand`).
+- The files a drop of files and folders gives a task, or a project (`expand`), and each of them
+  looked at as it is added: its fingerprint, what it is and its input checks from one reading,
+  several files at a time (`added.rs`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
@@ -151,6 +161,7 @@ entry true in the pull request that changes its crate.
   before 2.3 do.
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes.
+- Files looked at several at once, on half the processors (`at_once.rs`).
 - Photographs measured and compared, for retakes and blur (`photos.rs`), and which way a page's
   lines run (`photos/lines.rs`), asked for a PDF's pages and a TIFF's too (`photos/sides.rs`).
 - A page's preparation (turn, crop, fold) applied to the decoded picture.
@@ -251,6 +262,7 @@ entry true in the pull request that changes its crate.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
 - The selections given to a pipeline, each a record that outlives its job (`handoffs.rs`).
+- What the researcher found right in a translation (`accepted_doubts.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -262,7 +274,8 @@ entry true in the pull request that changes its crate.
 ## `projects`
 
 - Project workspaces: documents, collections, tags, their links to jobs, preferred results,
-  whether a project is kept on this computer.
+  whether a project is kept on this computer; the links of one collection's or one tag's
+  documents alone (`links_in`).
 - What a document's page shows of its project, its name, collections and tags, without its table
   (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
@@ -380,6 +393,8 @@ entry true in the pull request that changes its crate.
 - Consent to the search by meaning held for one command and never recorded, beside the recorded one
   and let go when the command ends, for the command line's `--allow-send` (`meaning/consent.rs`).
 - Its providers and catalogue replaced while the app runs.
+- What a job would cost before it starts (`estimate.rs`): what its files give to read
+  (`estimate/read.rs`) and each set-up priced (`estimate/setup.rs`).
 - What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
   past its estimate. What is in flight, calls and the pieces batches hold, counted before
   anything more is sent (`in_flight.rs`), and room made for it by a run once only its batches hold
@@ -389,10 +404,14 @@ entry true in the pull request that changes its crate.
   batches.
 - The answers that came in a project file, served to the jobs that came with them and to those made
   from them, never to another (`brought.rs`, over `core`'s).
+- What sets two texts apart, for the comparison's colours and for the error rates (`compare.rs`), the edits
+  between them counted near the shortest way first (`compare/edits.rs`).
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
   `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it
   holds, never by its number: they may have cut one recording otherwise (`cuts.rs`).
+- Those scores gathered over a project's documents, by what each model was asked, and each two models on
+  the pages both read (`scores/by_model.rs`; its export, `scores/by_model/table.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
@@ -448,11 +467,14 @@ entry true in the pull request that changes its crate.
   `decisions/calibrate_rule.rs`).
 - The terms of a translation's glossary each page holds, in its request and its cache key
   (`glossary.rs`).
-- The text each page of a correction or a translation was made from, read again from its source
-  (`before.rs`).
+- The text each page of a correction or a translation was made from, read again from its source, a PDF's pages
+  together (`before.rs`).
+- A job's translations looked at beside those texts by `core`'s rules (`translated.rs`), for the review, *To
+  check*, the job's page and the report (`translated/report.rs`). What was told of a page is kept in memory
+  while Kalamu is open.
 - What there is to check on each page, for the command line: what was noticed on its answer, a translation
-  that gives its text back, and its words in letters of another alphabet, which the review shows too
-  (`warnings.rs`).
+  that gives its text back or is worth reading against its original, and its words in letters of another
+  alphabet, which the review shows too (`warnings.rs`).
 - The rules it alone applies, values in and values out: a table of contents' units
   (`units/rules.rs`), a page corrected line by line (`placed/lines.rs`), a passage corrected
   from the review (`passage/rules.rs`).
@@ -466,8 +488,8 @@ entry true in the pull request that changes its crate.
   entries, a key checked, saved and removed (`keychain.rs`), the servers, the providers built,
   the engine's configuration.
 - And what both shells do around a call: a project's provenance written again, its file saved
-  and opened, its originals found, its review list and descriptions (`projects.rs`), what is new in its
-  folders (`new_files.rs`), the list of
+  and opened, its originals found, its review list and descriptions, the models that read it
+  (`projects.rs`), what is new in its folders (`new_files.rs`), the list of
   files exports wrote, a table export written beside it and a pipeline's or a workflow's record
   (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
   the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and
@@ -563,6 +585,8 @@ entry true in the pull request that changes its crate.
   has not read (`commands/given.rs`).
 - The works a job's publications cite, listed, corrected and written as one file (`bibliographies.rs`, what it
   takes in `bibliographies/args.rs`, what it says in `bibliographies/said.rs`).
+- A job's translations listed against their originals, passages found right, and the report written
+  (`translations.rs`, `translations/args.rs`, `translations/said.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch

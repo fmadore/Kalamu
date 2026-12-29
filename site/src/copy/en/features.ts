@@ -129,7 +129,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'An error rate on your own pages',
-				'Once you have corrected a few, each model is scored against them, in characters and in words. Analyses have a rate of agreement, with Cohen’s kappa.',
+				'Once you have corrected a few, each model is scored against them, in characters and in words. A project says which one reads it best, and what a page cost. Analyses have a rate of agreement, with Cohen’s kappa.',
 				guide('review', 'which-model-reads-your-documents-best')
 			],
 			[
@@ -207,7 +207,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Translation',
-				'Page by page, beside the text, with your own glossary. A transcript keeps its speakers and times.',
+				'Page by page, beside the text, with your own glossary. A paragraph left out or a number changed is pointed out, and a transcript keeps its speakers and times.',
 				guide('correct', 'translate-a-text')
 			],
 			[

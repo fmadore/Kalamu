@@ -126,6 +126,11 @@ impl Found {
         format!("{GLOSSARY}:{}", self.lines.join("\n"))
     }
 
+    /// The terms, each as the page writes it.
+    pub fn terms(&self) -> Vec<Term> {
+        terms(&self.lines.join("\n"))
+    }
+
     /// What is added to the page's request.
     pub fn request(&self) -> String {
         format!(
@@ -170,6 +175,7 @@ mod tests {
         assert!(found.request().contains("Médersa = madrasa\nimam = imam\n"));
         assert!(!found.request().contains("zakat"));
         assert_eq!(found.setting().value, "Médersa = madrasa; imam = imam");
+        assert_eq!(found.terms(), terms("Médersa = madrasa\nimam = imam"));
         assert_eq!(g.found("Rien de cela."), None);
         // Another glossary that says the same of this page asks the same.
         let other = Glossary::read("medersa = madrasa\nimam = imam\nhajj = pilgrimage").unwrap();

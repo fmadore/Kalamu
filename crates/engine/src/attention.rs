@@ -4,7 +4,8 @@
 //! once. A piece that failed or is not read yet is a processing problem, kept apart from the
 //! answers. An answer is listed when it stopped at the model's limit, when it cites its text and
 //! left answers no passage shows or passages that stand in several places, when references of a
-//! bibliography that begin there are still to check, when another set-up
+//! bibliography that begin there are still to check, when a translation is worth reading against
+//! its original at some places ([`crate::translated`]), when another set-up
 //! of its job read the piece differently (the words the comparison review highlights, or the
 //! fields its sigla tell apart), when it read a frozen text that has changed since, and while
 //! the researcher has not marked it reviewed. Marking it reviewed resolves it; nothing else
@@ -21,10 +22,12 @@ use kalamu_core::bibliography::{PageRows, gathered, is_bibliography};
 use kalamu_core::list_items::item_key;
 use kalamu_core::sample::page_identity;
 use kalamu_core::table_tags::blanked;
+use kalamu_core::translated::signal;
 use kalamu_core::{
     AnalysisSchema, DocumentId, FieldAnswer, FieldKind, FieldValue, Job, JobId, JobReading,
     PieceRef, PieceState, PieceStatus, QueueCounts, QueueItem, ReviewQueue, ReviewScope,
-    ReviewTarget, Setup, Signal, SourceId, StoreError, StoredResult, Task,
+    ReviewTarget, Setup, SetupId, Signal, SourceFile, SourceId, StopSignal, StoreError,
+    StoredResult, Task,
 };
 
 use crate::compare::words_apart;
@@ -47,6 +50,8 @@ pub(crate) struct Loaded {
     /// Sources read from a frozen text, and how that text stands.
     /// With whether the input was a document unit's pages.
     pub freshness: HashMap<SourceId, (Freshness, bool)>,
+    /// The translated pages to read against their originals, by set-up, source and place.
+    pub translation: HashMap<(SetupId, SourceId, u32), Signal>,
 }
 
 impl Loaded {
@@ -132,12 +137,46 @@ impl Engine {
             .into_iter()
             .map(|d| (d.source_id, (d.freshness, d.from.unit.is_some())))
             .collect();
+        let translation = self.translation_signals(&job, sources, &reading, &results)?;
         Ok(Some(Loaded {
             job,
             reading,
             results,
             freshness,
+            translation,
         }))
+    }
+
+    /// The translated pages of `sources` that something is still to be looked at in, whether
+    /// or not they are marked reviewed: several documents are read at once.
+    fn translation_signals(
+        &self,
+        job: &Job,
+        sources: &HashSet<SourceId>,
+        reading: &JobReading,
+        results: &HashMap<String, StoredResult>,
+    ) -> Result<HashMap<(SetupId, SourceId, u32), Signal>, EngineError> {
+        let Some(looked) = self.looked(job)? else {
+            return Ok(HashMap::new());
+        };
+        let sources = job.sources.iter().filter(|s| sources.contains(&s.id));
+        let sources: Vec<&SourceFile> = sources.collect();
+        let signals = |source: &&SourceFile| {
+            let before = self.text_before(job, Some(source));
+            let pages = looked.document(source, &before, reading, results)?;
+            let signals = pages.iter().filter_map(|page| {
+                let at = (page.state.setup_id, source.id, page.state.index);
+                Some((at, signal(&page.doubts)?))
+            });
+            Ok::<_, EngineError>(signals.collect::<Vec<_>>())
+        };
+        let stop = StopSignal::default();
+        let told = kalamu_media::parallel(&sources, kalamu_media::workers(), &stop, signals)?;
+        let mut out = HashMap::new();
+        for signals in told {
+            out.extend(signals?);
+        }
+        Ok(out)
     }
 }
 
@@ -258,6 +297,8 @@ pub(crate) fn assess(
                     if let Some(&to_check) = doubted.get(&piece.index) {
                         signals.push(Signal::References { to_check });
                     }
+                    let at = (setup.id, target.source_id, piece.index);
+                    signals.extend(loaded.translation.get(&at).cloned());
                     if let Some(signal) = others.disagreement(setup, piece, result) {
                         signals.push(signal);
                     }

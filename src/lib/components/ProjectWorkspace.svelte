@@ -20,6 +20,7 @@
 	import ProjectSearch from './ProjectSearch.svelte';
 	import ProjectMap from './ProjectMap.svelte';
 	import MatrixView from './MatrixView.svelte';
+	import ModelsView from './ModelsView.svelte';
 	import TimelineView from './TimelineView.svelte';
 	import ProjectSections from './ProjectSections.svelte';
 	import ProjectStart from './ProjectStart.svelte';
@@ -80,6 +81,7 @@
 		'queue',
 		'handoff',
 		'matrix',
+		'models',
 		'dictionary',
 		'themes',
 		'activity'
@@ -456,6 +458,14 @@
 					{/key}
 				{:else if pane === 'matrix'}
 					<MatrixView {view} {collectionId} onchange={load} />
+				{:else if pane === 'models'}
+					<h2 class="sr-only">{m.models.title}</h2>
+					<ModelsView
+						{projectId}
+						projectName={view.project.name}
+						collections={view.collections}
+						tags={view.tags}
+					/>
 				{:else if pane === 'dictionary'}
 					<DictionaryView
 						{projectId}

@@ -1,10 +1,12 @@
 <script lang="ts">
 	// A project's sections down the side of its screen: all its documents, each collection and a
 	// new one named in place, then its search, its map, what needs checking, going on with the
-	// documents kept once some are, comparing them once an analysis read some, its dictionary and
-	// its activity. The one shown reads as the current page.
+	// documents kept once some are, comparing them once an analysis read some, which model read
+	// them best once one did, its dictionary and its activity. The one shown reads as the current
+	// page.
 	import Icon from './Icon.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
+	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { ProjectPane } from '#lib/state.svelte.js';
 
@@ -31,8 +33,14 @@
 	const m = messages();
 	/** Going on with the documents kept is offered once one was kept or set aside. */
 	const decided = $derived(view.documents.some((d) => d.decision));
+	const did = (...tasks: Task[]) =>
+		view.documents.some((d) => d.tasks.some((t) => tasks.includes(t.task)));
 	/** Comparing them, once an analysis read one. */
-	const analysed = $derived(view.documents.some((d) => d.tasks.some((t) => t.task === 'analysis')));
+	const analysed = $derived(did('analysis'));
+	/** Which model reads them best, once one read their text. */
+	const read = $derived(did('text_extraction', 'audio_transcription', 'text_correction'));
+	/** Too many views for a row with their icons. */
+	const crowded = $derived([decided, analysed, read].filter(Boolean).length > 1);
 </script>
 
 <nav class="sections" aria-label={m.projects.collections}>
@@ -75,7 +83,7 @@
 		{/if}
 	</div>
 
-	<div class={['views', { all: decided && analysed }]}>
+	<div class={['views', { crowded }]}>
 		<button
 			class={['section search', { current: pane === 'search' }]}
 			aria-current={pane === 'search' ? 'page' : undefined}
@@ -120,6 +128,15 @@
 				onclick={() => onpane('matrix')}
 			>
 				<Icon name="table" size={14} /><span class="grow">{m.matrix.title}</span>
+			</button>
+		{/if}
+		{#if read || pane === 'models'}
+			<button
+				class={['section', { current: pane === 'models' }]}
+				aria-current={pane === 'models' ? 'page' : undefined}
+				onclick={() => onpane('models')}
+			>
+				<Icon name="scale" size={14} /><span class="grow">{m.models.title}</span>
 			</button>
 		{/if}
 		<button
@@ -232,9 +249,9 @@
 			margin-top: 0;
 		}
 	}
-	/* The project's views with every one of them there: the words alone, so they keep to a row. */
+	/* The project's views with most of them there: the words alone, so they keep to a row. */
 	@container project (max-width: 64rem) {
-		.views.all .section :global(.icon) {
+		.views.crowded .section :global(.icon) {
 			display: none;
 		}
 	}

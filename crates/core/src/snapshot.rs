@@ -18,8 +18,10 @@ use crate::{JobId, PieceRef, Segment, SetupId, SourceId, Task, Timestamp};
 
 pub mod forgiving;
 mod reference;
+mod spans;
 mod turns;
 pub use reference::FrozenReference;
+pub use spans::{Spans, slice};
 pub use turns::{Turn, turn_of, turn_text};
 
 /// Where one piece's text sits in the snapshot: characters `start..end`.
@@ -279,10 +281,11 @@ pub enum AnchorError {
 /// reads them when no part has timed segments: for a snapshot taken before turns were kept,
 /// and for a plain text file (one part, [`PieceRef::Whole`], read in paragraphs).
 pub fn turns_of(task: Task, text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
+    let spans = Spans::of(text);
     parts
         .iter()
         .filter_map(|part| {
-            let own = slice(text, part.start, part.end)?;
+            let own = spans.slice(part.start, part.end)?;
             Some(turns::of_part(task, &part.piece, own, &[], part.start))
         })
         .flatten()
@@ -293,10 +296,11 @@ pub fn turns_of(task: Task, text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
 /// ([`crate::TextReading::a_paragraph_a_line`]): one to each line, where [`turns_of`], which cuts
 /// at blank lines, would find a single one for the whole file.
 pub fn turns_by_line(text: &str, parts: &[SnapshotPart]) -> Vec<Turn> {
+    let spans = Spans::of(text);
     parts
         .iter()
         .filter_map(|part| {
-            let own = slice(text, part.start, part.end)?;
+            let own = spans.slice(part.start, part.end)?;
             Some(turns::by_line(&part.piece, own, part.start))
         })
         .flatten()
@@ -312,18 +316,6 @@ pub fn plain(text: &str) -> (String, Vec<SnapshotPart>) {
         corrected: false,
         failed: false,
     }])
-}
-
-/// Characters `start..end` of `text`, or `None` past its end.
-pub fn slice(text: &str, start: u32, end: u32) -> Option<&str> {
-    let mut indices = text.char_indices().map(|(i, _)| i).chain([text.len()]);
-    let from = indices.nth(start as usize)?;
-    let to = if end == start {
-        from
-    } else {
-        indices.nth((end - start - 1) as usize)?
-    };
-    Some(&text[from..to])
 }
 
 /// Every place a quotation stands in the snapshot, each inside one piece, in order: a phrase

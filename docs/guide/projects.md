@@ -13,8 +13,8 @@ transcription, extraction and analysis made of it.
 *A project's documents, each with its extractions, transcriptions and analyses.*
 
 Around the documents, a project has its own [descriptions](describe-sources.md), [search](search.md),
-[dictionary](dictionary.md) and [themes](themes.md). It can be [saved as one file](project-files.md), to move it or
-to share it.
+[dictionary](dictionary.md) and [themes](themes.md), and says [which model reads it
+best](review.md#the-models-of-a-project). It can be [saved as one file](project-files.md), to move it or to share it.
 
 ## Documents and collections
 
@@ -260,6 +260,7 @@ The dates come from the [descriptions](describe-sources.md), which a Zotero file
 | **Cut off** | The answer stopped early, so the end may be missing |
 | **Passages to check** | An analysis that quotes its text gave answers no passage shows, or a passage that stands in several places ([Check an analysis](review.md#check-an-analysis)) |
 | **References to check** | A page of a bibliography holds a reference that deserves a look ([Check the references](references.md#check-the-references)) |
+| **Translation to check** | A page of a translation has a passage to read against its original ([The passages to read again](correct.md#the-passages-to-read-again)) |
 | **Models disagree** | Two models read the page differently |
 | **Input changed** | An analysis read a text you have corrected since |
 | **Not reviewed** | Nobody has marked it as reviewed yet |

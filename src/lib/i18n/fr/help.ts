@@ -127,7 +127,7 @@ export const glossary: Messages['glossary'] = {
 		},
 		errorRates: {
 			word: 'Taux d’erreur par caractère et par mot (CER, WER)',
-			text: 'La part des caractères, ou des mots, qu’un modèle a mal lus par rapport à la vérité terrain : ajoutés, omis ou remplacés, rapportés à la longueur du texte exact. Un taux d’erreur par caractère de 2 % correspond à environ un caractère erroné sur cinquante. Kalamu ne les calcule que sur les pages que vous avez relues : ils montrent les erreurs que vous avez repérées, pas celles qui vous ont échappé. Une comparaison faite à partir d’un traitement terminé est évaluée par rapport aux pages que vous aviez corrigées ou relues dans ce traitement, figées au moment où la comparaison a été faite : une correction ultérieure ne la change pas.'
+			text: 'La part des caractères, ou des mots, qu’un modèle a mal lus par rapport à la vérité terrain : ajoutés, omis ou remplacés, rapportés à la longueur du texte exact. Un taux d’erreur par caractère de 2 % correspond à environ un caractère erroné sur cinquante. Kalamu ne les calcule que sur les pages que vous avez relues : ils montrent les erreurs que vous avez repérées, pas celles qui vous ont échappé. Dans une transcription, ils portent sur les paroles, pas sur les heures ni les noms des locuteurs. Une comparaison faite à partir d’un traitement terminé est évaluée par rapport aux pages que vous aviez corrigées ou relues dans ce traitement, figées au moment où la comparaison a été faite : une correction ultérieure ne la change pas.'
 		},
 		agreement: {
 			word: 'Accord entre les modèles (kappa)',

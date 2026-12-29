@@ -53,6 +53,7 @@ import { regionCommand } from './mockDrawn.js';
 import { regionReadingCommand } from './mockRegionReadings.js';
 import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
+import { translationCommand } from './mockTranslated.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import {
@@ -76,6 +77,7 @@ import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
 import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
+import { modelsCommand } from './mockModels.js';
 import { ollamaCommand } from './mockOllama.js';
 import { CHOICE_COMMANDS, choicesCommand, readinessOf } from './mockChoices.js';
 import { startsCommand } from './mockStarts.js';
@@ -288,6 +290,8 @@ export function installMock(): void {
 		if (publication !== undefined) return publication;
 		const cited = bibliographyJobCommand(cmd, a);
 		if (cited !== undefined) return cited;
+		const translated = translationCommand(cmd, a);
+		if (translated !== undefined) return translated;
 		const paged = pagesCommand(cmd, a);
 		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
@@ -307,6 +311,8 @@ export function installMock(): void {
 		if (unit !== undefined) return unit;
 		const found = searchCommand(cmd, a);
 		if (found !== undefined) return found;
+		const modelled = modelsCommand(cmd, a);
+		if (modelled !== undefined) return modelled;
 		const read = readingCommand(cmd, a);
 		if (read !== undefined) return read;
 		const meant = meaningCommand(cmd, a, collectionsOf);

@@ -3,9 +3,11 @@
 //! whole.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use kalamu_core::analysis::PageContext;
 use kalamu_core::records::context::Before;
+use kalamu_core::test_support::WatchedStore;
 use kalamu_core::{JobReading, PageHalf, ResultCounts, Snapshot};
 
 use super::*;
@@ -328,6 +330,69 @@ fn answers_read_together_are_the_answers_read_one_by_one() -> Result<(), StoreEr
     );
     assert!(store.stored_fields(&[])?.is_empty());
     assert!(store.answered_at(&[])?.is_empty());
+    Ok(())
+}
+
+/// What each result's answers cost is what reading every answer gives, without reading them.
+#[test]
+fn what_results_cost_is_read_from_the_index_of_costs() -> Result<(), StoreError> {
+    let store = Arc::new(SqliteStore::in_memory()?);
+    let job = busy(&store)?;
+    // A recording's two parts beside the pages, one of them with no price.
+    let recording = job.sources[1].id;
+    for (index, from, to, key) in [
+        (0, 0, 60_000, "key-0-0-1"),
+        (1, 60_000, 95_000, "key-1-0-0"),
+    ] {
+        store.upsert_piece(&PieceState {
+            setup_id: job.setups[1].id,
+            source_id: recording,
+            piece: PieceRef::Segment {
+                index,
+                start_ms: from,
+                end_ms: to,
+            },
+            cache_key: Some(key.into()),
+            ..piece(&job, index, PieceStatus::Cached)
+        })?;
+    }
+    let read = store.result_prices(job.id)?;
+    let plain = WatchedStore::new(store.clone(), |_| Ok(())).result_prices(job.id)?;
+    assert_eq!(read.len(), plain.len());
+    for (result, priced) in &read {
+        let expected = plain[result];
+        assert!(
+            (priced.cost_usd - expected.cost_usd).abs() < 1e-9,
+            "{result:?}"
+        );
+        assert_eq!(
+            (priced.pieces, priced.ms),
+            (expected.pieces, expected.ms),
+            "{result:?}"
+        );
+    }
+    let of = |setup: usize, source: usize| {
+        read.get(&(job.setups[setup].id, job.sources[source].id))
+            .copied()
+    };
+    assert_eq!(of(1, 1).map(|p| (p.pieces, p.ms)), Some((1, 60_000)));
+    assert_eq!(of(0, 0).map(|p| (p.pieces, p.ms)), Some((2, 0)));
+    assert_eq!(of(1, 0), None, "nothing priced");
+
+    let conn = store.conn();
+    let mut stmt = conn
+        .prepare(&format!("EXPLAIN QUERY PLAN {}", crate::counted::PRICES))
+        .map_err(db)?;
+    let plan: Vec<String> = stmt
+        .query_map(["j"], |row| row.get(3))
+        .map_err(db)?
+        .collect::<Result<_, _>>()
+        .map_err(db)?;
+    assert!(
+        plan.iter()
+            .any(|step| step.contains("COVERING INDEX results_costs")),
+        "{plan:?}"
+    );
     Ok(())
 }
 

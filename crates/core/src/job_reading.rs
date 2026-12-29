@@ -26,6 +26,40 @@ pub struct ResultCounts {
     pub corrected: u32,
 }
 
+/// What the answers of one result were billed, those taken from the cache at what they cost the
+/// job that paid for them: what reading a page, or an hour of a recording, costs that way.
+/// Answers with no price (an engine on this computer) are not among them.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Priced {
+    pub cost_usd: f64,
+    /// The answers that have a price.
+    pub pieces: u32,
+    /// How long the parts of a recording among them are together.
+    pub ms: u64,
+}
+
+impl Priced {
+    pub fn add(&mut self, piece: &crate::PieceRef, cost_usd: f64) {
+        let ms = match piece {
+            crate::PieceRef::Segment {
+                start_ms, end_ms, ..
+            } => end_ms.saturating_sub(*start_ms),
+            _ => 0,
+        };
+        self.merge(&Self {
+            cost_usd,
+            pieces: 1,
+            ms,
+        });
+    }
+
+    pub fn merge(&mut self, other: &Self) {
+        self.cost_usd += other.cost_usd;
+        self.pieces += other.pieces;
+        self.ms += other.ms;
+    }
+}
+
 /// A job's pieces and corrections, read once.
 #[derive(Debug, Clone, Default)]
 pub struct JobReading {

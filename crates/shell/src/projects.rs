@@ -215,7 +215,7 @@ pub fn find_originals(
     Ok(set_against(folder, missing, looked))
 }
 
-/// A review queue, a manifest or descriptions not read.
+/// A review queue, a manifest, descriptions or a table of models not read.
 #[derive(Debug)]
 pub enum NotRead {
     Project(ProjectError),
@@ -264,6 +264,20 @@ pub fn review_manifest(
 ) -> Result<kalamu_projects::ReviewManifest, NotRead> {
     let (plan, queue) = review_queue(projects, engine, project, selection)?;
     Ok(projects.review_manifest(project, selection, &queue, &plan.choices)?)
+}
+
+/// Which model read the project's documents with the fewest errors, or those in `collection`,
+/// with `tag`, or both: the project says which results are theirs, the engine what each came to
+/// against the pages the researcher checked. No model is called.
+pub fn model_scores(
+    projects: &kalamu_projects::Projects,
+    engine: &Engine,
+    project: ProjectId,
+    collection: Option<kalamu_core::CollectionId>,
+    tag: Option<&str>,
+) -> Result<kalamu_engine::ModelScores, NotRead> {
+    let links = projects.links_in(project, collection, tag)?;
+    Ok(engine.model_scores(&links)?)
 }
 
 /// The documents' descriptions as their export writes them: the JSON, and the table beside it.

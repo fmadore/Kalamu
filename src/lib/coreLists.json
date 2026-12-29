@@ -118,6 +118,7 @@
     "truncated",
     "passages",
     "references",
+    "translation",
     "disagrees",
     "stale",
     "not_reviewed"

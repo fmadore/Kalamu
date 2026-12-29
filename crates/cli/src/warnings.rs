@@ -1,12 +1,13 @@
 //! The warnings about a job's finished pieces, in English lines and in JSON: printed once a run
 //! ends, and shown with the job by `status`.
 
-use kalamu_core::{Alphabet, Job, OtherLetters, ResultWarning};
+use kalamu_core::{Alphabet, Job, OtherLetters, ResultWarning, TranslationDoubt};
 use kalamu_engine::{Engine, PieceWarning, Warned};
 use serde_json::{Value, json};
 
 use crate::exit::CliError;
-use crate::output::Out;
+use crate::output::{Out, short};
+use crate::translations;
 
 /// One warning, as a line (`livre.pdf 3: …`) and as its JSON fields.
 pub(crate) struct Said {
@@ -16,7 +17,7 @@ pub(crate) struct Said {
 
 /// Prints the warnings about a job's finished pieces, once the run ends.
 pub(crate) fn print(engine: &Engine, job: &Job, out: Out) -> Result<(), CliError> {
-    for warning in of_job(engine, job)? {
+    for warning in of_job(engine, job, out)? {
         let mut event = warning.fields;
         event["event"] = json!("warning");
         out.say(format!("Warning: {}", warning.line), event);
@@ -24,10 +25,26 @@ pub(crate) fn print(engine: &Engine, job: &Job, out: Out) -> Result<(), CliError
     Ok(())
 }
 
-/// The warnings about a job's finished pieces, worded.
-pub(crate) fn of_job(engine: &Engine, job: &Job) -> Result<Vec<Said>, CliError> {
+/// The warnings about a job's finished pieces, worded. For a person, a translation's pages to
+/// read against their originals are one line, which says what lists them.
+pub(crate) fn of_job(engine: &Engine, job: &Job, out: Out) -> Result<Vec<Said>, CliError> {
     let warnings = engine.job_warnings(job.id)?;
-    Ok(warnings.iter().map(|warning| said(job, warning)).collect())
+    let translated = |w: &PieceWarning| matches!(w.warning, Warned::Translation(_));
+    let (pages, others): (Vec<PieceWarning>, Vec<PieceWarning>) = warnings
+        .into_iter()
+        .partition(|w| !out.json && translated(w));
+    let mut all: Vec<Said> = others.iter().map(|warning| said(job, warning)).collect();
+    if !pages.is_empty() {
+        let line = format!(
+            "{} page(s) of the translation to read against their original: `kalamu-cli \
+             translation {}` lists where",
+            pages.len(),
+            short(job.id)
+        );
+        let fields = Value::Null;
+        all.push(Said { line, fields });
+    }
+    Ok(all)
 }
 
 fn said(job: &Job, warning: &PieceWarning) -> Said {
@@ -54,6 +71,11 @@ fn said(job: &Job, warning: &PieceWarning) -> Said {
             fields["warning"] = json!("other_letters");
             fields["letters"] = json!(letters);
         }
+        Warned::Translation(doubts) => {
+            let each = |d: &TranslationDoubt| json!({ "key": d.key, "about": d.about });
+            fields["warning"] = json!("translation");
+            fields["passages"] = doubts.iter().map(each).collect();
+        }
     }
     Said { line, fields }
 }
@@ -77,6 +99,11 @@ fn words(warning: &Warned) -> String {
             let letters: Vec<_> = letters.iter().map(in_words).collect();
             let letters = letters.join("; ");
             format!("letters from another alphabet, to check against the source: {letters}")
+        }
+        Warned::Translation(doubts) => {
+            let each = doubts.iter().map(|d| translations::in_words(&d.about));
+            let each: Vec<String> = each.collect();
+            format!("to read against the original: {}", each.join("; "))
         }
     }
 }

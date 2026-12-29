@@ -4,7 +4,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: What Kalamu sends, to whom and when, and what it keeps on your computer. It has no account, no server of its own, no telemetry and no advertising.
 ---
 
-**Effective date:** 28 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 29 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -439,8 +439,10 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   server of the user's own, with its name and address when the piece was read and what it said
   of the model: its digest, size, version and default temperature, and how long the server took
   to load the model, read the request and write the answer), the user's
-  corrections and review marks, the names and roles given to speakers, the regions the user draws over
-  a scan or whose box they change (with the text they give them, never sent), for each
+  corrections and review marks, the passages of a translation the user found right (each known by a
+  fingerprint of the passage and its translation, and when), the names and roles given to speakers, the
+  regions the user draws over a scan or whose box they change (with the text they give them, never
+  sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
   file and that preparation (the photograph itself is never changed, and nothing more is sent
   than the page as prepared), the labels the user types for the pages of a document of
@@ -654,8 +656,9 @@ each page, its canvas and the image address it was fetched from.
 
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions (archival and fieldwork) of the project's documents, the text the models read from
-them, the models' answers, the user's corrections, review marks, speaker names and roles, analytic
-memos, tags, what they kept or set aside, the record of the documents given to a saved pipeline, the
+them, the models' answers, the user's corrections, review marks, the passages of a translation they
+found right, speaker names and roles, analytic memos, tags, what they kept or set aside, the record of
+the documents given to a saved pipeline, the
 project dictionary (without the replacements of its pseudonymised copies or the names left as written
 in them), what each request cost, and how its photographed pages were turned, cropped or split
 (each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
@@ -975,6 +978,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **29 December 2026**: a translation is compared on the computer with the text it was made from, read
+  again from its file; the passages the user finds right are kept in the job database and in project files.
+  Nothing of this is sent.
 - **28 December 2026**: when a project opens, Kalamu looks on the computer in the folders its documents came
   from, to say which files are new there, and keeps the paths, sizes, dates and some fingerprints of the files
   it met; a project keeps a record of the documents the user gave to a saved pipeline and of those left out;

@@ -898,3 +898,123 @@ async fn what_there_is_to_check_in_a_comparison() {
         assert_eq!(queue.items.iter().filter(disagree).count(), 2 * pages);
     }
 }
+
+/// *To check* on a translation: 3,000 texts of one page, unless `KALAMU_LARGE_SOURCES` says
+/// otherwise, then one text of as many pages; the first time, when each page is set beside its
+/// original, and again. Then the review of the last document, and a correction in it.
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to what is told of a translation"]
+async fn what_there_is_to_check_in_a_translation() {
+    let f = on_disk();
+    let pages = std::env::var("KALAMU_LARGE_SOURCES")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(3_000);
+    // About 2,000 characters in six paragraphs, in French and in English.
+    let page = |n: usize, words: &str, year: usize| {
+        let paragraph = |p: usize| format!("{} {}. {}", n * 7 + p, year, words.repeat(4));
+        (0..6).map(paragraph).collect::<Vec<_>>().join("\n\n")
+    };
+    let french = "Le commandant de cercle fit savoir au marabout qu'il l'attendait à Bobo. ";
+    let english = "The district officer let the marabout know that he was waiting in Bobo. ";
+    for (documents, each) in [(pages, 1), (1, pages)] {
+        let sources = (0..documents).map(|n| {
+            let path = f.dir.path().join(format!("lettre-{each}-{n:05}.txt"));
+            let numbered = (0..each).map(|i| {
+                let page = page(n + i, french, 1957);
+                format!("--- Page {} ---\n\n{page}\n\n", i + 1)
+            });
+            std::fs::write(&path, numbered.collect::<String>()).unwrap_or_else(|e| panic!("{e}"));
+            kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"))
+        });
+        let mut job = f.new_job(vec![f.pdf("lettre.pdf", 1)], &["flash"]);
+        (job.id, job.task, job.sources) = (JobId::new(), Task::Translation, sources.collect());
+        f.store.create_job(&job).unwrap_or_else(|e| panic!("{e}"));
+        let setup = job.setups[0].id;
+        let mut pieces = Vec::new();
+        for (n, source) in job.sources.iter().enumerate() {
+            for index in 0..each {
+                let key = format!("{setup}-{n}-{index}");
+                // One year in fifty is another.
+                let year = if (n + index) % 50 == 0 { 1975 } else { 1957 };
+                f.store
+                    .put_result(&StoredResult {
+                        cache_key: key.clone(),
+                        provider: ProviderId::new("fake"),
+                        model: "flash".into(),
+                        output: ProcessOutput {
+                            text: page(n + index, english, year),
+                            ..ProcessOutput::default()
+                        },
+                        request: Vec::new(),
+                        cost_usd: None,
+                        duration_ms: 1200,
+                        created_at: Timestamp::now(),
+                        read_on: None,
+                    })
+                    .unwrap_or_else(|e| panic!("{e}"));
+                pieces.push(PieceState {
+                    job_id: job.id,
+                    setup_id: setup,
+                    source_id: source.id,
+                    index: index as u32,
+                    piece: PieceRef::page(index as u32 + 1),
+                    status: PieceStatus::Done,
+                    cache_key: Some(key),
+                    error: None,
+                    reason: None,
+                    attempts: 1,
+                    updated_at: Timestamp::now(),
+                    alone: false,
+                });
+            }
+        }
+        f.store
+            .upsert_pieces(&pieces)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let targets = job.sources.iter().map(|source| kalamu_core::ReviewTarget {
+            document_id: DocumentId::new(),
+            document: source.file_name.clone(),
+            job_id: job.id,
+            source_id: source.id,
+            setup_id: setup,
+            preferred: false,
+        });
+        let scope = kalamu_core::ReviewScope {
+            documents: documents as u32,
+            targets: targets.collect(),
+            ..Default::default()
+        };
+        eprintln!("{documents} translated texts of {each} pages:");
+        for time in ["first", "again"] {
+            let start = Instant::now();
+            let queue = f.engine.review_queue(&scope);
+            let queue = queue.unwrap_or_else(|e| panic!("{e}"));
+            eprintln!("  to check, {time}: {:.0} ms", ms(start));
+            assert_eq!(
+                queue.counts.reasons.translation as usize,
+                pages.div_ceil(50)
+            );
+        }
+        let last = job.sources.last().unwrap_or_else(|| panic!("a source"));
+        let start = Instant::now();
+        let views = f.engine.source_pieces(job.id, last.id);
+        let views = views.unwrap_or_else(|e| panic!("{e}"));
+        eprintln!("  the last one reviewed: {:.0} ms", ms(start));
+        assert_eq!(views.len(), each);
+        let start = Instant::now();
+        let kept = f.engine.save_correction_shown(Correction {
+            job_id: job.id,
+            setup_id: setup,
+            source_id: last.id,
+            index: 0,
+            text: Some(page(0, english, 1958)),
+            fields: None,
+            reviewed: false,
+            updated_at: Timestamp::now(),
+        });
+        let kept = kept.unwrap_or_else(|e| panic!("{e}"));
+        eprintln!("  a correction in it: {:.0} ms", ms(start));
+        assert!(!kept.translation_doubts.is_empty());
+    }
+}

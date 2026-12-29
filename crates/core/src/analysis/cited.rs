@@ -40,6 +40,7 @@ pub mod windows;
 pub use edit::{CitedEdit, CitedError, edit, edit_in, keeps_evidence, keeps_evidence_in};
 pub(crate) use place::join;
 pub use place::{CitedText, MAX_MODEL_QUOTE_TURNS, MAX_USER_QUOTE_TURNS, evidence_at, place};
+use place::{Placing, place_in};
 pub use request::{REQUEST, REQUEST_PASSAGES, is_transcript, page_of, part_request, request_for};
 pub use since::Since;
 pub use windows::TurnWindows;
@@ -314,6 +315,7 @@ pub struct Cited {
 /// too. What is left out is kept apart, as the model gave it. The claims are used up.
 pub fn cite(fields: &[Field], answers: &mut [FieldAnswer], doc: CitedText<'_>) -> Cited {
     let mut counted = Cited::default();
+    let text = Placing::of(doc);
     for field in fields {
         if !matches!(field.kind, FieldKind::Cited { .. }) {
             continue;
@@ -329,7 +331,7 @@ pub fn cite(fields: &[Field], answers: &mut [FieldAnswer], doc: CitedText<'_>) -
         for mut entry in std::mem::take(&mut value.entries) {
             for claim in std::mem::take(&mut entry.claims) {
                 counted.given += 1;
-                match place(doc, &claim) {
+                match place_in(&text, &claim) {
                     Some(evidence) => {
                         counted.found += 1;
                         join(&mut entry.evidence, evidence);
@@ -390,15 +392,7 @@ fn parse_turn_range(
 /// (counted from 1, as a translation's lines are), with its time and its speaker when known:
 /// `[3] [00:04:12] Awa: what she said`.
 pub fn numbered(text: &str, turns: &[Turn]) -> String {
-    turns
-        .iter()
-        .enumerate()
-        .filter_map(|(i, turn)| windows::numbered_line(text, turn, i))
-        .collect::<Vec<_>>()
-        .join(
-            "
-",
-        )
+    windows::window_text(text, turns, 1, turns.len() as u32)
 }
 
 /// Whether any of these fields cites the document.

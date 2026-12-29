@@ -50,6 +50,7 @@ import type { ProjectView } from './bindings/ProjectView.js';
 import type { ProposalPlan } from './bindings/ProposalPlan.js';
 import type { ProposalsView } from './bindings/ProposalsView.js';
 import type { PseudonymisedDocument } from './bindings/PseudonymisedDocument.js';
+import type { ModelScores } from './bindings/ModelScores.js';
 import type { QueueItemKey } from './bindings/QueueItemKey.js';
 import type { QueueSelection } from './bindings/QueueSelection.js';
 import type { QueueView } from './bindings/QueueView.js';
@@ -321,6 +322,13 @@ export const projectsApi = {
 		invoke<void>('keep_aside', { project, item, revision, note }),
 	exportReviewManifest: (project: string, selection: QueueSelection, path: string) =>
 		invoke<string[]>('export_review_manifest', { project, selection, path }),
+	/** Which model, prompt and options read the project's documents with the fewest errors, for
+	 * every document or those of a collection, with a tag, or both. No model is called. */
+	models: (project: string, collection: string | null, tag: string | null) =>
+		invoke<ModelScores>('project_models', { project, collection, tag }),
+	/** Writes that table as a workbook at `path` and as CSV beside it. */
+	exportModels: (project: string, collection: string | null, tag: string | null, path: string) =>
+		invoke<string[]>('export_project_models', { project, collection, tag, path }),
 	/** The documents kept, as a saved pipeline would be given them now, and what becomes of the
 	 * others (#671): nothing is made or sent. `language` is the interface's. */
 	handoffPreview: (pipeline: string, ask: HandoffAsk, language: string) =>

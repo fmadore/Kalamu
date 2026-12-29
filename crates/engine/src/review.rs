@@ -8,11 +8,13 @@ use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
     Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, OtherLetters, PieceRef,
-    PieceStatus, ResultWarning, RowEdit, SetupId, SourceId, Task, Timestamp,
+    PieceState, PieceStatus, ResultWarning, RowEdit, SetupId, SourceId, StoredResult, Task,
+    Timestamp, TranslationDoubt,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::translated::Left;
 use crate::warnings::{noticed, to_check};
 use crate::{Engine, EngineError};
 
@@ -68,6 +70,11 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<OtherLetters>>")]
     pub other_letters: Vec<OtherLetters>,
+    /// Where its translation, as the researcher left it, is worth reading against `source_text`
+    /// (#679); none once it is marked reviewed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<TranslationDoubt>>")]
+    pub translation_doubts: Vec<TranslationDoubt>,
     /// For a page of a document of images, the original file it is, where it lies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -96,6 +103,10 @@ pub struct PieceCorrected {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<OtherLetters>>")]
     pub other_letters: Vec<OtherLetters>,
+    /// [`PieceView::translation_doubts`] as they now are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<TranslationDoubt>>")]
+    pub translation_doubts: Vec<TranslationDoubt>,
 }
 
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
@@ -131,37 +142,41 @@ impl Engine {
         source_id: SourceId,
     ) -> Result<Vec<PieceView>, EngineError> {
         let job = self.store.job(job_id)?;
-        let corrections = kalamu_core::CorrectionIndex::new(self.store.corrections(job_id)?);
         let speakers = self.store.speakers(job_id)?;
         let source = job.sources.iter().find(|s| s.id == source_id);
         let before = self.text_before(&job, source);
-        let mut out = Vec::new();
-        for state in self.store.pieces(job_id)? {
-            if state.source_id != source_id {
-                continue;
+        let mut corrections = Vec::new();
+        let mut read: Vec<(PieceState, Option<StoredResult>)> = Vec::new();
+        for setup in &job.setups {
+            corrections.extend(self.store.source_corrections(job_id, setup.id, source_id)?);
+            for state in self.store.source_pieces(job_id, setup.id, source_id)? {
+                let result = self.store.finished_result(&state)?;
+                read.push((state, result));
             }
-            let result = self.store.finished_result(&state)?;
-            let correction = corrections.of(&state);
+        }
+        read.sort_by_key(|(state, _)| (state.index, state.setup_id));
+        before.read_all(read.iter().map(|(state, _)| &state.piece));
+        let corrections = kalamu_core::CorrectionIndex::new(corrections);
+        let mut out = Vec::with_capacity(read.len());
+        for (state, result) in &read {
+            let result = result.as_ref();
+            let correction = corrections.of(state);
             let diarized = job
                 .setups
                 .iter()
                 .any(|s| s.id == state.setup_id && s.options.diarize);
             let speaker_names = speakers.of(state.setup_id, source_id).clone();
             let speaker_roles = speakers.roles_of(state.setup_id, source_id).clone();
-            let speakers = match &result {
+            let speakers = match result {
                 Some(r) if diarized => labels(&r.output.text, &r.output.segments),
                 _ => Vec::new(),
             };
-            let model = result.as_ref().map(|r| r.output.text.as_str());
+            let model = result.map(|r| r.output.text.as_str());
             let other_letters = to_check(&job, correction, model);
-            let truncated = result.as_ref().is_some_and(|r| r.output.truncated);
-            let cut_reason = result
-                .as_ref()
-                .map(|r| r.output.cut_reason)
-                .unwrap_or_default();
+            let truncated = result.is_some_and(|r| r.output.truncated);
+            let cut_reason = result.map(|r| r.output.cut_reason).unwrap_or_default();
             let source_text = before.of(&state.piece);
             let warnings = result
-                .as_ref()
                 .map(|r| noticed(&job, r, source_text.as_deref()))
                 .unwrap_or_default();
             out.push(PieceView {
@@ -172,19 +187,14 @@ impl Engine {
                 status: state.status,
                 error: state.error.clone(),
                 reason: state.reason.clone(),
-                ai_text: result
-                    .as_ref()
-                    .map(|r| rename_text(&r.output.text, &speaker_names)),
+                ai_text: model.map(|text| rename_text(text, &speaker_names)),
                 corrected_text: correction
                     .and_then(|c| c.text.as_deref())
                     .map(|t| rename_text(t, &speaker_names)),
                 reviewed: correction.is_some_and(|c| c.reviewed),
-                model_version: result.as_ref().and_then(|r| r.output.model_version.clone()),
-                cost_usd: result.as_ref().and_then(|r| r.cost_usd),
-                ai_fields: result
-                    .as_ref()
-                    .map(|r| r.output.fields.clone())
-                    .unwrap_or_default(),
+                model_version: result.and_then(|r| r.output.model_version.clone()),
+                cost_usd: result.and_then(|r| r.cost_usd),
+                ai_fields: result.map(|r| r.output.fields.clone()).unwrap_or_default(),
                 corrected_fields: correction.and_then(|c| c.fields.clone()),
                 // Models that write `[hh:mm:ss]` into their text (Gemini, the interview
                 // prompts) give their timed lines that way.
@@ -205,6 +215,7 @@ impl Engine {
                 cut_reason,
                 warnings,
                 other_letters,
+                translation_doubts: Vec::new(),
                 original_file: match (&state.piece, source) {
                     (PieceRef::Page { number, .. }, Some(source)) => {
                         source.page_file(*number).map(|(page, _)| page.path.clone())
@@ -223,7 +234,29 @@ impl Engine {
                 },
             });
         }
-        out.sort_by_key(|p| (p.index, p.setup_id));
+        // Not beside a text that is no longer the one translated: nothing would stand where it
+        // is said to.
+        let looked = self.looked(&job)?.filter(|_| before.as_added());
+        if let (Some(looked), Some(source)) = (looked, source) {
+            let shown = out.iter().zip(&read).enumerate();
+            let (at, pages): (Vec<usize>, Vec<Left>) = shown
+                .filter(|(_, (view, _))| !view.reviewed)
+                .filter_map(|(at, (view, (state, result)))| {
+                    let text = view.corrected_text.as_deref().or(view.ai_text.as_deref())?;
+                    let result = result.as_ref()?;
+                    let page = Left {
+                        state,
+                        result,
+                        text,
+                    };
+                    Some((at, page))
+                })
+                .unzip();
+            let told = looked.told(source, &before, &pages)?;
+            for (at, doubts) in at.into_iter().zip(told) {
+                out[at].translation_doubts = doubts;
+            }
+        }
         Ok(out)
     }
 
@@ -237,7 +270,7 @@ impl Engine {
         let kept = self.keep_correction(correction)?;
         let speakers = self.store.speakers(kept.job_id)?;
         let names = speakers.of(kept.setup_id, kept.source_id);
-        let other_letters = self.left_to_check(&kept)?;
+        let still = self.left_to_check(&kept, names)?;
         Ok(PieceCorrected {
             setup_id: kept.setup_id,
             source_id: kept.source_id,
@@ -245,7 +278,8 @@ impl Engine {
             corrected_text: kept.text.as_deref().map(|t| rename_text(t, names)),
             corrected_fields: kept.fields,
             reviewed: kept.reviewed,
-            other_letters,
+            other_letters: still.letters,
+            translation_doubts: still.doubts,
         })
     }
 

@@ -446,7 +446,7 @@ kalamu-cli retry 3f2a91c0
 - `status <JOB>` shows one job's full id, task, state, piece counts, cost and ceiling, models and
   source files. The file names and model labels it lists are those `text`, `export` and `compare`
   take. It also names the pages to check: a transcript without its speakers or with odd times, a
-  translation that came back as it was, and words in
+  translation that came back as it was or has [passages to read again](#translation), and words in
   [letters of another alphabet](review.md#what-can-go-wrong-and-how-kalamu-tells-you). `run`,
   `watch`, `resume` and `retry` name them when the job ends. For a job made from the
   [documents kept](command-line-projects.md#continue) in a project, it names the selection.
@@ -723,6 +723,29 @@ kalamu-cli references 4c7e12aa export works.bib
 - `export <FILE>` is **Export…** on the job's page. The file's ending chooses the format: `.bib`, `.ris`,
   `.json` (CSL JSON), or `.xlsx` for the table alone. The table is written beside the others, as `.xlsx` and
   `.csv`. A table of your own under that name is kept, and the new one numbered.
+
+## A translation against its original (`translation`) {#translation}
+
+`translation <JOB>` lists, page by page, [the passages of a translation to read
+again](correct.md#the-passages-to-read-again), each with the original, the translation and a key. It
+compares the two texts on this computer: nothing is sent.
+
+```bash
+kalamu-cli translation 8d21c5f0
+kalamu-cli translation 8d21c5f0 --source rapport-1957.docx
+kalamu-cli translation 8d21c5f0 check 4be1a07c 91d3f2aa
+kalamu-cli translation 8d21c5f0 export passages.json
+```
+
+- `check <KEY>…` is **It is right**, by the keys listed or their first characters: the passage leaves
+  the list until its text changes. `uncheck <KEY>…` is **Look at it again**. A key the job does not have
+  is refused (exit `8`), and nothing changes.
+- `--all` lists the other pages too, with what you found right and what is on the pages you marked as
+  reviewed. `--source <FILE>` keeps to one file of the job, and `--setup <SETUP>` names the model when
+  it compared several.
+- `export <FILE>` is **Save the report…** on the job's page: a `.json` file with every page compared,
+  and the passages as an Excel workbook and a CSV beside it. A table of your own under that name is
+  kept, and the new one numbered.
 
 ## For QDA software (`qda`)
 

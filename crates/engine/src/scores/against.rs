@@ -49,6 +49,28 @@ struct Part<'a> {
     frozen: bool,
 }
 
+/// What one set-up's reading of a document came to against its reference: the edits of each part
+/// scored by itself, or of the whole recording for a set-up that cut it otherwise.
+#[derive(Default)]
+pub(super) struct Compared {
+    pub(super) parts: HashMap<PieceRef, Tally>,
+    pub(super) whole: Option<Tally>,
+    /// The parts of the reference it could not be scored on.
+    pub(super) left: Vec<PieceRef>,
+}
+
+impl Compared {
+    /// The edits over the document, however they were counted.
+    pub(super) fn total(&self) -> Tally {
+        let mut total = Tally::default();
+        for tally in self.parts.values().chain(&self.whole) {
+            total.merge(tally);
+        }
+        total.unscored += self.left.len() as u32;
+        total
+    }
+}
+
 /// What one document's pieces are scored against.
 pub(super) struct Against<'a> {
     parts: HashMap<PieceRef, Part<'a>>,
@@ -109,22 +131,31 @@ impl<'a> Against<'a> {
 
     /// One set-up's edits over the document, `own` being its pieces in reading order.
     pub(super) fn tally(&self, own: &[&Scored]) -> Tally {
-        let mut tally = Tally::default();
+        self.compared(own).total()
+    }
+
+    /// One set-up's edits, for each part it could be scored on, and what it could not be.
+    pub(super) fn compared(&self, own: &[&Scored]) -> Compared {
+        let mut out = Compared::default();
         let read: HashMap<PieceRef, &Scored> =
             own.iter().map(|p| (part_of(&p.piece), *p)).collect();
         if let Some(whole) = self.whole_for(own, &read)
             && let Some(text) = read_whole(own)
         {
             let reference = joined(whole.iter().map(|p| (p.piece, p.text)));
+            let mut tally = Tally::default();
             tally.add_pages(&text, &reference, whole.len() as u32);
             tally.whole_documents += 1;
-            return tally;
+            out.whole = Some(tally);
+            return out;
         }
         let (mut scored, mut left) = (Vec::new(), Vec::new());
         for (part, reference) in &self.parts {
             match read.get(part).map(|p| &p.ai_text) {
                 Some(Some(text)) => {
+                    let mut tally = Tally::default();
                     tally.add(text, reference.text);
+                    out.parts.insert(part.clone(), tally);
                     scored.push(reference.piece);
                 }
                 // The job's own page, failed or not read yet: its row on the job's page says so.
@@ -136,8 +167,14 @@ impl<'a> Against<'a> {
         // A part reviewed in another cut too, all its minutes scored in this set-up's own, leaves
         // nothing out.
         left.retain(|piece| !held_by(piece, &scored));
-        tally.unscored += left.len() as u32;
-        tally
+        out.left = left.into_iter().cloned().collect();
+        out
+    }
+
+    /// How many parts make up the whole document, when the researcher gave the right text of all
+    /// of it.
+    pub(super) fn whole_parts(&self) -> Option<usize> {
+        self.whole.as_ref().map(Vec::len)
     }
 
     /// The whole reference, for a set-up that cut the same recording otherwise and read some of
@@ -171,6 +208,7 @@ mod tests {
             ai_text: Some(ai.into()),
             corrected_text: corrected.map(Into::into),
             reviewed,
+            checked_at: None,
             cost_usd: None,
         }
     }

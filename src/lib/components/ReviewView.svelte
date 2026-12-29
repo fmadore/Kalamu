@@ -28,6 +28,7 @@
 	import SearchBar from './SearchBar.svelte';
 	import SiglaKey from './SiglaKey.svelte';
 	import SpeakerList from './SpeakerList.svelte';
+	import TranslationDoubts from './TranslationDoubts.svelte';
 	import VideoPane from './VideoPane.svelte';
 	import { lines, siglum, type Entry } from '#lib/apparatus.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
@@ -51,6 +52,7 @@
 	import { SpeakerNames } from '#lib/speakerNames.svelte.js';
 	import { go, guardDraft, leaveThen } from '#lib/nav.svelte.js';
 	import { shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
+	import { TranslationDoubts as Doubts } from '#lib/translationDoubts.svelte.js';
 
 	let {
 		jobId,
@@ -187,6 +189,15 @@
 		recording: () => recording,
 		turns: () => (timed?.segments ?? []).map((s) => s.text),
 		heard: () => heard
+	});
+
+	// Where a translation is worth reading again: the passage chosen, marked in both texts.
+	const doubts = new Doubts(review, () => lead);
+	doubts.follow({
+		pane: () => textPane,
+		text: () => base,
+		editing: () => editing !== null,
+		redrawn: () => [reading, showDiff, readings.selected]
 	});
 
 	const taken = new ReadingsTaken(readings, differences, {
@@ -449,6 +460,15 @@
 	/>
 {/snippet}
 
+{#snippet band()}
+	<TranslationDoubts
+		{doubts}
+		pageName={labelOf}
+		onshow={() => (originalChosen = true)}
+		ongoto={goTo}
+	/>
+{/snippet}
+
 {#snippet tools()}
 	{#if witnesses.length > 0 && !editing}
 		<DifferencesBar
@@ -523,6 +543,7 @@
 	{actions}
 	search={searchBar}
 	bind:searching={finder.searching}
+	{band}
 	showResult={editing !== null || readings.pinned}
 	reviewed={lead && lead.ai_text !== null && !editing ? lead.reviewed : null}
 	onreviewed={toggleReviewed}
@@ -532,6 +553,7 @@
 	original={current[0]?.original_file ?? null}
 	preview={review.preview}
 	text={lead?.source_text ?? review.text}
+	span={doubts.inOriginal}
 	{player}
 	switchable={readText ? { onswitch: () => (originalChosen = !originalChosen) } : null}
 	regions={offerRegions ? regions : undefined}

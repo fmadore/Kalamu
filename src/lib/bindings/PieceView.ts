@@ -10,6 +10,7 @@ import type { Segment } from "./Segment";
 import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
 import type { SpeakerRole } from "./SpeakerRole";
+import type { TranslationDoubt } from "./TranslationDoubt";
 
 /**
  * One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -74,6 +75,11 @@ warnings?: Array<ResultWarning>,
  * The words of its text, as the researcher left it, in letters of another alphabet (#607).
  */
 other_letters?: Array<OtherLetters>, 
+/**
+ * Where its translation, as the researcher left it, is worth reading against `source_text`
+ * (#679); none once it is marked reviewed.
+ */
+translation_doubts?: Array<TranslationDoubt>, 
 /**
  * For a page of a document of images, the original file it is, where it lies.
  */
