@@ -1,7 +1,7 @@
 //! Document units (#50): made once from the corrected entries, then the researcher's; their
 //! pages frozen as a PDF a later job reads, which a change to the unit marks as out of date.
 
-use kalamu_core::{Correction, DocumentUnit, UnitError, UnitId};
+use kalamu_core::{Correction, DocumentUnit, TextReading, UnitError, UnitId};
 
 use super::*;
 use crate::UnitEdit;
@@ -540,6 +540,42 @@ async fn items_with_long_names_are_exported_and_numbered() {
             assert!(name.len() <= 255, "{}", name.display());
         }
     }
+}
+
+/// The text of an item's pages is read as the whole file's is, from where its letters stand: by a
+/// correction, and by an analysis whose model reads text alone.
+#[tokio::test]
+async fn an_items_text_is_sent_with_its_words_apart() {
+    let t = two();
+    let pages = ["Le Hajj de 1957", "suite du Hajj", "Fatwa sur le voile"];
+    let issue = t.file("issue.pdf", &kalamu_media::sample_pdf_of_words(&pages));
+    let job = contents_of(&t, issue).await;
+    t.engine
+        .seed_units(job.id, job.setups[0].id, job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let frozen = t
+        .engine
+        .unit_sources(&[units(&t, &job)[0].id])
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let read = t.reader.calls();
+    let correction = t.job(
+        Task::TextCorrection,
+        frozen,
+        "text_correction.general",
+        None,
+    );
+    assert_eq!(correction.sources[0].read_as, Some(TextReading::PdfByPlace));
+    assert_eq!(t.run(correction.id).await, JobStatus::Completed);
+    let mut sent = t.reader.inputs().split_off(read);
+    sent.sort();
+    assert_eq!(sent, pages[..2]);
+    let provenance = t.read("issue 01 Le Hajj.corrected.provenance.json");
+    let provenance: serde_json::Value = serde_json::from_str(&provenance).unwrap_or_default();
+    assert_eq!(
+        provenance["preprocessing"],
+        serde_json::json!(["pdf_text_by_place"])
+    );
 }
 
 /// An item's job cut short by a crash resumes from the store: the pages already read are not

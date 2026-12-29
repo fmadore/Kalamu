@@ -2,13 +2,16 @@
 
 use std::path::Path;
 
-use kalamu_core::{PageHalf, TextReading};
+use kalamu_core::{PageHalf, TextReading, WarningKind};
 use lopdf::{Dictionary, Document, Object, Stream, dictionary};
 
 use super::PdfSource;
+use crate::checks::pdf_warnings;
 
 /// A page of 595 by 842 points that writes `content`: with `/F1`, Helvetica, or with `/F2`, whose
-/// `codes` are drawn as Helvetica's, each half as wide as it is high, and read as they say.
+/// `codes` are drawn as Helvetica's, each half as wide as it is high, and read as they say. The
+/// drawing library cannot read `/F8`, whose codes of two bytes are a letter's and the 29th before
+/// it, as in many files, nor `/F9`, of a kind it does not know.
 #[derive(Default)]
 struct Page<'a> {
     content: &'a str,
@@ -49,8 +52,20 @@ impl Page<'_> {
             "Type" => "Font", "Subtype" => "Type9", "BaseFont" => "Helvetica",
             "Encoding" => "WinAnsiEncoding",
         });
+        // In full, as the library of the earlier reading wants it.
+        let letters = b"/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
+            /CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n\
+            1 beginbfrange\n<0003> <005D> <0020>\nendbfrange\n\
+            endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
+        let letters = doc.add_object(Stream::new(dictionary! {}, letters.to_vec()));
+        let composite = doc.add_object(dictionary! {
+            "Type" => "Font", "Subtype" => "Type0", "BaseFont" => "Helvetica",
+            "ToUnicode" => letters,
+        });
         let fonts = dictionary! {
-            "Font" => dictionary! { "F1" => helvetica, "F2" => named, "F9" => unknown },
+            "Font" => dictionary! {
+                "F1" => helvetica, "F2" => named, "F8" => composite, "F9" => unknown,
+            },
         };
         let form = dictionary! {
             "Type" => "XObject", "Subtype" => "Form", "Resources" => fonts.clone(),
@@ -130,6 +145,22 @@ fn words_placed_apart_are_words_though_no_space_is_written() {
     // Letters made half as wide have spaces half as wide.
     let narrow = "BT /F1 12 Tf 50 Tz 72 700 Td (newly) Tj 16.9 0 Td (found) Tj ET";
     assert_eq!(written(narrow), "newly found");
+}
+
+/// The widths a font gives in the file are the ones that count: here each letter takes half its
+/// height, the `l` and the `i` too, which Helvetica makes narrower.
+#[test]
+fn the_widths_a_font_gives_tell_its_words_apart() {
+    let codes: Vec<(u8, String)> = (b'a'..=b'z')
+        .map(|code| (code, char::from(code).to_string()))
+        .collect();
+    let codes: Vec<(u8, &str)> = codes.iter().map(|(c, text)| (*c, text.as_str())).collect();
+    let page = Page {
+        content: "BT /F2 12 Tf 72 700 Td (il) Tj 12 0 Td (lit) Tj 24 0 Td (il) Tj 15 0 Td (rit) Tj ET",
+        codes: &codes,
+        ..Page::default()
+    };
+    assert_eq!(page.text(), "illit il rit");
 }
 
 #[test]
@@ -298,6 +329,101 @@ fn arabic_that_a_scan_was_given_in_its_reading_order_is_left_so() {
     assert_eq!(placed(&letters), "مكتبة ثم مدرسة حكومة");
 }
 
+/// A page of Arabic lines, each word where it is seen: written from the left as they are drawn,
+/// words and letters, or in the order they are `read`, as the words a scan was given may be.
+fn arabic(lines: &[String], read: bool) -> PdfSource {
+    let mut codes: Vec<(u8, String)> = Vec::new();
+    let mut content = String::new();
+    for (row, line) in lines.iter().enumerate() {
+        let (mut x, y) = (72, 700 - 20 * row);
+        let mut words = Vec::new();
+        for word in line.split(' ').rev() {
+            let mut letters: Vec<char> = word.chars().collect();
+            if !read {
+                letters.reverse();
+            }
+            let mut shown = String::new();
+            for letter in letters.iter().map(char::to_string) {
+                let known = codes.iter().find(|(_, known)| *known == letter);
+                let code = known.map(|(code, _)| *code).unwrap_or_else(|| {
+                    let next = b'A' + codes.len() as u8;
+                    codes.push((next, letter));
+                    next
+                });
+                shown.push_str(&format!("{code:02X}"));
+            }
+            words.push(format!("BT /F2 12 Tf {x} {y} Td <{shown}> Tj ET\n"));
+            x += 6 * letters.len() + 6;
+        }
+        if read {
+            words.reverse();
+        }
+        content.extend(words);
+    }
+    let codes: Vec<(u8, &str)> = codes.iter().map(|(c, text)| (*c, text.as_str())).collect();
+    Page {
+        content: &content,
+        codes: &codes,
+        ..Page::default()
+    }
+    .source()
+}
+
+/// New job says that a page cannot be read when its text is still not what it shows, and only
+/// then.
+#[test]
+fn a_page_whose_text_is_not_what_it_shows_is_said_to_be_unreadable() {
+    let lines = [
+        "مجلة علوم التربية والثقافة العربية",
+        "دروس في تاريخ العلوم والنصوص الدينية",
+        "من المدرسة الابتدائية إلى الجامعة",
+        "وصورة الجمهورية في الكتب المطبوعة",
+    ]
+    .map(str::to_owned);
+    let text = |source: &PdfSource| source.page_text(1, None).unwrap_or_default();
+    for read in [false, true] {
+        let source = arabic(&lines, read);
+        assert_eq!(text(&source), lines.join("\n"));
+        assert_eq!(
+            pdf_warnings(&source),
+            [WarningKind::HasTextLayer { pages_with_text: 1 }]
+        );
+    }
+    // A font made before Unicode, which names the `و` that joins the letter before it `ى`.
+    let named = lines.map(|line| {
+        ["ل", "ص", "ه", "ط", "ب"].iter().fold(line, |line, c| {
+            line.replace(&format!("{c}و"), &format!("{c}ى"))
+        })
+    });
+    let source = arabic(&named, false);
+    assert!(text(&source).contains("علىم"));
+    assert_eq!(
+        pdf_warnings(&source),
+        [WarningKind::UnreadableTextLayer { pages: vec![1] }]
+    );
+    // Words placed apart in a font of a kind the drawing library does not know, which it shows
+    // nothing of when they have an accent: the page is read as before.
+    let mut content = String::from("BT /F9 12 Tf 72 700 Td ");
+    for word in "Élèves régulièrement éduqués à Ségou. Médecins dévoués installés à Kouéla. \
+                 Maçons expérimentés employés à Kéniéba."
+        .split_whitespace()
+    {
+        let codes: String = word.chars().map(|c| format!("{:02X}", c as u32)).collect();
+        content.push_str(&format!("<{codes}> Tj 90 0 Td "));
+    }
+    content.push_str("ET");
+    let glued = Page {
+        content: &content,
+        ..Page::default()
+    }
+    .source();
+    assert!(text(&glued).starts_with("ÉlèvesrégulièrementéduquésàSégou."));
+    assert_eq!(
+        pdf_warnings(&glued),
+        [WarningKind::UnreadableTextLayer { pages: vec![1] }]
+    );
+}
+
 #[test]
 fn a_column_written_from_the_top_is_one_line() {
     let codes = [(b'a', "図"), (b'b', "書"), (b'c', "館")];
@@ -347,6 +473,13 @@ fn a_page_s_text_is_what_shows_of_it() {
         ..Page::default()
     };
     assert_eq!(cropped.text(), "Page de droite");
+    // A blank page has none of the text of the one beside it.
+    let blank = Page {
+        content: "BT /F1 12 Tf 72 700 Td (Page de gauche) Tj ET",
+        crop: Some([297, 0, 595, 842]),
+        ..Page::default()
+    };
+    assert_eq!(blank.text(), "");
 }
 
 #[test]
@@ -385,8 +518,34 @@ fn a_job_made_before_reads_the_text_as_it_did() {
     };
     assert_eq!(read(None), "TheDaily");
     assert_eq!(read(Some(TextReading::PdfByPlace)), "The Daily");
-    // In a font of a kind the reader does not know, that text is still better than none.
-    assert_eq!(written("BT /F9 12 Tf 72 700 Td (Dakar) Tj ET"), "Dakar");
+}
+
+/// In a font it cannot read, the drawing library shows the strings that are plain ASCII, in
+/// another, and leaves out the rest. No word of a page is lost for it.
+#[test]
+fn a_font_the_library_cannot_read_loses_no_word() {
+    for (words, read) in [
+        ("(S\\351gou) Tj 60 0 Td (et\\340) Tj", "Ségouetà"),
+        ("(Dakar) Tj 60 0 Td (S\\351gou) Tj", "DakarSégou"),
+        // Shown whole, its words are apart.
+        ("(Dakar) Tj 60 0 Td (Bamako) Tj", "Dakar Bamako"),
+    ] {
+        let content = format!("BT /F9 12 Tf 72 700 Td {words} ET");
+        assert_eq!(written(&content), read);
+        let page = Page {
+            content: &content,
+            ..Page::default()
+        };
+        let half = page.source().page_text(1, Some(PageHalf::Left));
+        assert_eq!(half.unwrap_or_default(), read);
+    }
+    // Beside words in a font it reads, one it shows whole changes nothing.
+    let both = "BT /F1 12 Tf 72 700 Td (The) Tj 40 0 Td (Daily) Tj /F9 12 Tf 60 0 Td (Dakar) Tj ET";
+    assert_eq!(written(both), "The Daily Dakar");
+    // It may show other letters in place of the page's, as many as they are.
+    let codes: String = "dakar".bytes().map(|c| format!("{:04X}", c - 29)).collect();
+    let content = format!("BT /F8 12 Tf 72 700 Td <{codes}> Tj ET");
+    assert_eq!(written(&content), "dakar");
 }
 
 /// The newspaper given with the app as an example, whose file writes no space at all.

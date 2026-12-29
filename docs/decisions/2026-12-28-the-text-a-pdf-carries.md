@@ -28,14 +28,18 @@ A model was then paid to repair what the page says well, or to translate nonsens
 - **The text a file gives for a part of its page is taken** (`ActualText`), letters joined in one shape are
   taken apart (`ﬁ`), an accent drawn beside its letter joins it, and a letter that the file leaves without a
   name is `�`, never dropped.
-- **Each half of a double page has its own text.** Both had the whole page's.
+- **Each half of a double page has its own text**, where both had the whole page's. So has a page that shows
+  one part of a sheet: none, when that part is blank.
 - **A job made before goes on as it began**, as for Word files: its corrections are places in the text it was
   given, and its answers stay paid. A new job records how it reads (`pdf_by_place` with its source,
   `pdf_text_by_place` in the preprocessing of `provenance.json`) and has it in the key its answers are kept
   under, but only when the model is sent the text: what a model answered from the pages themselves is not paid
-  twice.
+  twice. An item of a table of contents, cut from a PDF for a new job, is read as the PDF is.
 - **What Kalamu looks for in a PDF reads the same text**: New job's warnings, the pages of small print, the
   pages of a bibliography.
+- **New job names the pages that still cannot be read.** It looked for characters no text has, and a font that
+  names the wrong letters gives good ones. Two signs are added (`text_quality/words.rs`): letters that only end
+  a word standing inside many of a page's words, and a fifth of its letters in words of more than 30.
 
 ## What it was tried on
 
@@ -49,12 +53,21 @@ A model was then paid to repair what the page says well, or to translate nonsens
   words are ones a dictionary knows than with `pdftotext` in each of the five files whose fonts say what they
   show (75 to 94 %, against 58 to 87 %).
 - It takes no longer than before: 40 pages in half a second, in a build made for tests.
+- A correction begun by Kalamu 2.3.0 and stopped part-way, once by a crash in French, once by a pause in
+  Arabic, then taken up by this version: no page done was sent again, and the others were sent as 2.3.0 read
+  them.
+- The two new signs, on the first 40 pages of eleven of these files and on two of the examples: they name 64
+  pages, all in the two theses below. They name no page of the Universal Declaration of Human Rights in 532
+  versions, nor of the Quran.
 
 ## Consequences
 
 - A font that names the wrong letters cannot be read this way: two theses of the 27 give 5 and 12 % of known
-  words. *Extract text* reads their pages.
+  words. New job says so, and *Extract text* reads their pages.
 - Lines come in the order the file writes them, as before: columns are not put in order here.
-- hayro does not know a few old kinds of font. A page it finds nothing on is read as before.
+- hayro cannot read a few fonts, of old kinds or badly described. It shows some of their words, and may show
+  them in the wrong letters. Such a page is read as before, unless that has no letter more. New job names it
+  when its lines are run together or its Arabic is back to front, not when words are joined by twos and threes.
+  None of the 791 pages of fourteen of these files needed it.
 - A project file holding a new job made from a PDF opens only in this version or a later one, which an older
   Kalamu says.

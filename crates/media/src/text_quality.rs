@@ -5,9 +5,12 @@
 //!
 //! Deliberately script-neutral: Latin, Fraktur (including long-s `ſ` and ligatures), Arabic (with
 //! vowel marks, tatweel and Arabic-Indic numerals), Cyrillic, Greek, Hebrew, Devanagari,
-//! Ethiopic, CJK, and pages of tables and numbers must all pass without warning.
+//! Ethiopic, CJK, and pages of tables and numbers must all pass without warning. What only some
+//! scripts can show is in [`words`]: letters out of their place in a word, and words run together.
 
 use kalamu_core::alphabets::{Alphabet, alphabet_of};
+
+pub(crate) mod words;
 
 /// Minimum non-whitespace characters before a page's text layer is judged by character and token
 /// statistics. Shorter snippets (a lone page number, a running header) are left alone here and
@@ -102,7 +105,8 @@ pub(crate) fn is_unreadable_text(text: &str) -> bool {
         return true;
     }
 
-    false
+    // 4. Words of good letters that are not the page's.
+    words::misspelt(text) || words::run_together(text)
 }
 
 /// Unicode replacement character, non-whitespace control characters, or Private Use Area code

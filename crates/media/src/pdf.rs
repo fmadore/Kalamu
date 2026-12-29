@@ -3,6 +3,7 @@ use std::path::Path;
 
 use kalamu_core::{PageHalf, TextReading};
 use lopdf::{Dictionary, Document, Object, ObjectId};
+use unicode_normalization::UnicodeNormalization;
 
 use crate::MediaError;
 use crate::region::region_box;
@@ -200,7 +201,8 @@ impl PdfSource {
     }
 
     /// The text of each of these pages, or halves of spreads, in the order given: line by line,
-    /// its words told apart by where they stand. Empty for a scan without one.
+    /// its words told apart by where they stand. Empty for a scan without one. A page the drawing
+    /// library could not read whole is read as before when that says anything it does not.
     pub fn texts(&self, pages: &[(u32, Option<PageHalf>)]) -> Result<Vec<String>, MediaError> {
         if pages.is_empty() {
             return Ok(Vec::new());
@@ -210,12 +212,16 @@ impl PdfSource {
         Ok(texts
             .into_iter()
             .zip(pages)
-            .map(|(text, page)| match page {
-                // In a font of a kind the drawing library does not know, or a page it stops on.
-                (number, None) if text.is_empty() => {
-                    self.page_text_as_before(*number).unwrap_or_default()
+            .map(|((text, whole), (number, _))| {
+                if whole {
+                    return text;
                 }
-                _ => text,
+                let before = self.page_text_as_before(*number).unwrap_or_default();
+                if text.is_empty() || lacks(&text, &before) {
+                    before
+                } else {
+                    text
+                }
             })
             .collect())
     }
@@ -516,6 +522,17 @@ fn collect_refs(object: &Object, out: &mut Vec<ObjectId>) {
         }
         _ => {}
     }
+}
+
+/// Whether `before` has a letter or a figure that `text` has not, whatever their order.
+fn lacks(text: &str, before: &str) -> bool {
+    let mut missing: BTreeMap<char, i64> = BTreeMap::new();
+    for (read, one) in [(before, 1), (text, -1)] {
+        for c in read.nfkc().filter(|c| c.is_alphanumeric()) {
+            *missing.entry(c).or_default() += one;
+        }
+    }
+    missing.values().any(|count| *count > 0)
 }
 
 /// The half of a page box that appears on the given side of the screen, given the page's

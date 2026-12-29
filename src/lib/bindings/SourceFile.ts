@@ -49,9 +49,10 @@ even_out_volume: boolean,
  */
 dense_pages?: number, 
 /**
- * How a text file's words are read ([`crate::text_reading`]), found when it was added or
- * when the job was made of it. `None` for any other source, for a text Kalamu wrote, and
- * in a job made before Kalamu kept it, which goes on reading its files as it did then.
+ * How the words of a text file, or those a PDF carries, are read ([`crate::text_reading`]),
+ * found when it was added or when the job was made of it. `None` for any other source, for
+ * a text Kalamu wrote, and in a job made before Kalamu kept it, which goes on reading its
+ * files as it did then.
  */
 read_as?: TextReading, 
 /**

@@ -150,7 +150,8 @@ entry true in the pull request that changes its crate.
   `word/parts.rs`; `open_document.rs` for LibreOffice). `word/earlier.rs` reads a Word file as jobs made
   before 2.3 do.
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
-  fixes.
+  fixes. Whether the text a PDF carries can be read at all is `text_quality.rs`: its characters, and
+  how its words are made (`text_quality/words.rs`).
 - Photographs measured and compared, for retakes and blur (`photos.rs`), and which way a page's
   lines run (`photos/lines.rs`), asked for a PDF's pages and a TIFF's too (`photos/sides.rs`).
 - A page's preparation (turn, crop, fold) applied to the decoded picture.

@@ -698,7 +698,7 @@ export const warning = {
 	has_text_layer: (n: number) =>
 		`This PDF already contains text on ${n} of the first pages. Extraction may not be needed, or the existing text can serve for comparison.`,
 	unreadable_text_layer: (pages: string) =>
-		`Text layer cannot be read (page ${pages}): wrong encoding, garbled OCR, or letters drawn as shapes. Correcting or translating it would spend on nonsense — use Extract text instead.`,
+		`Text layer cannot be read (page ${pages}): wrong encoding, words run together, garbled OCR, or letters drawn as shapes. Correcting or translating it would spend on nonsense — use Extract text instead.`,
 	useExtractText: 'Extract text',
 	/** A text file read as older Windows programs save Western European text. */
 	not_utf8:

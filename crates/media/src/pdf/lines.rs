@@ -10,6 +10,7 @@ use kalamu_core::letters::joined;
 use unicode_normalization::UnicodeNormalization;
 
 use super::letters::{Drawn, Letter, is_mark};
+use crate::text_quality::words::{ends_a_word, words};
 
 /// How far a letter may stand from its line, in shares of its own size, and be on it still: an
 /// exponent, or the figure of a note.
@@ -517,15 +518,14 @@ fn accented(letter: &str, accent: &str) -> Option<String> {
 /// Whether the words of a text read from the right have the letters that end a word at their
 /// start instead: their letters were turned over once too often.
 fn backwards(text: &str) -> bool {
-    let last = |c: char| matches!(c, 'ة' | 'ى' | 'ך' | 'ם' | 'ן' | 'ף' | 'ץ');
     let (mut right, mut wrong) = (0, 0);
-    for word in text.split(|c: char| !c.is_alphabetic() && !joined(c)) {
+    for word in words(text) {
         let mut letters = word.chars().filter(|c| !joined(*c));
         let (Some(first), Some(end)) = (letters.next(), letters.next_back()) else {
             continue;
         };
-        right += usize::from(last(end));
-        wrong += usize::from(last(first));
+        right += usize::from(ends_a_word(end));
+        wrong += usize::from(ends_a_word(first));
     }
     wrong > 2 && wrong > 2 * right
 }

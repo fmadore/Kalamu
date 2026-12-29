@@ -4,12 +4,15 @@
 //! the hidden text of a scan made searchable included.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use hayro::hayro_interpret::font::{Glyph, GlyphRun};
 use hayro::hayro_interpret::hayro_cmap::BfString;
 use hayro::hayro_interpret::{
     BlendMode, ClipPath, Context, Device, DrawMode, DrawProps, Image, ImageDrawProps,
-    InterpreterCache, InterpreterSettings, RenderContent, SoftMask, interpret_page,
+    InterpreterCache, InterpreterSettings, InterpreterWarning, RenderContent, SoftMask,
+    interpret_page,
 };
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::object::{Dict, String as PdfString};
@@ -65,18 +68,27 @@ pub(super) fn is_mark(text: &str) -> bool {
 
 /// The letters each page of `pdf` shows, or hides in what it shows, in the order the file writes
 /// them, handed to `read` one page after the other. `halves` says which are one half of a spread.
-/// A page the library stops on has none.
+/// With what is made of a page, whether it was read whole: not when the library stopped on it,
+/// found nothing written there, or met a font it cannot read, whose plain ASCII it shows in
+/// another font and whose other strings it leaves out.
 pub(super) fn each_page<T>(
     pdf: Vec<u8>,
     halves: impl IntoIterator<Item = bool>,
     mut read: impl FnMut(Vec<Letter>) -> T,
-) -> Result<Vec<T>, MediaError> {
+) -> Result<Vec<(T, bool)>, MediaError> {
     let pdf = Pdf::new(pdf)
         .map_err(|e| MediaError::Pdf(format!("the page's text could not be read: {e:?}")))?;
     let cache = InterpreterCache::new();
+    let unread = Arc::new(AtomicBool::new(false));
+    let told = unread.clone();
     // The annotations are left out of the pages a model is sent, and of their text.
     let settings = InterpreterSettings {
         render_content: RenderContent::PAGE,
+        warning_sink: Arc::new(move |warning| {
+            if matches!(warning, InterpreterWarning::UnsupportedFont) {
+                told.store(true, Ordering::Relaxed);
+            }
+        }),
         ..InterpreterSettings::default()
     };
     let pages = pdf.pages();
@@ -99,11 +111,16 @@ pub(super) fn each_page<T>(
                 half,
                 ..Letters::default()
             };
+            unread.store(false, Ordering::Relaxed);
             let mut reads = || interpret_page(page, &mut context, &mut letters);
-            if catch_unwind(AssertUnwindSafe(&mut reads)).is_err() {
+            let stopped = catch_unwind(AssertUnwindSafe(&mut reads)).is_err();
+            if stopped {
                 letters.all.clear();
             }
-            read(letters.all)
+            let says = |letter: &Letter| !letter.text.trim().is_empty();
+            let found = letters.elsewhere || letters.all.iter().any(says);
+            let whole = found && !stopped && !unread.load(Ordering::Relaxed);
+            (read(letters.all), whole)
         })
         .collect())
 }
@@ -118,6 +135,8 @@ struct Letters {
     /// is one `half` of a spread.
     part: Option<Rect>,
     half: bool,
+    /// Whether the file writes something there that is not this page's.
+    elsewhere: bool,
     /// The marked parts of the page being read, each with the text the file gives for it.
     said: Vec<Option<Said>>,
 }
@@ -147,7 +166,9 @@ impl<'a> Device<'a> for Letters {
         if let Some(part) = self.part {
             let shows = |letter: &Letter| part.contains(middle(letter));
             if self.half || !letters.iter().any(shows) {
+                let written = letters.len();
                 letters.retain(shows);
+                self.elsewhere |= letters.len() < written;
             }
         }
         for letter in letters {
