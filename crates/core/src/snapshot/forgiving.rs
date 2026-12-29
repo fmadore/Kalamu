@@ -157,8 +157,55 @@ fn is_final_punctuation(c: char) -> bool {
     )
 }
 
-/// The quotation as it is looked for, and the final punctuation mark it ended with, if any.
-fn needle(quote: &str, marks: bool) -> (Vec<char>, Option<char>) {
+/// A quotation ready to be looked for in many texts, as the turns of a transcript are.
+pub struct Quote {
+    /// The quotation with the quotation marks it begins or ends with, which may be the text's own
+    /// (`« on ne savait pas » est devenu…`), then without them, as a model's wrapping.
+    needles: [Needle; 2],
+    /// Its longest run of letters and figures that fold to themselves. A text that does not hold
+    /// it does not hold the quotation, and need not be folded to tell.
+    run: String,
+}
+
+/// A quotation as it is looked for, and the final punctuation mark it ended with, if any.
+type Needle = (Vec<char>, Option<char>);
+
+impl Quote {
+    pub fn of(quote: &str) -> Self {
+        let needles = [needle(quote, false), needle(quote, true)];
+        let runs = needles[1].0.split(|c| !folds_to_itself(*c));
+        let run = runs.max_by_key(|run| run.len()).unwrap_or_default();
+        Self {
+            run: run.iter().collect(),
+            needles,
+        }
+    }
+
+    /// Whether `text` may hold it, told from one of its words alone. A note's call may stand
+    /// inside a word, and is left out as the text is folded.
+    pub fn may_be_in(&self, text: &str) -> bool {
+        text.contains(&self.run) || text.contains("[^")
+    }
+
+    /// Every place it stands in `text`, as character spans of `text`, in order, the forgiving
+    /// rules above applied. Overlapping repeats are all given.
+    pub fn find(&self, text: &str) -> Vec<(u32, u32)> {
+        if !self.may_be_in(text) {
+            return Vec::new();
+        }
+        let hay = fold(text);
+        let mut found = self.needles.iter().map(|n| find_folded(text, &hay, n));
+        found.find(|places| !places.is_empty()).unwrap_or_default()
+    }
+}
+
+/// A letter or a figure that [`fold`] keeps as it is, whatever stands beside it: not one written
+/// with a mark, which a text may write as a letter and its mark.
+fn folds_to_itself(c: char) -> bool {
+    c.is_alphanumeric() && !is_combining_mark(c) && std::iter::once(c).nfd().eq([c])
+}
+
+fn needle(quote: &str, marks: bool) -> Needle {
     let stripped = strip_wrapping(quote, marks);
     let mut chars = fold(stripped).chars;
     let last = chars.last().copied().filter(|&c| is_final_punctuation(c));
@@ -172,33 +219,22 @@ fn needle(quote: &str, marks: bool) -> (Vec<char>, Option<char>) {
     (chars, last)
 }
 
-/// Every place `quote` stands in `text`, as character spans of `text`, in order, the forgiving
-/// rules above applied. Overlapping repeats are all given. The quotation is looked for first
-/// with the quotation marks it begins or ends with, which may be the text's own (`« on ne
-/// savait pas » est devenu…`), and only then without them, as a model's wrapping.
+/// Every place `quote` stands in `text`, as [`Quote::find`] gives them.
 pub fn find(text: &str, quote: &str) -> Vec<(u32, u32)> {
-    let hay = fold(text);
-    let with_marks = find_folded(text, &hay, needle(quote, false));
-    if !with_marks.is_empty() {
-        return with_marks;
-    }
-    find_folded(text, &hay, needle(quote, true))
+    Quote::of(quote).find(text)
 }
 
-fn find_folded(
-    text: &str,
-    hay: &Folded,
-    (needle, punctuation): (Vec<char>, Option<char>),
-) -> Vec<(u32, u32)> {
+fn find_folded(text: &str, hay: &Folded, (needle, punctuation): &Needle) -> Vec<(u32, u32)> {
     // A quotation of nothing, or of punctuation alone, quotes nothing.
     if !needle.iter().any(|c| c.is_alphanumeric()) {
         return Vec::new();
     }
-    let text_chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
     if hay.chars.len() < needle.len() {
         return out;
     }
+    // The text's characters, for what follows the words where they are found.
+    let mut text_chars: Option<Vec<char>> = None;
     for start in 0..=hay.chars.len() - needle.len() {
         if hay.chars[start..start + needle.len()] != needle[..] {
             continue;
@@ -208,6 +244,7 @@ fn find_folded(
         // The text's own final mark is kept when the model gave the same one, after the
         // no-break space French puts before some.
         if let Some(mark) = punctuation {
+            let text_chars = text_chars.get_or_insert_with(|| text.chars().collect());
             let mut at = to as usize;
             while text_chars
                 .get(at)
@@ -215,7 +252,7 @@ fn find_folded(
             {
                 at += 1;
             }
-            if text_chars.get(at) == Some(&mark) {
+            if text_chars.get(at) == Some(mark) {
                 to = at as u32 + 1;
             }
         }

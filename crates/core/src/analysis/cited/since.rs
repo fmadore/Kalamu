@@ -4,7 +4,7 @@
 
 use super::{CitedText, Evidence};
 use crate::PieceRef;
-use crate::snapshot::{slice, turn_text};
+use crate::snapshot::Spans;
 
 /// A text as it is now, read once to look for many quotations.
 pub struct Since {
@@ -16,6 +16,7 @@ pub struct Since {
 
 impl Since {
     pub fn new(now: CitedText<'_>) -> Self {
+        let spans = Spans::of(now.text);
         Self {
             parts: now
                 .parts
@@ -23,7 +24,7 @@ impl Since {
                 .map(|part| {
                     let page =
                         matches!(part.piece, PieceRef::Page { .. }).then(|| part.piece.clone());
-                    let words = slice(now.text, part.start, part.end).unwrap_or_default();
+                    let words = spans.slice(part.start, part.end).unwrap_or_default();
                     (page, spaced(words))
                 })
                 .collect(),
@@ -31,7 +32,7 @@ impl Since {
                 .turns
                 .iter()
                 .map(|turn| {
-                    let words = turn_text(now.text, turn).unwrap_or_default();
+                    let words = spans.turn(turn).unwrap_or_default();
                     (turn.speaker.clone(), spaced(words))
                 })
                 .collect(),

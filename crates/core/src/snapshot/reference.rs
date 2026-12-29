@@ -12,6 +12,7 @@
 //! No job reads it as a source, so its text is kept in the job database beside the link,
 //! rather than as a file in the snapshots folder: a project file carries it as a row.
 
+use super::Spans;
 use crate::{JobId, PieceRef, Snapshot, SnapshotPart, SourceId};
 
 /// One snapshot of a comparison's reference, with its text.
@@ -30,12 +31,10 @@ pub struct FrozenReference {
 impl FrozenReference {
     /// Each piece of the reference with its text, in order.
     pub fn pieces(&self) -> impl Iterator<Item = (&PieceRef, &str)> {
-        self.snapshot
-            .parts
-            .iter()
-            .filter_map(|part: &SnapshotPart| {
-                super::slice(&self.text, part.start, part.end).map(|t| (&part.piece, t))
-            })
+        let spans = Spans::of(&self.text);
+        let text_of = move |part: &SnapshotPart| spans.slice(part.start, part.end);
+        let parts = self.snapshot.parts.iter();
+        parts.filter_map(move |part| Some((&part.piece, text_of(part)?)))
     }
 
     /// Whether every piece of the document is in the reference: none is missing.

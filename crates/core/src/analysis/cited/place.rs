@@ -8,7 +8,8 @@
 
 use super::{Claim, Evidence, page_of};
 use crate::PieceRef;
-use crate::snapshot::{Anchor, SnapshotPart, Turn, forgiving, slice, turn_text};
+use crate::snapshot::forgiving::Quote;
+use crate::snapshot::{Anchor, SnapshotPart, Spans, Turn};
 
 /// Maximum number of adjacent turns a model quotation may span.
 pub const MAX_MODEL_QUOTE_TURNS: usize = 4;
@@ -21,6 +22,19 @@ pub struct CitedText<'a> {
     pub text: &'a str,
     pub parts: &'a [SnapshotPart],
     pub turns: &'a [Turn],
+}
+
+/// The text read, ready for many quotations to be looked for in it.
+pub(super) struct Placing<'a> {
+    doc: CitedText<'a>,
+    spans: Spans<'a>,
+}
+
+impl<'a> Placing<'a> {
+    pub(super) fn of(doc: CitedText<'a>) -> Self {
+        let spans = Spans::of(doc.text);
+        Self { doc, spans }
+    }
 }
 
 fn distinct_speakers(turns: &[Turn]) -> (Option<String>, Vec<String>) {
@@ -39,7 +53,7 @@ fn distinct_speakers(turns: &[Turn]) -> (Option<String>, Vec<String>) {
 }
 
 fn build_evidence(
-    doc: CitedText<'_>,
+    Placing { doc, spans }: &Placing<'_>,
     first_idx: usize,
     last_idx: usize,
     start: u32,
@@ -54,7 +68,7 @@ fn build_evidence(
         piece @ PieceRef::Page { .. } => Some(piece.clone()),
         _ => None,
     };
-    let quote = slice(doc.text, start, end)?.to_string();
+    let quote = spans.slice(start, end)?.to_string();
     let first = &doc.turns[first_idx];
     let last = &doc.turns[last_idx];
     let (speaker, speakers) = distinct_speakers(&doc.turns[first_idx..=last_idx]);
@@ -78,13 +92,19 @@ fn build_evidence(
 }
 
 fn match_turn_span(
-    doc: CitedText<'_>,
+    placing: &Placing<'_>,
     first_idx: usize,
     last_idx: usize,
-    words: &str,
+    words: &Quote,
 ) -> Option<Evidence> {
+    let Placing { doc, spans } = placing;
     let first = &doc.turns[first_idx];
     let last = &doc.turns[last_idx];
+    // Told before the turns' words are put together, as most turns hold none of a quotation's.
+    let raw = spans.slice(first.start, last.end);
+    if raw.is_some_and(|raw| !words.may_be_in(raw)) {
+        return None;
+    }
     if !doc
         .parts
         .iter()
@@ -94,13 +114,13 @@ fn match_turn_span(
     }
     // 1) Try matching directly across raw text of the span (handles unlabelled paragraphs or
     // quotes that included speaker labels).
-    if let Some(raw) = slice(doc.text, first.start, last.end)
-        && let Some(&(from, to)) = forgiving::find(raw, words).first()
+    if let Some(raw) = raw
+        && let Some(&(from, to)) = words.find(raw).first()
     {
         let start = first.start + from;
         let end = first.start + to;
         if start < first.end && end > last.start {
-            return build_evidence(doc, first_idx, last_idx, start, end, false);
+            return build_evidence(placing, first_idx, last_idx, start, end, false);
         }
     }
     // 2) Join each turn's words with a single space and map the match back to exact doc offsets.
@@ -108,7 +128,7 @@ fn match_turn_span(
     let mut map: Vec<(u32, u32, u32)> = Vec::with_capacity(last_idx - first_idx + 1);
     let mut cursor = 0u32;
     for (offset, turn) in doc.turns[first_idx..=last_idx].iter().enumerate() {
-        let t_words = turn_text(doc.text, turn)?;
+        let t_words = spans.turn(turn)?;
         if offset > 0 {
             joined.push(' ');
             cursor += 1;
@@ -118,7 +138,7 @@ fn match_turn_span(
         map.push((cursor, cursor + len, turn.start));
         cursor += len;
     }
-    let &(from, to) = forgiving::find(&joined, words).first()?;
+    let &(from, to) = words.find(&joined).first()?;
     let doc_start = map
         .iter()
         .find_map(|&(js, je, ts)| (from >= js && from < je).then(|| ts + (from - js)))
@@ -136,9 +156,14 @@ fn match_turn_span(
         }
     })?;
     if doc_start < first.end && doc_end > last.start && doc_end > doc_start {
-        return build_evidence(doc, first_idx, last_idx, doc_start, doc_end, false);
+        return build_evidence(placing, first_idx, last_idx, doc_start, doc_end, false);
     }
     None
+}
+
+/// Where one claimed quotation stands in a text read for it alone ([`place_in`]).
+pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
+    place_in(&Placing::of(doc), claim)
 }
 
 /// Where one claimed quotation stands: in the turn named, else in the turn nearest it that
@@ -146,7 +171,9 @@ fn match_turn_span(
 /// Checks single turns first, then bounded adjacent turn windows up to [`MAX_MODEL_QUOTE_TURNS`].
 /// Marked unsure when it is not where the model said (the turn, or its page) and the words stand
 /// elsewhere too.
-pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
+pub(super) fn place_in(placing: &Placing<'_>, claim: &Claim) -> Option<Evidence> {
+    let Placing { doc, spans } = placing;
+    let quote = Quote::of(&claim.words);
     let named = claim
         .turn
         .and_then(|n| n.checked_sub(1))
@@ -162,16 +189,15 @@ pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
         && end_idx > start_idx
         && end_idx < doc.turns.len()
         && end_idx - start_idx < MAX_MODEL_QUOTE_TURNS
-        && let Some(ev) = match_turn_span(doc, start_idx, end_idx, &claim.words)
+        && let Some(ev) = match_turn_span(placing, start_idx, end_idx, &quote)
     {
         return Some(ev);
     }
     let page = claim.turn.and_then(|n| page_of(doc.parts, doc.turns, n));
     let within = order.iter().filter_map(|&i| {
         let turn = &doc.turns[i];
-        let words = turn_text(doc.text, turn)?;
-        let &(from, to) = forgiving::find(words, &claim.words).first()?;
-        let found = build_evidence(doc, i, i, turn.start + from, turn.start + to, false)?;
+        let &(from, to) = quote.find(spans.turn(turn)?).first()?;
+        let found = build_evidence(placing, i, i, turn.start + from, turn.start + to, false)?;
         let as_named = named == Some(i) || (page.is_some() && found.page == page);
         Some((as_named, found))
     });
@@ -184,7 +210,7 @@ pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
             if last >= doc.turns.len() {
                 return None;
             }
-            let found = match_turn_span(doc, i, last, &claim.words)?;
+            let found = match_turn_span(placing, i, last, &quote)?;
             Some((named.is_some_and(|n| i <= n && n <= last), found))
         }))
     })
@@ -228,7 +254,8 @@ pub(crate) fn join(evidence: &mut Vec<Evidence>, one: Evidence) {
 /// times the turns'. `None` for a passage empty, outside the text, crossing parts, or spanning
 /// too many turns.
 pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence> {
-    let chosen = slice(doc.text, start, end)?;
+    let placing = Placing::of(doc);
+    let chosen = placing.spans.slice(start, end)?;
     let lead = chosen.chars().take_while(|c| c.is_whitespace()).count() as u32;
     let trail = chosen
         .chars()
@@ -248,7 +275,7 @@ pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence>
         .iter()
         .position(|t| t.start <= start && end <= t.end)
     {
-        return build_evidence(doc, i, i, start, end, true);
+        return build_evidence(&placing, i, i, start, end, true);
     }
     let first = doc
         .turns
@@ -261,7 +288,7 @@ pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence>
     if last < first || last - first >= MAX_USER_QUOTE_TURNS {
         return None;
     }
-    build_evidence(doc, first, last, start, end, true)
+    build_evidence(&placing, first, last, start, end, true)
 }
 
 #[cfg(test)]

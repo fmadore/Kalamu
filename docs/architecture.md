@@ -30,6 +30,9 @@ entry true in the pull request that changes its crate.
   every file, table and count reads them (`cited/links.rs`), and as the cells of a row, the same in one
   analysis's export and in the comparison table's (`cited/rows.rs`). What became of a passage in a text
   corrected since (`cited/since.rs`).
+- The characters a passage of a frozen text holds, counted from the nearest place kept (`snapshot/spans.rs`),
+  and a quotation found there whatever its spaces, quotation marks and accents are written with
+  (`snapshot/forgiving.rs`).
 - A project's coded export as its exporter is handed it (`qda`).
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
@@ -384,6 +387,8 @@ entry true in the pull request that changes its crate.
 - Consent to the search by meaning held for one command and never recorded, beside the recorded one
   and let go when the command ends, for the command line's `--allow-send` (`meaning/consent.rs`).
 - Its providers and catalogue replaced while the app runs.
+- What a job would cost before it starts (`estimate.rs`): what its files give to read
+  (`estimate/read.rs`) and each set-up priced (`estimate/setup.rs`).
 - What is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or
   past its estimate. What is in flight, calls and the pieces batches hold, counted before
   anything more is sent (`in_flight.rs`), and room made for it by a run once only its batches hold

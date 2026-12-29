@@ -60,9 +60,6 @@ pub fn turn_of(turns: &[Turn], anchor: &Anchor) -> Option<usize> {
 
 /// A turn's words in the snapshot's text, or `None` when the turn is not in it.
 pub fn turn_text<'a>(text: &'a str, turn: &Turn) -> Option<&'a str> {
-    if turn.end < turn.start {
-        return None;
-    }
     slice(text, turn.start, turn.end)
 }
 
