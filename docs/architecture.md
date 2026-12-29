@@ -391,6 +391,8 @@ entry true in the pull request that changes its crate.
   batches.
 - The answers that came in a project file, served to the jobs that came with them and to those made
   from them, never to another (`brought.rs`, over `core`'s).
+- What sets two texts apart, for the comparison's colours and for the error rates (`compare.rs`), the edits
+  between them counted near the shortest way first (`compare/edits.rs`).
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
   earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`,
   `scores/against.rs`). What two set-ups read is set side by side by the page or the minutes it
