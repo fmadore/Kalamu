@@ -6,9 +6,13 @@ import type { NamedDocument } from "./NamedDocument";
  */
 export type TextCoverage = { 
 /**
- * Documents in the collection or tag chosen, or the whole project.
+ * Documents in the collection, the tag and the dates chosen, or the whole project.
  */
 documents: number, 
+/**
+ * Documents left out because no date can be read for them, where dates were chosen.
+ */
+undated: number, 
 /**
  * Documents whose text was read.
  */

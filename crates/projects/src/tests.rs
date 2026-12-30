@@ -6,9 +6,10 @@
 use std::sync::Arc;
 
 use kalamu_core::{
-    Correction, DescriptionField, InputKind, Job, JobId, JobSettings, JobStatus, JobStore,
-    MemoTarget, OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput, PromptSnapshot,
-    ProviderId, Setup, SetupId, SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
+    Correction, DescriptionField, DocumentId, InputKind, Job, JobId, JobSettings, JobStatus,
+    JobStore, MemoTarget, OutputSettings, PieceRef, PieceState, PieceStatus, ProcessOutput,
+    PromptSnapshot, ProviderId, ReuseDecision, ReuseDecisionId, ReuseVerdict, ReusedText, Setup,
+    SetupId, SetupOptions, SourceFile, SourceId, StoredResult, Task, Timestamp,
 };
 use kalamu_store::SqliteStore;
 
@@ -512,6 +513,35 @@ fn a_preferred_result_is_the_researchers_and_survives_a_newer_run() {
     assert!(detail.results.iter().all(|r| !r.preferred));
 }
 
+/// What the researcher said of a passage two documents share.
+fn shared(project: ProjectId, job: &Job, own: DocumentId, other: DocumentId) -> ReuseDecision {
+    let side = |document_id| ReusedText {
+        document_id,
+        job_id: job.id,
+        setup_id: job.setups[0].id,
+        source_id: job.sources[0].id,
+        index: 0,
+        piece: PieceRef::page(1),
+        last_index: 0,
+        last_piece: PieceRef::page(1),
+        start: 0,
+        end: 5,
+        text: "words".into(),
+    };
+    ReuseDecision {
+        id: ReuseDecisionId::new(),
+        project_id: project,
+        verdict: ReuseVerdict::LikelyReuse,
+        note: String::new(),
+        task: None,
+        own: side(own),
+        other: side(other),
+        shared: 1,
+        near: 0,
+        decided_at: Timestamp(1),
+    }
+}
+
 #[test]
 fn two_documents_found_to_be_one_are_merged_without_reading_again() {
     let f = fixture();
@@ -553,8 +583,25 @@ fn two_documents_found_to_be_one_are_merged_without_reading_again() {
     f.projects
         .save_memo(p.id, note(docs[1]), "Setting", "At home", None)
         .unwrap();
+    let other = f
+        .projects
+        .add_documents(p.id, vec![f.file("other.pdf", "other")], None)
+        .unwrap()[0];
+    let said = |own, other| {
+        let decision = shared(p.id, &job, own, other);
+        f.store.put_reuse_decision(&decision).unwrap();
+        decision.id
+    };
+    let (kept_with, _) = (said(other, docs[1]), said(docs[0], docs[1]));
 
     f.projects.merge_documents(p.id, docs[1], docs[0]).unwrap();
+    // What it shares with another document is the other's and the one kept's; what the two
+    // shared is one text now.
+    let decisions = f.store.reuse_decisions(p.id).unwrap();
+    assert_eq!(decisions.len(), 1);
+    assert_eq!(decisions[0].id, kept_with);
+    assert_eq!(decisions[0].other.document_id, docs[0]);
+    f.projects.delete_documents(p.id, &[other]).unwrap();
     let kept = f.store.document(docs[0]).unwrap().source_description;
     assert_eq!(kept[&DescriptionField::Fonds], "19G", "its own is kept");
     assert_eq!(kept[&DescriptionField::Citation], "ANS, 19G 1");

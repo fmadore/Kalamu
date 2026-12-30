@@ -74,6 +74,7 @@ pub mod region_reading;
 pub mod regions;
 pub mod report;
 pub mod result;
+pub mod reuse;
 pub mod sample;
 pub mod search;
 pub mod setup;
@@ -145,8 +146,8 @@ pub use handoff::{
 };
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId, RunId,
-    SearchId, SetupId, SourceId, Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId,
+    ReuseDecisionId, RunId, SearchId, SetupId, SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobContent, JobHead, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks,
@@ -205,6 +206,7 @@ pub use result::{
     PieceStatus, ProcessOutput, ResultWarning, Segment, StoredResult, TextLine, TextRegion,
     TextWord, Usage, clock, plain_words,
 };
+pub use reuse::{ReuseDecision, ReuseVerdict, ReusedText};
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, PassageWords, SearchIndex};
 pub use setup::{

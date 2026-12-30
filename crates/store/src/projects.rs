@@ -689,6 +689,21 @@ impl ProjectStore for SqliteStore {
         super::handoffs::of_job(self, job)
     }
 
+    fn reuse_decisions(
+        &self,
+        project: ProjectId,
+    ) -> Result<Vec<kalamu_core::ReuseDecision>, StoreError> {
+        super::reuse_decisions::list(self, project)
+    }
+
+    fn put_reuse_decision(&self, decision: &kalamu_core::ReuseDecision) -> Result<(), StoreError> {
+        super::reuse_decisions::put(self, decision)
+    }
+
+    fn delete_reuse_decision(&self, id: kalamu_core::ReuseDecisionId) -> Result<(), StoreError> {
+        super::reuse_decisions::delete(self, id)
+    }
+
     fn memos(&self, project: ProjectId) -> Result<Vec<kalamu_core::Memo>, StoreError> {
         super::memos::list(self, project)
     }

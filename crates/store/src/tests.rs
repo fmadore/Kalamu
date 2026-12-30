@@ -31,6 +31,7 @@ mod reader;
 mod reasons;
 mod region_readings;
 mod regions;
+mod reuse_decisions;
 mod runs;
 mod scoped;
 mod search;

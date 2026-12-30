@@ -26,6 +26,8 @@ mod meaning_media;
 mod meaning_scale;
 mod merged;
 mod quotations;
+mod reuse;
+mod reuse_scale;
 mod scale;
 
 struct Fixture {

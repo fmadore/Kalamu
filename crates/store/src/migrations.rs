@@ -3,7 +3,7 @@
 use super::{
     accepted_doubts, batches, checks, dictionary, frozen_references, handoffs, jobs, meaning,
     memos, new_files, outdated, passages, preparations, progress, projects, region_readings,
-    regions, results, runs, snapshots, spending, units,
+    regions, results, reuse_decisions, runs, snapshots, spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -179,6 +179,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     handoffs::MIGRATION,
     // What the researcher found right where a translation was to be looked at (#679).
     accepted_doubts::MIGRATION,
+    // What the researcher said of the passages a project's documents share (#672).
+    reuse_decisions::MIGRATION,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

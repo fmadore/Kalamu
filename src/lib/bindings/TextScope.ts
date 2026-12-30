@@ -8,6 +8,11 @@ import type { Task } from "./Task";
  */
 export type TextScope = { collection: CollectionId | null, tag: string | null, 
 /**
+ * Only the documents dated from this date and to this one, each as a researcher writes it
+ * (`1985`, `mars 1985`). A document dated less closely is read when it may be of those days.
+ */
+from: string | null, to: string | null, 
+/**
  * The text of this task (a translation, say) rather than the document's own words.
  */
 task: Task | null, review: ReviewFilter, };

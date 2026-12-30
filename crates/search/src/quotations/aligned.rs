@@ -74,7 +74,7 @@ pub(crate) struct Aligned {
 }
 
 /// Whether two words are one misread or respelled: a third of their letters changed at most.
-fn alike(a: &[char], b: &[char]) -> bool {
+pub(crate) fn alike(a: &[char], b: &[char]) -> bool {
     let long = a.len().max(b.len());
     let most = long / 3;
     if a.len().abs_diff(b.len()) > most || (a.first() != b.first() && a.last() != b.last()) {
@@ -93,21 +93,17 @@ fn alike(a: &[char], b: &[char]) -> bool {
     row[b.len()] <= most
 }
 
-/// Sets `quote` against the stretch of `source` closest to it. What the source adds at
-/// `boundary`, where a page ends and the next begins, is a page number or a running title, and
-/// does not count. None when either is empty.
-pub(crate) fn align(
-    quote: &Lettered,
-    source: &Lettered,
-    boundary: Option<usize>,
-) -> Option<Aligned> {
-    let (m, n) = (quote.words.len(), source.words.len());
-    if m == 0 || n == 0 {
-        return None;
-    }
-    // The cost of the quotation's first words against the source up to each word, free to begin
-    // anywhere: a word changed for one like it costs 1, for another 2, as one left out and one
-    // added do. Where each came from is kept to be read back.
+/// A word of a quotation and one of its source set against each other; None on the side that has
+/// no word there.
+pub(crate) type Step = (Option<usize>, Option<usize>);
+
+/// Sets the words of `quote` against those of `source`, in order: against the stretch closest to
+/// it when it may stand `anywhere` in it, against the whole otherwise.
+pub(crate) fn steps(quote: &[Vec<char>], source: &[Vec<char>], anywhere: bool) -> Vec<Step> {
+    let (m, n) = (quote.len(), source.len());
+    // The cost of the quotation's first words against the source up to each word: a word changed
+    // for one like it costs 1, for another 2, as one left out and one added do. Where each came
+    // from is kept to be read back.
     #[derive(Clone, Copy, PartialEq)]
     enum From {
         Start,
@@ -126,13 +122,17 @@ pub(crate) fn align(
     let mut from = vec![From::Start; (m + 1) * width];
     let mut higher: Vec<u32> = vec![0; width];
     let mut above: Vec<u32> = vec![0; width];
+    if !anywhere {
+        above = (0..=n as u32).collect();
+        from[1..width].fill(From::Source);
+    }
     let mut row: Vec<u32> = vec![0; width];
     for i in 1..=m {
         row[0] = i as u32;
         from[i * width] = From::Quote;
-        let word = &quote.keys[i - 1];
+        let word = &quote[i - 1];
         for j in 1..=n {
-            let other = &source.keys[j - 1];
+            let other = &source[j - 1];
             let change = if word == other {
                 0
             } else if alike(word, other) {
@@ -149,10 +149,10 @@ pub(crate) fn align(
             } else {
                 (left_out, From::Source)
             };
-            if j > 1 && above[j - 2] < best.0 && is_both(word, &source.keys[j - 2], other) {
+            if j > 1 && above[j - 2] < best.0 && is_both(word, &source[j - 2], other) {
                 best = (above[j - 2], From::Split);
             }
-            if i > 1 && higher[j - 1] < best.0 && is_both(other, &quote.keys[i - 2], word) {
+            if i > 1 && higher[j - 1] < best.0 && is_both(other, &quote[i - 2], word) {
                 best = (higher[j - 1], From::Joined);
             }
             (row[j], from[i * width + j]) = best;
@@ -161,12 +161,16 @@ pub(crate) fn align(
         std::mem::swap(&mut higher, &mut above);
         std::mem::swap(&mut above, &mut row);
     }
-    let end = (1..=n).min_by_key(|j| above[*j])?;
+    let end = if anywhere {
+        (1..=n).min_by_key(|j| above[*j]).unwrap_or(n)
+    } else {
+        n
+    };
 
-    // Read back into pairs of words, then gathered into stretches.
-    let mut steps: Vec<(Option<usize>, Option<usize>)> = Vec::new();
+    // Read back into pairs of words.
+    let mut steps: Vec<Step> = Vec::new();
     let (mut i, mut j) = (m, end);
-    while i > 0 {
+    while i > 0 || (!anywhere && j > 0) {
         match from[i * width + j] {
             From::Both => {
                 steps.push((Some(i - 1), Some(j - 1)));
@@ -196,14 +200,28 @@ pub(crate) fn align(
         }
     }
     steps.reverse();
-    let same = |step: &(Option<usize>, Option<usize>)| matches!(step, (Some(a), Some(b)) if quote.keys[*a] == source.keys[*b]);
+    steps
+}
+
+/// Sets `quote` against the stretch of `source` closest to it. What the source adds at
+/// `boundary`, where a page ends and the next begins, is a page number or a running title, and
+/// does not count. None when either is empty.
+pub(crate) fn align(
+    quote: &Lettered,
+    source: &Lettered,
+    boundary: Option<usize>,
+) -> Option<Aligned> {
+    let steps = steps(&quote.keys, &source.keys, true);
+    let same =
+        |step: &Step| matches!(step, (Some(a), Some(b)) if quote.keys[*a] == source.keys[*b]);
     let first = steps.iter().find_map(|s| s.1)?;
+    let end = steps.iter().rev().find_map(|s| s.1)? + 1;
     let mut out = Aligned {
         from: first,
         to: end,
         stretches: Vec::new(),
         differing: 0,
-        words: m as u32,
+        words: quote.words.len() as u32,
     };
     let (mut a, mut b) = (0, first);
     for run in steps.chunk_by(|x, y| same(x) == same(y)) {
