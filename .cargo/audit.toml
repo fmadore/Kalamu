@@ -24,14 +24,6 @@
 # - GHSA-9hj8-73fh-9963 (Shrink decoder, ZIP64 size; RUSTSEC-2026-0547) needs the `legacy-zip`
 #   feature and GHSA-8hxf-qr8p-62x4 (AES HMAC skipped at early EOF; RUSTSEC-2026-0545) the
 #   `aes-crypto` feature; neither is compiled (`cargo tree -e features -i zip`).
-#
-# zbus 5 (on Linux alone, through keyring 4.2.0, the latest, whose Secret Service store requires
-# zbus ^5): RUSTSEC-2026-0724, 26 December 2026. A message with a header field that zbus does
-# not know ends the connection it arrives on. Kalamu holds one, to the session bus of whoever
-# uses it, to read and save API keys in the desktop's keyring. Only a program already running as
-# that person can send it such a message: Kalamu then cannot reach the keyring until it is started
-# again. No key is read or changed, and such a program can end Kalamu itself. Fixed in zbus 6.9;
-# remove this line when keyring moves to zbus 6, as its 5.0.0-alpha.2 does.
 ignore = [
     "RUSTSEC-2026-0367",
     "RUSTSEC-2026-0368",
@@ -41,5 +33,4 @@ ignore = [
     "RUSTSEC-2026-0546",
     "RUSTSEC-2026-0547",
     "RUSTSEC-2026-0548",
-    "RUSTSEC-2026-0724",
 ]
