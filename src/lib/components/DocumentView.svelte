@@ -18,6 +18,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { forgetDocuments, go, guardDraft, returnTo } from '#lib/nav.svelte.js';
+	import { TEXT_TASKS } from '#lib/profiles.js';
 	import { app, refreshProjects } from '#lib/state.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
@@ -40,6 +41,9 @@
 	/** The description as the researcher edits it, from what is kept. */
 	let draftDescription = $state<Draft>({});
 	let resultsHeading = $state<HTMLHeadingElement | null>(null);
+	const hasText = $derived(
+		!!detail?.results.some((r) => r.finished > 0 && TEXT_TASKS.includes(r.task))
+	);
 	const describing = $derived(
 		!!detail && changed(draftDescription, detail.document.source_description)
 	);
@@ -198,6 +202,9 @@
 		missing={detail.missing}
 		onopen={openReview}
 		onall={jumpToResults}
+		onreused={hasText
+			? () => go({ name: 'projects', projectId, pane: 'search', reuse: { documentId } })
+			: undefined}
 	/>
 
 	<div class="sheet">

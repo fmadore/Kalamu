@@ -71,6 +71,15 @@ export const error: Messages['error'] = {
 	'search.too_short': 'Tapez un mot d’au moins deux lettres.',
 	'search.no_word': 'Tapez un mot : une étoile ou de la ponctuation seule ne trouve rien.',
 	'search.stopped': 'La recherche a été remplacée par une plus récente.',
+	'search.date': (p: Record<string, string>) =>
+		`« ${p.date} » n’a pas pu être lu comme une date. Écrivez une année, un mois et une année, ou un jour : 1985, mars 1985, 12 mars 1985.`,
+	'reuse.undecided':
+		'Ce document a plusieurs lectures et aucune retenue. Choisissez-en une sur la page du document, puis revenez.',
+	'reuse.no_text': 'Aucun texte n’a encore été lu dans ce document. Lisez-le d’abord.',
+	'reuse.passage_gone':
+		'Ces mots ne figurent pas dans la lecture qui représente ce document : celle que vous avez retenue, ou la seule. Cherchez plutôt tout le document.',
+	'reuse.passage_short': (p: Record<string, string>) =>
+		`Kalamu cherche au moins ${p.least} mots en commun, et il n’y en a que ${p.words} ici. Choisissez un passage plus long, ou un nombre plus bas sous Options si vous en avez choisi un.`,
 	'search.index':
 		'La recherche n’a pas pu lire sa copie du texte de vos résultats. Préparez à nouveau le texte depuis la recherche ; vos résultats ne sont pas touchés.',
 	'project.not_found': 'Ce projet, ou ce à quoi il renvoie, n’existe plus.',

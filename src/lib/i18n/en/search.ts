@@ -152,6 +152,7 @@ export const meaning = {
 		words: 'Words',
 		context: 'Words in context',
 		quotations: 'Quotations',
+		reuse: 'Reused passages',
 		meaning: 'Meaning'
 	},
 	lede: 'Passages close in meaning to a question or a description, even when they use other words or another language, in the text read from the documents as you corrected it. A model turns each passage into numbers once, when you prepare the project, and each question you type with it. You get passages to read; an answer is written from them only when you ask for one.',

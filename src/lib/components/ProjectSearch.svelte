@@ -9,19 +9,22 @@
 	// researcher corrected it, grouped by document and by reading, each opening its review where
 	// it stands. What was searched is said beside the matches, so that finding nothing is not read
 	// as absence. The search runs in Rust on a local copy of the results' text, prepared as soon as
-	// the search opens, its progress shown. Above it, the choice of the other ways to
-	// look: a word in context (`ConcordanceView`), quotations checked (`QuotationsView`) and the
-	// search by meaning (`MeaningSearch`), the words staying the default.
+	// the search opens, its progress shown whichever way one looks there. Above it, the choice of
+	// the other ways to look: a word in context (`ConcordanceView`), quotations checked
+	// (`QuotationsView`), the passages documents share (`ReuseView`) and the search by meaning
+	// (`MeaningSearch`), the words staying the default.
 	import { onMount, tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import ConcordanceView from './ConcordanceView.svelte';
 	import QuotationsView from './QuotationsView.svelte';
+	import ReuseView from './ReuseView.svelte';
 	import TermLink from './TermLink.svelte';
 	import MeaningSearch from './MeaningSearch.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import SearchFilters from './SearchFilters.svelte';
 	import SearchHits from './SearchHits.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
+	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import type { SearchRequest } from '#lib/bindings/SearchRequest.js';
 	import type { SearchView } from '#lib/bindings/SearchView.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
@@ -29,6 +32,7 @@
 	import lists from '#lib/coreLists.json';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
+	import { settle } from '#lib/nav.svelte.js';
 	import { TEXT_TASKS } from '#lib/profiles.js';
 	import {
 		activeFilters,
@@ -39,19 +43,25 @@
 	} from '#lib/projectSearch.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { handToTimeline } from '#lib/reading.svelte.js';
+	import { app, type ReuseAsk } from '#lib/state.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
 	let {
 		projectId,
+		documents,
 		collections,
 		tags,
+		reuse,
 		ontimeline,
 		unread = false
 	}: {
 		projectId: string;
+		documents: DocumentRow[];
 		collections: CollectionView[];
 		tags: TagView[];
+		/** A document whose reused passages another screen asks for. */
+		reuse?: ReuseAsk;
 		/** The documents found were handed to the timeline. */
 		ontimeline: () => void;
 		/** Nothing in the project has been read yet, so there is no text to search. */
@@ -64,13 +74,15 @@
 	const GENERATED_TASKS = (lists.tasks as Task[]).filter(
 		(t) => !TEXT_TASKS.includes(t) && t !== 'quick_decision'
 	);
-	const KINDS = ['words', 'context', 'quotations', 'meaning'] as const;
+	const KINDS = ['words', 'context', 'quotations', 'reuse', 'meaning'] as const;
 	type Kind = (typeof KINDS)[number];
 	const KIND_KEY = 'kalamu.search.kind';
 	/** The kind last chosen for this project on this computer; words at first. */
 	let kind = $state<Kind>(
 		// svelte-ignore state_referenced_locally
-		recallFor(KIND_KEY, projectId, (v) => KINDS.find((k) => k === v) ?? null) ?? 'words'
+		reuse
+			? 'reuse'
+			: (recallFor(KIND_KEY, projectId, (v) => KINDS.find((k) => k === v) ?? null) ?? 'words')
 	);
 	function chooseKind(to: Kind) {
 		kind = to;
@@ -172,6 +184,11 @@
 	// The text prepared before the first search, so that it need not wait; a search begun
 	// meanwhile carries on from where the preparation got to.
 	onMount(() => {
+		// Asked for once: coming back shows what was looked for last.
+		if (reuse) {
+			chooseKind('reuse');
+			if (app.view.name === 'projects') settle({ ...app.view, reuse: undefined });
+		}
 		const returned = kind === 'words' && view ? lastOpened.get(projectId) : undefined;
 		if (returned) {
 			lastOpened.delete(projectId);
@@ -229,12 +246,21 @@
 		<TermLink term="meaning" />
 	</div>
 	{#if unread}<p class="muted unread-note">{m.projects.start.nothingToSearch}</p>{/if}
+	{#snippet readying({ done, total }: { done: number; total: number })}
+		<div class="preparing" role="status">
+			<p class="muted num">{m.search.preparing(done, total)}</p>
+			<ProgressBar {done} {total} label={m.search.title} />
+		</div>
+	{/snippet}
+	{#if preparing && kind !== 'words' && kind !== 'meaning'}{@render readying(preparing)}{/if}
 	{#if kind === 'meaning'}
 		<MeaningSearch {projectId} {collections} {tags} />
 	{:else if kind === 'context'}
 		<ConcordanceView {projectId} {collections} {tags} {ontimeline} />
 	{:else if kind === 'quotations'}
 		<QuotationsView {projectId} {collections} {tags} />
+	{:else if kind === 'reuse'}
+		<ReuseView {projectId} {documents} {collections} {tags} opening={reuse} />
 	{:else}
 		<form
 			class="query"
@@ -286,10 +312,7 @@
 		{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 		{#if request.query.trim() && !ready}<p class="muted">{m.search.tooShort}</p>{/if}
 		{#if preparing}
-			<div class="preparing" role="status">
-				<p class="muted num">{m.search.preparing(preparing.done, preparing.total)}</p>
-				<ProgressBar done={preparing.done} total={preparing.total} label={m.search.title} />
-			</div>
+			{@render readying(preparing)}
 		{:else if busy}
 			<p class="muted" role="status">{m.search.searching}</p>
 		{/if}

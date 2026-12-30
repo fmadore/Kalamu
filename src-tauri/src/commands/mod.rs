@@ -33,6 +33,7 @@ pub mod pseudonyms;
 pub mod questions;
 pub mod references;
 pub mod region_reading;
+pub mod reuse;
 pub mod review;
 pub mod sample;
 pub mod search;

@@ -1,13 +1,14 @@
 <script lang="ts">
 	// What can be done to one document from a project's table, opened by its ⋯ button, a right
 	// click on its row, or Shift+F10 / the menu key on its title or button: open the document,
-	// start a new job or a workflow on it, see what needs checking in it, or remove it from the
-	// project. Acts on this document alone, whatever rows are ticked.
+	// start a new job or a workflow on it, see what needs checking in it, find the passages it
+	// shares with the others, or remove it from the project. Acts on this document alone, whatever
+	// rows are ticked.
 	import ContextMenu from './ContextMenu.svelte';
 	import Icon from './Icon.svelte';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { isTranscript, selectionPaths, taskFor } from '#lib/projects.js';
+	import { hasText, isTranscript, selectionPaths, taskFor } from '#lib/projects.js';
 	import { go } from '#lib/nav.svelte.js';
 
 	let {
@@ -90,6 +91,24 @@
 			)}
 	>
 		<Icon name="flag" size={14} /><span>{m.queue.checkSelection}</span>
+	</button>
+	<button
+		type="button"
+		role="menuitem"
+		disabled={!hasText(row)}
+		title={hasText(row) ? undefined : m.reuse.noText}
+		onclick={() =>
+			choose(() =>
+				go({
+					name: 'projects',
+					projectId,
+					collectionId,
+					pane: 'search',
+					reuse: { documentId: doc.id }
+				})
+			)}
+	>
+		<Icon name="elsewhere" size={14} /><span>{m.reuse.ofDocument}</span>
 	</button>
 	<div class="sep" role="separator"></div>
 	<button type="button" role="menuitem" class="danger no-icon" onclick={() => choose(onremove)}>

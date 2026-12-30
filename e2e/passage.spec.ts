@@ -194,6 +194,38 @@ ${'Le commandant de cercle assistait à la séance. '.repeat(100)}`);
 	await expect(dialog.getByRole('button', { name: 'Ask for a proposal' })).toBeDisabled();
 });
 
+test('the buttons for the words selected wait for the pointer to come up', async ({ page }) => {
+	// In French and at this width, the header takes a second row for them.
+	await page.goto('/?mock&view=review-audio&lang=fr');
+	await page.waitForLoadState('networkidle');
+	const header = page.locator('main header').first();
+	const line = page.locator('.text.numbered .line .t').first();
+	const button = page.getByRole('button', { name: 'Corriger avec un modèle…' });
+	const top = async () => (await line.boundingBox())?.y ?? 0;
+	const [at, height] = [await top(), (await header.boundingBox())?.height];
+	const { x } = (await line.boundingBox()) ?? { x: 0 };
+	await page.mouse.move(x + 4, at + 12);
+	await page.mouse.down();
+	await page.mouse.move(x + 220, at + 12, { steps: 6 });
+	await expect.poll(() => page.evaluate(() => String(getSelection()).length)).toBeGreaterThan(5);
+	await expect(button).toHaveCount(0);
+	expect(await top()).toBe(at);
+	await page.mouse.up();
+	await expect(button).toBeVisible();
+
+	// Pressed elsewhere, they stay until it comes up, so what is under it does not move either.
+	const taller = (await header.boundingBox())?.height;
+	expect(taller).toBeGreaterThan(height ?? 0);
+	const next = await page.locator('.text.numbered .line .t').nth(1).boundingBox();
+	await page.mouse.move((next?.x ?? 0) + 60, (next?.y ?? 0) + 12);
+	await page.mouse.down();
+	await expect.poll(() => page.evaluate(() => String(getSelection()))).toBe('');
+	expect((await header.boundingBox())?.height).toBe(taller);
+	await page.mouse.up();
+	await expect(button).toHaveCount(0);
+	await expect.poll(async () => (await header.boundingBox())?.height).toBe(height);
+});
+
 test('a right click where nothing is selected leaves the system’s menu alone', async ({ page }) => {
 	const text = await openReview(page);
 	await page.evaluate(() => getSelection()?.removeAllRanges());

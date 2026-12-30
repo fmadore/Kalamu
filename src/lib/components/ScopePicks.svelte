@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Which documents are read as a whole: a collection, a tag; and for a concordance or a check,
-	// the text of another task, pages reviewed or not.
+	// Which documents are read as a whole: a collection, a tag; and for a concordance, a check or
+	// reused passages, the dates of their descriptions, the text of another task, pages reviewed
+	// or not.
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { ReviewFilter } from '#lib/bindings/ReviewFilter.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
@@ -24,6 +25,13 @@
 	} = $props();
 	const m = messages();
 	const REVIEW: ReviewFilter[] = ['any', 'reviewed', 'not_reviewed'];
+
+	function dated(which: 'from' | 'to', e: Event & { currentTarget: HTMLInputElement }) {
+		const written = e.currentTarget.value.trim() || null;
+		if (written === scope[which]) return;
+		scope[which] = written;
+		onchange();
+	}
 </script>
 
 {#if collections.length > 0}
@@ -47,6 +55,20 @@
 	</label>
 {/if}
 {#if !documentsOnly}
+	<span class="dates">
+		{#each ['from', 'to'] as const as which (which)}
+			<label>
+				<span>{m.concordance[which]}</span>
+				<input
+					type="text"
+					value={scope[which] ?? ''}
+					placeholder={m.concordance.anyDate}
+					title={m.concordance.dateHint}
+					onchange={(e) => dated(which, e)}
+				/>
+			</label>
+		{/each}
+	</span>
 	<label>
 		<span>{m.concordance.text}</span>
 		<select bind:value={scope.task} {onchange}>
@@ -70,6 +92,15 @@
 		max-width: 100%;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
+	}
+	.dates {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	input {
+		width: 8.5rem;
+		min-width: 0;
 	}
 	select {
 		min-width: 0;

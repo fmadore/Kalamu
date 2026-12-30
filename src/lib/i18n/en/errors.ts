@@ -64,6 +64,15 @@ export const error = {
 	'search.too_short': 'Type a word of two letters at least.',
 	'search.no_word': 'Type a word: a star or punctuation alone finds nothing.',
 	'search.stopped': 'The search was replaced by a newer one.',
+	'search.date': (p: Record<string, string>) =>
+		`“${p.date}” could not be read as a date. Write a year, a month and a year, or a day: 1985, March 1985, 12 March 1985.`,
+	'reuse.undecided':
+		'This document has several readings and none preferred. Choose one on the document’s page, then come back.',
+	'reuse.no_text': 'This document has no text read yet. Read it first.',
+	'reuse.passage_gone':
+		'These words do not stand in the reading that stands for this document: the one you prefer, or the only one. Look for the whole document instead.',
+	'reuse.passage_short': (p: Record<string, string>) =>
+		`Kalamu looks for ${p.least} words in common or more, and there are only ${p.words} here. Choose a longer passage, or a lower number under Options if you chose one there.`,
 	'search.index':
 		'The search could not read its copy of your results’ text. Prepare the text again from the search; your results are not affected.',
 	'project.not_found': 'This project, or what it refers to, no longer exists.',

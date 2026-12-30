@@ -3,7 +3,7 @@
 	import DocumentView from './DocumentView.svelte';
 	import ProjectList from './ProjectList.svelte';
 	import ProjectWorkspace from './ProjectWorkspace.svelte';
-	import type { ProjectPane } from '#lib/state.svelte.js';
+	import type { ProjectPane, ReuseAsk } from '#lib/state.svelte.js';
 
 	let {
 		projectId,
@@ -13,7 +13,8 @@
 		selection,
 		handoffId,
 		pipelineId,
-		documents
+		documents,
+		reuse
 	}: {
 		projectId?: string;
 		collectionId?: string;
@@ -23,6 +24,7 @@
 		handoffId?: string;
 		pipelineId?: string;
 		documents?: string[];
+		reuse?: ReuseAsk;
 	} = $props();
 </script>
 
@@ -42,6 +44,7 @@
 			{handoffId}
 			{pipelineId}
 			{documents}
+			{reuse}
 		/>
 	{/key}
 {/if}

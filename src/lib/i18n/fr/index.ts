@@ -31,6 +31,7 @@ import { agreement, pipeline, scores, workflows } from './workflows.js';
 import { dictionary, pseudonyms } from './dictionary.js';
 import { meaning, meaningAnswer, search } from './search.js';
 import { concordance, coverage, quotations, timeline } from './reading.js';
+import { reuse } from './reuse.js';
 import { newFiles } from './newFiles.js';
 import { handoff } from './handoff.js';
 import { matrix } from './matrix.js';
@@ -76,6 +77,7 @@ export const fr: Messages = {
 	coverage,
 	concordance,
 	quotations,
+	reuse,
 	timeline,
 	queue,
 	projects,

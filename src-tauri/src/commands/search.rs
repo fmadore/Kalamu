@@ -22,7 +22,7 @@ use crate::SEARCH_PROGRESS_EVENT;
 use crate::errors::CmdResult;
 
 /// Tells the interface how far a project's text is prepared.
-fn tell(app: &AppHandle, project_id: ProjectId) -> impl Fn(u32, u32) {
+pub(super) fn tell(app: &AppHandle, project_id: ProjectId) -> impl Fn(u32, u32) {
     let app = app.clone();
     move |done, total| {
         let _ = app.emit(

@@ -1,10 +1,12 @@
-// A project's texts read as a whole, as the interface keeps them: the last concordance and
-// check of each project, so that going to the review and back finds them, and the documents
-// another screen hands the timeline. Kept in memory only.
+// A project's texts read as a whole, as the interface keeps them: the last concordance, check
+// and search for reused passages of each project, so that going to the review and back finds
+// them, and the documents another screen hands the timeline. Kept in memory only.
 
 import type { Concordance } from './bindings/Concordance.js';
 import type { ConcordanceRequest } from './bindings/ConcordanceRequest.js';
 import type { QuotationReport } from './bindings/QuotationReport.js';
+import type { ReuseReport } from './bindings/ReuseReport.js';
+import type { ReuseRequest } from './bindings/ReuseRequest.js';
 import type { PieceRef } from './bindings/PieceRef.js';
 import type { TextScope } from './bindings/TextScope.js';
 import type { TimelineGroup } from './bindings/TimelineGroup.js';
@@ -18,6 +20,8 @@ export const MAX_GROUPS = 5;
 export const blankScope = (): TextScope => ({
 	collection: null,
 	tag: null,
+	from: null,
+	to: null,
 	task: null,
 	review: 'any'
 });
@@ -36,6 +40,8 @@ export const blankConcordance = (): ConcordanceRequest => ({
 interface Kept {
 	concordance?: { request: ConcordanceRequest; found: Concordance | null };
 	quotations?: { text: string; draft: string | null; report: QuotationReport };
+	/** The reused passages looked for, and those found. */
+	reused?: { request: ReuseRequest; report: ReuseReport };
 	timeline?: { groups: TimelineGroup[]; step: TimeStep; share: boolean };
 	/** The documents whose models are compared. */
 	models?: TextScope;

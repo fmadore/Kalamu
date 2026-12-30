@@ -38,6 +38,7 @@
 	import { caretTop, growWithText, placeInText, reveal } from '#lib/caret.js';
 	import { Comparison, witnessesOf, witnessName } from '#lib/compare.svelte.js';
 	import { Differences } from '#lib/differences.svelte.js';
+	import { Elsewhere } from '#lib/elsewhere.svelte.js';
 	import { failureText } from '#lib/errors.js';
 	import { followHeard, type Heard } from '#lib/heard.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -372,6 +373,9 @@
 	 * correct it. */
 	let chosen = $state<Chosen | null>(null);
 	let passage = $state<{ correct: (at: Chosen) => void } | null>(null);
+	// svelte-ignore state_referenced_locally
+	/** Where it can be looked for: the other documents of a project this one is in. */
+	const elsewhere = new Elsewhere(jobId, sourceId);
 
 	onMount(() => {
 		void review.load();
@@ -422,6 +426,18 @@
 		>
 			<Icon name="text_correction" size={14} /><span class="label">{m.passage.button}</span>
 		</button>
+		<!-- In several projects, the passage's menu names each. -->
+		{#if elsewhere.documents.length === 1}
+			{const of = $derived(elsewhere.documents[0])}
+			<button
+				class="btn"
+				title={m.reuse.elsewhereHint}
+				onmousedown={(e) => e.preventDefault()}
+				onclick={() => elsewhere.find(of, base.slice(at.start, at.end))}
+			>
+				<Icon name="elsewhere" size={14} /><span class="label">{m.reuse.elsewhere}</span>
+			</button>
+		{/if}
 	{/if}
 	{#if lead && lead.ai_text !== null && setups[0] && !editing}
 		{const first = $derived(setups[0])}
@@ -723,6 +739,7 @@
 	{base}
 	{textPane}
 	offered={offerPassage}
+	{elsewhere}
 />
 
 <style>

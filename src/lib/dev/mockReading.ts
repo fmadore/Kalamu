@@ -19,6 +19,7 @@ import type { TimelineDocument } from '../bindings/TimelineDocument.js';
 import type { TimelineGroup } from '../bindings/TimelineGroup.js';
 import type { TimeStep } from '../bindings/TimeStep.js';
 import type { Verdict } from '../bindings/Verdict.js';
+import { blankScope } from '../reading.svelte.js';
 import { folded } from '../search.js';
 import { DOCUMENT_ID, documentsIn } from './mockProjects.js';
 import { candidates, type Candidate } from './mockSearch.js';
@@ -45,6 +46,7 @@ function coverageOf(texts: ReturnType<typeof chosen>): TextCoverage {
 	const read = texts.filter((t) => t.of).length;
 	return {
 		documents: texts.length,
+		undated: 0,
 		read,
 		without_text: texts.length - read,
 		undecided: [],
@@ -170,7 +172,7 @@ function concordance(request: ConcordanceRequest): Concordance {
 
 /** The sample draft's quotations; the first alone for one typed. */
 function quotations(text: string | null): QuotationReport {
-	const texts = chosen({ collection: null, tag: null, task: null, review: 'any' });
+	const texts = chosen(blankScope());
 	const bulletin = texts.find((t) => t.id === DOCUMENT_ID);
 	const of = bulletin?.of;
 	const same = (words: string): Stretch => ({ same: true, draft: words, source: words });

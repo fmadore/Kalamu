@@ -154,6 +154,7 @@ export const meaning: Messages['meaning'] = {
 		words: 'Mots',
 		context: 'Mots en contexte',
 		quotations: 'Citations',
+		reuse: 'Passages repris',
 		meaning: 'Sens'
 	},
 	lede: 'Les passages proches par le sens d’une question ou d’une description, même écrits avec d’autres mots ou dans une autre langue, dans le texte lu dans les documents tel que vous l’avez corrigé. Un modèle transforme chaque passage en nombres une fois, quand vous préparez le projet, et chaque question que vous tapez avec lui. Vous obtenez des passages à lire ; une réponse n’en est écrite que si vous la demandez.',
