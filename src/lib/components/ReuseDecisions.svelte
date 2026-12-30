@@ -60,7 +60,7 @@
 		<div class="actions" role="group" aria-label={t.show}>
 			<button
 				type="button"
-				class="btn sm verdict"
+				class="btn sm filter"
 				aria-pressed={shown === null}
 				onclick={() => (shown = null)}
 			>
@@ -69,7 +69,7 @@
 			{#each REUSE_VERDICTS as v (v)}
 				<button
 					type="button"
-					class="btn sm verdict"
+					class="btn sm filter"
 					aria-pressed={shown === v}
 					disabled={count(v) === 0}
 					title={t.verdictHints[v]}
@@ -114,17 +114,6 @@
 	}
 	h3 {
 		font-size: var(--type-lg);
-	}
-	.verdict[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-		color: var(--text-bright);
-		font-weight: 600;
-	}
-	ol {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	li {
 		display: grid;

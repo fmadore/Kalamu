@@ -211,9 +211,6 @@
 		font-size: 0.75rem;
 	}
 	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: 2px;
 	}

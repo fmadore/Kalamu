@@ -317,7 +317,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-2);
-		margin: 0;
 		color: var(--text-muted);
 	}
 	/* Why it should be read against its page: amber while it waits, quiet once it was read. */
@@ -339,9 +338,6 @@
 	.why ul {
 		flex: 1 1 14rem;
 		min-width: 0;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		display: grid;
 		gap: var(--space-1);
 		overflow-wrap: anywhere;
@@ -408,7 +404,6 @@
 	}
 	.btn.icon {
 		width: var(--control-sm);
-		padding: 0;
 	}
 	.empty :global(svg) {
 		transform: rotate(90deg);

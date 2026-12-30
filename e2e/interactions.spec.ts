@@ -505,7 +505,7 @@ test('the language box opens its list, moves through it with the arrows and take
 	await main.getByRole('button', { name: 'Add files' }).click();
 	const box = main.getByRole('searchbox', { name: 'Type to find a language' });
 	const list = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
-	const picks = list.locator('button.pick');
+	const picks = list.locator('button.find-item');
 
 	// ↓ from the box goes to the first language, ↓ and ↑ move, ↑ from the first goes back.
 	await box.focus();
@@ -584,7 +584,7 @@ for (const scheme of ['light', 'dark'] as const) {
 			await box.focus();
 			await page.keyboard.press('ArrowDown');
 			await page.keyboard.press('ArrowDown');
-			const active = list.locator('button.pick').nth(1);
+			const active = list.locator('button.find-item').nth(1);
 			await expect(active).toBeFocused();
 			const drawn = await active.evaluate((el) => {
 				const s = getComputedStyle(el);
@@ -604,7 +604,7 @@ for (const scheme of ['light', 'dark'] as const) {
 			expect(contrast(drawn.color, drawn.behind)).toBeGreaterThanOrEqual(3);
 			// The one it left is drawn as the others.
 			const left = await list
-				.locator('button.pick')
+				.locator('button.find-item')
 				.first()
 				.evaluate((el) => getComputedStyle(el).outlineStyle);
 			expect(left).toBe('none');

@@ -328,10 +328,6 @@
 		padding-top: var(--space-3);
 		border-top: 1px solid var(--line);
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.note {
 		max-width: 44rem;
 		font-size: var(--type-xs);
@@ -343,9 +339,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2) var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	.controls label,
@@ -407,10 +400,7 @@
 		display: grid;
 		gap: var(--space-1);
 		max-height: 18rem;
-		margin: 0;
-		padding: 0;
 		overflow: auto;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	.link {

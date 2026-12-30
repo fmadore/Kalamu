@@ -105,7 +105,7 @@
 	<section class="references" aria-labelledby="references-head">
 		<h2 id="references-head">{b.job.title}</h2>
 		{#if job.setups.length > 1}
-			<label class="by">
+			<label class="inline">
 				<span>{b.readBy}</span>
 				<select
 					value={setup.id}
@@ -161,7 +161,7 @@
 					<p>{tableExported(b.job.written(counts.included), renamed)}</p>
 					{#if losses.length > 0}
 						<p>{b.job.lost}</p>
-						<ul>
+						<ul class="bulleted">
 							{#each losses as loss (loss)}<li>{loss}</li>{/each}
 						</ul>
 					{/if}
@@ -178,25 +178,12 @@
 		gap: var(--space-3);
 		justify-items: start;
 	}
-	.references p,
-	.written ul {
-		margin: 0;
-	}
-	.by {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-	}
 	/* What became of them, one after the other; what is left to do comes last, in amber. */
 	.counts {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	.counts li {
@@ -218,8 +205,5 @@
 		display: grid;
 		gap: var(--space-1);
 		font-size: var(--type-sm);
-	}
-	.written ul {
-		padding-inline-start: var(--space-5);
 	}
 </style>

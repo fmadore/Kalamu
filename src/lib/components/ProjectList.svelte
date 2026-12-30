@@ -129,7 +129,7 @@
 			{#if project.missing_texts.length > 0}
 				<div class="missing">
 					<p>{m.projectFile.missingTexts(project.missing_texts.length)}</p>
-					<ul>
+					<ul class="bulleted">
 						{#each project.missing_texts as text, i (i)}
 							<li>
 								{m.projectFile.missingText(
@@ -205,7 +205,7 @@
 	{/if}
 
 	{#if archivedCount > 0}
-		<label class="toggle">
+		<label class="inline archived">
 			<input type="checkbox" bind:checked={showArchived} />
 			{m.projects.showArchived} <span class="num muted">({archivedCount})</span>
 		</label>
@@ -229,16 +229,12 @@
 		max-width: 48rem;
 		padding-top: var(--space-3);
 	}
-	.opened p {
-		margin: 0;
-	}
 	.missing {
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
 	}
 	.missing ul {
 		margin: var(--space-1) 0 0;
-		padding-left: var(--space-4);
 	}
 	.create {
 		display: grid;
@@ -247,9 +243,6 @@
 		max-width: 36rem;
 	}
 	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		border-top: 1px solid var(--line);
 	}
@@ -284,11 +277,7 @@
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 	}
-	.toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
+	.archived {
 		color: var(--text-secondary);
 	}
 </style>

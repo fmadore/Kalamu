@@ -201,9 +201,6 @@
 	h4 {
 		margin: var(--space-2) 0 0;
 	}
-	p {
-		margin: 0;
-	}
 	.err {
 		color: var(--danger);
 	}
@@ -211,9 +208,6 @@
 		color: var(--ok);
 	}
 	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}

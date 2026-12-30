@@ -336,7 +336,7 @@
 		{#if kind === 'scan'}{@render tools?.()}{/if}
 		{#if switchable}
 			<button
-				class="tool wide switch"
+				class="stage-tool wide switch"
 				aria-pressed={kind === 'text'}
 				title={kind === 'text' ? m.review.showPageHint : m.review.showOriginalHint}
 				onclick={switchable.onswitch}
@@ -347,7 +347,7 @@
 		{#if paging && paging.count > 1 && onstep}
 			<span class="paging">
 				<button
-					class="tool"
+					class="stage-tool"
 					aria-label={m.review.previous}
 					title={m.review.previous}
 					disabled={paging.at <= 0}
@@ -357,7 +357,7 @@
 				</button>
 				<span class="count mono">{paging.at + 1} / {paging.count}</span>
 				<button
-					class="tool"
+					class="stage-tool"
 					aria-label={m.review.next}
 					title={m.review.next}
 					disabled={paging.at >= paging.count - 1}
@@ -544,26 +544,6 @@
 		font-size: var(--type-xs);
 		color: var(--on-stage-muted);
 	}
-	.tool {
-		display: grid;
-		place-items: center;
-		min-width: var(--control-sm);
-		height: var(--control-sm);
-		padding: 0;
-		border: 0;
-		border-radius: 6px;
-		background: transparent;
-		color: inherit;
-		font-size: var(--type-xs);
-		cursor: pointer;
-	}
-	.tool.wide {
-		padding: 0 0.625rem;
-		white-space: nowrap;
-	}
-	.tool:hover:not(:disabled) {
-		background: rgba(255, 255, 255, 0.08);
-	}
 	/* Switching between the page and its text, at the bar's end, before any paging. */
 	.switch {
 		margin-left: auto;
@@ -577,13 +557,6 @@
 	}
 	.source:not(.stage) .switch:hover {
 		background: var(--surface-2);
-	}
-	.tool:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-	.tool:focus-visible {
-		outline-color: var(--on-stage);
 	}
 	@media (max-height: 680px), (max-width: 1000px) {
 		.stage .desk {

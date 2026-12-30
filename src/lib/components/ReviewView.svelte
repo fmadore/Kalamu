@@ -407,7 +407,7 @@
 	{#if witnesses.length > 0}
 		<!-- Labels in `.label`, which the masthead hides first when the window narrows. -->
 		<button
-			class="btn toggle"
+			class="btn"
 			aria-pressed={comparison.open}
 			title={m.review.compare}
 			onclick={() => layout.toggleCompare()}
@@ -743,11 +743,6 @@
 />
 
 <style>
-	/* A view that is on reads as pressed in, not as an action. */
-	.toggle[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-	}
 	/* As tall as its text, so the pane scrolls it as it scrolls the text read; where the webview
 	   cannot size it so, `growWithText` does. */
 	.editor {

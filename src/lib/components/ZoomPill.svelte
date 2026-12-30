@@ -26,7 +26,7 @@
 
 <div class="zoom">
 	<button
-		class="tool"
+		class="stage-tool"
 		aria-label={m.review.zoomOut}
 		title="{m.review.zoomOut} ({shortcut(m.review.zoomOutShortcut)})"
 		onclick={() => onzoom(1 / 1.25)}
@@ -35,7 +35,7 @@
 	</button>
 	<span class="zoom-value mono" title={hint}>{formatPercent(Math.round(zoom * 100) / 100)}</span>
 	<button
-		class="tool"
+		class="stage-tool"
 		aria-label={m.review.zoomIn}
 		title="{m.review.zoomIn} ({shortcut(m.review.zoomInShortcut)})"
 		onclick={() => onzoom(1.25)}
@@ -44,7 +44,7 @@
 	</button>
 	<span class="zoom-rule" aria-hidden="true"></span>
 	<button
-		class="tool wide"
+		class="stage-tool wide"
 		title="{m.review.fitWidth} ({shortcut(m.review.zoomFitShortcut)})"
 		onclick={onfit}
 	>
@@ -52,7 +52,7 @@
 	</button>
 	<span class="zoom-rule" aria-hidden="true"></span>
 	<button
-		class="tool"
+		class="stage-tool"
 		aria-label={m.review.turnLeft}
 		title={m.review.turnLeft}
 		onclick={() => onturn(-1)}
@@ -60,7 +60,7 @@
 		<Icon name="turn-left" />
 	</button>
 	<button
-		class="tool"
+		class="stage-tool"
 		aria-label={m.review.turnRight}
 		title={m.review.turnRight}
 		onclick={() => onturn(1)}
@@ -97,29 +97,6 @@
 			box-shadow: none;
 			border-top: 1px solid var(--stage-line);
 		}
-	}
-	.tool {
-		display: grid;
-		place-items: center;
-		min-width: var(--control-sm);
-		height: var(--control-sm);
-		padding: 0;
-		border: 0;
-		border-radius: 6px;
-		background: transparent;
-		color: inherit;
-		font-size: var(--type-xs);
-		cursor: pointer;
-	}
-	.tool.wide {
-		padding: 0 0.625rem;
-		white-space: nowrap;
-	}
-	.tool:hover {
-		background: rgba(255, 255, 255, 0.08);
-	}
-	.tool:focus-visible {
-		outline-color: var(--on-stage);
 	}
 	.zoom-value {
 		min-width: 3rem;

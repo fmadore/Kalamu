@@ -88,7 +88,7 @@
 {#snippet row(l: LanguageInfo)}
 	{const fav = $derived(favourites.includes(l.code))}
 	<li>
-		<button class="pick" onclick={() => add(l.code)}>{name(l)}</button>
+		<button class="find-item" onclick={() => add(l.code)}>{name(l)}</button>
 		<button
 			class={['star', { on: fav }]}
 			aria-pressed={fav}
@@ -125,15 +125,14 @@
 		bind:open
 		label={m.newJob.findLanguage}
 		placeholder={m.newJob.addLanguage}
-		items="button.pick"
 		width="22rem"
 		onenter={takeFirst}
 	>
 		{#each elsewhere as l (l.code)}
-			<p class="caption none">{notOffered?.(l.code)}</p>
+			<p class="caption">{notOffered?.(l.code)}</p>
 		{/each}
 		{#if found.length === 0 && elsewhere.length === 0}
-			<p class="muted caption none">{m.newJob.noLanguageFound}</p>
+			<p class="muted caption">{m.newJob.noLanguageFound}</p>
 		{/if}
 		{#if starred.length > 0}
 			<p class="group">{m.newJob.favouriteLanguages}</p>
@@ -184,11 +183,6 @@
 		padding: 2px;
 		color: inherit;
 	}
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
 	li {
 		display: flex;
 		align-items: stretch;
@@ -199,26 +193,6 @@
 		font-weight: 500;
 		color: var(--text-muted);
 	}
-	.pick {
-		flex: 1;
-		text-align: left;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		background: none;
-		cursor: pointer;
-		color: var(--text-body);
-		font-size: var(--type-sm);
-	}
-	.pick:hover,
-	.pick:focus {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	/* The language ↓ and ↑ move to, told apart from the pointer's: the app's focus ring inside
-	   the row, where the list's edge cannot cut it, as in the language data's list. On any focus,
-	   for WebKit may not take a focus moved by a key for a visible one; a click takes the
-	   language and closes the list. */
-	.pick:focus,
 	.star:focus-visible {
 		outline: var(--focus-width) solid var(--focus);
 		outline-offset: calc(-1 * var(--focus-width));
@@ -237,10 +211,6 @@
 	}
 	.star.on {
 		color: var(--text-bright);
-	}
-	.none,
-	.hint {
-		margin: var(--space-2) var(--space-3);
 	}
 	.hint {
 		padding-top: var(--space-2);

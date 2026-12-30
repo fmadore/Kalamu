@@ -284,9 +284,6 @@
 		margin-right: 0.35em;
 	}
 	.cards {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -308,7 +305,6 @@
 		font-family: var(--font-ui);
 	}
 	.none {
-		margin: 0;
 		font-family: var(--font-ui);
 		font-size: var(--type-sm);
 	}

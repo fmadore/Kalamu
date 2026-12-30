@@ -590,9 +590,6 @@
 		gap: var(--space-3);
 	}
 	.steps {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -613,7 +610,6 @@
 		gap: var(--space-1);
 	}
 	.reads {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 	.models {
@@ -622,7 +618,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-3);
 		overflow-wrap: anywhere;
-		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
 	}
@@ -632,7 +627,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-3);
 		align-items: center;
-		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-control);
 		background: var(--warn-wash);
@@ -659,6 +653,5 @@
 	}
 	.note {
 		font-size: var(--type-sm);
-		margin: 0;
 	}
 </style>

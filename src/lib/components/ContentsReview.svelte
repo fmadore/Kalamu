@@ -214,7 +214,7 @@
 
 {#snippet actions()}
 	{#if done && !editing}
-		<button class="btn toggle" aria-pressed={itemsShown} onclick={() => (itemsShown = !itemsShown)}>
+		<button class="btn" aria-pressed={itemsShown} onclick={() => (itemsShown = !itemsShown)}>
 			{m.units.tab}
 		</button>
 		{#if !itemsShown}
@@ -399,15 +399,10 @@
 </ReviewFrame>
 
 <style>
-	/* A view that is on reads as pressed in, not as an action. */
-	.toggle[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-	}
 	/* The entries as a numbered table of contents, set in the reading face. */
 	.entries {
-		margin: 0;
-		padding: 0 0 0 1.75rem;
+		padding-inline-start: 1.75rem;
+		list-style: decimal;
 		font-family: var(--font-text);
 		color: var(--text-body);
 	}
@@ -482,15 +477,9 @@
 	.detail dd {
 		margin: 0;
 	}
-	.label {
-		margin: 0;
-	}
 	.read {
 		display: grid;
 		gap: 2px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 		color: var(--text-body);
 	}
@@ -499,10 +488,6 @@
 		gap: var(--space-2);
 		padding: var(--space-3) 0;
 		border-bottom: 1px solid var(--line);
-	}
-	.field {
-		display: grid;
-		gap: var(--space-1);
 	}
 	.field-label {
 		font-size: var(--type-xs);

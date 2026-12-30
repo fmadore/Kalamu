@@ -337,7 +337,7 @@ In Windows' contrast themes (forced colours) the system repaints every ground an
 ### Hierarchy
 - **Title** (Instrument Sans 600, 1.25rem, 1.25, -0.01em): masthead titles, the app name, step headings in New job.
 - **Heading** (Instrument Sans 600, 1.125rem, 1.25): section headings (h2); h3 at 1rem.
-- **Body** (Instrument Sans 400, 1rem, 1.45): all interface text. Paragraphs in a sheet keep a 75ch measure.
+- **Body** (Instrument Sans 400, 1rem, 1.45): all interface text. Paragraphs in a sheet keep a 75ch measure; the introduction under a heading or a dialog's title is secondary text one size down, 44rem wide at most.
 - **Label** (Instrument Sans 500, 0.9375rem): buttons, field labels, list items, inputs.
 - **Caption** (Instrument Sans 500, 0.875rem): chips, metadata, hints, sidebar group heads, the page strip.
 - **Reading** (Source Serif 4 400, 1.1875rem, 1.7): the text being checked and the correction editor, as wide as their pane. Rises to 1.3125rem in windows 1680px and wider. Times the researcher's own size for it (85% to 175%, Settings › General › Text size), on top of the interface's.

@@ -79,7 +79,7 @@
 			</div>
 		{/if}
 	{/if}
-	<ul class="coverage muted num">
+	<ul class="bulleted coverage muted num">
 		<li>{m.search.coverage(view.coverage.searched, view.coverage.documents)}</li>
 		{#if view.coverage.unread > 0}<li>{m.search.unread(view.coverage.unread)}</li>{/if}
 		{#if view.coverage.pieces_unread > 0}
@@ -160,14 +160,6 @@
 		color: var(--text-bright);
 		font-weight: 500;
 	}
-	.empty-state {
-		display: grid;
-		gap: var(--space-2);
-		max-width: 44rem;
-		padding-top: var(--space-4);
-		border-top: 1px solid var(--line);
-		font-size: var(--type-sm);
-	}
 	.empty-actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -175,8 +167,6 @@
 		padding-top: var(--space-1);
 	}
 	.coverage {
-		margin: 0;
-		padding-left: 1.1rem;
 		font-size: var(--type-sm);
 	}
 	.document {
@@ -200,37 +190,6 @@
 		font-size: var(--type-xs);
 		color: var(--text-muted);
 	}
-	.hits {
-		display: grid;
-		gap: 1px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.hit {
-		display: grid;
-		grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-		gap: var(--space-3);
-		align-items: baseline;
-		width: 100%;
-		padding: var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		text-align: left;
-		cursor: pointer;
-	}
-	.hit:hover,
-	.hit:focus-visible {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	.place {
-		color: var(--text-muted);
-		white-space: nowrap;
-	}
 	.snippet {
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -240,21 +199,12 @@
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 	}
-	/* Found words in ink on grey, as the review's search marks them. */
-	mark {
-		padding: 0 0.1em;
-		border-radius: 2px;
-		background: var(--found);
-		color: var(--text-bright);
-		font-weight: 600;
-	}
 	.state {
 		display: flex;
 		gap: var(--space-1);
 	}
-	@media (max-width: 640px) {
-		.hit {
-			grid-template-columns: minmax(0, 1fr);
-		}
+	.empty-state {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
 	}
 </style>

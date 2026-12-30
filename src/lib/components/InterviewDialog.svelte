@@ -12,6 +12,7 @@
 	import Dialog from './Dialog.svelte';
 	import Icon from './Icon.svelte';
 	import LanguageStep from './LanguageStep.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { INTERVIEW_DRAFT, draftOf, keepDraft, type InterviewDraft } from '#lib/drafts.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
@@ -242,23 +243,7 @@
 		</p>
 		{#if a.parts && !a.tooLong}<p class="caption parts">{t.inParts(a.parts)}</p>{/if}
 		{#if a.tooLong}<p class="chip danger" role="alert">{a.tooLong}</p>{/if}
-		{#if !a.keyed}
-			<p class="notice" role="status">
-				{m.newJob.noKey(a.providerName)}
-				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-					{m.newJob.summary.openKeys}
-				</button>
-			</p>
-		{:else if a.cannot === 'unavailable'}
-			<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
-		{:else if a.draft.model && !a.installed}
-			<p class="notice" role="status">
-				{m.newJob.notDownloaded}
-				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-					{m.newJob.openSettings}
-				</button>
-			</p>
-		{/if}
+		<ModelBlocked cannot={a.cannot} provider={a.providerName} />
 	{/if}
 
 	<details data-more>
@@ -333,19 +318,6 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
-	.lede {
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		line-height: 1.5;
-		max-width: 60ch;
-	}
 	select {
 		max-width: 24rem;
 	}
@@ -385,7 +357,6 @@
 		width: 100%;
 		font-size: var(--type-md);
 		line-height: 1.5;
-		resize: vertical;
 	}
 	.model {
 		display: flex;
@@ -408,14 +379,6 @@
 	}
 	.cost {
 		color: var(--text-secondary);
-	}
-	.notice {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--warn-text);
 	}
 	.choices {
 		display: grid;

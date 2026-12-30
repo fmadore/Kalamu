@@ -176,7 +176,6 @@
 	}
 	.note {
 		flex-basis: 100%;
-		margin: 0;
 		font-size: var(--type-xs);
 		color: var(--text-muted);
 	}

@@ -183,9 +183,6 @@
 	header .btn {
 		flex: none;
 	}
-	h3 {
-		font-size: var(--type-md);
-	}
 	h4 {
 		margin: 0;
 		font-size: var(--type-xs);
@@ -198,12 +195,6 @@
 		padding: var(--space-2) var(--space-3);
 		border-left: 2px solid var(--line-strong);
 		background: var(--surface-1);
-	}
-	ol,
-	.notes {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	ol li {
 		display: flex;

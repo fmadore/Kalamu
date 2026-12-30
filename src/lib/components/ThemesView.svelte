@@ -331,7 +331,7 @@
 		{#if absentEntries.length > 0}
 			<section class="absent">
 				<h3>{t.absentSection}</h3>
-				<ul>
+				<ul class="bulleted">
 					{#each absentEntries as [theme, docIds] (theme)}
 						<li>
 							<strong dir="auto">{theme}</strong>
@@ -454,13 +454,7 @@
 	.about {
 		flex: 1 1 20rem;
 	}
-	h2,
-	h3 {
-		margin: 0;
-	}
 	.lede {
-		max-width: 58ch;
-		font-size: var(--type-sm);
 		margin-top: var(--space-1);
 	}
 	.filter-bar {
@@ -516,9 +510,6 @@
 		background: var(--wash);
 	}
 	.quote-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -545,6 +536,5 @@
 	}
 	.absent ul {
 		margin: var(--space-2) 0 0;
-		padding-left: var(--space-4);
 	}
 </style>

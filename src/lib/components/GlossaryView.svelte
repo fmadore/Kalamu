@@ -153,7 +153,6 @@
 		scroll-margin-top: var(--space-4);
 	}
 	.guide {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 	.filter {
@@ -230,7 +229,6 @@
 	}
 	h3 {
 		margin: var(--space-2) 0 0;
-		font-size: var(--type-md);
 	}
 	.keys {
 		display: grid;

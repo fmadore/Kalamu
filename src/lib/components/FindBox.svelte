@@ -13,7 +13,6 @@
 		open = $bindable(),
 		label,
 		placeholder,
-		items,
 		width,
 		clipX = false,
 		reveal = false,
@@ -25,8 +24,6 @@
 		/** The box's accessible name. */
 		label: string;
 		placeholder: string;
-		/** Which buttons in the list the arrow keys move between. */
-		items: string;
 		/** The widest the box and its list grow, as CSS. */
 		width: string;
 		/** Whether the list cuts off what is wider than it, rather than scrolling across. */
@@ -38,6 +35,8 @@
 		children: Snippet;
 	} = $props();
 
+	/** The buttons of the list the arrow keys move between, which `app.css` draws. */
+	const ITEMS = 'button.find-item';
 	const listId = $props.id();
 	let box = $state<HTMLInputElement>();
 	let list = $state<HTMLElement>();
@@ -55,7 +54,7 @@
 	});
 
 	function onListKey(e: KeyboardEvent) {
-		const buttons = [...(list?.querySelectorAll<HTMLButtonElement>(items) ?? [])];
+		const buttons = [...(list?.querySelectorAll<HTMLButtonElement>(ITEMS) ?? [])];
 		const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
@@ -77,7 +76,7 @@
 		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			open = true;
-			queueMicrotask(() => list?.querySelector<HTMLButtonElement>(items)?.focus());
+			queueMicrotask(() => list?.querySelector<HTMLButtonElement>(ITEMS)?.focus());
 		} else if (e.key === 'Enter') {
 			if (onenter()) e.preventDefault();
 		} else if (e.key === 'Escape') {
@@ -179,5 +178,9 @@
 	}
 	.list.clip {
 		overflow: hidden auto;
+	}
+	/* A sentence among the items: nothing found, what comes first, how many are listed. */
+	.list > :global(.caption) {
+		margin: var(--space-2) var(--space-3);
 	}
 </style>

@@ -92,7 +92,6 @@ export const dictionary = {
 		/** The same, for a model on this computer: nothing is sent, no key is used. */
 		sendsHere: (provider: string) =>
 			`Read on this computer by ${provider}, as an analysis job of its own: its answers are in Jobs. Nothing is sent, and nothing is merged until you accept it.`,
-		noKey: (provider: string) => `Add a key for ${provider} in Settings first.`,
 		economy: 'Cheaper mode: half price, answered within a day',
 		cost: (usd: string) => `About ${usd}.`,
 		costHere: 'Nothing to pay, on this computer.',

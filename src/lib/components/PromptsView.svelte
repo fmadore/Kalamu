@@ -241,7 +241,7 @@
 						{#each presets.filter((p) => p.task === task && p.id !== DICTIONARY) as p (p.id)}
 							<li>
 								<button
-									class={['item', { active: p.id === selectedId }]}
+									class={['side-item', { active: p.id === selectedId }]}
 									onclick={() => leaveThen(() => select(p.id))}
 								>
 									<span>{p.name}</span>
@@ -263,7 +263,7 @@
 					<ul>
 						<li>
 							<button
-								class={['item', { active: p.id === selectedId }]}
+								class={['side-item', { active: p.id === selectedId }]}
 								onclick={() => leaveThen(() => select(p.id))}
 							>
 								<span>{p.name}</span>
@@ -517,34 +517,7 @@
 
 <style>
 	.tabs {
-		display: flex;
-		gap: 0.125rem;
-		border-bottom: 1px solid var(--line);
 		padding: 0 var(--space-5);
-	}
-	.tab {
-		padding: var(--space-2) 0.625rem;
-		border: 0;
-		border-bottom: 2px solid transparent;
-		margin-bottom: -1px;
-		background: none;
-		color: var(--text-muted);
-		font: inherit;
-		font-size: var(--type-sm);
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.tab:hover {
-		color: var(--text-bright);
-	}
-	.tab[aria-selected='true'] {
-		color: var(--text-bright);
-		border-bottom-color: var(--ink);
-		font-weight: 600;
-	}
-	.tab:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: -2px;
 	}
 	.layout {
 		display: grid;
@@ -575,34 +548,8 @@
 		margin-top: var(--space-3);
 	}
 	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: 2px;
-	}
-	.item {
-		width: 100%;
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-2);
-		align-items: center;
-		text-align: left;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		font-size: var(--type-sm);
-		cursor: pointer;
-	}
-	.item:hover {
-		background: var(--wash);
-	}
-	.item.active {
-		background: var(--surface-2);
-		box-shadow: var(--shadow-raised);
-		color: var(--text-bright);
-		font-weight: 500;
 	}
 	.editor {
 		display: flex;
@@ -629,7 +576,7 @@
 		flex: 1;
 		min-height: 10rem;
 	}
-	textarea {
+	textarea.mono {
 		font-size: var(--type-sm);
 	}
 	.short {
@@ -647,7 +594,6 @@
 		display: flex;
 		gap: var(--space-2);
 		align-items: baseline;
-		margin: 0;
 	}
 	@media (max-width: 1000px) {
 		.layout {

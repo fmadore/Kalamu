@@ -182,25 +182,25 @@
 				<p class="own-direction" dir="auto">{result.summary}</p>
 				{#if result.well_covered.length > 0}
 					<h4>{t.wellCovered}</h4>
-					<ul>
+					<ul class="bulleted">
 						{#each result.well_covered as item, i (i)}<li>{item}</li>{/each}
 					</ul>
 				{/if}
 				{#if result.under_explored.length > 0}
 					<h4>{t.underExplored}</h4>
-					<ul>
+					<ul class="bulleted">
 						{#each result.under_explored as item, i (i)}<li>{item}</li>{/each}
 					</ul>
 				{/if}
 				{#if result.follow_up_probes.length > 0}
 					<h4>{t.followUpProbes}</h4>
-					<ul>
+					<ul class="bulleted">
 						{#each result.follow_up_probes as item, i (i)}<li>{item}</li>{/each}
 					</ul>
 				{/if}
 				{#if result.emergent_leads.length > 0}
 					<h4>{t.emergentLeads}</h4>
-					<ul>
+					<ul class="bulleted">
 						{#each result.emergent_leads as item, i (i)}<li>{item}</li>{/each}
 					</ul>
 				{/if}

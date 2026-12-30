@@ -147,7 +147,7 @@
 		<summary>{m.concordance.options}</summary>
 		<div class="picks">
 			<ScopePicks bind:scope={search.scope} {collections} {tags} onchange={() => search.again()} />
-			<label>
+			<label class="labelled">
 				<span>{t.least}</span>
 				<select
 					bind:value={search.least}
@@ -221,10 +221,6 @@
 		gap: var(--space-3);
 		min-width: 0;
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.note {
 		max-width: 44rem;
 		font-size: var(--type-xs);
@@ -262,12 +258,6 @@
 		gap: var(--space-2) var(--space-4);
 		padding-block: var(--space-3) var(--space-2);
 	}
-	.picks > label {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		color: var(--text-secondary);
-	}
 	.summary {
 		display: grid;
 		gap: var(--space-1);
@@ -278,10 +268,5 @@
 	}
 	.stale {
 		opacity: 0.55;
-	}
-	ol {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 </style>

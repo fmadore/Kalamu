@@ -185,8 +185,10 @@ Rules that keep this modular:
   string, including error messages and tips, goes through translation files from the first
   screen, so French and German are added without touching code.
 - **A style that several components need is written once, in `src/app.css`.** A component's own
-  styles keep only what differs. Every class the markup names is styled in one of the two, and
-  what only a script looks for is a `data-` attribute (`src/lib/classes.test.ts`).
+  styles keep only what differs, never what `app.css` already says of the same selector (a list is
+  plain there, and one read as a text's is `bulleted`). Every class the markup names is styled in
+  one of the two, and what only a script looks for is a `data-` attribute
+  (`src/lib/classes.test.ts` holds all three).
 - **The front end only talks to `app` through typed commands and events**, with types generated
   from Rust so both sides cannot drift. No business logic in the front end: whether a model can run now, and what keeps a set-up from starting, are read from `task_choices` and `resolve_setups` (`src/lib/taskChoices.svelte.ts`), never worked out from the key list or the offline status. A command has four
   places, held together by tests: its handler, `COMMANDS`, its capability, and the bridge's

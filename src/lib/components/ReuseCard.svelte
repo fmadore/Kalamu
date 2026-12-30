@@ -226,9 +226,6 @@
 		max-width: 28rem;
 		min-height: var(--control-sm);
 	}
-	.notice {
-		margin: 0;
-	}
 	@media (max-width: 860px) {
 		.sides {
 			grid-template-columns: minmax(0, 1fr);

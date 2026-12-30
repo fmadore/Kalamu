@@ -277,7 +277,6 @@
 		top: var(--space-2);
 		z-index: 3;
 		gap: var(--space-1) var(--space-2);
-		padding: var(--space-2) var(--space-3);
 		font-size: var(--type-xs);
 	}
 	.summary,

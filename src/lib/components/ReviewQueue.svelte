@@ -241,7 +241,7 @@
 	<div class="head">
 		<h2>{q.title}</h2>
 		<div class="head-controls">
-			<label class="pick">
+			<label class="labelled">
 				<span>{q.scope}</span>
 				<select bind:value={scope}>
 					<option value="">{q.wholeProject}</option>
@@ -360,7 +360,9 @@
 
 		{#if groups.processing.length > 0}
 			<section>
-				<h3>{q.processing} <span class="num muted">{groups.processing.length}</span></h3>
+				<h3 class="subhead">
+					{q.processing} <span class="num muted">{groups.processing.length}</span>
+				</h3>
 				<p class="hint">{q.processingHint}</p>
 				<ul class="items">
 					{#each groups.processing.slice(0, limit.processing) as item (itemKey(item))}
@@ -377,7 +379,7 @@
 
 		{#if groups.answers.length > 0}
 			<section>
-				<h3>{q.answers} <span class="num muted">{groups.answers.length}</span></h3>
+				<h3 class="subhead">{q.answers} <span class="num muted">{groups.answers.length}</span></h3>
 				<ul class="items">
 					{#each groups.answers.slice(0, limit.answers) as item (itemKey(item))}
 						<QueueRow {item} onopen={open} onkeep={keep} onopenjob={openJob} />
@@ -393,7 +395,9 @@
 
 		{#if groups.kept.length > 0}
 			<section>
-				<h3>{q.keep.section} <span class="num muted">{groups.kept.length}</span></h3>
+				<h3 class="subhead">
+					{q.keep.section} <span class="num muted">{groups.kept.length}</span>
+				</h3>
 				<p class="hint">{q.keep.sectionHint}</p>
 				<ul class="items">
 					{#each groups.kept as item (itemKey(item))}
@@ -434,33 +438,9 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
-	h2 {
-		margin: 0;
-	}
-	h3 {
-		margin: var(--space-3) 0 var(--space-1);
-		font-size: var(--type-sm);
-		font-weight: 600;
-	}
-	.lede {
-		margin: 0;
-		max-width: 48rem;
-		font-size: var(--type-xs);
-	}
-	.pick {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-		min-width: 0;
-		max-width: 100%;
-	}
-	.pick select {
+	.labelled select {
 		min-height: var(--control-sm);
 		font-size: var(--type-xs);
-		max-width: 100%;
-		min-width: 0;
 	}
 	.summary-strip {
 		display: grid;
@@ -472,7 +452,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-3);
-		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-xs);
 	}
@@ -490,8 +469,6 @@
 		display: grid;
 		gap: var(--space-1);
 		margin: var(--space-1) 0 0;
-		padding: 0;
-		list-style: none;
 	}
 	.results label {
 		display: inline-flex;
@@ -499,9 +476,6 @@
 		gap: var(--space-2);
 	}
 	.empty-state {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
 		padding: var(--space-2) 0;
 	}
 	.empty-actions {
@@ -512,9 +486,6 @@
 	}
 	.items {
 		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		border-top: 1px solid var(--line);
 	}
 </style>

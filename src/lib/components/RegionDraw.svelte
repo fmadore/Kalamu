@@ -7,6 +7,7 @@
 	// puts it back. The grips are at least 24 pixels square whatever the zoom. Mouse, pen and
 	// touch alike (pointer events); a wheel zoom meanwhile keeps the box where it was on the page.
 	import { tick } from 'svelte';
+	import BoxGrips from './BoxGrips.svelte';
 	import { messages } from '#lib/i18n/index.js';
 	import type { Rotation } from '#lib/pdf.js';
 	import { isMac } from '#lib/platform.js';
@@ -130,7 +131,6 @@
 
 	const pct = (v: number) => `${v * 100}%`;
 	/** A grip on a side is left out where the box is too short on screen for three grips. */
-	const GRIPS: Grip[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 	const shown = (g: Grip) =>
 		g.length === 2 ||
 		((g === 'n' || g === 's') && frameWidth >= 72) ||
@@ -185,9 +185,7 @@
 		onpointercancel={letGo}
 		ondblclick={(e) => e.stopPropagation()}
 	>
-		{#each GRIPS.filter(shown) as g (g)}
-			<span class="grip {g}" aria-hidden="true" onpointerdown={(e) => take(e, g)}></span>
-		{/each}
+		<BoxGrips {take} {shown} />
 	</div>
 	<span id="region-adjust-hint" class="sr-only">{hint}</span>
 {/if}
@@ -231,70 +229,10 @@
 		outline: 2px solid var(--on-marker);
 		outline-offset: 3px;
 	}
-	/* A grip: 24 pixels to take, a small square to see, centred on its corner or side. */
-	.grip {
-		position: absolute;
-		width: 24px;
-		height: 24px;
-		margin: -12px 0 0 -12px;
-		touch-action: none;
-	}
-	.grip::after {
-		content: '';
-		position: absolute;
-		inset: 7px;
-		border: 2px solid var(--hand-on-page);
-		border-radius: 2px;
-		background: white;
-	}
-	.nw {
-		left: 0;
-		top: 0;
-		cursor: nwse-resize;
-	}
-	.n {
-		left: 50%;
-		top: 0;
-		cursor: ns-resize;
-	}
-	.ne {
-		left: 100%;
-		top: 0;
-		cursor: nesw-resize;
-	}
-	.e {
-		left: 100%;
-		top: 50%;
-		cursor: ew-resize;
-	}
-	.se {
-		left: 100%;
-		top: 100%;
-		cursor: nwse-resize;
-	}
-	.s {
-		left: 50%;
-		top: 100%;
-		cursor: ns-resize;
-	}
-	.sw {
-		left: 0;
-		top: 100%;
-		cursor: nesw-resize;
-	}
-	.w {
-		left: 0;
-		top: 50%;
-		cursor: ew-resize;
-	}
 	@media (forced-colors: active) {
 		.preview,
 		.frame {
 			border-color: Highlight;
-		}
-		.grip::after {
-			border-color: Highlight;
-			background: Canvas;
 		}
 	}
 </style>

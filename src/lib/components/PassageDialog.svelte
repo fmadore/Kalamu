@@ -253,10 +253,6 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
 	figure {
 		margin: 0;
 		display: grid;
@@ -302,8 +298,5 @@
 	}
 	.waiting {
 		color: var(--text-secondary);
-	}
-	p {
-		margin: 0;
 	}
 </style>

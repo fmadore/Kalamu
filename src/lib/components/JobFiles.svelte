@@ -198,7 +198,6 @@
 		font-size: var(--type-xs);
 	}
 	.doc-score {
-		margin: 0;
 		font-size: var(--type-xs);
 		font-weight: 400;
 		color: var(--text-muted);

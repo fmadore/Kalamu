@@ -4,6 +4,7 @@
 	// sent, and each waits for the researcher: merged as chosen, turned down, or kept apart.
 	import { providerName as providerNameOf, staysHere } from '#lib/catalogText.js';
 	import Icon from './Icon.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import type { Item } from '#lib/bindings/Item.js';
 	import type { Pace } from '#lib/bindings/Pace.js';
 	import type { Proposal } from '#lib/bindings/Proposal.js';
@@ -262,7 +263,7 @@
 				</button>
 			</p>
 			<div class="row">
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.newJob.provider}</span>
 					<select
 						bind:value={provider}
@@ -273,7 +274,7 @@
 						{/each}
 					</select>
 				</label>
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.newJob.model}</span>
 					<select bind:value={model}>
 						{#each models as md (md.id)}
@@ -286,24 +287,13 @@
 					</select>
 				</label>
 				{#if cost?.economy !== null && cost?.economy !== undefined}
-					<label class="check">
+					<label class="inline economy">
 						<input type="checkbox" bind:checked={economy} />
 						<span>{p.economy}</span>
 					</label>
 				{/if}
 			</div>
-			{#if provider && !hasKey(provider)}
-				<p class="notice" role="status">{p.noKey(providerName)}</p>
-			{:else if whyNot(taskChoices, provider, model) === 'unavailable'}
-				<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
-			{:else if toDownload(taskChoices, provider, model)}
-				<p class="notice" role="status">
-					{m.newJob.notDownloaded}
-					<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-						{m.newJob.openSettings}
-					</button>
-				</p>
-			{/if}
+			<ModelBlocked cannot={whyNot(taskChoices, provider, model)} provider={providerName} />
 			<p class="muted">
 				{catalog && staysHere(catalog, provider)
 					? p.sendsHere(providerName)
@@ -371,7 +361,7 @@
 							{p.certainty[x.certainty as keyof typeof p.certainty] ?? x.certainty}
 						</span>
 					</div>
-					{#if x.reason}<p class="reason own-direction">{x.reason}</p>{/if}
+					{#if x.reason}<p class="own-direction">{x.reason}</p>{/if}
 					<ul class="members">
 						{#each x.members as mb (mb.key)}
 							<li>
@@ -461,9 +451,6 @@
 		gap: var(--space-2);
 		margin-block: var(--space-3);
 	}
-	h3 {
-		margin: 0;
-	}
 	/* A long button label wraps in a narrow window. */
 	.head .btn {
 		white-space: normal;
@@ -473,26 +460,12 @@
 		display: grid;
 		gap: var(--space-2);
 	}
-	.ask p {
-		margin: 0;
-	}
-	.pick,
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
 	.request span:first-child {
 		flex: 1 1 auto;
 	}
 	.list,
 	.members,
 	.dismissed {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
@@ -503,9 +476,6 @@
 	.top input {
 		flex: 1 1 16rem;
 		min-width: 0;
-	}
-	.reason {
-		margin: 0;
 	}
 	.members label {
 		display: flex;
@@ -520,5 +490,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
+	}
+	.economy {
+		color: var(--text-secondary);
 	}
 </style>

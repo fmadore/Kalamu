@@ -108,7 +108,4 @@
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
 	}
-	.block > * {
-		margin: 0;
-	}
 </style>

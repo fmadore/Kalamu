@@ -46,9 +46,3 @@
 				.noPrice}{:else}{texts.costUnknown}{/if}
 	</p>
 {/if}
-
-<style>
-	p {
-		margin: 0;
-	}
-</style>

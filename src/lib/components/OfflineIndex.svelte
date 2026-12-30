@@ -274,7 +274,7 @@
 		<button
 			bind:this={allFilterButton}
 			type="button"
-			class="btn sm filter-btn"
+			class="btn sm filter"
 			aria-pressed={filter === 'all'}
 			onclick={() => (filter = 'all')}
 		>
@@ -282,7 +282,7 @@
 		</button>
 		<button
 			type="button"
-			class="btn sm filter-btn"
+			class="btn sm filter"
 			aria-pressed={filter === 'installed'}
 			onclick={() => (filter = 'installed')}
 		>
@@ -291,7 +291,7 @@
 		</button>
 		<button
 			type="button"
-			class="btn sm filter-btn"
+			class="btn sm filter"
 			aria-pressed={filter === 'available'}
 			onclick={() => (filter = 'available')}
 		>
@@ -300,7 +300,7 @@
 		{#if interruptedCount > 0 || filter === 'interrupted'}
 			<button
 				type="button"
-				class="btn sm filter-btn"
+				class="btn sm filter"
 				aria-pressed={filter === 'interrupted'}
 				onclick={() => (filter = 'interrupted')}
 			>
@@ -372,9 +372,6 @@
 		gap: var(--space-1);
 	}
 	.task-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		border-top: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
 	}
@@ -456,16 +453,11 @@
 		gap: var(--space-2);
 		padding-top: var(--space-1);
 	}
-	.filter-btn[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-		font-weight: 600;
-	}
 	.count {
 		color: var(--text-muted);
 		font-weight: 400;
 	}
-	.filter-btn[aria-pressed='true'] .count {
+	.filter[aria-pressed='true'] .count {
 		color: var(--text-secondary);
 	}
 	@media (max-width: 720px) {

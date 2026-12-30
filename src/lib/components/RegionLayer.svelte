@@ -322,7 +322,6 @@
 		min-width: 0;
 		min-height: 0;
 		padding: 0;
-		margin: 0;
 		border: 1px solid color-mix(in srgb, var(--on-marker) 45%, transparent);
 		border-radius: 1px;
 		background: transparent;

@@ -161,7 +161,6 @@
 		width: 100%;
 		max-width: 10rem;
 		line-height: 1.3;
-		margin: 0;
 		padding: 6px 8px;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-control);
@@ -175,7 +174,6 @@
 	}
 
 	.card-head {
-		margin: 0;
 		overflow: hidden;
 		padding-bottom: 4px;
 		border-bottom: 1px solid var(--line);
@@ -186,7 +184,6 @@
 	}
 
 	.field {
-		display: grid;
 		grid-template-columns: 3.75rem minmax(0, 1fr);
 		align-items: center;
 		gap: var(--space-2);

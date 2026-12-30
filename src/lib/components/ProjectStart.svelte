@@ -23,14 +23,7 @@
 		max-width: 75ch;
 		padding-top: var(--space-2);
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-		font-weight: 600;
-		color: var(--text-bright);
-	}
 	p {
-		margin: 0;
 		color: var(--text-secondary);
 	}
 	p.muted {

@@ -57,7 +57,7 @@
 {#if found && (waits || !inReview)}
 	{const { run } = $derived(found.view)}
 	{const compact = $derived(inReview && where === 'review')}
-	<div class={['step-banner', { waits, compact }]} role="status">
+	<div class={['banner step-banner', { calm: !waits, compact }]} role="status">
 		<Icon name="workflow" size={16} />
 		{#if compact}
 			<details>
@@ -109,16 +109,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		padding: var(--space-3) var(--space-5);
-		background: var(--surface-1);
-		border-bottom: 1px solid var(--line);
-		color: var(--text-body);
-		font-size: var(--type-sm);
-	}
-	.step-banner.waits {
-		background: var(--warn-wash);
-		border-bottom-color: var(--warn-border);
-		color: var(--warn-text);
 	}
 	.compact {
 		flex-wrap: wrap;
@@ -142,7 +132,6 @@
 	   rather than squeeze it to a column of single words. */
 	p {
 		flex: 1 1 16rem;
-		margin: 0;
 		min-width: 0;
 	}
 	strong {

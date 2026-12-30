@@ -117,7 +117,6 @@
 		display: grid;
 		gap: var(--space-2);
 		padding-block: var(--space-3);
-		border-top: 1px solid var(--line);
 	}
 	.row {
 		gap: var(--space-2);

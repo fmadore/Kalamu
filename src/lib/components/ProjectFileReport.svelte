@@ -22,7 +22,7 @@
 	{#if check.damaged.length > 0}
 		<div>
 			<p>{t.damagedParts(check.damaged.length)}</p>
-			<ul>
+			<ul class="bulleted">
 				{#each check.damaged as name, i (i)}<li>{name}</li>{/each}
 			</ul>
 		</div>
@@ -31,7 +31,7 @@
 	{#if check.missing_texts.length > 0}
 		<div>
 			<p>{t.checkMissingTexts(check.missing_texts.length)}</p>
-			<ul>
+			<ul class="bulleted">
 				{#each check.missing_texts as text, i (i)}
 					<li>
 						{t.missingText(
@@ -53,7 +53,7 @@
 	{#if check.to_find.length > 0}
 		<div>
 			<p>{t.toFind(check.to_find.length, m.projects.missing)}</p>
-			<ul>
+			<ul class="bulleted">
 				{#each check.to_find as title, i (i)}<li>{title}</li>{/each}
 			</ul>
 		</div>
@@ -62,7 +62,7 @@
 	{#if check.renamed.length > 0}
 		<div>
 			<p>{t.renamed(check.renamed.length)}</p>
-			<ul>
+			<ul class="bulleted">
 				{#each check.renamed as file, i (i)}
 					<li>{t.renamedFile(file.documents.join(', '), file.from, file.to)}</li>
 				{/each}
@@ -76,9 +76,6 @@
 		display: grid;
 		gap: var(--space-2);
 	}
-	.report p {
-		margin: 0;
-	}
 	.verdict {
 		font-weight: 600;
 		color: var(--text-bright);
@@ -88,7 +85,6 @@
 	}
 	ul {
 		margin: var(--space-1) 0 0;
-		padding-left: var(--space-4);
 		overflow-wrap: anywhere;
 	}
 </style>

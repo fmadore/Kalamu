@@ -389,35 +389,8 @@
 	   tabs on a single row at desktop width, and when wrapped in a narrow window the active pill
 	   uses a clean underline/wash instead of floating over the second row's border. */
 	.tabs {
-		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-1) 0.125rem;
-		border-bottom: 1px solid var(--line);
-		padding-bottom: 0;
-	}
-	.tab {
-		padding: var(--space-2) 0.625rem;
-		border: 0;
-		border-bottom: 2px solid transparent;
-		margin-bottom: -1px;
-		background: none;
-		color: var(--text-muted);
-		font: inherit;
-		font-size: var(--type-sm);
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.tab:hover {
-		color: var(--text-bright);
-	}
-	.tab[aria-selected='true'] {
-		color: var(--text-bright);
-		border-bottom-color: var(--ink);
-		font-weight: 600;
-	}
-	.tab:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: -2px;
+		row-gap: var(--space-1);
 	}
 	.panel {
 		display: grid;

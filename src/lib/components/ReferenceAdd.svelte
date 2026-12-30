@@ -73,9 +73,6 @@
 		font-family: var(--font-text);
 		font-size: var(--type-md);
 	}
-	.caption {
-		margin: 0;
-	}
 	.buttons {
 		display: flex;
 		gap: var(--space-2);

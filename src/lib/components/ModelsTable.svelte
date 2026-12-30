@@ -70,7 +70,7 @@
 	</div>
 
 	{#if shared.length > 2}
-		<label class="beside">
+		<label class="labelled">
 			<span>{t.compareWith}</span>
 			<select value={other.id} onchange={(e) => (chosen = e.currentTarget.value)}>
 				{#each shared as model (model.id)}
@@ -175,16 +175,7 @@
 		font-weight: 600;
 		color: var(--text-bright);
 	}
-	.beside {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		max-width: 100%;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-	}
-	.beside select {
-		min-width: 0;
+	.labelled select {
 		max-width: 24rem;
 	}
 	/* Scrolls sideways on a narrow window rather than squeezing the figures: its columns keep
@@ -245,9 +236,6 @@
 		display: grid;
 		gap: var(--space-1);
 		max-width: 48rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 	}

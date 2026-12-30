@@ -53,18 +53,17 @@
 	bind:open
 	{label}
 	{placeholder}
-	items="button"
 	width="34rem"
 	clipX
 	onenter={takeFirst}
 >
 	{#if found.length === 0}
-		<p class="muted note">{t.noDocument}</p>
+		<p class="muted caption">{t.noDocument}</p>
 	{:else}
 		<ul>
 			{#each found.slice(0, LISTED) as row (row.document.id)}
 				<li>
-					<button type="button" onclick={() => pick(row)}>
+					<button type="button" class="find-item" onclick={() => pick(row)}>
 						<span class="title" dir="auto">{row.document.title}</span>
 						{#if !hasText(row)}<span class="muted caption">{t.noText}</span>{/if}
 					</button>
@@ -72,7 +71,7 @@
 			{/each}
 		</ul>
 		{#if found.length > LISTED}
-			<p class="muted note num">
+			<p class="muted caption num">
 				{t.first(LISTED, found.length.toLocaleString(m.locale.tag))}
 			</p>
 		{/if}
@@ -80,40 +79,14 @@
 </FindBox>
 
 <style>
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	button {
-		display: flex;
+	/* A title on several lines keeps what is said of it on its first. */
+	.find-item {
 		align-items: baseline;
 		gap: var(--space-3);
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		background: none;
-		color: var(--text-body);
-		font-size: var(--type-sm);
-		text-align: start;
-		cursor: pointer;
-	}
-	button:hover {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	button:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-		color: var(--text-bright);
 	}
 	.title {
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-	.note {
-		margin: var(--space-2) var(--space-3);
-		font-size: var(--type-xs);
 	}
 </style>

@@ -159,7 +159,7 @@
 	<p class="muted lede">{t.lede}</p>
 
 	{#if c.pipelines?.length === 0}
-		<div class="empty">
+		<div class="empty-state">
 			<p>{t.noPipeline}</p>
 			<button
 				type="button"
@@ -252,7 +252,7 @@
 					</p>
 					{#if since.pipeline_changed}<p>{t.pipelineChanged}</p>{/if}
 					{#if since.removed.length > 0}
-						<ul>
+						<ul class="bulleted">
 							{#each since.removed.slice(0, REMOVED_SHOWN) as r (r.document_id)}
 								<li>
 									<span dir="auto">{r.title}</span>{m.common.colon}
@@ -351,21 +351,8 @@
 	.shown {
 		gap: var(--space-5);
 	}
-	h2 {
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
 	.lede {
-		max-width: 75ch;
 		margin-top: calc(-1 * var(--space-3));
-	}
-	.empty {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-3);
-		max-width: 65ch;
 	}
 	.choices {
 		display: grid;
@@ -391,8 +378,6 @@
 		font-size: var(--type-sm);
 	}
 	.since ul {
-		margin: 0;
-		padding-inline-start: var(--space-5);
 		color: var(--text-secondary);
 	}
 	.groups {
@@ -407,8 +392,6 @@
 		display: grid;
 		gap: var(--space-3);
 		margin: var(--space-2) 0 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 </style>

@@ -263,9 +263,6 @@
 	ul {
 		max-height: min(28vh, 18rem);
 		overflow-y: auto;
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
@@ -348,7 +345,6 @@
 		padding-left: calc(0.625rem + 1.375rem);
 	}
 	.btn[aria-disabled='true'] {
-		opacity: 0.45;
 		cursor: progress;
 	}
 	.others {

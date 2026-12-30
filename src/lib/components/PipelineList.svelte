@@ -103,9 +103,6 @@
 		gap: var(--space-1);
 	}
 	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);

@@ -69,7 +69,6 @@
 
 <style>
 	.label {
-		font-weight: 500;
 		color: var(--text-bright);
 		text-align: start;
 	}
@@ -87,16 +86,5 @@
 		align-items: center;
 		gap: 2px;
 		margin-left: var(--space-1);
-	}
-	.untie {
-		display: inline-flex;
-		padding: 0 2px;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.untie:hover {
-		color: var(--text-bright);
 	}
 </style>

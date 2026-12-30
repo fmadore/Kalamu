@@ -393,10 +393,6 @@
 	.panel .head {
 		align-items: flex-start;
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	h3 .of {
 		display: block;
 		font-size: var(--type-sm);
@@ -411,14 +407,6 @@
 	/* The frame's own hairline closes the table. */
 	tbody > :global(tr:last-child > *) {
 		border-bottom: 0;
-	}
-	.more-rows {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--type-sm);
 	}
 	/* The narrowest windows: the documents' names would leave the answers too little. */
 	@container project (max-width: 40rem) {

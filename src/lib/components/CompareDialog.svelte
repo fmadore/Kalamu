@@ -8,6 +8,7 @@
 	// reference.
 	import Dialog from './Dialog.svelte';
 	import Icon from './Icon.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import PromptChoice from './PromptChoice.svelte';
 	import ThinkingField from './ThinkingField.svelte';
@@ -37,7 +38,6 @@
 		whyNot
 	} from '#lib/taskChoices.svelte.js';
 	import { startComparison } from '#lib/sampleNext.svelte.js';
-	import { go } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import { recallModelsBy } from '#lib/tiers.js';
@@ -280,23 +280,7 @@
 			</p>
 		{/if}
 	{/if}
-	{#if cannot === 'key_missing'}
-		<p class="notice" role="status">
-			{m.newJob.noKey(providerNameOf(catalog, draft.provider))}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-				{m.newJob.summary.openKeys}
-			</button>
-		</p>
-	{:else if cannot === 'unavailable'}
-		<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
-	{:else if cannot === 'not_downloaded'}
-		<p class="notice" role="status">
-			{m.newJob.notDownloaded}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-				{m.newJob.openSettings}
-			</button>
-		</p>
-	{/if}
+	<ModelBlocked {cannot} provider={providerNameOf(catalog, draft.provider)} />
 
 	{#if fixed}
 		<p class="scope-fixed">{t.selected(fixed.length)}</p>
@@ -316,7 +300,7 @@
 		<p class="scope-fixed">{t.scopeAll(job.sources.length)}</p>
 	{/if}
 
-	<div class="told" role="status">
+	<div class="told small" role="status">
 		{#if reviewed && rule.yields_text}
 			<p>{referenceNote(reviewed, fixed, audio, m)}</p>
 		{/if}
@@ -340,23 +324,10 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
-	.lede,
-	.told {
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		line-height: 1.5;
-		max-width: 60ch;
-	}
 	.told {
 		display: grid;
 		gap: var(--space-1);
+		color: var(--text-secondary);
 	}
 	.told .cost {
 		color: var(--text-body);

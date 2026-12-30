@@ -195,7 +195,7 @@
 				{#each sets as s (s.id)}
 					<li>
 						<button
-							class={['item', { active: s.id === selectedId }]}
+							class={['side-item', { active: s.id === selectedId }]}
 							aria-current={s.id === selectedId ? 'true' : undefined}
 							onclick={() => leaveThen(() => open(s.id))}
 						>
@@ -325,12 +325,6 @@
 	.intro {
 		padding: var(--space-4) var(--space-5) 0;
 	}
-	.intro h2 {
-		margin: 0;
-	}
-	.intro .lede {
-		max-width: 48rem;
-	}
 	.layout {
 		display: grid;
 		grid-template-columns: minmax(16rem, 22rem) 1fr;
@@ -345,37 +339,11 @@
 	}
 	ul,
 	ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: 2px;
 	}
 	.questions {
 		gap: var(--space-3);
-	}
-	.item {
-		width: 100%;
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-2);
-		align-items: center;
-		text-align: left;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		font-size: var(--type-sm);
-		cursor: pointer;
-	}
-	.item:hover {
-		background: var(--wash);
-	}
-	.item.active {
-		background: var(--surface-2);
-		box-shadow: var(--shadow-raised);
-		color: var(--text-bright);
-		font-weight: 500;
 	}
 	.editor {
 		display: flex;

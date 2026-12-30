@@ -186,21 +186,21 @@
 			<ScopePicks bind:scope={request.scope} {collections} {tags} onchange={again} />
 		</div>
 		<div class="picks">
-			<label>
+			<label class="inline">
 				<input type="checkbox" bind:checked={request.any_accent} onchange={again} />
 				{t.anyAccent}
 			</label>
-			<label>
+			<label class="inline">
 				<input type="checkbox" bind:checked={request.case} onchange={again} />
 				{t.case}
 			</label>
-			<label>
+			<label class="inline">
 				<input type="checkbox" bind:checked={request.old_spelling} onchange={again} />
 				{t.oldSpelling}
 			</label>
 		</div>
 		<div class="picks">
-			<label>
+			<label class="inline">
 				<input
 					type="checkbox"
 					checked={nearOn}
@@ -218,7 +218,7 @@
 				{t.near}
 			</label>
 			{#if nearOn}
-				<label>
+				<label class="inline">
 					<input
 						class="num words"
 						type="number"
@@ -239,7 +239,7 @@
 					{t.nearWords}
 				</label>
 			{/if}
-			<label>
+			<label class="inline">
 				{t.context}
 				<input
 					class="num words"
@@ -289,7 +289,7 @@
 				<section aria-label={t.overTime}>
 					<div class="row">
 						<h3>{t.overTime}</h3>
-						<label class="step">
+						<label class="inline">
 							<span class="muted">{t.step}</span>
 							<select bind:value={step}>
 								{#each STEPS as s (s)}<option value={s}>{t.steps[s]}</option>{/each}
@@ -319,7 +319,7 @@
 				<section aria-label={t.lines}>
 					<div class="row">
 						<h3>{t.lines}</h3>
-						<label class="step">
+						<label class="inline">
 							<span class="muted">{t.order}</span>
 							<select bind:value={request.order} onchange={again}>
 								{#each ORDERS as o (o)}<option value={o}>{t.orders[o]}</option>{/each}
@@ -329,7 +329,7 @@
 					{#if found.lines.length < found.total}
 						<p class="muted note num">{t.listed(found.lines.length, found.total)}</p>
 					{/if}
-					<ol class="lines">
+					<ol class="hits">
 						{#each found.lines as line, i (i)}
 							{const place = $derived(placeOf(line, m))}
 							<li>
@@ -427,11 +427,6 @@
 	.results.stale {
 		opacity: 0.55;
 	}
-	.lede,
-	.hint {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.hint,
 	.note {
 		max-width: 44rem;
@@ -468,13 +463,6 @@
 		gap: var(--space-2) var(--space-4);
 		padding-top: var(--space-3);
 	}
-	.picks > label,
-	.step {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-	}
 	.words {
 		width: 4.5rem;
 	}
@@ -489,32 +477,9 @@
 	h3 {
 		font-size: var(--type-lg);
 	}
-	.lines {
-		display: grid;
-		gap: 1px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
 	.hit {
-		display: grid;
 		grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr);
-		gap: var(--space-3);
-		align-items: baseline;
-		width: 100%;
 		padding: var(--space-1) var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		text-align: start;
-		cursor: pointer;
-	}
-	.hit:hover,
-	.hit:focus-visible {
-		background: var(--wash);
-		color: var(--text-bright);
 	}
 	.where {
 		display: flex;
@@ -546,13 +511,6 @@
 	.after {
 		text-overflow: ellipsis;
 	}
-	mark {
-		padding: 0 0.1em;
-		border-radius: 2px;
-		background: var(--found);
-		color: var(--text-bright);
-		font-weight: 600;
-	}
 	.two {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -562,11 +520,6 @@
 	.scroll {
 		max-height: 24rem;
 		overflow: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--type-sm);
 	}
 	th,
 	td {
@@ -589,9 +542,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	@media (max-width: 640px) {

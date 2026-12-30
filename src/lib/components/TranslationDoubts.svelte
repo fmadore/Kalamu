@@ -166,13 +166,10 @@
 		min-height: 2.5rem;
 	}
 	header p {
-		margin: 0;
 		color: var(--text-secondary);
 	}
 	h2 {
-		margin: 0;
 		font-size: inherit;
-		font-weight: 600;
 		letter-spacing: normal;
 		color: var(--text-secondary);
 	}
@@ -189,12 +186,9 @@
 		display: grid;
 		gap: 1px;
 		max-height: min(10.5rem, 30vh);
-		margin: 0;
-		padding: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-control);
 		background: var(--line);
-		list-style: none;
 		overflow: auto;
 	}
 	li {
@@ -214,7 +208,6 @@
 		align-items: baseline;
 		gap: 0 var(--space-3);
 		min-height: 2.5rem;
-		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border: 0;
 		background: none;

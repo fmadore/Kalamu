@@ -103,8 +103,6 @@
 	.strip {
 		flex: 1;
 		min-width: 0;
-		list-style: none;
-		margin: 0;
 		padding: 2px;
 		display: flex;
 		gap: var(--space-1);

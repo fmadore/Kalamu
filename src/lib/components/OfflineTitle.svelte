@@ -9,7 +9,6 @@
 
 <style>
 	h3 {
-		font-size: var(--type-md);
 		margin-top: var(--space-5);
 		padding-top: var(--space-5);
 		border-top: 2px solid var(--line-strong);

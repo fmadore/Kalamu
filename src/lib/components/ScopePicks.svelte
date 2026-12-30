@@ -35,7 +35,7 @@
 </script>
 
 {#if collections.length > 0}
-	<label>
+	<label class="labelled">
 		<span>{m.search.scope}</span>
 		<select bind:value={scope.collection} {onchange}>
 			<option value={null}>{m.search.wholeProject}</option>
@@ -46,7 +46,7 @@
 	</label>
 {/if}
 {#if tags.length > 0}
-	<label>
+	<label class="labelled">
 		<span>{m.search.tag}</span>
 		<select bind:value={scope.tag} {onchange}>
 			<option value={null}>{m.search.anyTag}</option>
@@ -57,7 +57,7 @@
 {#if !documentsOnly}
 	<span class="dates">
 		{#each ['from', 'to'] as const as which (which)}
-			<label>
+			<label class="labelled">
 				<span>{m.concordance[which]}</span>
 				<input
 					type="text"
@@ -69,14 +69,14 @@
 			</label>
 		{/each}
 	</span>
-	<label>
+	<label class="labelled">
 		<span>{m.concordance.text}</span>
 		<select bind:value={scope.task} {onchange}>
 			<option value={null}>{m.concordance.ownText}</option>
 			{#each TEXT_TASKS as t (t)}<option value={t}>{m.task[t]}</option>{/each}
 		</select>
 	</label>
-	<label>
+	<label class="labelled">
 		<span>{m.search.review}</span>
 		<select bind:value={scope.review} {onchange}>
 			{#each REVIEW as r (r)}<option value={r}>{m.search.reviewFilter[r]}</option>{/each}
@@ -85,14 +85,6 @@
 {/if}
 
 <style>
-	label {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		max-width: 100%;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-	}
 	.dates {
 		display: inline-flex;
 		flex-wrap: wrap;
@@ -103,7 +95,6 @@
 		min-width: 0;
 	}
 	select {
-		min-width: 0;
 		max-width: 16rem;
 	}
 </style>

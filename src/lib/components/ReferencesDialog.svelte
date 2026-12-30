@@ -114,7 +114,7 @@
 
 		{#if read.matches.length > 0}
 			<section aria-labelledby="references-matches">
-				<h3 id="references-matches">{t.matchesTitle}</h3>
+				<h3 class="subhead" id="references-matches">{t.matchesTitle}</h3>
 				<p class="muted">{t.matchesLede}</p>
 				<ul class="matches">
 					{#each read.matches as match (match.document.id)}
@@ -176,11 +176,11 @@
 			<details>
 				<summary>{t.severalTitle(read.several.length)}</summary>
 				<p class="muted">{t.severalLede}</p>
-				<ul>
+				<ul class="bulleted">
 					{#each read.several as several (several.document.id)}
 						<li>
 							<span class="doc">{several.document.title}</span>
-							<ul>
+							<ul class="bulleted">
 								{#each several.references as reference (reference.place)}
 									<li>{referenceLabel(reference, m)}</li>
 								{/each}
@@ -193,7 +193,7 @@
 		{#if read.documents_alone.length > 0}
 			<details>
 				<summary>{t.documentsAloneTitle(read.documents_alone.length)}</summary>
-				<ul>
+				<ul class="bulleted">
 					{#each read.documents_alone as document (document.id)}
 						<li>{document.title} <span class="muted file">{document.file_name}</span></li>
 					{/each}
@@ -203,7 +203,7 @@
 		{#if read.references_alone.length > 0}
 			<details>
 				<summary>{t.referencesAloneTitle(read.references_alone.length)}</summary>
-				<ul>
+				<ul class="bulleted">
 					{#each read.references_alone as reference (reference.place)}
 						<li>{referenceLabel(reference, m)}</li>
 					{/each}
@@ -213,7 +213,7 @@
 		{#if read.set_aside.length > 0}
 			<details>
 				<summary>{t.setAsideTitle(read.set_aside.length)}</summary>
-				<ul>
+				<ul class="bulleted">
 					{#each read.set_aside as entry (entry.place)}
 						<li>{setAsideLabel(entry, m)}</li>
 					{/each}
@@ -233,17 +233,11 @@
 </Dialog>
 
 <style>
-	h3 {
-		font-size: var(--type-sm);
-		margin: var(--space-3) 0 var(--space-1);
-	}
 	p {
 		overflow-wrap: anywhere;
 	}
 	.matches {
-		list-style: none;
 		margin: var(--space-2) 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -252,9 +246,6 @@
 		gap: var(--space-1);
 		padding-bottom: var(--space-3);
 		border-bottom: 1px solid var(--line);
-	}
-	.matches > li > p {
-		margin: 0;
 	}
 	.row {
 		align-items: baseline;
@@ -296,7 +287,6 @@
 	}
 	details ul {
 		margin: var(--space-1) 0;
-		padding-left: var(--space-4);
 	}
 	.done {
 		font-weight: 600;

@@ -192,7 +192,7 @@
 	</div>
 </header>
 
-{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+{#if action.error}<p class="chip danger set-in" role="alert">{action.error}</p>{/if}
 
 {#if detail && project}
 	{const doc = $derived(detail.document)}
@@ -293,10 +293,6 @@
 {/if}
 
 <style>
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.describe {
 		display: grid;
 		gap: var(--space-3);
@@ -312,20 +308,12 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.banner {
-		margin: var(--space-3) var(--space-5) 0;
-	}
 	.masthead h1 {
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 	.title-input {
 		min-width: 18rem;
-	}
-	@media (max-width: 820px) {
-		.banner {
-			margin: var(--space-3) var(--space-4) 0;
-		}
 	}
 	.block {
 		gap: var(--space-2);

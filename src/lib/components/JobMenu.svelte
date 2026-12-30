@@ -85,20 +85,21 @@
 	width="min(21rem, calc(100vw - 16px))"
 	onclose={closed}
 >
-	<div class="target" aria-hidden="true">{m.shell.jobMenu(job.name)}</div>
+	<div class="menu-target" aria-hidden="true">{m.shell.jobMenu(job.name)}</div>
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		onclick={() => {
 			close();
 			onrename();
 		}}
 	>
-		<Icon name="edit" size={14} />{m.jobs.rename}
+		<Icon name="edit" size={14} /><span>{m.jobs.rename}</span>
 	</button>
 	{#if offersComparison(job)}
-		<button type="button" role="menuitem" onclick={compare}>
-			<Icon name="compare" size={14} />{m.newJob.compareAdd}
+		<button type="button" role="menuitem" class="menu-item" onclick={compare}>
+			<Icon name="compare" size={14} /><span>{m.newJob.compareAdd}</span>
 		</button>
 	{/if}
 	<div class="group" role="group" aria-label={m.shell.addToProject}>
@@ -114,7 +115,7 @@
 		{:else}
 			<div class="projects">
 				{#each projects as p (p.project.id)}
-					<button type="button" role="menuitem" class="project" onclick={() => addTo(p)}>
+					<button type="button" role="menuitem" class="menu-item no-icon" onclick={() => addTo(p)}>
 						<bdi>{p.project.name}</bdi>
 					</button>
 				{/each}
@@ -124,12 +125,12 @@
 	<button
 		type="button"
 		role="menuitem"
-		class="danger"
+		class="menu-item danger no-icon"
 		disabled={running}
 		title={running ? m.shell.pauseFirst : undefined}
 		onclick={remove}
 	>
-		{m.jobs.delete}
+		<span>{m.jobs.delete}</span>
 	</button>
 </ContextMenu>
 
@@ -138,43 +139,6 @@
 {/if}
 
 <style>
-	.target {
-		padding: var(--space-2);
-		border-bottom: 1px solid var(--line-soft);
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	button {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: 2rem;
-		padding: 0 var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	button:hover:not(:disabled) {
-		background: var(--wash);
-	}
-	/* The keyboard's place, told apart from the pointer's: the app's focus ring, inside the row. */
-	button:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-	}
-	/* Unavailable, yet legible: muted beside the bright items, with no hover. */
-	button:disabled {
-		color: var(--text-muted);
-		cursor: default;
-	}
-	.danger:not(:disabled) {
-		color: var(--danger-text);
-	}
 	.group {
 		display: grid;
 		padding: var(--space-1) 0;
@@ -195,16 +159,9 @@
 		max-height: 12rem;
 		overflow: hidden auto;
 	}
-	.project {
-		min-width: 0;
-		padding-left: calc(var(--space-2) + 14px + var(--space-2));
-	}
 	.note {
 		padding: var(--space-1) var(--space-2) var(--space-1)
 			calc(var(--space-2) + 14px + var(--space-2));
 		color: var(--text-muted);
-	}
-	bdi {
-		overflow-wrap: anywhere;
 	}
 </style>

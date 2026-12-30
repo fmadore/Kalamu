@@ -42,15 +42,3 @@
 		</button>
 	</p>
 {/if}
-
-<style>
-	/* As the job's other notices above its files. */
-	.banner {
-		margin: 0;
-		padding: var(--space-3) var(--space-5);
-		background: var(--warn-wash);
-		border-bottom: 1px solid var(--warn-border);
-		color: var(--warn-text);
-		font-size: var(--type-sm);
-	}
-</style>

@@ -105,16 +105,11 @@
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
 	}
-	.block > * {
-		margin: 0;
-	}
 	.summary-label {
 		color: var(--text-secondary);
 		font-weight: 500;
 	}
 	.copies {
-		list-style: none;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}

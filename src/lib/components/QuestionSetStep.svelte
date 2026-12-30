@@ -6,14 +6,16 @@
 	// nothing to see. Nothing is built here: the choices go into the set-ups, which Rust turns into
 	// the job's request.
 	import Icon from './Icon.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { SavedQuestions } from '#lib/bindings/SavedQuestions.js';
+	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import { go } from '#lib/nav.svelte.js';
 	import type { detailOf } from '#lib/newJob.js';
-	import { hasKey } from '#lib/readiness.js';
+	import { whyNot } from '#lib/taskChoices.svelte.js';
 
 	let {
 		catalog,
@@ -21,6 +23,7 @@
 		chosen,
 		model,
 		single,
+		choices,
 		resolution,
 		seen,
 		onchoose,
@@ -35,6 +38,8 @@
 		model: ModelInfo | undefined;
 		/** The only model offered: named, not asked. */
 		single: boolean;
+		/** What Rust offers, which says why that model cannot run now. */
+		choices: TaskChoices;
 		/** The level chosen; the model's usual one when none. */
 		resolution: string | undefined;
 		/** What the level of detail changes the reading of; nothing for texts and recordings. */
@@ -89,14 +94,10 @@
 	{#if single && model}
 		<!-- The only model: named, and the key it needs asked for, as a set-up's card does. -->
 		<p class="muted caption">{t.modelOne(model.name)}</p>
-		{#if !hasKey(model.provider)}
-			<p class="notice" role="status">
-				{m.newJob.noKey(providerNameOf(catalog, model.provider))}
-				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-					{m.newJob.summary.openKeys}
-				</button>
-			</p>
-		{/if}
+		<ModelBlocked
+			cannot={whyNot(choices, model.provider, model.id)}
+			provider={providerNameOf(catalog, model.provider)}
+		/>
 	{/if}
 	{#if levels.length > 1 && seen}
 		<details>
@@ -117,13 +118,11 @@
 <style>
 	.empty,
 	.hint {
-		margin: 0;
 		max-width: 70ch;
 		color: var(--text-secondary);
 	}
 	.hint {
 		display: block;
-		font-size: var(--type-xs);
 	}
 	.sets {
 		display: grid;

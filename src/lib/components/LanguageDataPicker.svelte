@@ -50,22 +50,21 @@
 	bind:open
 	label={m.settings.findLanguageData}
 	placeholder={m.settings.findLanguageData}
-	items="button"
 	width="26rem"
 	clipX
 	reveal
 	onenter={takeFirst}
 >
 	{#if disabled}
-		<p class="muted note">{m.settings.oneDownload}</p>
+		<p class="muted caption">{m.settings.oneDownload}</p>
 	{/if}
 	{#if found.length === 0}
-		<p class="muted note">{m.newJob.noLanguageFound}</p>
+		<p class="muted caption">{m.newJob.noLanguageFound}</p>
 	{:else}
 		<ul>
 			{#each found as item (item.id)}
 				<li>
-					<button {disabled} onclick={() => pick(item.id)}>
+					<button class="find-item" {disabled} onclick={() => pick(item.id)}>
 						<span class="name">{item.name}</span>
 						<span class="size num">{m.settings.size(item.bytes)}</span>
 						<Icon name="download" size={14} />
@@ -77,49 +76,12 @@
 </FindBox>
 
 <style>
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	button {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		background: none;
-		cursor: pointer;
-		color: var(--text-body);
-		font-size: var(--type-sm);
-		text-align: left;
-	}
-	button:hover:not(:disabled) {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	/* The keyboard's place, told apart from the pointer's: the app's focus ring, inside the row. */
-	button:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-		color: var(--text-bright);
-	}
-	/* Unavailable, yet legible: muted beside the bright items, with no hover. */
-	button:disabled {
-		color: var(--text-muted);
-		cursor: default;
-	}
 	.name {
 		flex: 1;
 		min-width: 0;
 	}
 	.size {
 		color: var(--text-muted);
-		font-size: var(--type-xs);
-	}
-	.note {
-		margin: var(--space-2) var(--space-3);
 		font-size: var(--type-xs);
 	}
 </style>

@@ -388,7 +388,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-bright);
 	}

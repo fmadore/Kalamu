@@ -145,9 +145,12 @@ test('an answer that is missing, or shows no passage, says what it is worth', as
 	await answer(main, 'Ouattara 2022', 'type').click();
 	await expect(opened(main)).toContainText('names no passage of the text');
 	await answer(main, 'Touré 2019', 'central_argument').click();
-	await expect(opened(main)).toContainText(
+	const since = opened(main).getByText(
 		'The text has been corrected here since the analysis read it.'
 	);
+	await expect(since).toBeVisible();
+	// On one line: the table's narrow column of checkboxes is not what sets its width.
+	expect((await since.boundingBox())!.height).toBeLessThan(30);
 	await expect(answer(main, 'Sow 2015', 'findings')).toContainText('Corrected by you');
 });
 

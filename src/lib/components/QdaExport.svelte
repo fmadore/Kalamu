@@ -59,7 +59,4 @@
 		display: grid;
 		gap: var(--space-2);
 	}
-	.qda > * {
-		margin: 0;
-	}
 </style>

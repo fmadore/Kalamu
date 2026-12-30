@@ -393,9 +393,6 @@
 		gap: var(--space-1);
 	}
 	ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 	}
 	.field-row {
@@ -436,10 +433,8 @@
 	}
 	.btn.icon {
 		width: var(--control-sm);
-		padding: 0;
 	}
 	textarea {
-		font-size: var(--type-sm);
 		min-height: 3.25rem;
 	}
 	.add {

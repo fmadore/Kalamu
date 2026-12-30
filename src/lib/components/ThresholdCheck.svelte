@@ -246,8 +246,7 @@
 		margin-top: var(--space-2);
 	}
 	table {
-		border-collapse: collapse;
-		font-size: var(--type-sm);
+		width: auto;
 		font-variant-numeric: tabular-nums;
 	}
 	th,
@@ -264,8 +263,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
 	}
 	@media (max-width: 40rem) {
 		.found {

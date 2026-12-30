@@ -93,7 +93,6 @@ export const dictionary: Messages['dictionary'] = {
 			`Envoyé à ${provider} avec votre clé, sous la forme d’un traitement d’analyse à part : son coût et ses réponses figurent dans Traitements. Rien n’est fusionné avant que vous l’acceptiez.`,
 		sendsHere: (provider: string) =>
 			`Lu sur cet ordinateur par ${provider}, sous la forme d’un traitement d’analyse à part : ses réponses figurent dans Traitements. Rien n’est envoyé, et rien n’est fusionné avant que vous l’acceptiez.`,
-		noKey: (provider: string) => `Ajoutez d’abord une clé pour ${provider} dans Paramètres.`,
 		economy: 'Mode économique : moitié prix, réponse dans la journée',
 		cost: (usd: string) => `Environ ${usd}.`,
 		costHere: 'Rien à payer, sur cet ordinateur.',

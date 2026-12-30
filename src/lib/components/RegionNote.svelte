@@ -314,9 +314,6 @@
 	.region-note.moved {
 		bottom: auto;
 	}
-	p {
-		margin: 0;
-	}
 	/* A long block's words scroll on their own, so the buttons under them stay in view. */
 	.said {
 		display: grid;

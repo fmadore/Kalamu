@@ -49,9 +49,6 @@
 		color: var(--text-secondary);
 	}
 	.same {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}

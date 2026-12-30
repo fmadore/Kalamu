@@ -99,17 +99,11 @@
 		gap: var(--space-3);
 		justify-items: start;
 	}
-	p {
-		margin: 0;
-	}
 	ul {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	li {

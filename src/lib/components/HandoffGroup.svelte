@@ -212,13 +212,9 @@
 		border-bottom: 1px solid var(--line);
 	}
 	summary {
-		display: flex;
-		align-items: center;
 		gap: var(--space-2);
 		min-height: var(--control-md);
-		cursor: pointer;
 		color: var(--text-bright);
-		font-size: var(--type-sm);
 	}
 	summary .num {
 		color: var(--text-muted);
@@ -265,9 +261,6 @@
 	.readings {
 		display: grid;
 		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.readings li {
 		display: flex;

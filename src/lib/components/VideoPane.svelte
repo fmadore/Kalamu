@@ -279,7 +279,6 @@
 		font-size: var(--type-sm);
 	}
 	.card p {
-		margin: 0;
 		max-width: 40ch;
 	}
 	.btn.on-stage {

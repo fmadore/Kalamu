@@ -137,7 +137,7 @@
 {#if card.rejected.length > 0}
 	<div class="aside">
 		<p>{card.quotes.length > 0 ? c.alsoNotInText : c.notInText}</p>
-		<ul class="rejected">
+		<ul class="rejected bulleted">
 			{#each card.rejected as words, n (n)}<li class="own-direction" lang="">{words}</li>{/each}
 		</ul>
 	</div>
@@ -186,24 +186,16 @@
 		gap: var(--space-2);
 		font-family: var(--font-ui);
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-		font-weight: 600;
-		color: var(--text-bright);
-	}
 	.notes {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-2);
 	}
 	.notes .chip {
-		margin: 0;
 		font-family: var(--font-ui);
 	}
 	.note {
 		flex-basis: 100%;
-		margin: 0;
 		font-size: var(--type-md);
 		color: var(--text-body);
 	}
@@ -213,9 +205,6 @@
 		color: var(--text-secondary);
 	}
 	.quotes {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -249,7 +238,6 @@
 	}
 	.btn.icon {
 		width: var(--control-sm);
-		padding: 0;
 	}
 	/* What to look at before trusting the quotation above it. */
 	.check {
@@ -268,7 +256,6 @@
 	/* The model's words, in no quotation marks and under no rule: they are not the text's. */
 	.rejected {
 		margin: var(--space-1) 0 0;
-		padding-inline-start: var(--space-4);
 		color: var(--text-secondary);
 	}
 	.card-actions {

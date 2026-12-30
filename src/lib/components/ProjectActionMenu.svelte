@@ -122,12 +122,12 @@
 	>
 		{#each items as item (item.id)}
 			{#if item.separated}
-				<div class="sep" role="separator"></div>
+				<div class="menu-line" role="separator"></div>
 			{/if}
 			<button
 				type="button"
 				role="menuitem"
-				class={['item', { danger: item.danger, 'no-icon': hasIcons && !item.icon }]}
+				class={['menu-item', { danger: item.danger, 'no-icon': hasIcons && !item.icon }]}
 				disabled={item.disabled}
 				aria-disabled={item.disabled ? undefined : item.ariaDisabled}
 				aria-describedby={item.describedBy}
@@ -154,52 +154,8 @@
 	.trigger :global(.icon) {
 		color: var(--text-secondary);
 	}
-	.item {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: 2rem;
-		padding: var(--space-1) var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.item span {
-		min-width: 0;
-		overflow-wrap: break-word;
-	}
-	/* An iconless row in a menu with icons reserves the 14px icon slot and gap. */
-	.item.no-icon {
-		padding-inline-start: calc(var(--space-2) + 14px + var(--space-2));
-	}
-	.item:hover:not(:disabled):not([aria-disabled='true']) {
-		background: var(--wash);
-	}
-	/* The keyboard's place, told apart from the pointer's: the app's focus ring, inside the row. */
-	.item:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-	}
-	/* Unavailable, yet legible: muted beside the bright items, with no hover. */
-	.item:disabled {
-		color: var(--text-muted);
-		cursor: default;
-	}
-	.item[aria-disabled='true'] {
-		color: var(--text-muted);
+	/* One that says why it cannot be chosen now, where it is still reached. */
+	.menu-item[aria-disabled='true'] {
 		cursor: not-allowed;
-	}
-	.danger:not(:disabled):not([aria-disabled='true']) {
-		color: var(--danger-text);
-	}
-	.sep {
-		height: 0;
-		margin: var(--space-1) 0;
-		border-top: 1px solid var(--line-soft);
 	}
 </style>

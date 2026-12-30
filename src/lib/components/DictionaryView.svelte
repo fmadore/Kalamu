@@ -198,7 +198,7 @@
 		<p class="coverage num">{m.dictionary.coverage(view.documents_read, view.documents)}</p>
 		<div class="table-filters">
 			{#if view.namespaces.length > 0}
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.dictionary.field}</span>
 					<select
 						value={namespace}
@@ -217,7 +217,7 @@
 				</label>
 			{/if}
 			{#if collections.length > 0}
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.dictionary.scope}</span>
 					<select bind:value={scope}>
 						<option value="">{m.dictionary.wholeProject}</option>
@@ -238,7 +238,7 @@
 					aria-label={m.dictionary.search}
 				/>
 			</label>
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.dictionary.show}</span>
 				<select bind:value={filter}>
 					{#each filters as f (f)}
@@ -373,24 +373,10 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
-	h2 {
-		margin: 0;
-	}
-	.lede,
 	.coverage {
-		margin: 0;
 		max-width: 48rem;
-	}
-	.coverage {
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
-	}
-	.pick {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
 	}
 	tr.details td {
 		background: var(--surface-2);

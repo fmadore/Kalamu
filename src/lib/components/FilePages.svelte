@@ -130,7 +130,6 @@
 	}
 	p {
 		flex-basis: 100%;
-		margin: 0;
 		font-size: var(--type-xs);
 	}
 	.wrong {

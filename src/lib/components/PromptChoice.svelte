@@ -119,7 +119,6 @@
 		gap: var(--space-3);
 		align-items: start;
 		padding: var(--space-3) var(--space-4);
-		border-top: 1px solid var(--line);
 		cursor: pointer;
 		transition: background-color 120ms ease-out;
 	}
@@ -183,7 +182,6 @@
 		width: 100%;
 	}
 	.chosen-desc {
-		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
@@ -193,7 +191,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-2);
 		align-items: baseline;
-		margin: 0;
 		font-size: var(--type-xs);
 	}
 	/* Contrast themes drop the ring of the card chosen: an edge in the theme's highlight. */

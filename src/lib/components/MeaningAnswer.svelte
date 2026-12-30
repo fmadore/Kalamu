@@ -272,7 +272,7 @@
 				<div class="unchecked" role="note">
 					<p class="strong">{t.unchecked}</p>
 					<p>{t.uncheckedNote}</p>
-					<ul>
+					<ul class="bulleted">
 						{#each answer.unchecked as u, i (i)}<li class="own-direction">{u}</li>{/each}
 					</ul>
 				</div>
@@ -321,17 +321,10 @@
 		gap: var(--space-1);
 		justify-items: start;
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	h4 {
 		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
-	}
-	p {
-		margin: 0;
 	}
 	.caption {
 		max-width: 44rem;
@@ -354,9 +347,6 @@
 	.passages {
 		display: grid;
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.sentence {
 		color: var(--text-bright);
@@ -368,8 +358,6 @@
 		display: grid;
 		gap: 1px;
 		margin: var(--space-1) 0 0;
-		padding: 0;
-		list-style: none;
 	}
 	.quote,
 	.passage {
@@ -425,10 +413,6 @@
 		background: var(--warn-wash);
 		color: var(--warn-text);
 		font-size: var(--type-sm);
-	}
-	.unchecked ul {
-		margin: 0;
-		padding-left: 1.1rem;
 	}
 	.strong {
 		font-weight: 600;

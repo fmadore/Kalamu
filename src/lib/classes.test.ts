@@ -3,7 +3,8 @@
 // in two, or a class renamed on one side only (the dictionary's grey buttons), and nothing else
 // says so: Svelte warns of a rule that no element matches, never of the reverse. What only a
 // script looks for is a `data-` attribute (`data-row`, `data-remove`), not a class. And `app.css`
-// keeps no class that nothing names.
+// keeps no class that nothing names, nor does a component say again what `app.css` says of the
+// same selector: a copy no longer follows when the shared one changes.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { parse, parseCss } from 'svelte/compiler';
@@ -117,10 +118,38 @@ function named(fragment: unknown): Named {
 	return all;
 }
 
-const shared = styled(parseCss(readFileSync('src/app.css', 'utf8')));
+/** A rule's selectors, and its declarations as `property: value`. */
+interface Rule {
+	selectors: string[];
+	says: string[];
+}
+
+/** The rules of a style sheet that hold whatever the window: those inside `@media` are left out. */
+function rules(source: string, sheet: unknown): Rule[] {
+	const written = (n: Node) =>
+		source.slice(n.start as number, n.end as number).replace(/\s+/g, ' ');
+	return (((sheet as Node | null)?.children ?? []) as Node[])
+		.filter((n) => n.type === 'Rule')
+		.map((n) => ({
+			selectors: ((n.prelude as Node).children as Node[]).map(written),
+			says: ((n.block as Node).children as Node[])
+				.filter((d) => d.type === 'Declaration')
+				.map((d) => `${d.property}: ${(d.value as string).replace(/\s+/g, ' ')}`)
+		}));
+}
+
+const appCss = readFileSync('src/app.css', 'utf8');
+const appSheet = parseCss(appCss);
+const shared = styled(appSheet);
 const parsed = COMPONENTS.map((file) => {
-	const root = parse(readFileSync(file, 'utf8'), { modern: true });
-	return { file, own: styled(root.css), names: named(root.fragment) };
+	const source = readFileSync(file, 'utf8');
+	const root = parse(source, { modern: true });
+	return {
+		file,
+		own: styled(root.css),
+		names: named(root.fragment),
+		rules: rules(source, root.css)
+	};
 });
 
 describe('the classes the components name', () => {
@@ -153,5 +182,35 @@ describe('app.css', () => {
 		/** Set by a script on the page while a pane's edge is dragged. */
 		const byScript = ['resizing'];
 		expect([...shared].filter((c) => !used.has(c) && !byScript.includes(c))).toEqual([]);
+	});
+
+	it('is not said again by a component, of the same selector', () => {
+		/** What each selector is left with: the last value of each property. */
+		const said = new Map<string, Map<string, string>>();
+		for (const { selectors, says } of rules(appCss, appSheet))
+			for (const selector of selectors) {
+				const all = said.get(selector) ?? new Map<string, string>();
+				for (const one of says) all.set(one.slice(0, one.indexOf(':')), one);
+				said.set(selector, all);
+			}
+		const again = parsed.flatMap(({ file, rules }) =>
+			rules.flatMap(({ selectors, says }) =>
+				says
+					.filter((one) =>
+						selectors.every((s) => said.get(s)?.get(one.slice(0, one.indexOf(':'))) === one)
+					)
+					.map((one) => `${file}: ${selectors.join(', ')} { ${one} }`)
+			)
+		);
+		expect(again).toEqual([]);
+	});
+
+	it('is what makes a list plain, never the component it is in', () => {
+		const plain = parsed.flatMap(({ file, rules }) =>
+			rules
+				.filter(({ says }) => says.includes('list-style: none'))
+				.map(({ selectors }) => `${file}: ${selectors.join(', ')}`)
+		);
+		expect(plain).toEqual([]);
 	});
 });
