@@ -366,7 +366,13 @@ fn not_approved(ctx: &Ctx, why: NotApproved) -> CliError {
         )),
         NotApproved::Blocked(blockers) => match blockers.into_iter().next() {
             Some(HandoffBlocker::KeptHere { project, provider }) => {
-                EngineError::KeptHere { project, provider }.into()
+                let document = None;
+                EngineError::KeptHere {
+                    project,
+                    provider,
+                    document,
+                }
+                .into()
             }
             Some(HandoffBlocker::Model(missing)) => {
                 let model = said::model_name(ctx.shell, &missing.provider, &missing.model);

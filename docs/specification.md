@@ -1696,8 +1696,13 @@ analysed, compared. A **project** keeps it together
   asked, every preparation or question of the search by meaning, and every sample's next step
   that would send a kept project's document elsewhere. A document is told by its link to the
   project, by its bytes (the same file wherever it lies, however the job was made, and each
-  picture of a document made of several), and through every text frozen from its results; a job
-  of a kept and an open project's documents is refused. A job linked to a kept project after it
+  picture of a document made of several), by the recording paired with an imported transcript, and
+  through every text frozen from its results; a job
+  of a kept and an open project's documents is refused. So is what an open project sends outside
+  a job (a synthesis, a brief, an answer from the passages found, its search by meaning
+  prepared) or sums up in one (its dictionary's proposals) when some of it was read from a
+  document the kept project has too, in a sentence naming that document: what was read from its
+  other documents goes on. A job linked to a kept project after it
   was made can no longer send; what was read before the lock stays. A job sending a project's
   documents when it is kept pauses, the calls in flight kept, and a preparation for the search by
   meaning stops after the batch in flight.

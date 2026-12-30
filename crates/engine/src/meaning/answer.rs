@@ -30,10 +30,10 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{Meaning, MeaningError};
-use crate::EngineError;
 use crate::asked::Waiting;
 use crate::control::lock;
 use crate::project_call::{ProjectCall, ProjectCallError};
+use crate::{EngineError, ReadFrom};
 
 /// An answer the researcher asks for: the search whose question and passages it is written from,
 /// and the model that writes it.
@@ -160,6 +160,8 @@ struct Plan {
     key: CacheKey,
     query: String,
     found: Vec<FoundPassage>,
+    /// The results the passages were read from.
+    read_from: ReadFrom,
     passages: Passages,
 }
 
@@ -179,7 +181,8 @@ impl Meaning {
     }
 
     /// The search's question and passages and the request that sends them, or why it cannot be
-    /// made: a search no longer kept, or a model that does not analyse text.
+    /// made: a search no longer kept, a model that does not analyse text, or one off this
+    /// computer for passages of a document kept on it.
     fn plan(&self, project: ProjectId, ask: &AnswerAsk) -> Result<Plan, MeaningError> {
         let Searched {
             query,
@@ -204,6 +207,11 @@ impl Meaning {
         if !takes_text {
             return Err(cannot());
         }
+        let read = |f: &FoundPassage| (f.passage.job_id, f.passage.source_id);
+        let read_from = ReadFrom::Results(found.iter().map(read).collect());
+        self.engine
+            .check_kept_text(project, &ask.provider, &read_from)
+            .map_err(refused)?;
         let texts: Vec<String> = found.iter().map(|f| f.text.clone()).collect();
         let passages = Passages::new(&texts);
         let numbered = passages.numbered();
@@ -241,6 +249,7 @@ impl Meaning {
             key,
             query,
             found,
+            read_from,
             passages,
         })
     }
@@ -301,11 +310,13 @@ impl Meaning {
             key,
             query,
             found,
+            read_from,
             passages,
         } = plan;
         let placed = passages.clone();
         let call = ProjectCall {
             project,
+            read_from,
             provider,
             setup,
             schema: asked::schema(),
@@ -344,16 +355,28 @@ impl Meaning {
     }
 }
 
+/// A refusal of the engine's before anything is sent, as the search by meaning says it.
+pub(super) fn refused(e: EngineError) -> MeaningError {
+    match e {
+        EngineError::KeptHere {
+            project,
+            provider,
+            document,
+        } => MeaningError::KeptHere {
+            project,
+            provider,
+            document,
+        },
+        EngineError::Consent { provider, name } => MeaningError::Consent { provider, name },
+        EngineError::Store(e) => MeaningError::Store(e),
+        e => MeaningError::Provider(ProviderError::Other(e.to_string())),
+    }
+}
+
 /// Why an answer was not written, as the search by meaning says it.
 fn meaning_error(e: ProjectCallError) -> MeaningError {
     match e {
-        ProjectCallError::Refused(EngineError::KeptHere { project, provider }) => {
-            MeaningError::KeptHere { project, provider }
-        }
-        ProjectCallError::Refused(EngineError::Consent { provider, name }) => {
-            MeaningError::Consent { provider, name }
-        }
-        ProjectCallError::Refused(e) => MeaningError::Provider(ProviderError::Other(e.to_string())),
+        ProjectCallError::Refused(e) => refused(e),
         ProjectCallError::Store(e) => MeaningError::Store(e),
         ProjectCallError::MonthCeiling => MeaningError::MonthCeiling,
         ProjectCallError::MissingKey(p) => MeaningError::MissingKey(p),

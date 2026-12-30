@@ -152,9 +152,11 @@ Rules that keep this modular:
   them.
 - **A project kept on this computer is refused work that leaves it, in the engine.** Every path
   that makes or starts work (a job created, started, resumed or retried, a workflow run or step,
-  a passage or region asked, the search by meaning, an answer from its passages, a sample's next step) asks `kept.rs` before
-  it sends, through `reach()` and the projects the shell gives the engine
-  (`SourceDocuments::kept_here`); the shell asks the same before consent. A command that keeps a
+  a passage or region asked, the search by meaning, an answer from its passages, a synthesis or a
+  brief, a sample's next step) asks `kept.rs` before it sends, through `reach()` and the projects
+  the shell gives the engine (`SourceDocuments::kept_here`). What a job does not hold says what it
+  was read from (`ReadFrom`), so a document of a kept project is refused in an open one too; when
+  that is not known, every document of the project is asked about. A command that keeps a
   project, or puts a file or a job in one, then calls `Engine::pause_kept_jobs`, which stops what
   was sending. A new way of making
   work asks it too, with a test in `tests/kept.rs`

@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{Meaning, MeaningError, MeaningProgress, Ready};
+use crate::ReadFrom;
 use crate::control::lock;
 
 /// Longest side in pixels for images and rendered PDF pages sent to the multimodal embedder.
@@ -278,6 +279,17 @@ impl Meaning {
         };
         let space = choice.space.clone();
         let plan = self.plan_media(ready.project, &space)?;
+        let read_from = |parts: &[PlannedPart]| {
+            ReadFrom::Documents(
+                parts
+                    .iter()
+                    .map(|p| plan.documents[p.doc_index].id)
+                    .collect(),
+            )
+        };
+        if let Err(e) = self.check_kept_part(&ready, &read_from(&plan.pending)) {
+            return Err(self.failed_before(&ready, e));
+        }
 
         let mut run = EmbeddingRun {
             id: 0,
@@ -312,6 +324,10 @@ impl Meaning {
 
         for part in &plan.pending {
             if stop.is_stopped() {
+                break;
+            }
+            if let Err(e) = self.check_kept_part(&ready, &read_from(std::slice::from_ref(part))) {
+                failure = Some(e);
                 break;
             }
             let doc = &plan.documents[part.doc_index];

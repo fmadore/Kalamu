@@ -127,6 +127,7 @@ pub use imported::{
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};
+pub use kept::{ReadFrom, SharedDocument};
 pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
 pub use meaning::{

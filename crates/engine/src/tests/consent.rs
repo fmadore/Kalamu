@@ -509,6 +509,7 @@ async fn a_synthesis_across_interviews_and_a_brief_are_refused_without_consent()
     let engine = f.meaning.engine.clone();
     let synthesis = || crate::ThemeSynthesisRequest {
         project_id: f.project,
+        read_from: crate::ReadFrom::Project,
         theme: "Land".into(),
         passages: vec![crate::CrossPassage {
             document_name: "Awa".into(),
@@ -524,6 +525,7 @@ async fn a_synthesis_across_interviews_and_a_brief_are_refused_without_consent()
     };
     let brief = || crate::NextInterviewRequest {
         project_id: f.project,
+        read_from: crate::ReadFrom::Project,
         research_question: None,
         guide: None,
         covered_themes: vec![("Land".into(), 1)],

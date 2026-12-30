@@ -210,9 +210,6 @@ pub async fn synthesise_theme(
     id: String,
     ask: SynthesisAsk,
 ) -> CmdResult<ThemeSynthesisResult> {
-    state
-        .engine
-        .check_kept_project_provider(ask.project, &ask.provider)?;
     let built = Built::of(&state);
     let request = super::off_thread(move || built.synthesis(ask)).await?;
     Ok(state
@@ -240,9 +237,6 @@ pub async fn next_interview_brief(
     id: String,
     ask: BriefAsk,
 ) -> CmdResult<NextInterviewBrief> {
-    state
-        .engine
-        .check_kept_project_provider(ask.project, &ask.provider)?;
     let built = Built::of(&state);
     let request = super::off_thread(move || built.brief(ask)).await?;
     Ok(state

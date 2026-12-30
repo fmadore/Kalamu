@@ -12,6 +12,7 @@ use super::*;
 
 mod decision;
 mod pages;
+mod shared;
 
 /// The fixture (whose provider is a company's service) with its projects given to the engine,
 /// and one project, *Entretiens*, not kept yet.
@@ -735,6 +736,52 @@ async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_co
     assert_eq!(here.calls(), 1);
 }
 
+/// The passages found come from a document a kept project has too: a model off this computer is
+/// refused them, its estimate as its answer, and one on it is not.
+#[tokio::test]
+async fn an_answer_from_passages_of_a_document_kept_elsewhere_is_refused_too() {
+    use crate::meaning::answer::tests::{Answerer, asking, catalog};
+    use crate::meaning::tests::{ask, fixture_with};
+    use kalamu_core::ProjectStore;
+
+    let cloud = Answerer::new("answers", Reach::Cloud);
+    let here = Answerer::new("nearby", Reach::ThisComputer);
+    let providers: Vec<Arc<dyn kalamu_core::Provider>> = vec![cloud.clone(), here.clone()];
+    let f = fixture_with(3, providers, catalog(&["answers", "nearby"]));
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    let report = f.store.documents(f.project).unwrap_or_default();
+    let kept = projects
+        .create("Entretiens", "")
+        .and_then(|made| projects.set_kept_here(made.id, true))
+        .unwrap_or_else(|e| panic!("{e}"));
+    projects
+        .add_documents(kept.id, vec![report[0].source.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    f.choose("offline");
+    f.prepare().await.unwrap_or_else(|e| panic!("{e}"));
+    let found = f
+        .meaning
+        .search(f.project, ask("mosque"))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let to_cloud = asking(&found, "answers");
+    let estimate = f.meaning.answer_estimate(f.project, &to_cloud).err();
+    let answer = f.meaning.answer(f.project, to_cloud).await.err();
+    for refused in [estimate, answer] {
+        let refused = refused.unwrap_or_else(|| panic!("not refused"));
+        assert_eq!(refused.code(), "project.kept_here");
+        let said = refused.to_string();
+        assert!(said.contains("“Report” is also in “Entretiens”"), "{said}");
+    }
+    assert_eq!(cloud.calls(), 0);
+    let near = asking(&found, "nearby");
+    assert!(f.meaning.answer(f.project, near).await.is_ok());
+}
+
 #[tokio::test]
 async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
     let s = with_server(Reach::Network, "http://192.168.1.20:11434");
@@ -1083,6 +1130,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
         k.f.engine
             .estimate_theme_synthesis(&crate::ThemeSynthesisRequest {
                 project_id: k.project,
+                read_from: crate::ReadFrom::Project,
                 theme: "Land".into(),
                 passages: vec![crate::CrossPassage {
                     document_name: "Awa".into(),
@@ -1101,6 +1149,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
         k.f.engine
             .estimate_next_interview(&crate::NextInterviewRequest {
                 project_id: k.project,
+                read_from: crate::ReadFrom::Project,
                 research_question: None,
                 guide: None,
                 covered_themes: vec![("Land".into(), 1)],

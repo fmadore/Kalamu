@@ -437,6 +437,7 @@ fn trade(project: ProjectId) -> ThemeSynthesisRequest {
     };
     ThemeSynthesisRequest {
         project_id: project,
+        read_from: kalamu_engine::ReadFrom::Project,
         theme: "Trade".into(),
         passages: vec![
             passage("Interview 1", "the caravans came every spring"),
@@ -492,6 +493,7 @@ async fn a_synthesis_and_a_brief_go_through_the_engine_only_once_agreed_and_neve
 
     let brief = NextInterviewRequest {
         project_id: p,
+        read_from: kalamu_engine::ReadFrom::Project,
         research_question: Some("How did trade change?".into()),
         guide: None,
         covered_themes: vec![("Trade".into(), 2)],
@@ -527,6 +529,28 @@ async fn a_synthesis_and_a_brief_go_through_the_engine_only_once_agreed_and_neve
             .code(),
         Code::KeptHere
     );
+
+    // The same letters in a project that is not kept: refused there too, the estimate as the
+    // call, in a sentence naming the document and the project that keeps it.
+    let job = shell.engine.jobs().unwrap()[0].id.to_string();
+    ok(&shell, &["new", "Presse"]);
+    ok(&shell, &["link", "presse", &job[..8]]);
+    let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+    let projects = projects.list().unwrap();
+    let open = projects.iter().find(|p| p.project.name == "Presse");
+    let open = open.unwrap().project.id;
+    for estimate_only in [true, false] {
+        let mut shared = trade(open);
+        shared.theme = "Gold".into();
+        let refused = themes::synthesise(&shell, shared, estimate_only, true, OUT).unwrap_err();
+        assert_eq!(refused.code(), Code::KeptHere);
+        assert!(
+            refused
+                .to_string()
+                .contains("also in “Letters”, which is kept"),
+            "{refused}"
+        );
+    }
     assert_eq!(s.calls(), read + 2);
 }
 

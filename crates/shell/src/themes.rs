@@ -5,7 +5,7 @@
 //! make the same request, its cache key included, from either shell.
 
 use kalamu_core::{ProjectId, ProviderId};
-use kalamu_engine::{CrossPassage, NextInterviewRequest, ThemeSynthesisRequest};
+use kalamu_engine::{CrossPassage, NextInterviewRequest, ReadFrom, ThemeSynthesisRequest};
 use kalamu_projects::{ThemeMatrix, ThemeRow};
 
 use super::projects::NotRead;
@@ -73,8 +73,15 @@ pub fn synthesis_request(
     model: String,
     counter_reading: bool,
 ) -> ThemeSynthesisRequest {
+    let read_from = row
+        .cells
+        .values()
+        .flat_map(|cell| cell.quotations.iter())
+        .map(|q| (q.job_id, q.source_id))
+        .collect();
     ThemeSynthesisRequest {
         project_id: project,
+        read_from: ReadFrom::Results(read_from),
         theme: row.name.clone(),
         passages: passages(row),
         language: Some(language),
@@ -127,8 +134,13 @@ pub fn brief_request(
         .map(|l| l.join("\n"));
     let mut absent: Vec<String> = matrix.absent_guide_themes.keys().cloned().collect();
     absent.sort_by(|a, b| crate::collate::interface_order(a, b));
+    let read_from = matrix
+        .documents
+        .iter()
+        .filter_map(|d| Some((d.job_id?, d.source_id?)));
     NextInterviewRequest {
         project_id: project,
+        read_from: ReadFrom::Results(read_from.collect()),
         research_question: asked
             .research_question
             .as_deref()
@@ -197,6 +209,11 @@ mod tests {
             f.asked.counter_reading,
         );
         assert_eq!(serde_json::to_value(&synthesis).unwrap(), f.synthesis);
+        // What it was read from goes with it and is not written: each quotation's result.
+        let ReadFrom::Results(read) = &synthesis.read_from else {
+            panic!("{:?}", synthesis.read_from)
+        };
+        assert_eq!(read.len(), synthesis.passages.len());
         let brief = brief_request(
             project,
             &f.matrix,

@@ -114,9 +114,15 @@ fn open(shell: &Shell) -> Result<Arc<Meaning>, CliError> {
 /// The search by meaning's refusal as the command line says it.
 fn refused(e: MeaningError) -> CliError {
     match e {
-        MeaningError::KeptHere { project, provider } => {
-            CliError::Engine(EngineError::KeptHere { project, provider })
-        }
+        MeaningError::KeptHere {
+            project,
+            provider,
+            document,
+        } => CliError::Engine(EngineError::KeptHere {
+            project,
+            provider,
+            document,
+        }),
         MeaningError::Consent { provider, name } => {
             CliError::Engine(EngineError::Consent { provider, name })
         }
@@ -568,10 +574,8 @@ fn answer(
     allow_send: bool,
     out: Out,
 ) -> Result<Code, CliError> {
+    // A project kept on this computer was refused with the estimate.
     let provider: ProviderId = ask.provider.clone();
-    shell
-        .engine
-        .check_kept_project_provider(project, &provider)?;
     agree_to_send(shell, &provider, "the passages found", allow_send, out)?;
     let answer = wait(meaning.answer(project, ask)).map_err(refused)?;
     for sentence in &answer.sentences {

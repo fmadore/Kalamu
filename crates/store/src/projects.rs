@@ -14,7 +14,7 @@ use kalamu_core::{
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 
-use super::{Cached, SqliteStore, checks, corrupt, db, documents, to_json};
+use super::{Cached, SqliteStore, checks, corrupt, db, dictionary, documents, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE projects (
@@ -320,6 +320,10 @@ impl ProjectStore for SqliteStore {
             .execute("DELETE FROM projects WHERE id = ?1", [pid.to_string()])
             .map_err(db)?;
         found(changed)
+    }
+
+    fn dictionary_texts(&self) -> Result<Vec<(ProjectId, String)>, StoreError> {
+        dictionary::texts(self)
     }
 
     fn put_collection(&self, collection: &Collection) -> Result<(), StoreError> {

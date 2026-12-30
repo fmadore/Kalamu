@@ -74,7 +74,9 @@ provider before: it refuses every such job, workflow, dictionary proposal, passa
 again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
 offers only the engines on this computer. A server at an address of this computer that you said
 leads to another computer counts as on a network here too. It recognises the project's documents by their links to
-the project and by their files' content. A job that is sending its documents when you keep it, or a
+the project and by their files' content, whichever project asks: a document that is also in another
+of your projects is not sent from there either, nor what was read from it, in a synthesis, a brief,
+an answer from the passages found, a dictionary proposal or a search by meaning. A job that is sending its documents when you keep it, or a
 preparation of its search by meaning, stops: what had already gone is not recalled
 from the provider, and its answers are kept. Keeping or lifting it sends nothing. The setting and the day it was set are
 kept in the job database, written into each result's `provenance.json`, and carried in a project

@@ -93,6 +93,27 @@ where
     s.parse::<T>().map_err(corrupt)
 }
 
+/// The texts each request sent, by the SHA-256 of each, with the project they were written of.
+pub(crate) fn texts(store: &SqliteStore) -> Result<Vec<(ProjectId, String)>, StoreError> {
+    let conn = store.conn();
+    let mut stmt = conn
+        .prepare(
+            "SELECT r.project_id, json_extract(g.value, '$.sha256')
+             FROM dictionary_requests r, json_each(r.data, '$.groups') g
+             WHERE json_extract(g.value, '$.sha256') IS NOT NULL
+             ORDER BY r.created_at, r.rowid",
+        )
+        .map_err(db)?;
+    let rows = stmt
+        .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))
+        .map_err(db)?;
+    rows.map(|row| {
+        let (project, sha256) = row.map_err(db)?;
+        Ok((parse(&project)?, sha256))
+    })
+    .collect()
+}
+
 impl DictionaryStore for SqliteStore {
     fn put_entries(&self, entries: &[Entry]) -> Result<(), StoreError> {
         let mut conn = self.conn();

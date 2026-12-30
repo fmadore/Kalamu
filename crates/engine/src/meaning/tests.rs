@@ -560,6 +560,48 @@ async fn a_project_kept_on_this_computer_sends_neither_its_text_nor_a_question_e
     ));
 }
 
+/// A document of the project that a kept project has too: a preparation that would send its text
+/// is refused before its first call, and the run's record names the document and that project.
+#[tokio::test]
+async fn a_document_a_kept_project_has_too_is_not_sent_to_prepare_another_s_search() {
+    let f = fixture(2);
+    let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    let interview = read_document(&f.store, f.project, "interview", 3);
+    let source = |id: DocumentId| {
+        let documents = f.store.documents(f.project).unwrap();
+        documents.into_iter().find(|d| d.id == id).unwrap().source
+    };
+    let kept = projects.create("Entretiens", "").unwrap().id;
+    projects
+        .add_documents(kept, vec![source(interview)], None)
+        .unwrap();
+    projects.set_kept_here(kept, true).unwrap();
+
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    let refused = f.prepare().await.err().unwrap();
+    assert_eq!(refused.code(), "project.kept_here");
+    let said = refused.to_string();
+    assert!(
+        said.contains("“Interview” is also in “Entretiens”, which is kept on this computer"),
+        "{said}"
+    );
+    assert!(f.cloud.calls().is_empty(), "not even the report's pages");
+    let run = f.store.embedding_runs(f.project).unwrap()[0].clone();
+    assert_eq!(run.state, EmbeddingRunState::Failed);
+    assert_eq!(run.error.as_deref(), Some("project.kept_here"));
+    assert_eq!(run.detail.as_deref(), Some("“Interview”, “Entretiens”"));
+
+    // Taken out of the project, the rest is prepared; a question of it goes to the same model.
+    projects.delete_documents(f.project, &[interview]).unwrap();
+    let run = f.prepare().await.unwrap();
+    assert_eq!((run.state, run.chunks), (EmbeddingRunState::Done, 2));
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+}
+
 /// The project is kept while its text is being prepared: what was embedded is kept, and the next
 /// batch is not sent.
 #[tokio::test]

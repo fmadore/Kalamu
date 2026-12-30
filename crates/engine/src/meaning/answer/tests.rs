@@ -58,6 +58,12 @@ impl Answerer {
         queue.extend(answers.iter().map(|a| a.to_string()));
     }
 
+    /// The first calls answer with `errors`, each call after `delay`.
+    pub(crate) fn fail_slowly(&self, delay: Duration, errors: Vec<ProviderError>) {
+        *self.delay.lock().unwrap() = delay;
+        self.errors.lock().unwrap().extend(errors);
+    }
+
     pub(crate) fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
     }

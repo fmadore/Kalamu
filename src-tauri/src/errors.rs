@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use kalamu_core::{ProviderError, WorkflowError};
-use kalamu_engine::EngineError;
+use kalamu_engine::{EngineError, SharedDocument};
 use kalamu_prompts::PromptError;
 use serde::Serialize;
 use ts_rs::TS;
@@ -54,6 +54,21 @@ impl AppError {
             step: None,
             params: (!params.is_empty()).then_some(params),
         }
+    }
+
+    /// Work refused for a project kept on this computer: the interface words it, naming the
+    /// project and the provider and, for a text of another project, the document both have and
+    /// how many more.
+    fn kept_here(project: String, provider: String, document: Option<SharedDocument>) -> Self {
+        let shared = document
+            .into_iter()
+            .flat_map(|d| [("document", d.title), ("others", d.others.to_string())]);
+        Self::with(
+            id::KEPT_HERE,
+            [("project", project), ("provider", provider)]
+                .into_iter()
+                .chain(shared),
+        )
     }
 }
 
@@ -112,10 +127,11 @@ impl From<EngineError> for AppError {
                 Self::with(e.code(), [("name", name.clone())])
             }
             // A project kept on this computer: the interface words it, naming both.
-            EngineError::KeptHere { project, provider } => Self::with(
-                id::KEPT_HERE,
-                [("project", project), ("provider", provider)],
-            ),
+            EngineError::KeptHere {
+                project,
+                provider,
+                document,
+            } => Self::kept_here(project, provider, document),
             e => Self::new(e.code(), e),
         }
     }
@@ -268,10 +284,11 @@ impl From<kalamu_search::SearchError> for AppError {
 impl From<kalamu_engine::MeaningError> for AppError {
     fn from(e: kalamu_engine::MeaningError) -> Self {
         match e {
-            kalamu_engine::MeaningError::KeptHere { project, provider } => Self::with(
-                id::KEPT_HERE,
-                [("project", project), ("provider", provider)],
-            ),
+            kalamu_engine::MeaningError::KeptHere {
+                project,
+                provider,
+                document,
+            } => Self::kept_here(project, provider, document),
             kalamu_engine::MeaningError::Consent { provider, .. } => {
                 Self::new(id::CONSENT, provider)
             }

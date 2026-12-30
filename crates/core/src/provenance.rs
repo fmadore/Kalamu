@@ -426,6 +426,16 @@ pub trait SourceDocuments: Send + Sync {
         Ok(crate::KeptHere::default())
     }
 
+    /// The documents of `project` and the job sources each is tied to, as they stand: what the
+    /// engine asks before a text read from them leaves the computer, since a document of this
+    /// project may be a document of one kept on it too. None by default.
+    fn material(
+        &self,
+        _project: ProjectId,
+    ) -> Result<(Vec<crate::Document>, Vec<crate::DocumentLink>), StoreError> {
+        Ok((Vec::new(), Vec::new()))
+    }
+
     /// Ties the job of a run's step to the documents of the project the run was started from, as
     /// a job started from the project is tied. Asked once, as the job is made and before it
     /// starts, so one the researcher takes out of the project later stays out. Nothing by default.

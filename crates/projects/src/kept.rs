@@ -23,7 +23,8 @@ impl Projects {
     }
 
     /// The projects kept on this computer, with their documents and links: only those
-    /// projects' rows are read.
+    /// projects' rows are read. The dictionaries' texts of every project are read once one is
+    /// kept.
     pub(crate) fn kept(&self) -> Result<KeptHere, StoreError> {
         let mut kept = KeptHere::default();
         for project in self.store.projects()? {
@@ -33,6 +34,9 @@ impl Projects {
             let documents = self.store.documents(project.id)?;
             let links = self.store.links(project.id)?;
             kept.add(&project, &documents, &links);
+        }
+        if !kept.is_empty() {
+            kept.add_dictionaries(self.store.dictionary_texts()?);
         }
         Ok(kept)
     }

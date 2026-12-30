@@ -6,9 +6,9 @@
 use kalamu_core::provenance::{ProvenanceDescribed, ProvenanceDocument};
 use kalamu_core::reference::{Name, year_in};
 use kalamu_core::{
-    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, JobId,
-    Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments, SourceId,
-    StoreError, Table, Timestamp, cleaned, same_tag, tag_name,
+    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, DocumentLink,
+    JobId, Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments,
+    SourceId, StoreError, Table, Timestamp, cleaned, same_tag, tag_name,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -152,6 +152,13 @@ impl SourceDocuments for Projects {
 
     fn kept_here(&self) -> Result<kalamu_core::KeptHere, StoreError> {
         self.kept()
+    }
+
+    fn material(
+        &self,
+        project: ProjectId,
+    ) -> Result<(Vec<Document>, Vec<DocumentLink>), StoreError> {
+        Ok((self.store.documents(project)?, self.store.links(project)?))
     }
 
     fn tie(

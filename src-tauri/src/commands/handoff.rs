@@ -23,7 +23,13 @@ fn not_approved(e: NotApproved) -> AppError {
         NotApproved::LeftBehind(_) => AppError::with(id::HANDOFF_LEFT_BEHIND, []),
         NotApproved::Blocked(blockers) => match blockers.into_iter().next() {
             Some(HandoffBlocker::KeptHere { project, provider }) => {
-                kalamu_engine::EngineError::KeptHere { project, provider }.into()
+                let document = None;
+                kalamu_engine::EngineError::KeptHere {
+                    project,
+                    provider,
+                    document,
+                }
+                .into()
             }
             _ => AppError::with(id::HANDOFF_BLOCKED, []),
         },

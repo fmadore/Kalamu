@@ -9,19 +9,108 @@
 //! holding the same bytes as one, or a text frozen from a result of either; and work made for a
 //! kept project by name (New job opened from it, its dictionary, its search by meaning). A job
 //! of several projects' documents is refused when any of them is kept.
+//!
+//! A document may be a kept project's and another's too. What another project sends of its texts
+//! outside a job, or summed up in one (its search by meaning prepared, an answer from the
+//! passages found, a synthesis, a brief, its dictionary's proposals), says what it was read from
+//! ([`ReadFrom`]) and is refused when some of it was read from such a document
+//! ([`Engine::check_kept_text`]).
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
-    JobId, KeptHere, KeptProject, ProjectId, Provider, ProviderId, Reach, RunId, SourceFile,
-    SourceId, StoreError,
+    DocumentId, JobId, JobStore, KeptHere, KeptProject, ProjectId, Provider, ProviderId, Reach,
+    RunId, SourceFile, SourceId, StoreError,
 };
 
 use crate::{Engine, EngineError, NewJob, StartRun};
 
-/// How far a text frozen from a result is followed back to what was first read: a workflow's
-/// steps, each reading the one before, are a few deep.
+/// How far a frozen text is followed back to what it was read from: a page transcribed, then
+/// corrected, then translated is three steps, and a workflow has eight at most.
 const DEPTH: usize = 32;
+
+/// What a text about to be sent for a project was read from. Its documents as a whole unless
+/// said otherwise: a text whose documents are not named is refused as soon as one of the
+/// project's is kept.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ReadFrom {
+    /// The project's documents as a whole: what sums them up (its themes so far, its
+    /// dictionary's names).
+    #[default]
+    Project,
+    /// These sources of these jobs, read for its documents.
+    Results(Vec<(JobId, SourceId)>),
+    /// These of its documents, whose own files are sent.
+    Documents(Vec<DocumentId>),
+}
+
+/// A document of a project that is not kept on this computer, and of one that is: what a text
+/// of the first was read from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SharedDocument {
+    pub title: String,
+    /// How many more documents of the kept project the text was read from.
+    pub others: u32,
+}
+
+/// Why nothing of a kept project is sent, in English: `sending` is what `provider` would do
+/// with it, and `document` the one another project shares with it, when the text is that
+/// project's.
+pub(crate) fn refusal(
+    project: &str,
+    provider: &str,
+    document: Option<&SharedDocument>,
+    sending: &str,
+) -> String {
+    let Some(SharedDocument { title, others }) = document else {
+        return format!(
+            "“{project}” is kept on this computer: {provider} would {sending}. Choose an engine \
+             on this computer, or lift the lock in the project"
+        );
+    };
+    let (are, them) = if *others == 0 {
+        ("is", "it")
+    } else {
+        ("are", "them")
+    };
+    let more = match others {
+        0 => String::new(),
+        1 => " and one more document".to_string(),
+        n => format!(" and {n} more documents"),
+    };
+    format!(
+        "“{title}”{more} {are} also in “{project}”, which is kept on this computer: {provider} \
+         would be sent text read from {them}. Choose an engine on this computer, take {them} \
+         out of one of the two projects, or lift the lock in “{project}”"
+    )
+}
+
+/// The jobs one check follows texts back to, each read once: thousands of texts taken from the
+/// results of one job lead back to it one after the other.
+struct Earlier<'a> {
+    store: &'a dyn JobStore,
+    jobs: RefCell<HashMap<JobId, HashMap<SourceId, SourceFile>>>,
+}
+
+impl Earlier<'_> {
+    /// A source of `job`; none of a job since deleted, whose links went with it.
+    fn source(&self, job: JobId, source: SourceId) -> Result<Option<SourceFile>, StoreError> {
+        let mut jobs = self.jobs.borrow_mut();
+        let sources = match jobs.entry(job) {
+            std::collections::hash_map::Entry::Occupied(read) => read.into_mut(),
+            std::collections::hash_map::Entry::Vacant(unread) => {
+                let read = match self.store.job(job) {
+                    Ok(job) => job.sources,
+                    Err(StoreError::NotFound) => Vec::new(),
+                    Err(e) => return Err(e),
+                };
+                unread.insert(read.into_iter().map(|s| (s.id, s)).collect())
+            }
+        };
+        Ok(sources.get(&source).cloned())
+    }
+}
 
 impl Engine {
     /// The projects kept on this computer as they stand; none until the app gives the engine
@@ -39,14 +128,17 @@ impl Engine {
         for id in providers {
             let provider: std::sync::Arc<dyn Provider> = self.provider(id)?;
             if provider.reach() != Reach::ThisComputer {
-                let name = self
-                    .current_catalog()
-                    .provider(id)
-                    .map_or_else(|| id.to_string(), |p| p.name.clone());
-                return Ok(Some(name));
+                return Ok(Some(self.provider_name(id)));
             }
         }
         Ok(None)
+    }
+
+    /// A provider's name in the catalogue, its id when the catalogue does not list it.
+    pub(crate) fn provider_name(&self, id: &ProviderId) -> String {
+        self.current_catalog()
+            .provider(id)
+            .map_or_else(|| id.to_string(), |p| p.name.clone())
     }
 
     /// The kept project, if any, that `project` is or that one of `sources` (of `job`, once it
@@ -57,55 +149,25 @@ impl Engine {
         project: Option<ProjectId>,
         job: Option<JobId>,
         sources: &[SourceFile],
-    ) -> Option<KeptProject> {
+    ) -> Result<Option<KeptProject>, StoreError> {
         if let Some(found) = project.and_then(|p| kept.project(p)) {
-            return Some(found.clone());
+            return Ok(Some(found.clone()));
         }
-        sources
-            .iter()
-            .find_map(|source| self.kept_source(kept, job, source))
+        let earlier = self.earlier();
+        for source in sources {
+            if let Some(found) = kept_source(kept, &earlier, job, source)? {
+                return Ok(Some(found));
+            }
+        }
+        Ok(None)
     }
 
-    /// The kept project a source belongs to: by its link, its bytes, those of any of its pictures
-    /// for a document made of several, or, for a text frozen from a result, those of the source
-    /// the result was read from, back to the first.
-    fn kept_source(
-        &self,
-        kept: &KeptHere,
-        job: Option<JobId>,
-        source: &SourceFile,
-    ) -> Option<KeptProject> {
-        let mut job = job;
-        let mut source = source.clone();
-        let mut seen: HashSet<(JobId, SourceId)> = HashSet::new();
-        for _ in 0..DEPTH {
-            if let Some(found) = job
-                .and_then(|j| kept.linked(j, source.id))
-                .or_else(|| kept.holding(&source.sha256))
-                .or_else(|| source.pages.iter().find_map(|p| kept.holding(&p.sha256)))
-                .or_else(|| {
-                    source
-                        .origin_sha256
-                        .as_deref()
-                        .and_then(|hash| kept.holding(hash))
-                })
-            {
-                return Some(found.clone());
-            }
-            let from = source.derived_from.as_ref()?;
-            if !seen.insert((from.job_id, from.source_id)) {
-                return None;
-            }
-            // A job since deleted holds nothing to follow: its links went with it.
-            let earlier = self.store.job(from.job_id).ok()?;
-            let next = earlier
-                .sources
-                .into_iter()
-                .find(|s| s.id == from.source_id)?;
-            job = Some(from.job_id);
-            source = next;
+    /// The jobs a check follows texts back to, none read yet.
+    fn earlier(&self) -> Earlier<'_> {
+        Earlier {
+            store: self.store.as_ref(),
+            jobs: RefCell::default(),
         }
-        None
     }
 
     /// Refuses work for `providers` over `sources` (of `job`, once it exists), or for
@@ -125,13 +187,139 @@ impl Engine {
         if kept.is_empty() {
             return Ok(());
         }
-        match self.kept_among(&kept, project, job, sources) {
-            Some(found) => Err(EngineError::KeptHere {
+        if let Some(found) = self.kept_among(&kept, project, job, sources)? {
+            return Err(EngineError::KeptHere {
                 project: found.name,
                 provider,
-            }),
+                document: None,
+            });
+        }
+        // The names of a project's dictionary, read from its documents.
+        match sources.iter().find_map(|s| kept.summing_up(&s.sha256)) {
+            Some(project) => self.refuse_text(&kept, project, &ReadFrom::Project, provider),
             None => Ok(()),
         }
+    }
+
+    /// Refuses a text of `project`, read `from` its documents, to `provider` (by its name),
+    /// which is off this computer: when the project is kept on it, or when one of the documents
+    /// the text was read from is a document of a project that is.
+    fn refuse_text(
+        &self,
+        kept: &KeptHere,
+        project: ProjectId,
+        from: &ReadFrom,
+        provider: String,
+    ) -> Result<(), EngineError> {
+        if let Some(found) = kept.project(project) {
+            return Err(EngineError::KeptHere {
+                project: found.name.clone(),
+                provider,
+                document: None,
+            });
+        }
+        let mut shared = self.shared_with(kept, project, from)?.into_iter();
+        let Some((title, found)) = shared.next() else {
+            return Ok(());
+        };
+        let others = shared.filter(|(_, p)| p.id == found.id).count() as u32;
+        Err(EngineError::KeptHere {
+            project: found.name,
+            provider,
+            document: Some(SharedDocument { title, others }),
+        })
+    }
+
+    /// The documents of `project` that a text read `from` them was read from and that a kept
+    /// project has too, by title, each with that project. A document is told as a job's source
+    /// is ([`kept_source`]): by its own file, and by the sources of the jobs it is tied to. A
+    /// result tied to none of its documents any more (taken out of the project since) is told
+    /// by itself, under its file's name.
+    fn shared_with(
+        &self,
+        kept: &KeptHere,
+        project: ProjectId,
+        from: &ReadFrom,
+    ) -> Result<Vec<(String, KeptProject)>, StoreError> {
+        let Some(projects) = self.documents.get() else {
+            return Ok(Vec::new());
+        };
+        if matches!(from, ReadFrom::Results(r) if r.is_empty())
+            || matches!(from, ReadFrom::Documents(d) if d.is_empty())
+        {
+            return Ok(Vec::new());
+        }
+        let (documents, links) = projects.material(project)?;
+        let mut results: HashSet<(JobId, SourceId)> = match from {
+            ReadFrom::Results(results) => results.iter().copied().collect(),
+            ReadFrom::Project | ReadFrom::Documents(_) => HashSet::new(),
+        };
+        let named: HashSet<DocumentId> = match from {
+            ReadFrom::Project => documents.iter().map(|d| d.id).collect(),
+            ReadFrom::Documents(ids) => ids.iter().copied().collect(),
+            ReadFrom::Results(_) => links
+                .iter()
+                .filter(|l| results.contains(&(l.job_id, l.source_id)))
+                .map(|l| l.document_id)
+                .collect(),
+        };
+        let mut tied: HashMap<DocumentId, Vec<(JobId, SourceId)>> = HashMap::new();
+        for link in links.iter().filter(|l| named.contains(&l.document_id)) {
+            let result = (link.job_id, link.source_id);
+            tied.entry(link.document_id).or_default().push(result);
+            results.remove(&result);
+        }
+        let earlier = self.earlier();
+        let mut shared = Vec::new();
+        for document in documents.into_iter().filter(|d| named.contains(&d.id)) {
+            let mut found = kept_source(kept, &earlier, None, &document.source)?;
+            for (job, source) in tied.remove(&document.id).into_iter().flatten() {
+                if found.is_some() {
+                    break;
+                }
+                if let Some(source) = earlier.source(job, source)? {
+                    found = kept_source(kept, &earlier, Some(job), &source)?;
+                }
+            }
+            shared.extend(found.map(|project| (document.title, project)));
+        }
+        for (job, source) in results {
+            if let Some(source) = earlier.source(job, source)? {
+                let found = kept_source(kept, &earlier, Some(job), &source)?;
+                shared.extend(found.map(|project| (source.file_name, project)));
+            }
+        }
+        Ok(shared)
+    }
+
+    /// Refuses `provider` a text of `project`, read `from` its documents, when the provider is
+    /// off this computer and the project is kept on it, or one of the documents the text was
+    /// read from is a document of a project that is.
+    pub(crate) fn check_kept_text(
+        &self,
+        project: ProjectId,
+        provider: &ProviderId,
+        from: &ReadFrom,
+    ) -> Result<(), EngineError> {
+        match self.leaving(std::slice::from_ref(provider))? {
+            Some(name) => self.check_kept_text_off(project, from, name),
+            None => Ok(()),
+        }
+    }
+
+    /// The same for a provider known to be off this computer, by its name: what the search by
+    /// meaning asks, whose models say themselves where they run.
+    pub(crate) fn check_kept_text_off(
+        &self,
+        project: ProjectId,
+        from: &ReadFrom,
+        provider: String,
+    ) -> Result<(), EngineError> {
+        let kept = self.kept_here()?;
+        if kept.is_empty() {
+            return Ok(());
+        }
+        self.refuse_text(&kept, project, from, provider)
     }
 
     /// Refuses a new job, made for `project` when it is named, whose set-ups (the step that
@@ -142,14 +330,7 @@ impl Engine {
         new: &NewJob,
         project: Option<ProjectId>,
     ) -> Result<(), EngineError> {
-        let providers: Vec<ProviderId> = new
-            .setups
-            .iter()
-            .flat_map(|s| {
-                std::iter::once(s.provider.clone())
-                    .chain(s.merge.as_ref().map(|m| m.provider.clone()))
-            })
-            .collect();
+        let providers = NewJob::providers_of(&new.setups);
         self.refuse_leaving(project, None, &new.sources, &providers)
     }
 
@@ -255,17 +436,18 @@ impl Engine {
         self.refuse_leaving(project, Some(job), &filtered, providers)
     }
 
-    /// Refuses work made for `project` by name (its dictionary's proposals) with `setup`, when
-    /// the project is kept on this computer and the set-up, or the step that combines, leaves.
+    /// Refuses a job on texts that sum up `project`'s documents (its dictionary's proposals)
+    /// with `setup`, when the set-up, or the step that combines, leaves this computer and the
+    /// project, or one that has a document of it too, is kept on it.
     pub fn check_kept_project(
         &self,
         project: ProjectId,
         setup: &kalamu_core::SetupRequest,
     ) -> Result<(), EngineError> {
-        let providers: Vec<ProviderId> = std::iter::once(setup.provider.clone())
-            .chain(setup.merge.as_ref().map(|m| m.provider.clone()))
-            .collect();
-        self.refuse_leaving(Some(project), None, &[], &providers)
+        for provider in NewJob::providers_of([setup]) {
+            self.check_kept_text(project, &provider, &ReadFrom::Project)?;
+        }
+        Ok(())
     }
 
     /// The kept project the work asked of the job `id` would touch, as the checks above read
@@ -289,7 +471,7 @@ impl Engine {
             .filter(|s| source.is_none_or(|one| s.id == one))
             .collect();
         let project = self.job_project(id)?;
-        Ok(self.kept_among(&kept, project, Some(id), &sources))
+        Ok(self.kept_among(&kept, project, Some(id), &sources)?)
     }
 
     /// The kept project files chosen for new work belong to, by the same bytes as one of its
@@ -305,22 +487,45 @@ impl Engine {
         if kept.is_empty() {
             return Ok(None);
         }
-        Ok(self.kept_among(&kept, None, None, sources))
+        Ok(self.kept_among(&kept, None, None, sources)?)
     }
+}
 
-    /// The kept project `project` is, when it is: the search by meaning asks before it sends
-    /// the project's text or a question to a model off this computer.
-    pub fn kept_project(&self, project: ProjectId) -> Result<Option<KeptProject>, StoreError> {
-        Ok(self.kept_here()?.project(project).cloned())
+/// The kept project a source belongs to: by its link, its bytes, those of any of its pictures
+/// for a document made of several, those of the recording paired with it for a transcript
+/// imported, or, for a text frozen from a result, those of the source the result was read from,
+/// back to the first.
+fn kept_source(
+    kept: &KeptHere,
+    earlier: &Earlier<'_>,
+    job: Option<JobId>,
+    source: &SourceFile,
+) -> Result<Option<KeptProject>, StoreError> {
+    let mut job = job;
+    let mut source = source.clone();
+    let mut seen: HashSet<(JobId, SourceId)> = HashSet::new();
+    for _ in 0..DEPTH {
+        if let Some(found) = job
+            .and_then(|j| kept.linked(j, source.id))
+            .or_else(|| kept.holding(&source.sha256))
+            .or_else(|| source.pages.iter().find_map(|p| kept.holding(&p.sha256)))
+            .or_else(|| kept.holding(&source.recording()?.sha256))
+            .or_else(|| kept.holding(source.origin_sha256.as_deref()?))
+        {
+            return Ok(Some(found.clone()));
+        }
+        let Some(from) = &source.derived_from else {
+            return Ok(None);
+        };
+        if !seen.insert((from.job_id, from.source_id)) {
+            return Ok(None);
+        }
+        let read_from = from.job_id;
+        let Some(next) = earlier.source(from.job_id, from.source_id)? else {
+            return Ok(None);
+        };
+        job = Some(read_from);
+        source = next;
     }
-
-    /// Refuses sending data belonging to `project` to `provider` when `project` is kept here
-    /// and `provider` sends off this computer.
-    pub fn check_kept_project_provider(
-        &self,
-        project: ProjectId,
-        provider: &ProviderId,
-    ) -> Result<(), EngineError> {
-        self.refuse_leaving(Some(project), None, &[], std::slice::from_ref(provider))
-    }
+    Ok(None)
 }

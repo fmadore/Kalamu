@@ -190,6 +190,7 @@ async fn theme_synthesis_checks_quotes_caches_and_records_spending() {
     let project_id = ProjectId::new();
     let req = ThemeSynthesisRequest {
         project_id,
+        read_from: crate::ReadFrom::Project,
         theme: "Land tenure".into(),
         passages: vec![CrossPassage {
             document_name: "Awa".into(),
@@ -236,6 +237,7 @@ async fn theme_synthesis_checks_quotes_caches_and_records_spending() {
     let brief = engine
         .next_interview_brief(NextInterviewRequest {
             project_id,
+            read_from: crate::ReadFrom::Project,
             research_question: Some("How is land inherited?".into()),
             guide: Some("Inheritance\nDisputes".into()),
             covered_themes: vec![("Land tenure".into(), 2)],
@@ -297,6 +299,7 @@ async fn theme_synthesis_respects_language_and_rejects_retired_or_non_analysis_m
     let project_id = ProjectId::new();
     let base_req = ThemeSynthesisRequest {
         project_id,
+        read_from: crate::ReadFrom::Project,
         theme: "Land tenure".into(),
         passages: vec![CrossPassage {
             document_name: "Awa".into(),
@@ -373,6 +376,7 @@ fn engine_with(mock: &Arc<CrossMock>) -> (Arc<Engine>, Arc<SqliteStore>) {
 fn synthesis(project_id: ProjectId, mock: &CrossMock) -> ThemeSynthesisRequest {
     ThemeSynthesisRequest {
         project_id,
+        read_from: crate::ReadFrom::Project,
         theme: "Land tenure".into(),
         passages: vec![CrossPassage {
             document_name: "Awa".into(),
@@ -422,6 +426,7 @@ async fn the_same_synthesis_asked_twice_at_once_is_called_and_paid_once() {
     // The same for the next interview's brief.
     let brief = NextInterviewRequest {
         project_id: ProjectId::new(),
+        read_from: crate::ReadFrom::Project,
         research_question: None,
         guide: None,
         covered_themes: vec![("Land tenure".into(), 2)],
@@ -484,6 +489,7 @@ async fn a_brief_asked_again_while_the_stopped_call_runs_waits_for_it_and_pays_o
     let (engine, store) = engine_with(&mock);
     let brief = NextInterviewRequest {
         project_id: ProjectId::new(),
+        read_from: crate::ReadFrom::Project,
         research_question: None,
         guide: None,
         covered_themes: vec![("Land tenure".into(), 2)],

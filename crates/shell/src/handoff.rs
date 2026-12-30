@@ -449,7 +449,9 @@ fn blockers(
     }
     match engine.check_kept_new(new, Some(project)) {
         Ok(()) => {}
-        Err(EngineError::KeptHere { project, provider }) => {
+        Err(EngineError::KeptHere {
+            project, provider, ..
+        }) => {
             out.push(HandoffBlocker::KeptHere { project, provider });
         }
         Err(e) => return Err(e),

@@ -4,13 +4,13 @@
 //! sends, under which cache key, and what is done to the answer before it is kept; what every
 //! such call goes through is here, once:
 //!
-//! - refused for a project kept on this computer when the model is not on it
-//!   ([`Engine::check_kept_project_provider`]);
+//! - refused for a project kept on this computer when the model is not on it, and for a text
+//!   read from a document such a project has too ([`Engine::check_kept_text`]);
 //! - refused without the researcher's consent to send to the model's provider
 //!   ([`Engine::check_consent`]);
 //! - taken from the result cache for nothing when the same was asked before;
-//! - refused once the month's ceiling is reached, before the first attempt and before each
-//!   attempt after it;
+//! - refused once the month's ceiling is reached. This and the two refusals above are asked
+//!   before the first attempt and before each attempt after it;
 //! - sent with the provider's key, once the provider is ready for the model;
 //! - one call at a time per cache key: the same asked while a call for it runs (twice at once,
 //!   or again after a stop) waits for that call and takes its answer from the cache, rather
@@ -37,7 +37,7 @@ use kalamu_core::{
 use crate::asked::stopped;
 use crate::control::lock;
 use crate::retry::{Call, Next, Retry, Tried, usual};
-use crate::{Engine, EngineError};
+use crate::{Engine, EngineError, ReadFrom};
 
 /// The call under way for each cache key, held by every ask of it until the last lets go.
 pub(crate) type InFlightCalls = Mutex<HashMap<String, Weak<tokio::sync::Mutex<()>>>>;
@@ -48,6 +48,8 @@ pub(crate) type Finish = Box<dyn FnOnce(&mut ProcessOutput) + Send + Sync>;
 /// One call a project makes: what it sends and where its answer is kept.
 pub(crate) struct ProjectCall {
     pub project: ProjectId,
+    /// What the text sent was read from.
+    pub read_from: ReadFrom,
     pub provider: Arc<dyn Provider>,
     /// The model, prompt and options sent; its provider and model are the call's.
     pub setup: Setup,
@@ -75,8 +77,8 @@ pub(crate) struct ProjectCallDone {
 /// Why a project's call gave no answer; each caller says it in its own error.
 #[derive(Debug)]
 pub(crate) enum ProjectCallError {
-    /// Refused for a project kept on this computer, or another refusal before anything is
-    /// sent (an unknown provider).
+    /// Refused for a project kept on this computer or for want of consent, or another refusal
+    /// before anything is sent (an unknown provider).
     Refused(EngineError),
     Store(StoreError),
     MonthCeiling,
@@ -114,8 +116,8 @@ enum Called {
     Answer(Box<ProcessOutput>, Vec<RequestSetting>),
     Stopped,
     Failed(ProviderError),
-    /// The month's ceiling reached before an attempt after the first.
-    Ceiling,
+    /// Not sent again: refused before an attempt after the first.
+    Refused(ProjectCallError),
 }
 
 impl Engine {
@@ -127,15 +129,7 @@ impl Engine {
         call: ProjectCall,
         stop: &StopSignal,
     ) -> Result<ProjectCallDone, ProjectCallError> {
-        // A project kept on this computer sends nothing of it elsewhere.
-        self.check_kept_project_provider(call.project, &call.setup.provider)
-            .map_err(|e| match e {
-                EngineError::Store(e) => ProjectCallError::Store(e),
-                e => ProjectCallError::Refused(e),
-            })?;
-        // Nor is anything sent without the researcher's consent, an answer kept included.
-        self.check_consent(std::slice::from_ref(&call.setup.provider))
-            .map_err(ProjectCallError::Refused)?;
+        self.may_send(&call)?;
         if let Some(stored) = self.store.cached_result(&call.key)? {
             return Ok(from_cache(stored));
         }
@@ -164,6 +158,8 @@ impl Engine {
             // The same answer asked while a call for it runs waits for that call, which holds
             // this to its end even when no one waits for it any more.
             let _alone = flight.lock_owned().await;
+            // The wait for another call may have been long.
+            me.may_send(&call)?;
             if let Some(stored) = me.store.cached_result(&call.key)? {
                 return Ok(from_cache(stored));
             }
@@ -177,6 +173,19 @@ impl Engine {
                 .map_err(|e| ProjectCallError::Provider(ProviderError::Other(e.to_string())))?,
             () = stopped(stop) => Err(ProjectCallError::Provider(ProviderError::Interrupted)),
         }
+    }
+
+    /// Refuses a call whose text is of a project kept on this computer, or was read from a
+    /// document one has too, and one the researcher did not agree to send: an answer kept is
+    /// not shown for it either.
+    fn may_send(&self, call: &ProjectCall) -> Result<(), ProjectCallError> {
+        let provider = &call.setup.provider;
+        self.check_kept_text(call.project, provider, &call.read_from)
+            .and_then(|()| self.check_consent(std::slice::from_ref(provider)))
+            .map_err(|e| match e {
+                EngineError::Store(e) => ProjectCallError::Store(e),
+                e => ProjectCallError::Refused(e),
+            })
     }
 
     /// What one call for the answer under `key` holds while it runs; the same for every ask of
@@ -203,7 +212,7 @@ impl Engine {
             Called::Answer(output, sent) => (*output, sent),
             Called::Stopped => return Err(ProjectCallError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(ProjectCallError::Provider(e)),
-            Called::Ceiling => return Err(ProjectCallError::MonthCeiling),
+            Called::Refused(e) => return Err(e),
         };
         if let Some(finish) = call.finish.take() {
             finish(&mut output);
@@ -266,7 +275,7 @@ impl Engine {
             Tried::Failed(last) => {
                 Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
             }
-            Tried::Ended(Ceiling) => Called::Ceiling,
+            Tried::Ended(refused) => Called::Refused(refused),
         }
     }
 
@@ -294,9 +303,6 @@ impl Engine {
     }
 }
 
-/// The month's ceiling, reached before an attempt after the first.
-struct Ceiling;
-
 /// A project's call, as [`crate::retry::send`] makes it.
 struct Sending<'a> {
     engine: &'a Engine,
@@ -308,17 +314,22 @@ struct Sending<'a> {
 
 impl Call for Sending<'_> {
     type Answer = (ProcessOutput, Vec<RequestSetting>);
-    type Early = Ceiling;
+    type Early = ProjectCallError;
 
-    /// What a refused answer cost counts at once: past the ceiling, nothing more is sent.
-    fn before_retry(&mut self) -> Option<Ceiling> {
+    /// What a refused answer cost counts at once: past the ceiling, nothing more is sent. Nor
+    /// once the project is kept on this computer, or consent withdrawn, during the wait.
+    fn before_retry(&mut self) -> Option<ProjectCallError> {
         let setup = &self.call.setup;
-        self.engine
+        if self
+            .engine
             .month_ceiling_blocks(&setup.provider, &setup.model)
-            .then_some(Ceiling)
+        {
+            return Some(ProjectCallError::MonthCeiling);
+        }
+        self.engine.may_send(self.call).err()
     }
 
-    async fn attempt(&mut self) -> Result<Result<Self::Answer, ProviderError>, Ceiling> {
+    async fn attempt(&mut self) -> Result<Result<Self::Answer, ProviderError>, Self::Early> {
         let call = self.call;
         let setup = &call.setup;
         let request = ProcessRequest {
@@ -339,7 +350,12 @@ impl Call for Sending<'_> {
         Ok(answer.map(|output| (output, sent)))
     }
 
-    fn failed(&mut self, err: ProviderError, _in_a_row: u32, retry: &mut Retry) -> Next<Ceiling> {
+    fn failed(
+        &mut self,
+        err: ProviderError,
+        _in_a_row: u32,
+        retry: &mut Retry,
+    ) -> Next<Self::Early> {
         if let Some(usage) = err.billed() {
             self.engine.project_call_refused(self.call, usage);
         }

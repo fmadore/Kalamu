@@ -326,24 +326,9 @@ fn estimated(estimate: &CrossInterviewEstimate, items: &str, out: Out) {
     );
 }
 
-/// The checks before a project's call is sent, the app's order: a project kept on this
-/// computer, then consent. The engine asks the first again on its one path.
-fn may_send(
-    shell: &Shell,
-    project: ProjectId,
-    provider: &ProviderId,
-    what: &str,
-    allow_send: bool,
-    out: Out,
-) -> Result<(), CliError> {
-    shell
-        .engine
-        .check_kept_project_provider(project, provider)?;
-    agree_to_send(shell, provider, what, allow_send, out)
-}
-
-/// A theme synthesised across interviews: its estimate, then, unless `estimate_only`, the call
-/// once it may be sent.
+/// A theme synthesised across interviews: its estimate, which the engine refuses when what the
+/// quotations were read from is kept on this computer, then, unless `estimate_only`, the call
+/// once the researcher agrees to send it.
 pub(crate) fn synthesise(
     shell: &Shell,
     request: ThemeSynthesisRequest,
@@ -356,9 +341,8 @@ pub(crate) fn synthesise(
     if estimate_only {
         return Ok(Code::Done);
     }
-    may_send(
+    agree_to_send(
         shell,
-        request.project_id,
         &request.provider,
         "the theme's quotations",
         allow_send,
@@ -403,8 +387,8 @@ pub(crate) fn synthesise(
     Ok(Code::Done)
 }
 
-/// The next interview's brief: its estimate, then, unless `estimate_only`, the call once it
-/// may be sent.
+/// The next interview's brief: its estimate, refused as a synthesis's is, then, unless
+/// `estimate_only`, the call once the researcher agrees to send it.
 pub(crate) fn brief(
     shell: &Shell,
     request: NextInterviewRequest,
@@ -417,9 +401,8 @@ pub(crate) fn brief(
     if estimate_only {
         return Ok(Code::Done);
     }
-    may_send(
+    agree_to_send(
         shell,
-        request.project_id,
         &request.provider,
         "the project's themes and your leads",
         allow_send,

@@ -25,7 +25,7 @@ use ts_rs::TS;
 
 use crate::asked::Waiting;
 use crate::project_call::ProjectCall;
-use crate::{Engine, EngineError};
+use crate::{Engine, EngineError, ReadFrom};
 
 const SYNTHESIS_OUTPUT_TOKENS: f64 = 900.0;
 
@@ -51,6 +51,11 @@ pub struct CrossPassage {
 #[ts(export)]
 pub struct ThemeSynthesisRequest {
     pub project_id: ProjectId,
+    /// What the passages were read from: never written with the request, which then stands for
+    /// all of the project's documents.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub read_from: ReadFrom,
     pub theme: String,
     pub passages: Vec<CrossPassage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +72,10 @@ pub struct ThemeSynthesisRequest {
 #[ts(export)]
 pub struct NextInterviewRequest {
     pub project_id: ProjectId,
+    /// What the themes were gathered from: as [`ThemeSynthesisRequest::read_from`].
+    #[serde(skip)]
+    #[ts(skip)]
+    pub read_from: ReadFrom,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub research_question: Option<String>,
@@ -277,7 +286,7 @@ impl Engine {
             return Err(EngineError::NothingRead);
         }
         let provider = self.provider(&req.provider)?;
-        self.check_kept_project_provider(req.project_id, &req.provider)?;
+        self.check_kept_text(req.project_id, &req.provider, &req.read_from)?;
         let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let passages = Passages::introduced(
@@ -336,6 +345,7 @@ impl Engine {
         Ok(PlannedCall {
             call: ProjectCall {
                 project: req.project_id,
+                read_from: req.read_from.clone(),
                 provider,
                 setup,
                 schema,
@@ -368,7 +378,7 @@ impl Engine {
             return Err(EngineError::NothingRead);
         }
         let provider = self.provider(&req.provider)?;
-        self.check_kept_project_provider(req.project_id, &req.provider)?;
+        self.check_kept_text(req.project_id, &req.provider, &req.read_from)?;
         let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let mut corpus = String::new();
@@ -447,6 +457,7 @@ impl Engine {
         Ok(PlannedCall {
             call: ProjectCall {
                 project: req.project_id,
+                read_from: req.read_from.clone(),
                 provider,
                 setup,
                 schema,
