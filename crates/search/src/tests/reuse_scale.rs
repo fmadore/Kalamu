@@ -38,7 +38,7 @@ fn pages(text: &str) -> Vec<&str> {
 #[test]
 #[ignore = "measures a collection given by KALAMU_REUSE_ARTICLES; run on demand"]
 fn reuse_scale() {
-    let path = std::env::var("KALAMU_REUSE_ARTICLES").expect("KALAMU_REUSE_ARTICLES");
+    let path = std::env::var("KALAMU_REUSE_ARTICLES").unwrap();
     let every: usize = std::env::var("KALAMU_REUSE_EVERY")
         .ok()
         .and_then(|n| n.parse().ok())
