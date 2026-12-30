@@ -141,6 +141,8 @@ and opening a file writes results.
 
 - **Saving** writes `<name>.kalamu.part` beside the file chosen and renames it once complete,
   so an interrupted save never leaves a file that looks whole; a failure deletes the part.
+  Nobody reads the part before it is whole, so it waits for the disk once, at its end: a wait at
+  each row made 35 seconds of the one that 3,000 articles take.
   The project's rows are read under one lock, so the file is one consistent moment of the
   project; the originals are written after, without holding the store.
 - **Opening** writes the carried files first, each to a part renamed once checked, then puts

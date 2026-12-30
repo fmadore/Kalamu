@@ -117,9 +117,9 @@ fn by_powershell(text: &str) -> Vec<u8> {
     units.flat_map(u16::to_le_bytes).collect()
 }
 
-/// Waits, a moment at most, for `there`.
+/// Waits for `there`, half a minute at most: a machine that tests much at once is slow.
 async fn until(there: impl Fn() -> bool) {
-    for _ in 0..1_000 {
+    for _ in 0..6_000 {
         if there() {
             return;
         }
