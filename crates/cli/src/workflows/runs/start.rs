@@ -11,8 +11,9 @@ use serde_json::json;
 use super::follow;
 use crate::commands::Pages;
 use crate::exit::{CliError, Code};
+use crate::listed::{FilesFrom, Titles};
 use crate::output::{Out, short};
-use crate::projects::chosen::FromProject;
+use crate::projects::chosen::{self, FromProject, Goes};
 use crate::shell::Shell;
 
 /// What `runs start` takes.
@@ -21,12 +22,10 @@ pub struct StartArgs {
     /// The workflow, by name (any case) or id.
     workflow: String,
     /// The files to read, or folders of them (walked as New job walks a folder dropped on it).
-    #[arg(
-        value_name = "FILE",
-        required_unless_present = "project",
-        conflicts_with = "project"
-    )]
+    #[arg(value_name = "FILE", required_unless_present_any = ["files_from", "project"])]
     files: Vec<PathBuf>,
+    #[command(flatten)]
+    listed: FilesFrom,
     #[command(flatten)]
     project: FromProject,
     #[command(flatten)]
@@ -43,12 +42,33 @@ pub struct StartArgs {
     allow_send: bool,
 }
 
+impl StartArgs {
+    pub fn asked(self) -> Result<StartAsked, CliError> {
+        let given = self.listed.with(self.files)?;
+        if given.files.is_empty() {
+            self.project.reads_documents()?;
+        }
+        Ok(StartAsked {
+            workflow: self.workflow,
+            files: given.files,
+            titles: given.titles,
+            project: self.project,
+            pages: self.pages,
+            name: self.name,
+            out: self.out,
+            allow_send: self.allow_send,
+        })
+    }
+}
+
 /// What `runs start` was asked.
 #[derive(Default)]
 pub struct StartAsked {
     pub workflow: String,
     pub files: Vec<PathBuf>,
-    /// A project's documents to read instead of files, the run's jobs tied to the project.
+    /// The titles their documents take in `project`.
+    pub titles: Titles,
+    /// The project the run's jobs are tied to, whose documents it reads when no file is named.
     pub project: FromProject,
     /// Every page turned, or its double pages split, before it is read.
     pub pages: Pages,
@@ -57,26 +77,11 @@ pub struct StartAsked {
     pub allow_send: bool,
 }
 
-impl From<StartArgs> for StartAsked {
-    fn from(a: StartArgs) -> Self {
-        Self {
-            workflow: a.workflow,
-            files: a.files,
-            project: a.project,
-            pages: a.pages,
-            name: a.name,
-            out: a.out,
-            allow_send: a.allow_send,
-        }
-    }
-}
-
 /// A saved workflow started on files as the app's *Run* starts it, or on a project's documents
-/// as its *Run a workflow with these* starts it (the run made for the project, which ties each
-/// step's job to it): the files read as New job reads them, a project kept on this computer
-/// refused, then consent asked for every provider
-/// its steps send to, the workflow frozen and its first steps started; followed until nothing
-/// more runs on its own.
+/// as its *Run a workflow with these* starts it: the files read as New job reads them, a project
+/// kept on this computer refused, then consent asked for every provider its steps send to, the
+/// workflow frozen and its first steps started; followed until nothing more runs on its own. A
+/// run made for a project ties each step's job to it, and files named become its documents.
 pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, CliError> {
     let mut workflow = crate::workflows::find(&crate::workflows::library(shell)?, &asked.workflow)?;
     if let Some(folder) = &asked.out {
@@ -98,9 +103,10 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
                 workflow.name
             ))
         })?;
-    let chosen = match asked.project.project {
-        Some(_) => Some(crate::projects::chosen::chosen(shell, &asked.project, out)?),
-        None => None,
+    let (chosen, goes) = match (&asked.project.project, asked.files.is_empty()) {
+        (None, _) => (None, None),
+        (Some(_), true) => (Some(chosen::chosen(shell, &asked.project, out)?), None),
+        (Some(_), false) => (None, Some(Goes::to(shell, &asked.project)?)),
     };
     let files = chosen.as_ref().map_or(&asked.files, |c| &c.files);
     let mut pages = asked.pages.of(&shell.engine, task);
@@ -113,11 +119,14 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
         .collect();
     asked.pages.check(&shell.engine, &reading)?;
     pages.say(out);
-    let start = StartRun {
+    let mut start = StartRun {
         name: asked.name.unwrap_or_default(),
         sources,
-        project: chosen.as_ref().map(|c| c.place.project),
-        collection: chosen.as_ref().and_then(|c| c.place.collection),
+        project: match &goes {
+            Some(goes) => goes.project(),
+            None => chosen.as_ref().map(|c| c.place.project),
+        },
+        collection: None,
         workflow,
     };
     // A project kept on this computer first: its refusal says more than the consent's.
@@ -128,9 +137,21 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
         asked.allow_send,
         out,
     )?;
+    let place = match goes {
+        Some(goes) => Some(goes.made(shell, out)?),
+        None => chosen.map(|c| c.place),
+    };
+    if let Some(place) = &place {
+        start.project = Some(place.project);
+        start.collection = place.collection;
+    }
     // Subscribed before the start, so that no step's event is missed.
     let events = shell.engine.subscribe();
-    let run = shell.engine.start_run(start)?;
+    let run = shell.engine.start_run(start).inspect_err(|_| {
+        if let Some(place) = &place {
+            place.take_back(shell, out);
+        }
+    })?;
     pages.keep();
     out.say(
         format!(
@@ -152,5 +173,12 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
             "project": run.project,
         }),
     );
+    if let Some(place) = &place {
+        shell.projects_changed();
+        // The first steps' jobs made documents of the files: found again by what they are.
+        chosen::entitle_files(shell, place, &run.sources, &asked.titles, out)?;
+    } else {
+        chosen::titles_need_a_project(&asked.titles, out);
+    }
     follow(shell, run.id, events, out).await
 }

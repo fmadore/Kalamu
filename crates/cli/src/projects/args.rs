@@ -102,8 +102,10 @@ pub(super) enum Action {
         project: String,
         /// The files to add, each a document of its own, or folders of them, looked in from then
         /// on for what is new (`projects new-files`).
-        #[arg(required = true, value_name = "FILE")]
+        #[arg(required_unless_present = "files_from", value_name = "FILE")]
         files: Vec<PathBuf>,
+        #[command(flatten)]
+        listed: crate::listed::FilesFrom,
         /// Put them in this collection too.
         #[arg(long)]
         collection: Option<String>,
@@ -188,7 +190,7 @@ pub(super) enum Action {
         /// The jobs, each by its id or its first characters as `jobs` lists them.
         #[arg(required = true, value_name = "JOB")]
         jobs: Vec<String>,
-        /// Put the new documents in this collection.
+        /// Put the jobs' documents in this collection, those the project had already too.
         #[arg(long)]
         collection: Option<String>,
     },

@@ -12,7 +12,7 @@
 //! [`is_device`]); what each caller writes in its place is its own.
 
 use std::collections::HashSet;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use unicode_normalization::UnicodeNormalization;
 
@@ -21,6 +21,22 @@ use unicode_normalization::UnicodeNormalization;
 pub fn is_one(name: &str) -> bool {
     let mut parts = Path::new(name).components();
     matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name)
+}
+
+/// The place `path` names, to be set against another: the `..` it holds taken out, which a path
+/// typed through the folder above keeps, and its separators alike, as paths are compared.
+pub fn place_of(path: &str) -> PathBuf {
+    let mut place = PathBuf::new();
+    for part in Path::new(path).components() {
+        let above = matches!(place.components().next_back(), Some(Component::Normal(_)));
+        match part {
+            Component::ParentDir if above => {
+                place.pop();
+            }
+            part => place.push(part),
+        }
+    }
+    place
 }
 
 /// The characters Windows or macOS refuses in a file's name, control characters aside. The

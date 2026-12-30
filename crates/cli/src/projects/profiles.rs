@@ -244,12 +244,7 @@ fn value_words(value: &ProfileValue) -> String {
 /// A profile from a JSON file: what `profiles show --json` writes, a shared file, or the profile
 /// alone; one written by hand needs no `id` nor `updated_at`.
 fn read(file: &Path) -> Result<ExportProfile, CliError> {
-    let text = if file.as_os_str() == "-" {
-        crate::session::read_stdin_to_string()
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?
-    } else {
-        crate::pipelines::read_file(file)?
-    };
+    let text = crate::session::read_text(file)?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| CliError::Usage(format!("{} is not JSON: {e}", file.display())))?;
     let mut value = match value.get("profile") {
@@ -394,12 +389,7 @@ fn share(
     let profile = find(&library, asked)?;
     let file = super::files::absolute(file);
     let target = file.with_extension("json");
-    if target.exists() && !replace {
-        return Err(CliError::Usage(format!(
-            "{} is already there: add --replace to write over it",
-            target.display()
-        )));
-    }
+    crate::not_over(&target, replace)?;
     let written = shared::share(&library, &profile.id, fixed_texts, &file)
         .map_err(|e| not_shared(e, &target))?;
     out.say(

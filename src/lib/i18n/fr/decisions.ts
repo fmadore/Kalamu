@@ -65,22 +65,41 @@ export const decisions: Messages['decisions'] = {
 		table: { label: 'Tableau', hint: 'Une ligne par fichier, chaque réponse dans sa colonne.' },
 		sort: {
 			label: 'Trier et décider',
-			hint: 'Triez les fichiers selon une question, puis gardez ou écartez-en beaucoup d’un coup.'
+			hint: 'Triez les fichiers selon une ou plusieurs questions, puis gardez ou écartez-en beaucoup d’un coup.'
 		}
 	},
 	sortTitle: 'Trier et décider',
 	sortSetup: 'Réponses de',
 	sortQuestion: 'Trier selon',
 	sortOption: 'Option',
+	sortAnswer: 'Réponse',
 	sortHelp:
 		'Les fichiers au seuil du haut ou au-dessus sont gardés, ceux sous le seuil du bas sont écartés, et ceux entre les deux restent à vérifier par vous. Déplacer un seuil ne change que ces nombres, tant que vous n’appliquez pas. Chaque probabilité est l’avis du modèle, pas une certitude.',
 	sortHelpScale:
 		'Pour une échelle, les seuils sont des niveaux moyens, à partir de 1 (le premier niveau). Les fichiers au seuil du haut ou au-dessus sont gardés, ceux sous le seuil du bas sont écartés, et ceux entre les deux restent à vérifier par vous. Chaque probabilité est l’avis du modèle, pas une certitude.',
+	sortHelpSeveral:
+		'Chaque question a ses propres seuils. Elle garde les fichiers au seuil du haut ou au-dessus, écarte ceux sous le seuil du bas, et laisse ceux entre les deux à vérifier par vous. Déplacer un seuil ne change que ces nombres, tant que vous n’appliquez pas. Chaque probabilité est l’avis du modèle, pas une certitude.',
+	scaleNote:
+		'Pour une échelle, les seuils sont des niveaux moyens, à partir de 1 (le premier niveau).',
+	anotherQuestion: 'Trier aussi selon une autre question',
+	questionNumber: (n: number) => `Question ${n}`,
+	remove: 'Retirer',
+	removeQuestion: (n: number) => `Retirer la question ${n}`,
+	alone: 'Cette question seule',
+	togetherTitle: 'Garder un fichier quand',
+	together: {
+		every: 'toutes les questions le gardent',
+		any: 'au moins une question le garde'
+	},
+	togetherHelp: {
+		every: 'Un fichier est écarté dès qu’une question l’écarte. Le reste est à vérifier par vous.',
+		any: 'Un fichier n’est écarté que si toutes les questions l’écartent. Le reste est à vérifier par vous.'
+	},
 	keepAt: 'Garder à partir de',
 	setAsideBelow: 'Écarter en dessous de',
 	thresholds: 'Seuils',
 	counts: (kept: string, check: string, aside: string) =>
-		`Gardés : ${kept} · À vérifier : ${check} · Écartés : ${aside}`,
+		`Gardés : ${kept} · À vérifier : ${check} · Écartés : ${aside}`,
 	groups: { kept: 'Gardé', check: 'À vérifier', set_aside: 'Écarté' },
 	why: {
 		uncertain: 'Entre les deux seuils',
@@ -96,14 +115,16 @@ export const decisions: Messages['decisions'] = {
 	},
 	files: 'Fichiers, du plus probable au moins probable',
 	none_in_group: 'Aucun fichier ici avec ces seuils.',
-	valueYes: (p: string) => `Oui : ${p}`,
-	valueOption: (option: string, p: string) => `${option} : ${p}`,
+	valueYes: (p: string) => `Oui : ${p}`,
+	valueNo: (p: string) => `Non : ${p}`,
+	valueOption: (option: string, p: string) => `${option} : ${p}`,
 	valueLevel: (mean: string) => `Niveau moyen ${mean}`,
 	valueNone: 'Pas de réponse',
+	valueNumbered: (n: number, value: string) => `${n}. ${value}`,
 	decisionNow: {
 		keep: 'Gardé',
 		set_aside: 'Écarté',
-		both: 'Gardé et écarté : choisissez'
+		both: 'Gardé et écarté : choisissez'
 	},
 	byHand: 'à la main',
 	keep: 'Garder',
@@ -114,7 +135,7 @@ export const decisions: Messages['decisions'] = {
 	pagesButton: 'Pages',
 	textFile: 'Fichier texte',
 	noProject:
-		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
+		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
 	inProjects: (names: string) => `Les décisions vont aux documents de ${names}.`,
 	continueIn: (name: string) => `Continuer avec les documents gardés dans « ${name} »`,
 	modelsMixed: (models: string) =>
@@ -124,6 +145,10 @@ export const decisions: Messages['decisions'] = {
 		close: 'Revenir à tous les fichiers',
 		title: 'Vérifier les seuils sur un échantillon',
 		help: 'Décidez vous-même de quelques fichiers, et voyez combien les seuils en classent bien. Les fichiers sont pris à intervalles réguliers, de la réponse la plus basse à la plus haute, et montrés sans la réponse du modèle pour qu’elle ne vous influence pas. Rien n’est envoyé.',
+		together: {
+			every: 'Ne gardez un fichier que si toutes les questions devraient le garder.',
+			any: 'Gardez un fichier si au moins une question devrait le garder.'
+		},
 		size: 'Fichiers à décider',
 		files: (n: number) => (n <= 1 ? `${n} fichier` : `${n} fichiers`),
 		mostWrong: 'Part d’erreurs acceptée, au plus',
@@ -133,13 +158,15 @@ export const decisions: Messages['decisions'] = {
 		setAsideAt: (at: string) => `Écartés, en dessous de ${at}`,
 		between: 'À vérifier',
 		side: (of: string, wrong: number, most: string) =>
-			`${wrong === 0 ? 'Aucune erreur' : wrong === 1 ? '1 erreur' : `${wrong} erreurs`} sur ${of} ; parmi tous vos fichiers, sans doute pas plus de ${most} (confiance de 95 %)`,
+			`${wrong === 0 ? 'Aucune erreur' : wrong === 1 ? '1 erreur' : `${wrong} erreurs`} sur ${of} ; parmi tous vos fichiers, sans doute pas plus de ${most} (confiance de 95 %)`,
 		sideNone: 'Aucun fichier de l’échantillon',
 		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
-			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
+			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
 		use: 'Utiliser ces seuils',
 		noneSuggested:
-			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
+			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
+		noneForSeveral:
+			'Aucun seuil n’est proposé pour plusieurs questions. Déplacez les vôtres pour voir ce qu’ils classent bien : l’échantillon reste le même.',
 		table: 'Tous les seuils',
 		threshold: 'Seuil',
 		aboveRight: 'Au seuil ou au-dessus, justes',
@@ -149,11 +176,11 @@ export const decisions: Messages['decisions'] = {
 		list: 'Fichiers de l’échantillon'
 	},
 	apply: 'Appliquer…',
-	applyTitle: 'Garder et écarter ces documents ?',
+	applyTitle: 'Garder et écarter ces documents ?',
 	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>
 		`Dans ${names}, ${kept === 1 ? '1 document recevra' : `${count(kept)} documents recevront`} l’étiquette Gardé et ${aside === 1 ? '1 l’étiquette' : `${count(aside)} l’étiquette`} Écarté. Les fichiers à vérifier gardent la décision qu’ils ont.`,
 	applyAfter:
-		'Vous pourrez changer chacune de ces étiquettes ensuite, sur la page du projet. Rien n’est envoyé : les réponses sont déjà sur cet ordinateur. Ce que vous avez décidé est gardé comme mémo sur ce traitement dans le projet.',
+		'Vous pourrez changer chacune de ces étiquettes ensuite, sur la page du projet. Rien n’est envoyé : les réponses sont déjà sur cet ordinateur. Ce que vous avez décidé est gardé comme mémo sur ce traitement dans le projet.',
 	overwriteByHand: 'Remplacer aussi les décisions que j’ai prises à la main',
 	clearCheck: 'Retirer Gardé ou Écarté des fichiers à vérifier',
 	applyConfirm: 'Appliquer',

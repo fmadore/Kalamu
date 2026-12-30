@@ -32,7 +32,7 @@ export const servers: Messages['servers'] = {
 	keyKept: (keychain: string) =>
 		`Une clé est enregistrée dans ${keychain}. Laissez le champ vide pour la garder.`,
 	keyRetype:
-		'La clé enregistrée valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.',
+		'La clé enregistrée valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.',
 	connect: 'Se connecter',
 	connecting: 'Connexion…',
 	stillConnecting:
@@ -254,5 +254,5 @@ export const ollamaHere: Messages['ollamaHere'] = {
 		'Arrêté. Ollama garde ce qu’il a téléchargé : Télécharger reprend là où il s’est arrêté.',
 	pulled: (model: string) => `${model} est sur cet ordinateur. Kalamu l’essaie maintenant.`,
 	pulledTried: (model: string) =>
-		`${model} est sur cet ordinateur et a été essayé : la liste ci-dessus dit ce qu’il fait.`
+		`${model} est sur cet ordinateur et a été essayé : la liste ci-dessus dit ce qu’il fait.`
 };

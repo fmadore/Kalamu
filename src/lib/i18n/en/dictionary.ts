@@ -38,7 +38,7 @@ export const dictionary = {
 		'None of its forms is listed by the analyses any longer: a job was deleted, or its answers corrected. The entry is kept.',
 	similar: 'Possibly the same as',
 	similarHint:
-		'Spelled alike once capitals, accents, punctuation and word order are set aside. Only you decide whether they are one.',
+		'Spelled alike once capitals, accents, punctuation and word order are set aside or, for a name of several words, sounding alike. Only you decide whether they are one.',
 	selectSimilar: 'Select them together',
 	apart: 'Kept apart from',
 	withdraw: (label: string) => `No longer keep apart from ${label}`,
@@ -85,7 +85,7 @@ export const dictionary = {
 		plan: (field: string, rows: number, groups: number) =>
 			groups === 1
 				? `All ${rows} rows of ${field} are sent in one request, with their spellings, the titles of up to three documents naming each, and the pairs you kept apart.`
-				: `The ${rows} rows of ${field} are too many for one request to this model: they are sent in ${groups} requests. First in alphabetical order with accents set aside, as many at a time as it can read, each request sharing a tenth of its rows with the next. Then, so that names far apart in the alphabet are compared too, the rows that share a word or initials or sound alike, such as “Ouédraogo, Moussa” and “Moussa Ouédraogo”. Each row goes with its spellings, the titles of up to three documents naming it, and the pairs you kept apart.`,
+				: `The ${rows} rows of ${field} are too many for one request to this model: they are sent in ${groups} requests. First in alphabetical order with accents set aside, as many at a time as it reads well, each request sharing a tenth of its rows with the next. Then, so that names far apart in the alphabet are compared too, the rows that share a word or initials or sound alike, such as “Ouédraogo, Moussa” and “Moussa Ouédraogo”. Each row goes with its spellings, the titles of up to three documents naming it, and the pairs you kept apart.`,
 		prompt: 'See or edit the prompt',
 		sends: (provider: string) =>
 			`Sent to ${provider} with your key, as an analysis job of its own: its cost and answers are in Jobs. Nothing is merged until you accept it.`,

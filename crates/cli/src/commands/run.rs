@@ -1,7 +1,8 @@
 //! `run`: what it is asked, and a job made of it as New job makes one, refused as the app
-//! refuses it, started and followed. It reads files, a finished job's text, a project's
-//! documents (`--project`, as the *Projects* page's *New job with these*) or a library's volume
-//! (`--library`, as New job's *Add from a digital library*).
+//! refuses it, started and followed. It reads files (which `--project` makes a project's
+//! documents), a finished job's text, a project's documents (`--project` with no file, as the
+//! *Projects* page's *New job with these*) or a library's volume (`--library`, as New job's *Add
+//! from a digital library*).
 
 use std::path::PathBuf;
 
@@ -17,6 +18,7 @@ use super::{
 };
 use crate::exit::{CliError, Code};
 use crate::output::{Out, short, usd};
+use crate::projects::chosen::{self, Goes};
 use crate::shell::Shell;
 
 /// What `run` takes.
@@ -43,16 +45,18 @@ pub struct RunArgs {
     /// names a folder).
     #[arg(
         value_name = "FILE",
-        required_unless_present_any = ["text_of", "units", "project", "address"],
-        conflicts_with_all = ["text_of", "units", "project", "address"]
+        required_unless_present_any = ["files_from", "text_of", "units", "project", "address"],
+        conflicts_with_all = ["text_of", "units", "address"]
     )]
     files: Vec<PathBuf>,
+    #[command(flatten)]
+    listed: crate::listed::FilesFrom,
     /// Read a finished job's text instead of files: its corrected text, frozen as the app's
     /// *Use this text* freezes it, so later corrections do not change what this job reads.
     #[arg(
         long,
         value_name = "JOB",
-        conflicts_with_all = ["units", "project", "address", "turn", "split_double_pages"]
+        conflicts_with_all = ["files_from", "units", "project", "address", "turn", "split_double_pages"]
     )]
     text_of: Option<String>,
     /// Read a table of contents job's analytic items (PDF units) instead of files, frozen as
@@ -60,7 +64,7 @@ pub struct RunArgs {
     #[arg(
         long,
         value_name = "JOB",
-        conflicts_with_all = ["text_of", "project", "address", "turn", "fold"]
+        conflicts_with_all = ["files_from", "text_of", "project", "address", "turn", "fold"]
     )]
     units: Option<String>,
     /// With --units: only this item, by its number in the list, its title or the first characters
@@ -79,7 +83,7 @@ pub struct RunArgs {
     source: Option<String>,
     /// Group the image files given into one naturally ordered multi-page document, as New job's
     /// *Read as one document* does (#52, #345).
-    #[arg(long, conflicts_with_all = ["text_of", "units", "project", "address"])]
+    #[arg(long, conflicts_with_all = ["text_of", "units", "address"])]
     as_one_document: bool,
     /// With --as-one-document: the grouped document's name (the images' folder name otherwise).
     #[arg(long, value_name = "NAME", requires = "as_one_document")]
@@ -155,12 +159,24 @@ impl RunArgs {
                 "--setup and --source are used with --text-of or --units".into(),
             ));
         }
+        let given = self.listed.with(self.files)?;
+        if given.files.is_empty() {
+            // A project's documents then, or what an earlier job read: never images to group.
+            self.project.reads_documents()?;
+            if self.as_one_document {
+                return Err(CliError::Usage(
+                    "--as-one-document groups image files: name them".into(),
+                ));
+            }
+        }
         Ok(RunAsked {
             pipeline: self.pipeline.unwrap_or_default(),
             pipeline_file: self.pipeline_file,
             like: self.like,
             choices: self.choices,
-            files: self.files,
+            files: given.files,
+            titles: given.titles,
+            list: given.list,
             project: self.project,
             library: self.library,
             text_of: self.text_of.map(|job| TextOf {
@@ -205,9 +221,14 @@ pub struct RunAsked {
     pub like: Option<String>,
     /// The set-up's choices when no pipeline is named, as `pipelines new` takes them.
     pub choices: crate::pipelines::Choices,
-    /// Files, folders and YouTube links; none with `text_of`, `units_of`, `project` or `library`.
+    /// Files, folders and YouTube links; none with `text_of`, `units_of` or `library`, nor when
+    /// `project`'s documents are what is read.
     pub files: Vec<PathBuf>,
-    /// A project's documents to read instead of files, the job tied to the project.
+    /// The titles their documents take in `project`.
+    pub titles: crate::listed::Titles,
+    /// The name of the list that gave them.
+    pub list: Option<String>,
+    /// The project the job is tied to, whose documents it reads when no file is named.
     pub project: crate::projects::chosen::FromProject,
     /// A library's volume to read instead of files.
     pub library: crate::library::FromLibrary,
@@ -283,7 +304,7 @@ pub async fn run_with(
         prompts: Vec::new(),
     };
     let saved = if let Some(file) = &asked.pipeline_file {
-        let json = crate::pipelines::read_file(file)?;
+        let json = crate::session::read_file(file)?;
         let parsed = kalamu_prompts::PipelineFile::parse(&json).map_err(|e| {
             CliError::Usage(format!(
                 "{} cannot be read as a pipeline: {e}",
@@ -325,9 +346,11 @@ pub async fn run_with(
                 .into(),
         ));
     }
-    let chosen = match asked.project.project {
-        Some(_) => Some(crate::projects::chosen::chosen(shell, &asked.project, out)?),
-        None => None,
+    // The project's documents, when they are what is read, or the project the files go to.
+    let (chosen, goes) = match (&asked.project.project, asked.files.is_empty()) {
+        (None, _) => (None, None),
+        (Some(_), true) => (Some(chosen::chosen(shell, &asked.project, out)?), None),
+        (Some(_), false) => (None, Some(Goes::to(shell, &asked.project)?)),
     };
     let mut pages = asked.pages.of(&shell.engine, task);
     // New files that cannot be read, with `--only-new`.
@@ -362,14 +385,18 @@ pub async fn run_with(
             inspected
         }
     };
-    let project = chosen.as_ref().map(|c| c.place.project);
+    let project = match &goes {
+        Some(goes) => goes.project(),
+        None => chosen.as_ref().map(|c| c.place.project),
+    };
     let from_text = asked.text_of.is_some() || asked.units_of.is_some();
+    let list = asked.list.as_deref();
     let pipeline = match saved {
         Some(pipeline) => pipeline,
         None => {
             let needs = kalamu_catalog::needs_of(task, &sources);
             let mut made = crate::pipelines::made(shell, &asked.choices, &needs)?;
-            made.name = suggested_name(&asked.files, &sources, from_text);
+            made.name = suggested_name((&asked.files, list), &sources, from_text);
             made
         }
     };
@@ -396,7 +423,7 @@ pub async fn run_with(
         new.name = name_of_new(&new.sources);
     } else if asked.like.is_some() {
         // The other job's names its own files.
-        new.name = suggested_name(&asked.files, &new.sources, from_text);
+        new.name = suggested_name((&asked.files, list), &new.sources, from_text);
     }
     if let Some(folder) = &asked.out {
         new.output.destination = OutputDestination::Folder(crate::kept_path(folder)?);
@@ -418,7 +445,18 @@ pub async fn run_with(
     agree(shell, providers, asked.allow_send, out)?;
     let estimate_usd = estimate_usd(shell, &new);
     let formats = new.output.formats.clone();
-    let job = shell.engine.create_job_for(new, project)?;
+    let place = match goes {
+        Some(goes) => Some(goes.made(shell, out)?),
+        None => chosen.map(|c| c.place),
+    };
+    let job = shell
+        .engine
+        .create_job_for(new, place.as_ref().map(|p| p.project))
+        .inspect_err(|_| {
+            if let Some(place) = &place {
+                place.take_back(shell, out);
+            }
+        })?;
     brought.prompts.clear();
     pages.keep();
     if asked.ceiling.is_some() {
@@ -452,8 +490,12 @@ pub async fn run_with(
         crate::jobs::say_unplaced(&job, &left, out);
     }
     // Tied before it starts, as the app's Start ties it.
-    if let Some(chosen) = &chosen {
-        crate::projects::chosen::tie(shell, &chosen.place, job.id, out);
+    if let Some(place) = &place {
+        let documents = chosen::tie(shell, place, job.id, out);
+        let documents = documents.into_iter().zip(&job.sources);
+        chosen::entitle(shell, place.project, documents, &asked.titles, out)?;
+    } else {
+        chosen::titles_need_a_project(&asked.titles, out);
     }
     let unreachable = Unreachable::from(asked.wait_for_connection);
     let code = follow(shell, &job, Begin::Start, unreachable, out).await?;
@@ -505,15 +547,23 @@ fn with_what(pipeline: &kalamu_prompts::Pipeline) -> String {
 }
 
 /// The name New job suggests for what was added: a folder's name when one folder gave several
-/// files, else the first file's (a video's title, a frozen text's name without its `.txt` or
-/// `.pdf`).
-fn suggested_name(added: &[PathBuf], sources: &[SourceFile], frozen: bool) -> String {
-    if let [folder] = added
-        && sources.len() > 1
-        && crate::session::resolve(folder).is_dir()
-        && let Some(name) = folder.file_name()
-    {
-        return name.to_string_lossy().into_owned();
+/// files, or the list's when a list did, else the first file's (a video's title, a frozen text's
+/// name without its `.txt` or `.pdf`).
+fn suggested_name(
+    (added, list): (&[PathBuf], Option<&str>),
+    sources: &[SourceFile],
+    frozen: bool,
+) -> String {
+    if sources.len() > 1 {
+        if let [folder] = added
+            && crate::session::resolve(folder).is_dir()
+            && let Some(name) = folder.file_name()
+        {
+            return name.to_string_lossy().into_owned();
+        }
+        if let Some(list) = list {
+            return list.to_string();
+        }
     }
     let Some(first) = sources.first() else {
         return String::new();

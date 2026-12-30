@@ -2,7 +2,9 @@
 //! asked of the documents said of each, and the text each would be read in, none ever chosen
 //! for the researcher.
 
-use kalamu_core::decision::{Group, GroupCounts, Question, QuestionKind, QuestionRead, Said};
+use kalamu_core::decision::{
+    Group, GroupCounts, Question, QuestionKind, QuestionRead, Said, Together,
+};
 use kalamu_core::{
     AskedOf, DecidedBy, DocumentId, InputFrom, JobId, QuestionSet, SourceId, TagDecision,
 };
@@ -20,12 +22,16 @@ fn sorted(job_id: JobId, question: &str) -> SortRecord {
         job_id,
         job_name: "Box 1932".into(),
         question_set: "Archive pages".into(),
-        question_key: "handwritten".into(),
-        question_text: question.into(),
-        option: None,
-        levels: None,
-        keep_at: 0.8,
-        set_aside_below: 0.3,
+        by: vec![RecordedQuestion {
+            key: "handwritten".into(),
+            text: question.into(),
+            option: None,
+            levels: None,
+            keep_at: 0.8,
+            set_aside_below: 0.3,
+            counts: GroupCounts::default(),
+        }],
+        together: Together::Every,
         counts: GroupCounts {
             kept: 1,
             check: 0,

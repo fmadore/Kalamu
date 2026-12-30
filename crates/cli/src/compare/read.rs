@@ -306,8 +306,8 @@ pub fn diff(
 /// Where two text files differ, word by word.
 pub fn diff_files(left: &Path, right: &Path, out: Out) -> Result<Code, CliError> {
     let spans = kalamu_engine::diff(
-        &crate::pipelines::read_file(left)?,
-        &crate::pipelines::read_file(right)?,
+        &crate::session::read_file(left)?,
+        &crate::session::read_file(right)?,
     );
     out.say(
         marked(&spans),

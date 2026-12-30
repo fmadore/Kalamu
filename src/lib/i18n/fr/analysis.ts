@@ -123,8 +123,8 @@ export const screening: Messages['screening'] = {
 	askAgain: 'Poser cette question aux nouveaux documents',
 	readAgainSince: (n: number, question: string) =>
 		n === 1
-			? `1 document a été relu depuis qu’il a été lu avec la question « ${question} » : sa réponse porte sur le texte d’avant.`
-			: `${n} documents ont été relus depuis qu’ils ont été lus avec la question « ${question} » : leurs réponses portent sur les textes d’avant.`,
+			? `1 document a été relu depuis qu’il a été lu avec la question « ${question} » : sa réponse porte sur le texte d’avant.`
+			: `${n} documents ont été relus depuis qu’ils ont été lus avec la question « ${question} » : leurs réponses portent sur les textes d’avant.`,
 	askAgainAll: 'Leur poser cette question',
 	askedSince: (when: string) => `posée la première fois le ${when}`,
 	promptChanged:
@@ -361,7 +361,7 @@ export const memos: Messages['memos'] = {
 /** Paramètres › Dépenses (#281). */
 export const qda: Messages['qda'] = {
 	title: 'Pour NVivo, MAXQDA ou ATLAS.ti',
-	lede: 'Un projet REFI-QDA (.qdpx) que ces logiciels importent : chaque texte, et chaque citation comme un passage codé sous cette analyse, son champ et son thème. Chaque passage indique que le modèle l’a proposé, et si vous l’avez vérifié. Fait à partir de ce que Kalamu garde ; rien n’est envoyé.',
+	lede: 'Un projet REFI-QDA (.qdpx) que ces logiciels importent : chaque texte, et chaque citation comme un passage codé sous cette analyse, son champ et son thème. Chaque passage indique que le modèle l’a proposé, et si vous l’avez vérifié. Fait à partir de ce que Kalamu garde ; rien n’est envoyé.',
 	export: 'Exporter comme projet REFI-QDA…',
 	exportOf: (label: string) => `Exporter ${label} comme projet REFI-QDA…`,
 	exported:

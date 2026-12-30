@@ -149,7 +149,7 @@ pub fn dispatch(
             guide,
             leads,
         }) => {
-            let guide = guide.map(|g| super::files::read_text(&g)).transpose()?;
+            let guide = guide.map(|g| crate::session::read_text(&g)).transpose()?;
             let request = brief_request(
                 ctx.shell, project.id, &matrix, &model, question, guide, leads,
             )?;

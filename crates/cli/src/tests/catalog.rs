@@ -5,6 +5,8 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 
+use serde_json::json;
+
 use super::*;
 use crate::catalog;
 
@@ -72,4 +74,47 @@ async fn a_newer_list_is_kept_and_used_and_an_older_or_bad_one_is_not() {
     );
     assert!(!kalamu_shell::catalog::kept_refused(&kept));
     commands::models(&shell, None, OUT).unwrap();
+}
+
+/// `models` lists what `run --task quick_decision` takes: the decision models, which the
+/// catalogue keeps in a list of their own, with the resolutions `--resolution` takes.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_decision_models_are_listed_with_the_resolutions_they_read_at() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let decide = |l: &serde_json::Value| l["tasks"] == json!(["quick_decision"]);
+
+    let (listed, lines) =
+        printed(async { commands::models(&shell, Some("quick-decision"), OUT) }).await;
+    assert_eq!(listed.unwrap(), Code::Done);
+    assert!(!lines.is_empty() && lines.iter().all(decide), "{lines:?}");
+    let gemini = lines
+        .iter()
+        .find(|l| l["id"] == "gemini-decision-2")
+        .unwrap();
+    let names: Vec<&str> = gemini["resolutions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["low", "medium", "high"]);
+    assert_eq!(gemini["suggested_resolution"], "medium");
+    // One that offers no choice says so.
+    let offline = lines.iter().find(|l| l["id"] == "d1-2b").unwrap();
+    assert_eq!(offline["resolutions"], json!([]));
+    assert_eq!(offline["suggested_resolution"], serde_json::Value::Null);
+
+    // With no task named, beside every other model, each once.
+    let (_, every) = printed(async { commands::models(&shell, None, OUT) }).await;
+    assert_eq!(every.iter().filter(|l| decide(l)).count(), lines.len());
+    assert!(every.iter().any(|l| l["id"] == MODEL));
+    let mut named: Vec<String> = every
+        .iter()
+        .map(|l| format!("{}/{}", l["provider"], l["id"]))
+        .collect();
+    let all = named.len();
+    named.sort();
+    named.dedup();
+    assert_eq!(named.len(), all);
 }

@@ -16,6 +16,13 @@ use crate::{Dictionary, DictionaryRow, alike, folded};
 /// What one request may hold at most, in tokens of input: two to three thousand rows. The models
 /// of a company's service read far more, which leaves room for the instructions and the answer.
 pub const INPUT_TOKENS: usize = 100_000;
+/// A model that reads no more than this at once, as those on this computer, is asked about few
+/// rows at a time, however many it could read.
+const READS_LITTLE: u32 = 33_000;
+/// What one request holds for it: eighty rows, or fewer with the titles of long-named documents.
+/// Asked about 363 names at once, Gemma 4 E4B found 5 of the 102 pairs that were one person; about
+/// eighty or forty, more than half.
+const FEW_TOKENS: usize = 1_700;
 /// What the instructions and the form of the answer take of what a model reads.
 const INSTRUCTION_TOKENS: usize = 1_000;
 /// The least one request is made to hold: a few rows compared with each other.
@@ -40,16 +47,20 @@ pub struct PreparedGroup {
 }
 
 /// What one request may hold for a model that reads `reads` tokens at once (`None` when the
-/// catalogue does not say): [`INPUT_TOKENS`], or less for one that reads less, as those on this
-/// computer do. Half is left: names hold up to a fifth more tokens than [`tokens`] counts, the
-/// pairs kept apart go after the rows, and a model that reads little writes little, so its answer
-/// on rows that are mostly the same names has to fit too.
+/// catalogue does not say): [`INPUT_TOKENS`], or less for one that reads less. Half is left: names
+/// hold up to a fifth more tokens than [`tokens`] counts, the pairs kept apart go after the rows,
+/// and a model that reads little writes little, so its answer on rows that are mostly the same
+/// names has to fit too. One that reads little ([`READS_LITTLE`]) is given [`FEW_TOKENS`].
 pub(crate) fn budget(reads: Option<u32>) -> usize {
     let Some(reads) = reads else {
         return INPUT_TOKENS;
     };
     let room = (reads as usize).saturating_sub(INSTRUCTION_TOKENS) / 2;
-    room.clamp(LEAST_TOKENS, INPUT_TOKENS)
+    let most = match reads {
+        ..=READS_LITTLE => FEW_TOKENS,
+        _ => INPUT_TOKENS,
+    };
+    room.clamp(LEAST_TOKENS, most)
 }
 
 /// Roughly what a line costs in tokens, with a few for its reference: a token taken as three

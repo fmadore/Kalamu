@@ -35,7 +35,7 @@ pub struct FromLibrary {
     #[arg(
         long = "library",
         value_name = "ADDRESS",
-        conflicts_with_all = ["project", "bibliography_pages"]
+        conflicts_with_all = ["project", "bibliography_pages", "files_from"]
     )]
     pub address: Option<String>,
     /// With --library: fetch more than 300 pages, which Kalamu otherwise asks about first.

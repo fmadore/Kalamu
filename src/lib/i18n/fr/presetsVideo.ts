@@ -21,7 +21,7 @@ export const videoPresets: Record<string, PresetText> = {
 	'audio_transcription.video_visual_notes': {
 		name: 'Transcription avec notes visuelles',
 		description:
-			'Pour une vidéo YouTube : ce qui est dit, avec horodatage et intervenants, et des notes horodatées de ce qui se voit là où cela compte (texte à l’écran, diapositives, changement de scène, ce qui est montré). Les sous-titres laissent les notes de côté.',
+			'Pour une vidéo YouTube : ce qui est dit, avec horodatage et intervenants, et des notes horodatées de ce qui se voit là où cela compte (texte à l’écran, diapositives, changement de scène, ce qui est montré). Les sous-titres laissent les notes de côté.',
 		prompt: {
 			from: '7ca2262da52a',
 			instructions: visualNotes,
@@ -31,19 +31,19 @@ export const videoPresets: Record<string, PresetText> = {
 	'analysis.video_description': {
 		name: 'Description visuelle, scène par scène',
 		description:
-			'Pour une vidéo YouTube dont l’image est la source : une vue d’ensemble, puis ce qu’elle montre scène par scène avec horodatage, le texte à l’écran, des mots-clés et les noms que la vidéo donne.',
+			'Pour une vidéo YouTube dont l’image est la source : une vue d’ensemble, puis ce qu’elle montre scène par scène avec horodatage, le texte à l’écran, des mots-clés et les noms que la vidéo donne.',
 		fields: {
 			overview: {
 				label: 'Vue d’ensemble',
-				help: 'Ce qu’est la vidéo et ce qu’elle montre dans son ensemble, en {languages} ; la première phrase est un résumé à elle seule.'
+				help: 'Ce qu’est la vidéo et ce qu’elle montre dans son ensemble, en {languages} ; la première phrase est un résumé à elle seule.'
 			},
 			scenes: {
 				label: 'Scènes',
-				help: 'La vidéo scène par scène, dans l’ordre, en {languages} : chaque scène sur une nouvelle ligne commençant par l’heure à laquelle elle commence sous la forme [hh:mm:ss], puis ce qui se voit.'
+				help: 'La vidéo scène par scène, dans l’ordre, en {languages} : chaque scène sur une nouvelle ligne commençant par l’heure à laquelle elle commence sous la forme [hh:mm:ss], puis ce qui se voit.'
 			},
 			text_on_screen: {
 				label: 'Texte à l’écran',
-				help: 'Titres, légendes, noms affichés sous les intervenants, panneaux et titres de diapositives, tels qu’écrits, un par ligne, chacun avec l’heure à laquelle on le voit pour la première fois sous la forme [hh:mm:ss] ; vide s’il n’y en a pas.'
+				help: 'Titres, légendes, noms affichés sous les intervenants, panneaux et titres de diapositives, tels qu’écrits, un par ligne, chacun avec l’heure à laquelle on le voit pour la première fois sous la forme [hh:mm:ss] ; vide s’il n’y en a pas.'
 			},
 			keywords: {
 				label: 'Mots-clés',
@@ -71,7 +71,7 @@ export const videoPresets: Record<string, PresetText> = {
 	'analysis.video_summary': {
 		name: 'Résumé de vidéo, avec ses grandes parties',
 		description:
-			'Pour une vidéo YouTube : un résumé de ce qui est dit et montré, ses grandes parties avec horodatage pour vérifier chaque point dans la vidéo, et des mots-clés.',
+			'Pour une vidéo YouTube : un résumé de ce qui est dit et montré, ses grandes parties avec horodatage pour vérifier chaque point dans la vidéo, et des mots-clés.',
 		fields: {
 			summary: {
 				label: 'Résumé',
@@ -79,11 +79,11 @@ export const videoPresets: Record<string, PresetText> = {
 			},
 			main_parts: {
 				label: 'Grandes parties',
-				help: 'Les parties de la vidéo dans l’ordre : chacune sur une nouvelle ligne commençant par l’heure à laquelle elle commence sous la forme [hh:mm:ss], puis une ou deux phrases sur ce qui y est dit et montré.'
+				help: 'Les parties de la vidéo dans l’ordre : chacune sur une nouvelle ligne commençant par l’heure à laquelle elle commence sous la forme [hh:mm:ss], puis une ou deux phrases sur ce qui y est dit et montré.'
 			},
 			keywords: {
 				label: 'Mots-clés',
-				help: 'Les personnes, organisations, lieux, événements et thèmes précis qu’on chercherait, en {languages} ; les noms propres tels que la vidéo les donne.'
+				help: 'Les personnes, organisations, lieux, événements et thèmes précis qu’on chercherait, en {languages} ; les noms propres tels que la vidéo les donne.'
 			}
 		},
 		prompt: {

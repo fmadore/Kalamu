@@ -217,7 +217,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Quick decision',
-				'A closed question, such as <i>Is this page handwritten?</i>, put to thousands of files. Each answer says how sure the model is, to keep or set aside many at once.',
+				'Closed questions, such as <i>Is this page handwritten?</i>, put to thousands of files. Each answer says how sure the model is, to keep or set aside many at once, by one question or several.',
 				guide('quick-decision')
 			]
 		]

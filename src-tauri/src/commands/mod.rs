@@ -312,6 +312,11 @@ fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
     write_whole(&path, text.as_bytes())
 }
 
+/// The text of a file the researcher chose ([`kalamu_shell::exports::read_whole`]).
+fn read_text(path: &std::path::Path) -> Result<String, AppError> {
+    kalamu_shell::exports::read_whole(path).map_err(|e| AppError::new(crate::errors::id::FILE, e))
+}
+
 /// The file of a table export the save dialog asked about, the one whose name the researcher
 /// chose; the table goes beside it.
 pub(crate) use kalamu_shell::exports::Asked;

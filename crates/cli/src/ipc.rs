@@ -556,14 +556,15 @@ pub(crate) const MOST_PIPED: usize = MAX_LINE_BYTES - 1024 * 1024;
 /// cut: a text missing its end would be read as if it were all there.
 pub(crate) fn piped(input: impl std::io::Read) -> Result<String, CliError> {
     let most = MOST_PIPED;
-    let mut text = String::new();
+    let mut bytes = Vec::new();
     input
         .take(most as u64 + 1)
-        .read_to_string(&mut text)
+        .read_to_end(&mut bytes)
         .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?;
+    let text = kalamu_core::text_reading::read(&bytes);
     // As it travels, its quotes and line breaks escaped.
     let sent = serde_json::to_string(&text).map_or(usize::MAX, |s| s.len());
-    if text.len() > most || sent > most {
+    if bytes.len() > most || sent > most {
         return Err(CliError::Usage(format!(
             "what was piped is longer than Kalamu takes while it is open ({} MB): save it to a \
              file and name the file, or close Kalamu first",

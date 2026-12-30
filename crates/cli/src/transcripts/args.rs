@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
+use crate::listed::FilesFrom;
+
 /// What `kalamu-cli transcripts` takes.
 #[derive(Args)]
 pub struct TranscriptsArgs {
@@ -26,8 +28,10 @@ pub(super) enum TranscriptsAction {
     /// cannot be read. Nothing is kept.
     Check {
         /// The .srt and .vtt files.
-        #[arg(required = true, value_name = "FILE")]
+        #[arg(required_unless_present = "files_from", value_name = "FILE")]
         files: Vec<PathBuf>,
+        #[command(flatten)]
+        listed: FilesFrom,
     },
     /// Import subtitle files as one job, finished as it is made, each subtitle at the times the
     /// file gives it: all of the files, or none when one cannot be read.
@@ -54,8 +58,10 @@ pub(super) enum TranscriptsAction {
 #[derive(Args)]
 pub(super) struct ImportArgs {
     /// The .srt and .vtt files.
-    #[arg(required = true, value_name = "FILE")]
+    #[arg(required_unless_present = "files_from", value_name = "FILE")]
     pub files: Vec<PathBuf>,
+    #[command(flatten)]
+    pub listed: FilesFrom,
     /// The job's name; the first file's by default.
     #[arg(long)]
     pub name: Option<String>,

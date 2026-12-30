@@ -53,7 +53,9 @@ kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
 kalamu-cli projects decide interviews keep "Interview 3"      # Kept, or set-aside, or clear
 ```
 
-- `add` takes files and folders. Each file of a folder that Kalamu reads becomes a document, sub-folders
+- `add` takes files and folders, on the command line or
+  [in a list](command-line-jobs.md#files-from-a-list) (`--files-from`), which can give each file its title.
+  Each file of a folder that Kalamu reads becomes a document, sub-folders
   included, and Kalamu looks there from then on for [what is new](#new-files). A file named that cannot be
   read stops the command before anything is added; one met in a folder is named, and the others are added
   (exit `6`).
@@ -99,8 +101,9 @@ a folder and a pipeline.
 ### Jobs tied to documents
 
 A job made with `run` on files is not in a project until it is tied to one, as **Add an existing
-job** ties it in the app. A job made with
-[`run --project`](command-line-jobs.md#a-projects-documents---project) is tied already.
+job** ties it in the app. A job made with `run --project`, on
+[the project's documents](command-line-jobs.md#a-projects-documents---project) or on
+[files](command-line-jobs.md#files-for-a-project), is tied already.
 
 ```bash
 kalamu-cli projects link interviews 3f2a91c0 7b1e0d44     # each file to its document, or a new one
@@ -115,7 +118,8 @@ kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription -
 - `attach` follows Kalamu's proposal for each file: the document added with that very file, the
   one its text came from, or the same file at the same place, otherwise a new document.
   `--choose FILE=DOCUMENT`, `FILE=new` or `FILE=skip` changes one file's.
-- With `link` and `attach`, `--collection` puts the new documents in a collection.
+- `--collection` puts documents in a collection: with `link`, all those of the jobs; with `attach`,
+  the new ones.
 - `detach` unties a job from a document (`--file` names the job's file when several are tied to
   it); the job and its results stay.
 - `prefer` chooses the result a document is read through for a task, with `--setup` when the job

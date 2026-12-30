@@ -724,8 +724,12 @@ async fn what_a_handed_command_changed_of_the_lists_is_told_to_the_app() {
         assert_eq!(handed(&args).await, told, "{args:?}");
     }
 
-    // A run says itself, by its progress, that there is one job more.
+    // A run says itself, by its progress, that there is one job more; the project it is made
+    // for, as soon as it is made, then that it has a document.
     let run = ["run", "--pipeline", "letters", "letter.pdf", "--out", "out"];
+    let mut for_a_project = run.to_vec();
+    for_a_project.extend(["--project", "Letters", "--make-project"]);
+    assert_eq!(handed(&for_a_project).await, vec![listed, listed]);
     assert_eq!(handed(&run).await, vec![]);
     let id = engine.jobs().unwrap()[0].id.to_string();
     let jobs = Changed {
@@ -1208,6 +1212,42 @@ fn terminal(cwd: &Path, piped: &str) -> ipc::Terminal {
     }
 }
 
+/// A command handed to the app of `f`'s data folder from there, with `piped` on its standard
+/// input.
+async fn piped_to(f: &Folder, args: &[&str], piped: &str) -> Result<u8, CliError> {
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+        .await
+        .unwrap();
+    ipc::run_client_over_stream(
+        stream,
+        endpoint.token,
+        args.iter().map(|a| (*a).to_string()).collect(),
+        terminal(f.dir.path(), piped),
+    )
+    .await
+}
+
+/// A list of files piped to a command (`--files-from -`) reaches it while Kalamu is open, each
+/// looked for where the command was typed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_of_files_is_piped_to_the_open_app() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::ZERO).await;
+    for (pages, name) in [(1, "été.pdf"), (2, "hiver.pdf")] {
+        let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(f.dir.path().join(name), pdf).unwrap();
+    }
+    let run = ["run", "-p", "letters", "--out", "out", "--files-from", "-"];
+    let ended = piped_to(&f, &run, "été.pdf\n\nhiver.pdf\n").await;
+    assert_eq!(ended.unwrap(), 0);
+    let job = engine.jobs().unwrap().remove(0);
+    assert_eq!((job.source_count, job.pieces_finished), (2, 3));
+
+    let nothing = piped_to(&f, &run, "\n").await;
+    assert_eq!(nothing.unwrap(), Code::Usage.number());
+    assert_eq!(engine.jobs().unwrap().len(), 1);
+}
+
 /// A key piped to `servers` while Kalamu is open reaches the command that reads it, asked for
 /// when it is read: with `--asks-key`, and when a server's new address asks for its key again,
 /// which nothing in the arguments says.
@@ -1216,19 +1256,7 @@ async fn a_server_s_key_is_piped_to_the_open_app() {
     let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
     let mock = super::servers::ollama(true).await;
     let elsewhere = super::servers::ollama(true).await;
-    let handed = async |args: &[&str], key: &str| {
-        let endpoint = ipc::read_endpoint(&f.data()).unwrap();
-        let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
-            .await
-            .unwrap();
-        ipc::run_client_over_stream(
-            stream,
-            endpoint.token,
-            args.iter().map(|a| (*a).to_string()).collect(),
-            terminal(f.dir.path(), key),
-        )
-        .await
-    };
+    let handed = async |args: &[&str], key: &str| piped_to(&f, args, key).await;
     let add = ["servers", "add", &mock.uri(), "--name", "Atelier"].map(String::from);
     let mut add: Vec<&str> = add.iter().map(String::as_str).collect();
     add.push("--asks-key");
@@ -1263,6 +1291,12 @@ fn what_is_piped_is_whole_or_refused() {
     assert!(matches!(refused, Err(crate::CliError::Usage(ref m)) if m.contains("15 MB")));
     // Escaped as it travels, its line breaks take two bytes each.
     assert!(ipc::piped("\n".repeat(most - 2).as_bytes()).is_err());
+    // Read as a file is: a program on Windows writes UTF-16 or its own page.
+    let utf16 = by_powershell("Été à Gao\r\n");
+    assert_eq!(ipc::piped(utf16.as_slice()).unwrap(), "Été à Gao\r\n");
+    let latin: Vec<u8> = "Été à Gao".chars().map(|c| c as u8).collect();
+    assert_eq!(ipc::piped(latin.as_slice()).unwrap(), "Été à Gao");
+    assert_eq!(ipc::piped("\u{feff}Été".as_bytes()).unwrap(), "Été");
 }
 
 /// Settings that cannot be read hold the spending limits and what was agreed to be sent: the

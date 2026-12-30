@@ -75,8 +75,8 @@ pub trait Host: Send + Sync {
     /// way round.
     fn exports(&self) -> Arc<ExportLedger>;
 
-    /// Told once the command ended what it may have changed on the disk that the app holds a
-    /// copy of, to read again.
+    /// Told what a command may have changed on the disk that the app holds a copy of, to read
+    /// again: once it ended, or as it changes it when it goes on for long.
     fn changed(&self, changed: Changed);
 
     /// Restricts the temporary file at `path` that will become `kalamu-ipc.json` to the current

@@ -40,7 +40,7 @@ export const dictionary: Messages['dictionary'] = {
 		'Aucune de ses formes n’est plus relevée par les analyses : un traitement a été supprimé, ou ses réponses corrigées. L’entrée est conservée.',
 	similar: 'Peut-être identique à',
 	similarHint:
-		'Graphies semblables une fois écartés les majuscules, les accents, la ponctuation et l’ordre des mots. Vous seul décidez s’il s’agit d’une même entrée.',
+		'Graphies semblables une fois écartés les majuscules, les accents, la ponctuation et l’ordre des mots ou, pour un nom de plusieurs mots, prononciation semblable. Vous seul décidez s’il s’agit d’une même entrée.',
 	selectSimilar: 'Les sélectionner ensemble',
 	apart: 'Distincte de',
 	withdraw: (label: string) => `Ne plus garder distincte de ${label}`,
@@ -87,12 +87,12 @@ export const dictionary: Messages['dictionary'] = {
 		plan: (field: string, rows: number, groups: number) =>
 			groups === 1
 				? `Les ${rows} lignes de ${field} sont envoyées en une seule requête, avec leurs graphies, les titres de trois documents au plus qui nomment chacune, et les paires que vous avez gardées distinctes.`
-				: `Les ${rows} lignes de ${field} sont trop nombreuses pour une seule requête à ce modèle : elles sont envoyées en ${groups} requêtes. D’abord par ordre alphabétique sans tenir compte des accents, autant à la fois qu’il peut en lire, chaque requête partageant un dixième de ses lignes avec la suivante. Ensuite, pour que les noms éloignés dans l’alphabet soient aussi comparés, les lignes qui partagent un mot ou des initiales, ou qui se prononcent de la même façon, comme « Ouédraogo, Moussa » et « Moussa Ouédraogo ». Chaque ligne part avec ses graphies, les titres de trois documents au plus qui la nomment, et les paires que vous avez gardées distinctes.`,
+				: `Les ${rows} lignes de ${field} sont trop nombreuses pour une seule requête à ce modèle : elles sont envoyées en ${groups} requêtes. D’abord par ordre alphabétique sans tenir compte des accents, autant à la fois qu’il en lit bien, chaque requête partageant un dixième de ses lignes avec la suivante. Ensuite, pour que les noms éloignés dans l’alphabet soient aussi comparés, les lignes qui partagent un mot ou des initiales, ou qui se prononcent de la même façon, comme « Ouédraogo, Moussa » et « Moussa Ouédraogo ». Chaque ligne part avec ses graphies, les titres de trois documents au plus qui la nomment, et les paires que vous avez gardées distinctes.`,
 		prompt: 'Voir ou modifier le prompt',
 		sends: (provider: string) =>
 			`Envoyé à ${provider} avec votre clé, sous la forme d’un traitement d’analyse à part : son coût et ses réponses figurent dans Traitements. Rien n’est fusionné avant que vous l’acceptiez.`,
 		sendsHere: (provider: string) =>
-			`Lu sur cet ordinateur par ${provider}, sous la forme d’un traitement d’analyse à part : ses réponses figurent dans Traitements. Rien n’est envoyé, et rien n’est fusionné avant que vous l’acceptiez.`,
+			`Lu sur cet ordinateur par ${provider}, sous la forme d’un traitement d’analyse à part : ses réponses figurent dans Traitements. Rien n’est envoyé, et rien n’est fusionné avant que vous l’acceptiez.`,
 		economy: 'Mode économique : moitié prix, réponse dans la journée',
 		cost: (usd: string) => `Environ ${usd}.`,
 		costHere: 'Rien à payer, sur cet ordinateur.',
@@ -126,7 +126,7 @@ export const pseudonyms: Messages['pseudonyms'] = {
 	toggle: 'Pseudonymes',
 	toggleHint: 'Donner un remplacement à des noms, pour une copie d’un texte qui ne les montre pas',
 	notice:
-		'Kalamu remplace seulement les noms auxquels vous donnez ici un remplacement, partout où un texte les écrit comme le dictionnaire (majuscules et accents mis à part). Il ne trouve ni un nom écrit autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le nommer : un métier, un village, un parent, une date. Une copie pseudonymisée n’est pas anonyme : relisez-la en entier avant de la partager.',
+		'Kalamu remplace seulement les noms auxquels vous donnez ici un remplacement, partout où un texte les écrit comme le dictionnaire (majuscules et accents mis à part). Il ne trouve ni un nom écrit autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le nommer : un métier, un village, un parent, une date. Une copie pseudonymisée n’est pas anonyme : relisez-la en entier avant de la partager.',
 	column: 'Remplacé par',
 	none: 'Non remplacé',
 	label: 'Remplacement',
@@ -142,7 +142,7 @@ export const pseudonyms: Messages['pseudonyms'] = {
 	exportTable: 'Enregistrer la table des remplacements…',
 	tableFileName: (project: string) => `${project} table des remplacements`,
 	tableSaved:
-		'Table des remplacements enregistrée. Elle relie chaque pseudonyme au vrai nom : gardez-la à part des copies que vous partagez.',
+		'Table des remplacements enregistrée. Elle relie chaque pseudonyme au vrai nom : gardez-la à part des copies que vous partagez.',
 	copyTitle: 'Copie pseudonymisée',
 	copyLede:
 		'Une copie du texte de ce document où les noms auxquels vous avez donné un remplacement dans le dictionnaire sont remplacés. Le document, son texte et vos corrections restent tels quels.',
@@ -165,17 +165,17 @@ export const pseudonyms: Messages['pseudonyms'] = {
 		`Remplacer par ${replacement} : « ${written} »`,
 	textTitle: 'La copie',
 	textHint:
-		'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer. Kalamu garde vos choix pour ce texte, dans la base de données des traitements de cet ordinateur seulement.',
+		'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer. Kalamu garde vos choix pour ce texte, dans la base de données des traitements de cet ordinateur seulement.',
 	setAside: (n: number) =>
 		n === 1
-			? 'Un nom que vous aviez laissé tel quel est de nouveau remplacé : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.'
-			: `${n} noms que vous aviez laissés tels quels sont de nouveau remplacés : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.`,
+			? 'Un nom que vous aviez laissé tel quel est de nouveau remplacé : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.'
+			: `${n} noms que vous aviez laissés tels quels sont de nouveau remplacés : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.`,
 	leaveAsWritten: (written: string, replacement: string) =>
-		`${replacement}, à la place de « ${written} » : le laisser tel quel`,
+		`${replacement}, à la place de « ${written} » : le laisser tel quel`,
 	replaceAgain: (written: string, replacement: string) =>
-		`« ${written} », laissé tel quel : le remplacer par ${replacement}`,
+		`« ${written} », laissé tel quel : le remplacer par ${replacement}`,
 	voice:
-		'Un enregistrement garde les voix : partagé avec cette copie, il permet de reconnaître qui parle.',
+		'Un enregistrement garde les voix : partagé avec cette copie, il permet de reconnaître qui parle.',
 	export: 'Exporter la copie pseudonymisée…',
 	fileName: (title: string) => `${title} (pseudonymisé)`,
 	textFile: 'Texte',

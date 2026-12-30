@@ -29,7 +29,8 @@ unseen: boolean,
 apart: Array<string>, 
 /**
  * Rows whose forms read the same with capitals, accents, punctuation or word order set
- * aside: possibly the same, for the researcher to decide.
+ * aside, or, for a name of several words, sound the same in another transliteration:
+ * possibly the same, for the researcher to decide.
  */
 similar: Array<string>, 
 /**

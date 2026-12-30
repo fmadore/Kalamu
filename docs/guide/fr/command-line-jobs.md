@@ -29,8 +29,13 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
 - `--pipeline-file <FILE>` : lancer directement à partir d’un fichier JSON de configuration exporté
   (tel que `pipelines export` l’écrit) sans l’ajouter à vos configurations enregistrées.
 - `--like <JOB>` : lire les fichiers comme ce traitement a lu les siens ([plus bas](#comme-un-traitement)).
+- `--files-from <LIST>` : lire aussi les fichiers que liste un fichier texte ([plus
+  bas](#liste-de-fichiers)).
+- `--project <PROJECT>` : lier le traitement à un projet ; les fichiers que vous donnez en deviennent
+  des documents ([plus bas](#fichiers-pour-un-projet)). Sans fichiers, lire [les documents du
+  projet](#documents-dun-projet).
 - `--name <NAME>` : le nom du traitement ; par défaut celui de la configuration, ou avec `--like` celui du
-  premier fichier ou du dossier.
+  premier fichier, du dossier ou de la liste.
 - `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la
   configuration (à côté des fichiers lus, ou dans son propre dossier).
 - `--ceiling <USD>` : la dépense maximale du traitement, en dollars américains, supérieure à zéro ;
@@ -54,8 +59,8 @@ Donnez des fichiers, des dossiers, ou les deux. Un dossier est lu comme **Nouvea
 un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque dossier dans l’ordre
 (`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un fichier ou un dossier qui
 ne donne rien à lire à la tâche est mis de côté et nommé, et le traitement se fait avec le reste ;
-s’il ne reste rien, rien n’est créé (code `2`). Un chemin qui n’existe pas (code `8`) ou un fichier
-illisible arrête `run` avant qu’aucun traitement ne soit créé.
+s’il ne reste rien, rien n’est créé (code `2`). Des chemins qui n’existent pas, nommés ensemble
+(code `8`), ou un fichier illisible arrêtent `run` avant qu’aucun traitement ne soit créé.
 
 Pour lire un ensemble d’images comme un seul document multipages trié dans l’ordre naturel (comme **Lire
 comme un seul document** dans **Nouveau traitement**), ajoutez `--as-one-document` (avec
@@ -78,6 +83,32 @@ kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 # bash ou zsh sous macOS et Linux
 kalamu-cli run -p Lettres --out resultats scans/*.pdf
 ```
+
+### Des fichiers listés dans un fichier (`--files-from`) {#liste-de-fichiers}
+
+Windows accepte environ 32 000 caractères par commande, que quelques centaines de fichiers suffisent
+à remplir. Écrivez les choix plus longs dans un fichier texte, un fichier par ligne, et donnez cette
+liste avec `--files-from`, seule ou à côté d’autres fichiers :
+
+```bash
+kalamu-cli run --task quick_decision --questions "Presse" --files-from nouveaux-articles.txt
+kalamu-cli projects add presse --files-from nouveaux-articles.txt
+```
+
+- Une ligne est un fichier, un dossier ou un lien YouTube, comme vous le taperiez. Celui dont le
+  chemin n’est pas complet est cherché depuis le dossier où vous êtes. Les lignes vides, et les
+  guillemets autour d’une ligne, sont ignorés.
+- Une tabulation après un fichier, puis un titre, nomme son document quand les fichiers vont à un projet
+  ([plus bas](#fichiers-pour-un-projet)). Un tableau de deux colonnes enregistré en *Texte (séparateur :
+  tabulation)* est une telle liste.
+- `-` lit la liste sur l’entrée standard, telle qu’une autre commande l’affiche.
+- La liste peut être en UTF-8, en UTF-16 comme l’écrit Windows PowerShell, ou en Windows-1252 comme
+  l’écrit Excel. C’est vrai aussi de tout autre fichier texte ou JSON que vous donnez à une commande.
+- Un traitement créé sans configuration porte le nom de la liste.
+
+`projects add`, `runs start`, `transcripts check` et `transcripts import` acceptent aussi
+`--files-from`. [`decide --list`](#garder-et-ecarter) écrit une telle liste avec les fichiers que
+garde une décision rapide.
 
 ### Images couchées et doubles pages (`--turn`, `--split-double-pages`) {#images-couchees-et-doubles-pages}
 
@@ -236,8 +267,32 @@ kalamu-cli run -p Lettres --project entretiens --document "Entretien 3" --docume
 
 Chaque document est lu depuis son original, là où il a été ajouté. Un document dont le fichier n’est
 plus là ([`projects find-originals`](command-line-projects.md#projet-en-fichier) le cherche) et une
-vidéo YouTube (lancez-la par son lien) sont laissés de côté et nommés. `--project` remplace les
-fichiers, `--text-of` et `--library`.
+vidéo YouTube (lancez-la par son lien) sont laissés de côté et nommés. `--project` ne se donne pas avec
+`--text-of` ni `--library`.
+
+### Des fichiers pour un projet (`--project` avec des fichiers) {#fichiers-pour-un-projet}
+
+Nommez des fichiers et un projet, et une seule commande fait ce qui en demandait trois : les fichiers
+deviennent des documents du projet, et le traitement leur est lié.
+
+```bash
+kalamu-cli run -p Lettres --project "Carton 12" --make-project scans
+kalamu-cli run -p Lettres --project presse --collection "Décembre" --files-from nouveaux-articles.txt
+```
+
+- `--make-project` : créer le projet si aucun ne porte ce nom, et la collection que nomme
+  `--collection` aussi. Sans cette option, un nom introuvable est refusé (code `8`), pour qu’une
+  faute de frappe ne crée pas un second projet.
+- Un fichier qui est déjà un document du projet n’est pas ajouté de nouveau : le traitement est lié à ce
+  document.
+- Un document porte le nom de son fichier. Quand ce nom vient d’une adresse web, comme
+  `burkina-faso-une-attaque-a-djibo.pdf`, ses mots deviennent le titre : *Burkina faso une attaque a
+  djibo*. Pour choisir vous-même les titres, écrivez-les dans [la liste](#liste-de-fichiers). Un
+  titre donné dans Kalamu n’est jamais remplacé.
+- Rien n’est créé quand le traitement ne l’est pas : avec `--dry-run`, sans votre consentement, ou
+  pour un projet gardé sur cet ordinateur quand le traitement enverrait ses fichiers (code `5`).
+
+`runs start` accepte les mêmes options.
 
 ### Le volume d’une bibliothèque numérique (`library`, `--library`) {#bibliotheque-numerique}
 
@@ -348,30 +403,35 @@ kalamu-cli run --task quick_decision --questions "Pages d’archives" --model ow
 ### Garder et écarter selon un seuil (`decide`) {#garder-et-ecarter}
 
 `decide <JOB>` fait ce que fait **Trier et décider** sur la page d’une décision rapide terminée
-([Décision rapide](quick-decision.md#trier-et-decider)) : les fichiers triés selon une question,
-gardés à partir d’un seuil, écartés en dessous d’un autre, les autres laissés à vérifier.
+([Décision rapide](quick-decision.md#trier-et-decider)) : les fichiers triés selon une ou plusieurs
+questions, gardés à partir d’un seuil, écartés en dessous d’un autre, les autres laissés à vérifier.
 
 ```bash
 kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3 --dry-run
-kalamu-cli decide 3f2a91c0 --question kind --option letter --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question kind=letter --keep-at 0.8 --set-aside-below 0.3
 kalamu-cli decide 3f2a91c0 --question legible --keep-at 2.5 --set-aside-below 1.5 --list check
-kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept > gardes.txt
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept --out gardes.txt
 ```
 
-- `--question <KEY>` nomme la question par sa clé, telle que le jeu de questions l’écrit ;
-  `--option <ID>` l’option d’un choix dont la probabilité compte. Pour un oui ou non, un fichier de
+- `--question <KEY>` nomme la question par sa clé, telle que le jeu de questions l’écrit. `--question
+  KEY=OPTION` mesure une option d’un choix, par sa probabilité ; `--question KEY=no` le *non* d’un
+  oui ou non, pour garder les fichiers que la réponse exclut. Pour un oui ou non, un fichier de
   plusieurs pages compte par sa page qui a le plus de chances de dire oui ; pour une échelle, les
   seuils sont des niveaux moyens, de 1 au nombre de niveaux. Des seuils hors des bornes ou croisés
   sont refusés, avec le code de sortie 2.
+- [Plusieurs questions](#plusieurs-questions-a-la-fois) trient les fichiers ensemble.
 - Un fichier sans réponse, toutes ses pages refusées ou en échec, reste toujours à vérifier ; de
-  même pour un fichier dont une page n’a pas été lue, sauf si son oui atteint déjà `--keep-at`.
+  même pour un fichier dont une page n’a pas été lue, sauf si une page déjà lue suffit : pour un oui ou
+  non, une page qui dit oui.
 - `--dry-run` affiche les trois nombres (*Kept: 812 · To check: 97 · Set aside: 3,104*) et ne pose
   aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
   décision que porte son document, puis une ligne `counts`.
 - `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
-  pose aucune étiquette : passez les fichiers gardés à un autre `run`. Une fois qu’ils sont
-  étiquetés, [`projects continue`](command-line-projects.md#continuer) les confie à une configuration
-  et garde la trace de ce qui a continué.
+  pose aucune étiquette. `--out <FILE>` les écrit dans un fichier, que lit `run --files-from`
+  ([un exemple](command-line-scripts.md#trier-puis-lire)) ; ajoutez `--replace` pour écrire
+  par-dessus un fichier déjà là. Une fois qu’ils sont étiquetés,
+  [`projects continue`](command-line-projects.md#continuer) les confie à une configuration et garde la
+  trace de ce qui a continué.
 - Sans eux, les documents des fichiers gardés reçoivent l’étiquette *Gardé* et ceux des fichiers
   écartés *Écarté*, dans la langue d’interface de `settings` (les étiquettes d’un tri des
   documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
@@ -385,6 +445,24 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   main, dit des seuils (voir `calibrate` ci-dessous).
 - Rien n’est envoyé et rien n’est dépensé.
 
+### Plusieurs questions à la fois {#plusieurs-questions-a-la-fois}
+
+Répétez `--question` pour trier selon plusieurs, comme le fait **Trier aussi selon une autre
+question** : ici, les articles situés dans l’un de cinq pays qui parlent aussi d’un pèlerinage.
+
+```bash
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage --keep-at 0.7 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question kind=letter --question kind=telegram --any --keep-at 0.7 --set-aside-below 0.3
+```
+
+- Un fichier est gardé quand toutes les questions le gardent, et écarté dès que l’une l’écarte. Avec
+  `--any`, il est gardé dès que l’une le garde, et écarté quand toutes l’écartent. Sinon, il reste à
+  vérifier.
+- Donnez chaque seuil une fois pour toutes les questions, ou une fois pour chacune, dans leur ordre :
+  `--keep-at 0.7 --keep-at 2.5`.
+- Les nombres sont donnés pour chaque question seule, puis pour toutes ensemble. Le mémo et `--json` les
+  portent aussi, chaque question avec ses seuils.
+
 ### Vérifier les seuils sur un échantillon (`calibrate`) {#verifier-les-seuils}
 
 `calibrate <JOB> --question <KEY>` fait ce que fait **Vérifier les seuils sur un échantillon…**
@@ -392,18 +470,21 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
 à décider, lit les décisions que vous avez prises à la main, et dit ce que chaque seuil classe bien.
 
 ```bash
-kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide > a-decider.txt
+kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide --out a-decider.txt
 kalamu-cli projects decide lettres keep "Lettre 12"                       # puis chacun des autres
 kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
 kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
 ```
 
 - `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
-  affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne. Les réponses du modèle ne
-  sont pas affichées avec eux.
+  affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne, ou les écrit avec `--out` (et
+  `--replace`). Les réponses du modèle ne sont pas affichées avec eux.
 - `--most-wrong <PERCENT>` est la part de fichiers mal classés que les seuils proposés peuvent
   laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
   choix classent bien.
+- Avec [plusieurs questions](#plusieurs-questions-a-la-fois), décidez de chaque fichier pour toutes
+  ensemble. Donnez vos seuils pour lire ce qu’ils classent bien : aucun n’est proposé. `--to-decide`
+  n’en demande pas.
 - Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
 
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}

@@ -2,7 +2,8 @@
 //! nothing of another project or of the keychain goes, and the same file opened twice comes in
 //! beside itself.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{
@@ -667,6 +668,28 @@ fn nothing_of_another_project_or_of_the_keychain_is_in_the_file() -> Result<(), 
         );
         assert!(!f.dir.path().join("Mission letters.kalamu.part").exists());
     }
+    Ok(())
+}
+
+/// Each document written waited for the disk four times, through a journal made and deleted beside
+/// the file: half a minute for three thousand of them on an ordinary disk.
+#[test]
+fn a_file_being_written_has_no_journal_beside_it() -> Result<(), ProjectFileError> {
+    let f = fixture()?;
+    let path = f.dir.path().join("Mission letters.kalamu");
+    let seen = std::cell::RefCell::new(BTreeSet::new());
+    let look = |_| {
+        let beside = std::fs::read_dir(f.dir.path()).into_iter().flatten();
+        let names = beside.flatten().map(|entry| entry.file_name());
+        seen.borrow_mut().extend(names);
+    };
+    f.store
+        .save_project_file(f.project, &path, true, &f.places("here"), &look)?;
+    let seen = seen.into_inner();
+    let part = "Mission letters.kalamu.part";
+    assert!(seen.contains(OsStr::new(part)), "{seen:?}");
+    let journal = format!("{part}-journal");
+    assert!(!seen.contains(OsStr::new(&journal)), "{seen:?}");
     Ok(())
 }
 

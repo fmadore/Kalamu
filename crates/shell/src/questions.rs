@@ -78,15 +78,15 @@ pub fn import(
     library: &mut QuestionLibrary,
     path: &Path,
 ) -> Result<Vec<SavedQuestions>, QuestionsError> {
-    let json =
-        std::fs::read_to_string(path).map_err(|e| QuestionsError::File(path.to_path_buf(), e))?;
+    let json = super::exports::read_whole(path)
+        .map_err(|e| QuestionsError::File(path.to_path_buf(), e))?;
     Ok(library.import(&json)?)
 }
 
 /// The questions a file at `path` holds, to make a set from: a shared file of one set, or the
 /// questions alone ([`kalamu_prompts::questions_in`]).
 pub fn questions_in(path: &Path) -> Result<QuestionSet, QuestionsError> {
-    let json =
-        std::fs::read_to_string(path).map_err(|e| QuestionsError::File(path.to_path_buf(), e))?;
+    let json = super::exports::read_whole(path)
+        .map_err(|e| QuestionsError::File(path.to_path_buf(), e))?;
     Ok(kalamu_prompts::questions_in(&json)?)
 }

@@ -8,11 +8,13 @@
 //! app's own process state.
 
 use std::io::{BufRead, IsTerminal, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
+
+use crate::exit::CliError;
 
 /// Current IPC wire protocol version. 2: both ends prove they hold the launch's token before
 /// anything is handed over ([`crate::handshake`]); the token itself never crosses the channel;
@@ -212,14 +214,32 @@ pub fn cwd() -> PathBuf {
         .unwrap_or_else(|_| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
 
-/// Resolves `path` against [`cwd`] when relative, leaving absolute paths untouched.
+/// `path` whole, from [`cwd`] when relative, written one way however it was typed: without a last
+/// separator, nor the `..` it holds, so that a file named twice is one. The links it goes through
+/// stay as typed, as those of a folder gone through do.
 pub fn resolve(path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        let joined = cwd().join(path);
-        std::path::absolute(&joined).unwrap_or(joined)
+    let joined = cwd().join(path);
+    let whole = std::path::absolute(&joined).unwrap_or(joined);
+    let mut resolved = PathBuf::new();
+    for part in whole.components() {
+        let up = matches!(part, Component::ParentDir);
+        match up.then(|| above(&resolved)).flatten() {
+            Some(above) => resolved = above,
+            None => resolved.push(part),
+        }
     }
+    resolved
+}
+
+/// The folder above `folder`: asked of the disk past a symbolic link, which may lead elsewhere.
+/// None when `folder` is not one.
+fn above(folder: &Path) -> Option<PathBuf> {
+    let found = std::fs::symlink_metadata(folder).ok()?;
+    if found.is_symlink() {
+        return std::fs::canonicalize(folder.join("..")).ok();
+    }
+    let above = folder.parent().unwrap_or(folder);
+    found.is_dir().then(|| above.to_path_buf())
 }
 
 /// Whether the invoking terminal's stdin is interactive.
@@ -263,8 +283,9 @@ pub fn prompt_line(question: &str, secret: bool) -> Option<String> {
     }
 }
 
-/// Reads the standard input whole as UTF-8: the process's own, or, over the IPC channel, the
-/// client's, which is asked for it now ([`ServerMsg::ReadInput`]).
+/// Reads the standard input whole: the process's own, or, over the IPC channel, the client's,
+/// which is asked for it now ([`ServerMsg::ReadInput`]). Its bytes are read as a file's
+/// ([`kalamu_core::text_reading`]): what a program on Windows writes is not always UTF-8.
 pub fn read_stdin_to_string() -> std::io::Result<String> {
     if let Ok(session) = SESSION.try_with(Arc::clone) {
         let gone = || std::io::Error::other("the terminal that ran this command is gone");
@@ -273,9 +294,35 @@ pub fn read_stdin_to_string() -> std::io::Result<String> {
         }
         return answer(&session.answers.input).ok_or_else(gone);
     }
-    let mut text = String::new();
-    std::io::stdin().read_to_string(&mut text)?;
-    Ok(text)
+    let mut bytes = Vec::new();
+    std::io::stdin().read_to_end(&mut bytes)?;
+    Ok(kalamu_core::text_reading::read(&bytes))
+}
+
+/// `-`, where a command takes a file: the standard input.
+pub fn is_stdin(from: &Path) -> bool {
+    from.as_os_str() == "-"
+}
+
+/// A text the researcher gives, from a file ([`read_file`]) or, for `-`, the standard input.
+pub fn read_text(from: &Path) -> Result<String, CliError> {
+    if is_stdin(from) {
+        return read_stdin_to_string()
+            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
+    }
+    read_file(from)
+}
+
+/// The text of a file the researcher gives, however the program that wrote it did
+/// ([`kalamu_shell::exports::read_whole`]).
+pub fn read_file(from: &Path) -> Result<String, CliError> {
+    let from = resolve(from);
+    kalamu_shell::exports::read_whole(&from).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            CliError::NotFound(format!("{} cannot be found", from.display()))
+        }
+        _ => CliError::Other(format!("{} cannot be read: {e}", from.display())),
+    })
 }
 
 /// A handle that can be moved into spawned tasks to await `Ctrl+C` (standalone) or an IPC
@@ -328,6 +375,35 @@ mod tests {
     fn line(n: usize) -> ServerMsg {
         ServerMsg::Stdout {
             line: n.to_string(),
+        }
+    }
+
+    /// A path through the folder above leads where the system would go, past a symbolic link too,
+    /// and one that leads nowhere is kept to be named in the message.
+    #[test]
+    fn a_path_through_the_folder_above_is_the_file_it_leads_to() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        std::fs::create_dir_all(root.join("far").join("deep")).unwrap();
+        // As text: two paths a separator apart are the same path.
+        let text = |path: PathBuf| path.display().to_string();
+        let around = |start: &Path| text(resolve(&start.join("..").join("a.pdf")));
+        assert_eq!(around(&root.join("far")), text(root.join("a.pdf")));
+        let typed = root.join("far").join("");
+        assert_eq!(text(resolve(&typed)), text(root.join("far")));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(root.join("far").join("deep"), root.join("near")).unwrap();
+            let real = std::fs::canonicalize(root).unwrap();
+            let led = text(real.join("far").join("a.pdf"));
+            assert_eq!(around(&root.join("near")), led);
+            // A link further up stays as typed, as it does in the files of its folder.
+            symlink(root, root.join("again")).unwrap();
+            let again = root.join("again");
+            assert_eq!(around(&again.join("far")), text(again.join("a.pdf")));
+            let nowhere = root.join("nowhere");
+            assert_eq!(around(&nowhere), text(nowhere.join("..").join("a.pdf")));
         }
     }
 

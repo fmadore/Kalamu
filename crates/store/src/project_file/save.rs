@@ -263,6 +263,12 @@ fn write(
         std::fs::remove_file(part).map_err(write_err)?;
     }
     let mut file = Connection::open(part).map_err(write_err)?;
+    // Nobody reads the part before it is whole, and it is deleted when it is not: SQLite keeps no
+    // journal of it beside it, nor waits for the disk at each row, four times for every document.
+    // The whole of it waits once, below.
+    file.pragma_update_and_check(None, "journal_mode", "MEMORY", |_| Ok(()))
+        .and_then(|()| file.pragma_update(None, "synchronous", "OFF"))
+        .map_err(write_err)?;
     create_schema(&file)?;
     let selection = {
         let conn = store.conn();
@@ -306,6 +312,13 @@ fn write(
     )
     .map_err(write_err)?;
     file.close().map_err(|(_, e)| write_err(e))?;
+    // On the disk before it takes the place of a file saved earlier. Opened to write, without which
+    // Windows flushes nothing.
+    std::fs::File::options()
+        .write(true)
+        .open(part)
+        .and_then(|file| file.sync_all())
+        .map_err(write_err)?;
     Ok((originals, left))
 }
 

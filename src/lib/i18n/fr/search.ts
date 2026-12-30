@@ -19,12 +19,12 @@ export const search: Messages['search'] = {
 	near: 'Au plus',
 	nearWords: 'mots d’écart',
 	quotesHint:
-		'Chaque mot est cherché dans la même page ou la même réponse. Mettez entre guillemets les mots qui vont ensemble, et OU en majuscules entre deux mots quand l’un ou l’autre suffit : « mission catholique » Koupéla OU Ouagadougou.',
+		'Chaque mot est cherché dans la même page ou la même réponse. Mettez entre guillemets les mots qui vont ensemble, et OU en majuscules entre deux mots quand l’un ou l’autre suffit : « mission catholique » Koupéla OU Ouagadougou.',
 	orHint:
-		'Écrivez OU en majuscules entre deux expressions pour trouver l’une ou l’autre : mission catholique OU mission protestante.',
-	ignored: (words: string) => `Laissés de côté, trop courts pour être cherchés : ${words}.`,
+		'Écrivez OU en majuscules entre deux expressions pour trouver l’une ou l’autre : mission catholique OU mission protestante.',
+	ignored: (words: string) => `Laissés de côté, trop courts pour être cherchés : ${words}.`,
 	preparing: (done: number, total: number) =>
-		`Préparation du texte pour la recherche : ${done} sur ${total <= 1 ? `${total} page ou partie` : `${total} pages ou parties`}…`,
+		`Préparation du texte pour la recherche : ${done} sur ${total <= 1 ? `${total} page ou partie` : `${total} pages ou parties`}…`,
 	scope: 'Documents',
 	wholeProject: 'Tout le projet',
 	filters: 'Filtres',

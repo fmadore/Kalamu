@@ -3,7 +3,7 @@ import type { Group } from "./Group";
 import type { WhyCheck } from "./WhyCheck";
 
 /**
- * Where one file falls, and the value it was measured by.
+ * Where one question puts a file, and the value it was measured by.
  */
 export type Placed = { 
 /**

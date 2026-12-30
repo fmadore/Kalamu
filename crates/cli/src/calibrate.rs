@@ -5,11 +5,14 @@
 //! threshold gets right and which two thresholds would leave the fewest to check. It tags
 //! nothing and sends nothing.
 
+use std::path::PathBuf;
+
 use clap::Args;
 use kalamu_core::Task;
-use kalamu_core::decision::{CalibrationAsked, Judged, QuestionKind, SortAsked};
+use kalamu_core::decision::{CalibrationAsked, Judged};
 use serde_json::json;
 
+use crate::decide::{Questions, criteria, places};
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_setup};
 use crate::output::{Out, short};
@@ -21,12 +24,8 @@ use kalamu_shell::decided::{self, NotDecided};
 pub struct CalibrateArgs {
     /// The quick decision job, by its id or its first characters as `jobs` lists them.
     pub(crate) job: String,
-    /// The question whose thresholds are checked, by its key.
-    #[arg(long, value_name = "KEY")]
-    pub(crate) question: String,
-    /// For a question with options, the option whose probability is measured.
-    #[arg(long, value_name = "OPTION")]
-    pub(crate) option: Option<String>,
+    #[command(flatten)]
+    pub(crate) by: Questions,
     /// The job's set-up, by label or id, when it ran several.
     #[arg(long)]
     pub(crate) setup: Option<String>,
@@ -38,14 +37,16 @@ pub struct CalibrateArgs {
     #[arg(long, value_name = "PERCENT", default_value_t = 5,
           value_parser = clap::value_parser!(u32).range(0..=50))]
     pub(crate) most_wrong: u32,
-    /// Also say what this threshold for keeping gets right; with --set-aside-below.
+    /// Also say what this threshold for keeping gets right; with --set-aside-below. With several
+    /// questions, which are suggested none, once for all of them or once for each; not needed
+    /// with --to-decide.
     #[arg(
         long,
         value_name = "NUMBER",
         requires = "set_aside_below",
         allow_negative_numbers = true
     )]
-    pub(crate) keep_at: Option<f64>,
+    pub(crate) keep_at: Vec<f64>,
     /// The threshold for setting aside that goes with --keep-at.
     #[arg(
         long,
@@ -53,10 +54,16 @@ pub struct CalibrateArgs {
         requires = "keep_at",
         allow_negative_numbers = true
     )]
-    pub(crate) set_aside_below: Option<f64>,
+    pub(crate) set_aside_below: Vec<f64>,
     /// Print the paths of the sample's files not decided yet, one a line, and nothing else.
     #[arg(long)]
     pub(crate) to_decide: bool,
+    /// With --to-decide: write them to this text file instead.
+    #[arg(long, value_name = "FILE", requires = "to_decide")]
+    pub(crate) out: Option<PathBuf>,
+    /// With --out: replace the file when one is already there.
+    #[arg(long, requires = "out")]
+    pub(crate) replace: bool,
 }
 
 /// `19 right, 1 wrong (at most 24 % wrong among all files)`.
@@ -83,15 +90,20 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
         )));
     }
     let setup = find_setup(&job, asked.setup.as_deref())?.id;
-    let thresholds = asked.keep_at.zip(asked.set_aside_below);
-    // Asked for none, any that every kind of question takes: a probability of 1, or a scale's
-    // first level. What they get right is then not said.
-    let (keep_at, set_aside_below) = thresholds.unwrap_or((1.0, 1.0));
-    let sort = SortAsked {
-        question: asked.question.trim().to_string(),
-        option: asked.option.clone(),
-        keep_at,
-        set_aside_below,
+    let several = asked.by.question.len() > 1;
+    let sort = if !asked.keep_at.is_empty() {
+        asked.by.at(&asked.keep_at, &asked.set_aside_below)?
+    } else if several && !asked.to_decide {
+        return Err(CliError::Usage(
+            "with several questions, give --keep-at and --set-aside-below: the sample says how \
+             many files they get right together, and suggests none"
+                .into(),
+        ));
+    } else {
+        // Asked for none, any that every kind of question takes: a probability of 1, or a
+        // scale's first level. The sample is the same at any, and what they get right is then
+        // not said.
+        asked.by.at(&[1.0], &[1.0])?
     };
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
     let words = decided::words_for_setting(&shell.settings.language);
@@ -107,12 +119,8 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
             most_wrong: f64::from(asked.most_wrong) / 100.0,
         },
     );
-    let places = if matches!(view.sort.question.kind, QuestionKind::Scale { .. }) {
-        1
-    } else {
-        2
-    };
 
+    let mut to_decide = Vec::new();
     for source in &found.files {
         let Some((file, decision)) = view
             .sort
@@ -124,7 +132,9 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
             continue;
         };
         let by_hand = decision.by_hand.then_some(decision.decision).flatten();
-        if asked.to_decide && by_hand.is_none() {
+        if asked.to_decide && by_hand.is_none() && asked.out.is_some() {
+            to_decide.push(file.path.as_str());
+        } else if asked.to_decide && by_hand.is_none() {
             out.say(
                 &file.path,
                 json!({ "event": "file", "file": file.file_name, "path": file.path,
@@ -137,6 +147,9 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
                         "source": file.source_id, "decision": by_hand }),
             );
         }
+    }
+    if let Some(to) = &asked.out {
+        return crate::listed::write(to, asked.replace, to_decide.into_iter(), out);
     }
     if asked.to_decide {
         return Ok(Code::Done);
@@ -168,17 +181,37 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
             json!({ "event": "threshold_step", "step": step }),
         );
     }
-    if thresholds.is_some() {
+    let [by] = view.sort.criteria.as_slice() else {
         out.say(
             format!(
-                "Kept at or above {keep_at:.places$}: {}. Set aside below \
-                 {set_aside_below:.places$}: {}. Left to check: {}.",
+                "Kept: {}. Set aside: {}. Left to check: {}.",
                 side(&m.kept),
                 side(&m.set_aside),
                 m.check
             ),
-            json!({ "event": "thresholds_measured", "keep_at": keep_at,
-                    "set_aside_below": set_aside_below, "measured": m }),
+            json!({ "event": "thresholds_measured", "criteria": criteria(&view.sort),
+                    "together": view.sort.together, "measured": m }),
+        );
+        out.note(
+            "These are your questions together. Try other thresholds of any of them: the sample \
+             stays the same.",
+        );
+        return Ok(Code::Done);
+    };
+    let places = places(&by.question.kind);
+    if !asked.keep_at.is_empty() {
+        out.say(
+            format!(
+                "Kept at or above {:.places$}: {}. Set aside below {:.places$}: {}. Left to \
+                 check: {}.",
+                by.keep_at,
+                side(&m.kept),
+                by.set_aside_below,
+                side(&m.set_aside),
+                m.check
+            ),
+            json!({ "event": "thresholds_measured", "keep_at": by.keep_at,
+                    "set_aside_below": by.set_aside_below, "measured": m }),
         );
     }
     match &found.suggested {

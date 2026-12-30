@@ -10,9 +10,10 @@ use kalamu_projects::FolderAsk;
 use serde_json::json;
 
 use super::find::{self, refused};
-use super::organise::add_files;
+use super::organise::{ToAdd, add_files};
 use super::{Ctx, NewFilesAction};
 use crate::exit::{CliError, Code};
+use crate::listed::Titles;
 use crate::output::{Out, short};
 
 pub fn dispatch(
@@ -206,7 +207,12 @@ fn add(
         .cloned()
         .collect();
     let paths: Vec<String> = chosen.into_iter().map(|f| f.path).collect();
-    let code = add_files(ctx, view.project.id, &paths, &[], collection, out)?;
+    let to_add = ToAdd {
+        paths: &paths,
+        named: &[],
+        titles: &Titles::default(),
+    };
+    let code = add_files(ctx, view.project.id, to_add, collection, out)?;
     say_like(&view.project, &like, "Now", out);
     Ok(code)
 }

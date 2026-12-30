@@ -128,12 +128,7 @@ fn export(
         })
     }));
     let workbook = file.with_extension("xlsx");
-    if workbook.exists() && !replace {
-        return Err(CliError::Usage(format!(
-            "{} is already there: run again with --replace to replace it",
-            workbook.display()
-        )));
-    }
+    crate::not_over(&workbook, replace)?;
     let entries = shell
         .store
         .spending_entries(year, &shell.engine.engines_inside())?;

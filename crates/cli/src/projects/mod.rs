@@ -117,8 +117,12 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Add {
             project,
             files,
+            listed,
             collection,
-        } => organise::add(c, &project, &files, collection.as_deref(), out),
+        } => {
+            let files = listed.with(files)?;
+            organise::add(c, &project, &files, collection.as_deref(), out)
+        }
         Action::Document { project, document } => organise::document(c, &project, &document, out),
         Action::RenameDocument {
             project,

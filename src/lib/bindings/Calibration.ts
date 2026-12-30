@@ -19,10 +19,15 @@ files: Array<SourceId>,
  */
 drawn_from: number, 
 /**
- * The files decided so far at the sort's own thresholds.
+ * The files decided so far at the sort's own thresholds, all its questions together.
  */
 measured: Measured, 
 /**
- * Each threshold used alone, from the lowest to the highest.
+ * Each threshold used alone, from the lowest to the highest; none for a sort by several
+ * questions: a file is decided for what they ask together, which one of them cannot tell.
  */
-steps: Array<ThresholdStep>, suggested?: Suggested, };
+steps: Array<ThresholdStep>, 
+/**
+ * The two thresholds suggested, for a sort by one question.
+ */
+suggested?: Suggested, };

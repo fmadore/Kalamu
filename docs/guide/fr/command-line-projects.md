@@ -53,7 +53,9 @@ kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
 kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-aside, ou clear
 ```
 
-- `add` prend des fichiers et des dossiers. Chaque fichier d’un dossier que Kalamu sait lire devient un
+- `add` prend des fichiers et des dossiers, dans la commande ou
+  [dans une liste](command-line-jobs.md#liste-de-fichiers) (`--files-from`), qui peut donner son titre à chaque
+  fichier. Chaque fichier d’un dossier que Kalamu sait lire devient un
   document, sous-dossiers compris, et Kalamu y cherche ensuite [ce qui est nouveau](#nouveaux-fichiers). Un
   fichier que vous nommez et qui ne peut pas être lu arrête la commande avant tout ajout ; rencontré dans un
   dossier, il est signalé, et les autres sont ajoutés (code `6`).
@@ -104,7 +106,8 @@ configuration.
 
 Un traitement lancé avec `run` sur des fichiers n’est dans aucun projet tant qu’il n’y est pas lié,
 comme **Ajouter un traitement existant** le lie dans l’application. Un traitement lancé avec
-[`run --project`](command-line-jobs.md#documents-dun-projet) l’est déjà.
+`run --project`, sur [les documents du projet](command-line-jobs.md#documents-dun-projet) ou sur
+[des fichiers](command-line-jobs.md#fichiers-pour-un-projet), l’est déjà.
 
 ```bash
 kalamu-cli projects link entretiens 3f2a91c0 7b1e0d44     # chaque fichier à son document, ou à un nouveau
@@ -119,7 +122,8 @@ kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription -
 - `attach` suit la proposition de Kalamu pour chaque fichier : le document ajouté avec ce fichier
   même, celui dont vient son texte, ou le même fichier au même endroit, sinon un nouveau document.
   `--choose FILE=DOCUMENT`, `FILE=new` ou `FILE=skip` change celle d’un fichier.
-- Avec `link` et `attach`, `--collection` place les nouveaux documents dans une collection.
+- `--collection` place des documents dans une collection : avec `link`, tous ceux des traitements ;
+  avec `attach`, les nouveaux.
 - `detach` délie un traitement d’un document (`--file` désigne le fichier du traitement quand
   plusieurs y sont liés) ; le traitement et ses résultats restent.
 - `prefer` choisit le résultat par lequel un document est lu pour une tâche, avec `--setup` quand le

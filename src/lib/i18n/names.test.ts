@@ -54,6 +54,18 @@ describe('default prompts’ names', () => {
 		expect(localisePrompt(prompt).preset_name).toBe('People, places and organisations');
 		expect(prompt.preset_name).toBe('Personnes, lieux et organisations');
 	});
+
+	it('are known by their words, whatever the space before a French mark was when stored', () => {
+		// As 2.3.0 stored them, before the spaces that do not break.
+		const [prompt, workflow] = ['Parle-t-il de ma question ?', fr.workflows.examples.letters.name];
+		setLocale('en');
+		expect(presetName('analysis.screening', prompt)).toBe('Does it speak of my question?');
+		expect(shownName(prompt)).toBe('Does it speak of my question?');
+		expect(shownName(workflow.replace(/\s/g, ' '))).toBe(en.workflows.examples.letters.name);
+		setLocale('fr');
+		expect(shownName(prompt)).toBe(fr.presets['analysis.screening'].name);
+		setLocale('en');
+	});
 });
 
 describe('workflow and step names', () => {

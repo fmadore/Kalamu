@@ -101,7 +101,7 @@ enum RunsAction {
 pub async fn dispatch(shell: &Shell, asked: RunsArgs, out: Out) -> Result<Code, CliError> {
     match asked.action {
         None => list(shell, out),
-        Some(RunsAction::Start(a)) => start(shell, a.into(), out).await,
+        Some(RunsAction::Start(a)) => start(shell, a.asked()?, out).await,
         Some(RunsAction::Show { run, job }) => match (run, job) {
             (_, Some(job)) => show_job(shell, &job, out),
             (Some(run), None) => show(shell, &run, out),

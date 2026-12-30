@@ -85,6 +85,9 @@ pub(super) fn readable(path: &Path, places: &ArchivePlaces) -> Result<Readable, 
         std::fs::copy(path, &copy.0).map_err(read_err)?;
         let file = Connection::open(&copy.0).map_err(read_err)?;
         guard(&file).map_err(read_err)?;
+        // This reading's alone: nothing waits for it to reach the disk.
+        file.pragma_update(None, "synchronous", "OFF")
+            .map_err(read_err)?;
         whole(&file, applied)?;
         crate::migrate(&file).map_err(damaged)?;
         one_reading(&file)?;

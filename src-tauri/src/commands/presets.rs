@@ -5,7 +5,7 @@ use kalamu_prompts::Preset;
 use tauri::State;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 #[tauri::command]
 pub fn list_presets(state: State<'_, AppState>, task: Option<Task>) -> Vec<Preset> {
@@ -59,7 +59,7 @@ pub async fn export_presets(
 pub async fn import_presets(state: State<'_, AppState>, path: String) -> CmdResult<Vec<Preset>> {
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        let json = super::read_text(path.as_ref())?;
         Ok(engine.with_prompts(|p| p.import(&json))?)
     })
     .await

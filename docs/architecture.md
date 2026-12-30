@@ -60,8 +60,8 @@ entry true in the pull request that changes its crate.
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).
-- What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
-  (`file_names`), and version numbers compared (`version`).
+- What a file Kalamu writes may be called, what a system refuses in a name or keeps for itself, and the
+  place a path names however it is typed (`file_names`); version numbers compared (`version`).
 - The exact model behind a name, where a result was read and what wrote an answer that no
   document's provenance tells of (`identity`), how a model runs in memory and per-answer timings
   (`model_load`).
@@ -101,9 +101,9 @@ entry true in the pull request that changes its crate.
   command line read).
 - llama.cpp's System One request and answer (`decision/system_one.rs`: the questions as
   `/v1/systemone` takes them, its probabilities read back), for every server that speaks it.
-- What a quick decision's answers say (`decision/read.rs`) and where its files fall at two
-  thresholds, kept, to check or set aside (`decision/sort.rs`), and what a sample decided by
-  hand says of the thresholds (`decision/calibrate.rs`): the values, which the shells, the
+- What a quick decision's answers say (`decision/read.rs`) and where its files fall at the thresholds
+  of one question or several, kept, to check or set aside (`decision/sort.rs`), and what a sample
+  decided by hand says of the thresholds (`decision/calibrate.rs`): the values, which the shells, the
   projects and the interface share.
 - The rules that make them are `engine`'s.
 
@@ -303,6 +303,7 @@ entry true in the pull request that changes its crate.
 - Project workspaces: documents, collections, tags, their links to jobs, preferred results,
   whether a project is kept on this computer; the links of one collection's or one tag's
   documents alone (`links_in`).
+- What a document is called until the researcher names it (`titles.rs`).
 - What a document's page shows of its project, its name, collections and tags, without its table
   (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
@@ -331,6 +332,8 @@ entry true in the pull request that changes its crate.
 
 - A project's dictionary: the names its analyses listed, gathered through the corrected answers,
   and the researcher's entries, merges and pairs kept apart.
+- The names that may be one though written otherwise (`alike.rs`, by the sounds of `alike/keys.rs`):
+  shown to the researcher as possibly the same, and sent to a model together (`requests.rs`).
 - The replacements of a pseudonymised copy, applied to a text it is given, the copy never
   stored; a word of a name it still holds, replaced too.
 - The entries' translations and the glossary they make (`translations.rs`).
@@ -505,8 +508,8 @@ entry true in the pull request that changes its crate.
   (`preset_pipeline`, `example_workflow`), an interview's analysis and a screening made into
   jobs, and which models can run now (`starts.rs`).
 - A quick decision's answers, file by file and page by page, for both shells (`decisions.rs`,
-  `Engine::decision_table`, by `decisions/read_rule.rs`), and sorted at two thresholds
-  (`decisions/sorted.rs`, `Engine::decision_sort`, by `decisions/sort_rule.rs`), and the
+  `Engine::decision_table`, by `decisions/read_rule.rs`), and sorted at the thresholds of one question
+  or several (`decisions/sorted.rs`, `Engine::decision_sort`, by `decisions/sort_rule.rs`), and the
   thresholds checked on a sample decided by hand (`decisions/calibrated.rs`, by
   `decisions/calibrate_rule.rs`).
 - The terms of a translation's glossary each page holds, in its request and its cache key
@@ -534,11 +537,12 @@ entry true in the pull request that changes its crate.
 - And what both shells do around a call: a project's provenance written again, its file saved
   and opened, its originals found, its review list and descriptions, the models that read it
   (`projects.rs`), what is new in its folders (`new_files.rs`), the list of
-  files exports wrote, a table export written beside it and a pipeline's or a workflow's record
-  (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
-  the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and
-  embedders opened (`search.rs`), a draft's quotations checked and written as a list and a
-  report (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
+  files exports wrote, a table export written beside it, a pipeline's or a workflow's
+  record, and a file the researcher gives read as text (`exports.rs`), room on a disk
+  (`disk.rs`), the model list downloaded and kept (`catalog.rs`), the diagnostics file
+  gathered (`diagnostics.rs`), a project's search index, vectors and embedders opened
+  (`search.rs`), a draft's quotations checked and written as a list and a report
+  (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
   for both shells and written in the interface's language unless another is asked (`themes.rs`),
   its names in the order the interface lists them (`collate.rs`), a server found, tried, saved
   and removed with its consent withdrawn (`servers.rs`), the one list of offline engines with their
@@ -618,12 +622,14 @@ entry true in the pull request that changes its crate.
   interview analysed (`starts.rs`), a quick decision's questions from a saved set or a file and
   its resolution (`pipelines/questions.rs`), the options typed and their checks
   (`pipelines/choices.rs`, `checks.rs`) and each file's answers said once it ends and by `text`
-  (`commands/decided.rs`) and kept and set aside at a threshold (`decide.rs`), the thresholds
-  checked on a sample (`calibrate.rs`), a library's IIIF volume read and run (`library.rs`),
-  export profiles, QDA files and a table of contents' items (`projects/profiles.rs`,
-  `projects/qda.rs`, `units.rs`), a quick decision's question sets (`questions/`), and under
-  `projects/` descriptions and references, the dictionary, pseudonyms, a screening, a selection
-  compared, the documents kept given to a pipeline (`projects/continued.rs`).
+  (`commands/decided.rs`) and kept and set aside at the thresholds of one question or several
+  (`decide.rs`), the thresholds checked on a sample (`calibrate.rs`), a library's IIIF volume read
+  and run (`library.rs`), export profiles, QDA files and a table of contents' items
+  (`projects/profiles.rs`, `projects/qda.rs`, `units.rs`), a quick decision's question sets
+  (`questions/`), and under `projects/` descriptions and references, the dictionary, pseudonyms, a
+  screening, a selection compared, the documents kept given to a pipeline (`projects/continued.rs`).
+- The files a command names, on its line or in a list (`listed.rs`), and the project new work is made
+  for, whose documents it reads or whose documents the files become (`projects/chosen.rs`).
 - `run` in `commands/` (a saved pipeline, an earlier job's set-up or none; files, a project's documents,
   a library's volume), what is done to every page before it is read (`commands/pages.rs`), the pages to read of
   each file, typed or those of its bibliography (`commands/chosen_pages.rs`), and what of its files the pipeline

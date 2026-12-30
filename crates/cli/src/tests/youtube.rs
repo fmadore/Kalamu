@@ -67,3 +67,19 @@ async fn a_youtube_link_runs_a_pipeline_of_a_task_that_reads_videos() {
     assert!(txt.contains("[Visual: a slide titled \"Kankan\"]"), "{txt}");
     assert!(srt.contains("Bonjour.") && !srt.contains("Visual"), "{srt}");
 }
+
+/// A list may name a video twice, or in two forms of its link: it is asked for, and paid, once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_video_named_twice_is_read_once() {
+    let f = Folder::new();
+    lectures(&f);
+    let shell = f.shell();
+    let mut twice = asked(Some(f.results()));
+    let whole = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s";
+    twice.files.extend([whole, LINK].map(PathBuf::from));
+    let code = commands::run(&shell, twice, OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    assert_eq!(f.calls(), 1);
+    let job = shell.engine.jobs().unwrap().pop().unwrap();
+    assert_eq!(job.source_count, 1);
+}

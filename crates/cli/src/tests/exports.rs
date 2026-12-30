@@ -274,7 +274,11 @@ fn an_export_profile_is_made_saved_from_its_file_shared_imported_and_used() {
         Code::Usage,
         "a file there asks for --replace"
     );
-    ok(&shell, &["profiles", "import", &path(&f, "shared.json")]);
+    // A program that writes it otherwise changes nothing of it.
+    std::fs::write(f.dir.path().join("shared.json"), by_powershell(&shared)).unwrap();
+    for action in ["check", "import"] {
+        ok(&shell, &["profiles", action, &path(&f, "shared.json")]);
+    }
     ok(
         &shell,
         &["profiles", "duplicate", "omeka", "--name", "Omeka"],

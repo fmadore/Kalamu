@@ -181,7 +181,14 @@ async fn a_job_reads_a_projects_documents_chosen_as_its_page_chooses_them_and_is
     assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
     let refused = cli(&shell, &dry(&["--collection", "box 13"])).await;
     assert!(matches!(refused, Err(CliError::NotFound(_))), "{refused:?}");
-    assert!(command_line(["run", "-p", "letters", "--project", "e", "x.pdf"]).is_err());
+    // Files named are what is read: they are not chosen among the documents as well.
+    let of_files = ["run", "-p", "letters", "--project", "e", "x.pdf"];
+    for choice in ["--tag", "--document"] {
+        let mut mixed = of_files.to_vec();
+        mixed.extend([choice, "x"]);
+        assert!(command_line(mixed).is_err(), "{choice}");
+    }
+    assert!(command_line(of_files).is_ok());
     assert!(command_line(["run", "-p", "letters", "--tag", "x"]).is_err());
 }
 
@@ -260,5 +267,48 @@ async fn a_workflow_runs_on_a_projects_documents_tied_to_it_and_is_refused_once_
     assert_eq!(e.code(), Code::KeptHere, "{e}");
     assert_eq!(shell.engine.run_views().unwrap().len(), 1);
     assert_eq!(b.calls(), calls);
-    assert!(command_line(["runs", "start", "w", "--project", "e", "x.pdf"]).is_err());
+}
+
+/// Files named are read by the run and become the project's documents, titled as their list says,
+/// before the step that reads them has ended or, for a run waiting for its turn, begun.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_workflow_runs_on_files_that_become_a_new_project_s_documents() {
+    let b = Bench::new();
+    b.settings("");
+    let shell = b.shell();
+    b.save(false, false);
+    let list = b.f.dir.path().join("list.txt");
+    std::fs::write(
+        &list,
+        format!("{}\tA letter to the governor", path(&b.f.letter())),
+    )
+    .unwrap();
+    let (list, results) = (path(&list), path(&b.f.results()));
+    let start = [
+        "runs",
+        "start",
+        "letters, read and listed",
+        "--files-from",
+        &list,
+        "--project",
+        "Letters",
+        "--make-project",
+        "--out",
+        &results,
+    ];
+    let (ended, lines) = printed(cli(&shell, &start)).await;
+    assert_eq!(ended.unwrap(), Code::Done);
+    let projects = projects(&shell);
+    let all = projects.list().unwrap();
+    assert_eq!(all.len(), 1);
+    let view = projects.view(all[0].project.id).unwrap();
+    assert_eq!(view.jobs.len(), 1);
+    let titles: Vec<&str> = view
+        .documents
+        .iter()
+        .map(|d| d.document.title.as_str())
+        .collect();
+    assert_eq!(titles, ["A letter to the governor"]);
+    let titled = lines.iter().find(|l| l["event"] == "titled").unwrap();
+    assert_eq!(titled["documents"].as_array().unwrap().len(), 1);
 }

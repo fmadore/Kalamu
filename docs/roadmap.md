@@ -85,7 +85,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | --- | --- | --- |
 | Post-interview analysis | Unguided exploratory pass, cross-interview guide coverage, local structural/prosodic markers, corpus keyness, live runs on 1–2 hour recordings | [#38](https://github.com/fmadore/Kalamu/issues/38) (closed) |
 | Reviewed-result snapshots | Frozen structured results (analyses, tables of contents), reviewed-only snapshots, snapshot retention policy | [#47](https://github.com/fmadore/Kalamu/issues/47) (closed) |
-| Project dictionary | Live large-field merge evaluation, by a model on this computer too, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
+| Project dictionary | Live large-field merge evaluation by a company's model, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
 | Multi-step workflows | Multi-input steps (text + accepted dictionary), project-level & export steps, engine-computed whole-run estimates, reusing prior review corrections across reruns | [#49](https://github.com/fmadore/Kalamu/issues/49) (closed) |
 | Reviewed selections given to a pipeline | Items of a table of contents, rows of a register, the dictionary's version, a project's export as a step | [#671](https://github.com/fmadore/Kalamu/issues/671) (closed) |
 | Literature review matrix | A synthesis of competing interpretations from passages the researcher chose, what the documents selected leave uncovered | [#675](https://github.com/fmadore/Kalamu/issues/675) (closed) |
@@ -105,7 +105,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | Offline / institutional diarisation | Evaluated on field interviews, on macOS and Linux ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) (closed) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
-| Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample | [#494](https://github.com/fmadore/Kalamu/issues/494) |
+| Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample, thresholds suggested for several questions together | [#494](https://github.com/fmadore/Kalamu/issues/494) |
 | Quotations of a draft | Tried on real chapters, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) (closed) |
 | Reused passages | Every pair of a collection looked for at once, confirmed pairs grouped on a timeline of what circulated, articles as documents of their own (`#50`) | [#672](https://github.com/fmadore/Kalamu/issues/672) (closed) |
 | Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) (closed) |

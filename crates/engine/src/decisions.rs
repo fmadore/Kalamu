@@ -19,7 +19,7 @@ mod sorted;
 
 pub use calibrated::Calibration;
 use read_rule::{PieceGiven, read_source};
-pub use sorted::{DecisionSort, SortedFile};
+pub use sorted::{DecisionSort, SortedBy, SortedFile};
 
 /// The reason a provider's refusal is stored under: Google's filters blocked the page.
 const BLOCKED: &str = "provider.blocked";

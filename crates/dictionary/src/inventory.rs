@@ -13,7 +13,7 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Dictionary, folded, word_order_key};
+use crate::{Dictionary, alike, folded, word_order_key};
 
 /// A list field of the project's analyses: its names are an inventory of their own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -61,7 +61,8 @@ pub struct DictionaryRow {
     /// Rows the researcher kept it apart from, by key.
     pub apart: Vec<String>,
     /// Rows whose forms read the same with capitals, accents, punctuation or word order set
-    /// aside: possibly the same, for the researcher to decide.
+    /// aside, or, for a name of several words, sound the same in another transliteration:
+    /// possibly the same, for the researcher to decide.
     pub similar: Vec<String>,
     /// What the entry is replaced by in a pseudonymised copy (#214); none when not set.
     pub replacement: Option<String>,
@@ -463,32 +464,60 @@ fn kept_from(apart: &[KeptApart], id: EntryId) -> Vec<String> {
         .collect()
 }
 
-/// Ties rows of a namespace whose forms share a folded or word-order key, unless the researcher
-/// kept them apart.
+/// The rows of the names that sound the same, by the numbers each holds and whether the last is
+/// followed by a dash alone ([`alike::Spoken`]).
+type Numbered = BTreeMap<(String, bool), BTreeSet<usize>>;
+
+/// Ties rows of a namespace whose forms share a folded or word-order key, or sound alike
+/// ([`alike::spoken`]), unless the researcher kept them apart.
 fn mark_similar(rows: &mut [DictionaryRow]) {
-    let mut by_key: HashMap<(String, String), BTreeSet<usize>> = HashMap::new();
+    let mut similar: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); rows.len()];
+    let mut tie = |group: &BTreeSet<usize>| {
+        for &i in group.iter().filter(|_| group.len() > 1) {
+            similar[i].extend(group.iter().filter(|&&j| j != i));
+        }
+    };
+    let mut written: HashMap<(&str, String), BTreeSet<usize>> = HashMap::new();
+    let mut heard: HashMap<(&str, String), Numbered> = HashMap::new();
     for (i, row) in rows.iter().enumerate() {
-        for form in &row.forms {
-            let keys = std::iter::once(folded(&form.form)).chain(word_order_key(&form.form));
+        let namespace = row.namespace.as_str();
+        for FormView { form, .. } in &row.forms {
+            let keys = std::iter::once(folded(form)).chain(word_order_key(form));
             for key in keys.filter(|k| !k.is_empty()) {
-                by_key
-                    .entry((row.namespace.clone(), key))
-                    .or_default()
-                    .insert(i);
+                written.entry((namespace, key)).or_default().insert(i);
+            }
+            let Some(name) = alike::spoken(form) else {
+                continue;
+            };
+            for key in name.keys {
+                let numbered = heard.entry((namespace, key)).or_default();
+                let same = numbered
+                    .entry((name.numbers.clone(), name.open))
+                    .or_default();
+                same.insert(i);
             }
         }
     }
-    let mut similar: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); rows.len()];
-    for group in by_key.values().filter(|g| g.len() > 1) {
-        for &i in group {
-            similar[i].extend(group.iter().filter(|&&j| j != i));
+    written.values().for_each(&mut tie);
+    for numbered in heard.into_values() {
+        let rows = |numbers: &str, open: bool| numbered.get(&(numbers.to_string(), open));
+        for ((numbers, _), same) in &numbered {
+            // A name with its dates goes with the same one without any, or with the first alone
+            // and a dash, never with other dates'.
+            let begun = numbers
+                .rsplit_once(' ')
+                .and_then(|(first, _)| rows(first, true));
+            let also = [rows("", false), rows(numbers, true), begun];
+            let mut group = same.clone();
+            group.extend(also.into_iter().flatten().flatten());
+            tie(&group);
         }
     }
     let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();
-    for (i, row) in rows.iter_mut().enumerate() {
-        row.similar = similar[i]
-            .iter()
-            .map(|&j| keys[j].clone())
+    for (row, similar) in rows.iter_mut().zip(similar) {
+        row.similar = similar
+            .into_iter()
+            .map(|j| keys[j].clone())
             .filter(|k| !row.apart.contains(k))
             .collect();
     }

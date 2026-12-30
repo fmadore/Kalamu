@@ -137,7 +137,7 @@ export const projects: Messages['projects'] = {
 	removeTag: 'Retirer une étiquette…',
 	removeTagFrom: (tag: string) => `Retirer l’étiquette ${tag}`,
 	renameTag: 'Renommer l’étiquette',
-	renameTagTo: (tag: string) => `Nouveau nom pour « ${tag} »`,
+	renameTagTo: (tag: string) => `Nouveau nom pour « ${tag} »`,
 	tagRenamed: (n: number) =>
 		n <= 1 ? `Renommée sur ${n} document.` : `Renommée sur ${n} documents.`,
 	describe: {
@@ -187,17 +187,17 @@ export const projects: Messages['projects'] = {
 			dublin_core: 'À partir des termes Dublin Core'
 		},
 		import: 'Importer un profil…',
-		imported: (name: string) => `Profil « ${name} » importé.`,
+		imported: (name: string) => `Profil « ${name} » importé.`,
 		edit: 'Modifier',
 		duplicate: 'Dupliquer',
 		copyName: (name: string) => `${name} (copie)`,
 		share: 'Partager…',
 		shareFixed:
-			'Inclure les textes fixes ? Ils peuvent être propres à ce projet. Sans eux, les colonnes restent et leurs textes sont laissés vides.',
+			'Inclure les textes fixes ? Ils peuvent être propres à ce projet. Sans eux, les colonnes restent et leurs textes sont laissés vides.',
 		shared: 'Le profil a été enregistré dans un fichier qu’un autre Kalamu peut importer.',
 		delete: 'Supprimer',
 		deleteConfirm: (name: string) =>
-			`Supprimer le profil « ${name} » ? Les fichiers déjà exportés restent tels quels.`,
+			`Supprimer le profil « ${name} » ? Les fichiers déjà exportés restent tels quels.`,
 		name: 'Nom',
 		heading: 'Intitulé',
 		value: 'Valeur',
@@ -219,15 +219,15 @@ export const projects: Messages['projects'] = {
 			quick_decision: 'Décision rapide'
 		},
 		resultValues: {
-			status: (task: string) => `${task} : où en est la relecture`,
-			model: (task: string) => `${task} : modèle`,
-			text: (task: string) => `${task} : texte, avec les corrections`
+			status: (task: string) => `${task} : où en est la relecture`,
+			model: (task: string) => `${task} : modèle`,
+			text: (task: string) => `${task} : texte, avec les corrections`
 		},
-		answer: 'Analyse : une réponse',
-		labelled: 'Analyse : une réponse, avec les libellés du dictionnaire',
+		answer: 'Analyse : une réponse',
+		labelled: 'Analyse : une réponse, avec les libellés du dictionnaire',
 		answerKey: 'Champ',
 		resultHint:
-			'Une colonne de résultat lit le résultat retenu du document pour la tâche, ou le seul qu’il a. S’il en a plusieurs et qu’aucun n’est retenu, la cellule reste vide : choisissez-en un sur la page du document. Avec les libellés du dictionnaire, chaque nom rassemblé dans une entrée est écrit sous son libellé, et un nom qu’aucune entrée ne rassemble tel que le modèle l’a donné.',
+			'Une colonne de résultat lit le résultat retenu du document pour la tâche, ou le seul qu’il a. S’il en a plusieurs et qu’aucun n’est retenu, la cellule reste vide : choisissez-en un sur la page du document. Avec les libellés du dictionnaire, chaque nom rassemblé dans une entrée est écrit sous son libellé, et un nom qu’aucune entrée ne rassemble tel que le modèle l’a donné.',
 		values: {
 			document_id: 'Identifiant du document',
 			title: 'Titre',
@@ -239,15 +239,15 @@ export const projects: Messages['projects'] = {
 			citation_key: 'Clé de citation',
 			fixed: 'Un texte fixe'
 		},
-		fromPart: (part: string) => `${part} : d’où il vient`,
+		fromPart: (part: string) => `${part} : d’où il vient`,
 		moveUp: (n: number) => `Monter la colonne ${n}`,
 		moveDown: (n: number) => `Descendre la colonne ${n}`,
 		remove: (n: number) => `Retirer la colonne ${n}`,
 		addColumn: 'Ajouter une colonne',
 		separator: 'Entre les éléments d’une liste',
-		separatorHint: 'Dans une cellule CSV ; le JSON garde les listes telles quelles.',
+		separatorHint: 'Dans une cellule CSV ; le JSON garde les listes telles quelles.',
 		missing: 'Texte d’une cellule vide',
-		missingHint: 'Rien si le champ reste vide ; le JSON écrit null.',
+		missingHint: 'Rien si le champ reste vide ; le JSON écrit null.',
 		joinLines: 'Remplacer les retours à la ligne d’une valeur par une espace',
 		problems: {
 			no_name: 'Donnez un nom au profil.',
@@ -256,10 +256,10 @@ export const projects: Messages['projects'] = {
 			bad_heading: (column: number) =>
 				`L’intitulé de la colonne ${column} doit tenir sur une ligne.`,
 			duplicate: (column: number, first: number) =>
-				`La colonne ${column} a le même intitulé que la colonne ${first} ; les majuscules ne les distinguent pas.`,
+				`La colonne ${column} a le même intitulé que la colonne ${first} ; les majuscules ne les distinguent pas.`,
 			bad_separator: 'Le séparateur de liste ne peut être vide ni contenir de retour à la ligne.',
 			bad_value: (column: number) =>
-				`La colonne ${column} demande ce que Kalamu ne peut pas donner : le texte d’une tâche qui en écrit un, ou une réponse désignée par son champ.`
+				`La colonne ${column} demande ce que Kalamu ne peut pas donner : le texte d’une tâche qui en écrit un, ou une réponse désignée par son champ.`
 		},
 		save: 'Enregistrer le profil',
 		saved: 'Profil enregistré.',
@@ -545,47 +545,47 @@ export const projectFile: Messages['projectFile'] = {
 		'Kalamu lit le fichier et vérifie que tout ce qu’il contient est intact. Il ne l’ouvre pas comme projet et ne modifie rien.',
 	checking: 'Vérification du fichier…',
 	verdict: {
-		whole: 'Ce fichier est complet : tout ce qu’il contient peut être ouvert.',
+		whole: 'Ce fichier est complet : tout ce qu’il contient peut être ouvert.',
 		incomplete: 'Ce fichier s’ouvre, mais il y manque des textes.',
 		damaged:
-			'Ce fichier est abîmé : certaines parties ne correspondent plus à ce qui a été enregistré, il ne peut donc pas être ouvert. Demandez-le de nouveau, ou enregistrez-le de nouveau.'
+			'Ce fichier est abîmé : certaines parties ne correspondent plus à ce qui a été enregistré, il ne peut donc pas être ouvert. Demandez-le de nouveau, ou enregistrez-le de nouveau.'
 	},
 	checkedFile: (name: string, date: string, version: string) =>
-		`« ${name} », enregistré le ${date} par Kalamu ${version}.`,
+		`« ${name} », enregistré le ${date} par Kalamu ${version}.`,
 	textsWhole: (n: number) =>
 		n === 1
 			? 'Le texte corrigé lu par les traitements s’y trouve, intact.'
 			: `Les ${n} textes corrigés lus par les traitements s’y trouvent, intacts.`,
 	checkMissingTexts: (n: number) =>
 		n === 1
-			? 'Un texte corrigé lu par un traitement manque dans le fichier : à l’ouverture, le traitement et ses résultats reviennent, mais pas le texte qu’il a lu.'
-			: `${n} textes corrigés lus par des traitements manquent dans le fichier : à l’ouverture, les traitements et leurs résultats reviennent, mais pas les textes qu’ils ont lus.`,
+			? 'Un texte corrigé lu par un traitement manque dans le fichier : à l’ouverture, le traitement et ses résultats reviennent, mais pas le texte qu’il a lu.'
+			: `${n} textes corrigés lus par des traitements manquent dans le fichier : à l’ouverture, les traitements et leurs résultats reviennent, mais pas les textes qu’ils ont lus.`,
 	damagedParts: (n: number) =>
 		n === 1
-			? 'Cette partie ne correspond plus à ce qui a été enregistré :'
-			: 'Ces parties ne correspondent plus à ce qui a été enregistré :',
+			? 'Cette partie ne correspond plus à ce qui a été enregistré :'
+			: 'Ces parties ne correspondent plus à ce qui a été enregistré :',
 	originalsIn: (n: number) =>
 		n === 1
 			? '1 fichier d’origine s’y trouve, intact.'
 			: `${n} fichiers d’origine s’y trouvent, intacts.`,
 	originalsNotChosen:
-		'Il a été enregistré sans les fichiers d’origine (numérisations, enregistrements) : le texte et votre travail s’y trouvent.',
+		'Il a été enregistré sans les fichiers d’origine (numérisations, enregistrements) : le texte et votre travail s’y trouvent.',
 	originalsNotCarried: (n: number) =>
 		n === 1
-			? '1 fichier d’origine n’a pas pu y être mis : il était introuvable, ou il avait changé depuis sa lecture.'
-			: `${n} fichiers d’origine n’ont pas pu y être mis : ils étaient introuvables, ou ils avaient changé depuis leur lecture.`,
+			? '1 fichier d’origine n’a pas pu y être mis : il était introuvable, ou il avait changé depuis sa lecture.'
+			: `${n} fichiers d’origine n’ont pas pu y être mis : ils étaient introuvables, ou ils avaient changé depuis leur lecture.`,
 	toFind: (n: number, missing: string) =>
 		n === 1
-			? `Sur un autre ordinateur, ce document s’affichera comme « ${missing} » tant que son fichier n’aura pas été retrouvé :`
-			: `Sur un autre ordinateur, ces ${n} documents s’afficheront comme « ${missing} » tant que leurs fichiers n’auront pas été retrouvés :`,
+			? `Sur un autre ordinateur, ce document s’affichera comme « ${missing} » tant que son fichier n’aura pas été retrouvé :`
+			: `Sur un autre ordinateur, ces ${n} documents s’afficheront comme « ${missing} » tant que leurs fichiers n’auront pas été retrouvés :`,
 	renamed: (n: number) =>
 		n === 1
-			? 'Ouvert sur cet ordinateur, 1 fichier d’origine prendrait un autre nom, parce que ce système refuse son nom tel quel ou qu’un autre fichier le porte déjà :'
-			: `Ouvert sur cet ordinateur, ${n} fichiers d’origine prendraient un autre nom, parce que ce système refuse leur nom tel quel ou qu’un autre fichier le porte déjà :`,
+			? 'Ouvert sur cet ordinateur, 1 fichier d’origine prendrait un autre nom, parce que ce système refuse son nom tel quel ou qu’un autre fichier le porte déjà :'
+			: `Ouvert sur cet ordinateur, ${n} fichiers d’origine prendraient un autre nom, parce que ce système refuse leur nom tel quel ou qu’un autre fichier le porte déjà :`,
 	renamedFile: (documents: string, from: string, to: string) =>
-		`${documents ? `${documents} : ` : ''}${from} devient ${to}`,
+		`${documents ? `${documents} : ` : ''}${from} devient ${to}`,
 	savedChecked: (path: string) =>
-		`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
+		`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
 };
 
 export const originals: Messages['originals'] = {

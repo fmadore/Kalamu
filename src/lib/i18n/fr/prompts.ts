@@ -32,9 +32,9 @@ export const prompts: Messages['prompts'] = {
 	newName: 'Mon prompt',
 	task: 'Utilisé pour',
 	taskHint:
-		'Un prompt appartient à une tâche : Nouveau traitement le propose quand cette tâche est choisie.',
+		'Un prompt appartient à une tâche : Nouveau traitement le propose quand cette tâche est choisie.',
 	newHint:
-		'Écrivez vos instructions. La requête et, pour une analyse ou une table des matières, ses champs partent du prompt par défaut de cette tâche ; modifiez-les au besoin.',
+		'Écrivez vos instructions. La requête et, pour une analyse ou une table des matières, ses champs partent du prompt par défaut de cette tâche ; modifiez-les au besoin.',
 	instructionsPlaceholder:
 		'Par exemple : Vous lisez des pages de journaux imprimés d’Afrique occidentale française, de 1940 à 1960. Transcrivez le texte tel qu’il est imprimé, colonne par colonne, en gardant l’orthographe d’origine.',
 	discard: 'Abandonner',
@@ -111,7 +111,7 @@ export const fields: Messages['fields'] = {
 	add: 'Ajouter un champ',
 	rowsToggle: 'Une ligne par entrée',
 	rowsHint:
-		'Pour un registre, un annuaire ou une liste de noms : chaque page est lue séparément, et chaque entrée de la page devient une ligne dont les colonnes sont les champs ci-dessous. Désactivé, l’analyse répond une fois par document.',
+		'Pour un registre, un annuaire ou une liste de noms : chaque page est lue séparément, et chaque entrée de la page devient une ligne dont les colonnes sont les champs ci-dessous. Désactivé, l’analyse répond une fois par document.',
 	rowsNotQuoting:
 		'Pas avec des passages cités du texte : cette analyse répond une fois par document.',
 	rowsLabel: 'Entrées',

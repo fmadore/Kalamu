@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kalamu_core::file_names::place_of;
 use kalamu_core::{
     CollectionId, Document, DocumentId, DocumentLink, Job, JobId, ProjectError, ProjectId,
     ProjectStore, SourceFile, SourceId, StoreError, Timestamp,
@@ -89,8 +90,9 @@ impl Held {
         // The same file at the same place is the one case taken for the same document without
         // asking: equal bytes elsewhere may be another copy of another item.
         let at = |sha256: &str, path: Option<&str>| {
+            let place = place_of(path?);
             let mut alike = self.with_content(sha256);
-            alike.find(|d| Some(d.source.path.as_str()) == path)
+            alike.find(|d| place_of(&d.source.path) == place)
         };
         let added = self.by_source.get(&source.id);
         added
@@ -185,7 +187,8 @@ impl Projects {
 
     /// Links a job started from the project to its documents: each source to the document it
     /// was added as, or to a new document. Its files were chosen in the project, so they are
-    /// its documents; nothing is asked.
+    /// its documents; nothing is asked. All of them are put in `collection`, if given, those the
+    /// project had already too, as [`Projects::add_documents`] puts them.
     pub fn link_job(
         &self,
         project: ProjectId,
@@ -226,6 +229,9 @@ impl Projects {
             let (made, tied) = (plan.documents.len(), plan.links.len());
             out.extend(self.plan(project, &job, &choices, collection, &mut plan)?);
             held.add(plan.documents[made..].iter().cloned(), &plan.links[tied..]);
+        }
+        if let Some(c) = collection {
+            plan.members = out.iter().map(|document| (c, *document)).collect();
         }
         plan.write(self.store.as_ref())?;
         self.touch(project)?;

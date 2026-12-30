@@ -20,8 +20,9 @@ use args::{ImportArgs, TranscriptsAction};
 
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_source};
+use crate::listed::Given;
 use crate::output::{Out, short};
-use crate::projects::chosen::{Place, tie};
+use crate::projects::chosen::{Place, entitle, tie, titles_need_a_project};
 use crate::shell::Shell;
 
 pub use args::TranscriptsArgs;
@@ -30,7 +31,7 @@ pub(crate) use said::recording as recording_words;
 /// Runs `kalamu-cli transcripts`.
 pub fn dispatch(shell: &Shell, asked: TranscriptsArgs, out: Out) -> Result<Code, CliError> {
     match asked.action {
-        TranscriptsAction::Check { files } => check(shell, &files, out),
+        TranscriptsAction::Check { files, listed } => check(shell, &listed.with(files)?, out),
         TranscriptsAction::Import(asked) => import(shell, asked, out),
         TranscriptsAction::Pair {
             job,
@@ -44,22 +45,20 @@ pub fn dispatch(shell: &Shell, asked: TranscriptsArgs, out: Out) -> Result<Code,
 /// The files named, as Kalamu keeps a path; a folder is refused, since each file is imported for
 /// what its researcher says of it.
 fn named(files: &[PathBuf]) -> Result<Vec<String>, CliError> {
-    let path = |file: &PathBuf| {
-        let path = crate::kept_path(file)?;
-        match std::path::Path::new(&path) {
-            p if p.is_dir() => Err(CliError::Usage(format!(
-                "{path} is a folder: name the .srt and .vtt files themselves"
-            ))),
-            p if !p.exists() => Err(CliError::NotFound(format!("{path} cannot be found"))),
-            _ => Ok(path),
-        }
-    };
-    files.iter().map(path).collect()
+    let paths = files.iter().map(|file| crate::kept_path(file));
+    let paths: Vec<String> = paths.collect::<Result<_, _>>()?;
+    crate::commands::all_there(&paths)?;
+    if let Some(folder) = paths.iter().find(|p| std::path::Path::new(p).is_dir()) {
+        return Err(CliError::Usage(format!(
+            "{folder} is a folder: name the .srt and .vtt files themselves"
+        )));
+    }
+    Ok(paths)
 }
 
 /// What each file holds, or where it cannot be read.
-fn check(shell: &Shell, files: &[PathBuf], out: Out) -> Result<Code, CliError> {
-    let looks = shell.engine.look_at_captions(&named(files)?);
+fn check(shell: &Shell, given: &Given, out: Out) -> Result<Code, CliError> {
+    let looks = shell.engine.look_at_captions(&named(&given.files)?);
     let mut code = Code::Done;
     for look in &looks {
         if !said::look(look, out) {
@@ -71,7 +70,8 @@ fn check(shell: &Shell, files: &[PathBuf], out: Out) -> Result<Code, CliError> {
 
 /// The files imported as one job, and tied to the project named.
 fn import(shell: &Shell, asked: ImportArgs, out: Out) -> Result<Code, CliError> {
-    let paths = named(&asked.files)?;
+    let given = asked.listed.with(asked.files)?;
+    let paths = named(&given.files)?;
     if asked.recording.is_some() && paths.len() > 1 {
         return Err(CliError::Usage(
             "--recording goes with one subtitle file: --recordings-beside pairs each with the \
@@ -101,14 +101,19 @@ fn import(shell: &Shell, asked: ImportArgs, out: Out) -> Result<Code, CliError> 
             recording,
         }
     });
+    let of_the_list = given.list.filter(|_| paths.len() > 1);
     let job = shell.engine.import_captions(CaptionsImport {
-        name: asked.name.unwrap_or_default(),
+        name: asked.name.or(of_the_list).unwrap_or_default(),
         files: files.collect(),
         languages: Some(languages).filter(|l| *l != LanguageChoice::Auto),
     })?;
     said::imported(&job, out);
     if let Some(place) = &place {
-        tie(shell, place, job.id, out);
+        let documents = tie(shell, place, job.id, out);
+        let documents = documents.into_iter().zip(&job.sources);
+        entitle(shell, place.project, documents, &given.titles, out)?;
+    } else {
+        titles_need_a_project(&given.titles, out);
     }
     out.note(format!(
         "`kalamu-cli run --text-of {}` translates or analyses it",

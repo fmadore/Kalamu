@@ -1,4 +1,4 @@
-//! A quick decision applied to a project's documents at a threshold (#494): the files kept and
+//! A quick decision applied to a project's documents at thresholds (#494): the files kept and
 //! set aside given the decision's tag by the rule of [`crate::decided`], those to check left as
 //! they were (or cleared, when asked), and what was decided written as a memo on the job, so a
 //! methods section can say how the sort was made. The memo also names each document decided, by
@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
-use kalamu_core::decision::{Group, GroupCounts, Judged, Measured};
+use kalamu_core::decision::{Group, GroupCounts, Judged, Measured, NO, Together};
 use kalamu_core::{
     Document, DocumentId, JobId, Memo, MemoId, MemoTarget, ProjectError, ProjectId, SourceId,
     Timestamp, tag_name,
@@ -38,14 +38,10 @@ pub struct SortRecord {
     pub job_id: JobId,
     pub job_name: String,
     pub question_set: String,
-    pub question_key: String,
-    pub question_text: String,
-    /// The option measured, for a choice.
-    pub option: Option<String>,
-    /// For a scale, its number of levels: the thresholds are then levels, not probabilities.
-    pub levels: Option<usize>,
-    pub keep_at: f64,
-    pub set_aside_below: f64,
+    /// What the files were sorted by: one question or several.
+    pub by: Vec<RecordedQuestion>,
+    /// What several said together.
+    pub together: Together,
     /// Every file of the job, in each group.
     pub counts: GroupCounts,
     /// The exact models the answers came from.
@@ -54,6 +50,21 @@ pub struct SortRecord {
     pub clear_check: bool,
     /// What a sample decided by hand said of the thresholds, when they were checked on one.
     pub measured: Option<Measured>,
+}
+
+/// A question a quick decision was sorted by, for its record.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecordedQuestion {
+    pub key: String,
+    pub text: String,
+    /// The answer measured: a choice's option, or `no` for a yes or no sorted by its no.
+    pub option: Option<String>,
+    /// For a scale, its number of levels: the thresholds are then levels, not probabilities.
+    pub levels: Option<usize>,
+    pub keep_at: f64,
+    pub set_aside_below: f64,
+    /// Every file of the job, in the group this question alone puts it in.
+    pub counts: GroupCounts,
 }
 
 /// One of the job's files that is a document of the project, and where it falls.
@@ -175,7 +186,45 @@ fn checked(m: &Measured) -> String {
     )
 }
 
+impl RecordedQuestion {
+    /// The question, what of its answers was measured, and its thresholds, each on a line opened
+    /// by `under`.
+    fn lines(&self, out: &mut String, under: &str) {
+        let _ = writeln!(out, "{} ({})", self.text, self.key);
+        let no = self.option.as_deref() == Some(NO);
+        if let Some(option) = &self.option {
+            let _ = writeln!(out, "{under}Option measured: {option}");
+        }
+        let measure = match (self.levels, &self.option) {
+            (Some(_), _) => "the mean level",
+            (None, Some(_)) if no => {
+                "the probability of no (for a file of several pages, that no page says yes)"
+            }
+            (None, Some(_)) => "the probability of the option",
+            (None, None) => {
+                "the probability of yes (for a file of several pages, its page most likely to \
+                 say yes)"
+            }
+        };
+        let _ = writeln!(out, "{under}Measured by: {measure}");
+        let at = |value| threshold(value, self.levels);
+        let _ = writeln!(out, "{under}Kept at or above: {}", at(self.keep_at));
+        let _ = writeln!(out, "{under}Set aside below: {}", at(self.set_aside_below));
+    }
+}
+
 impl SortRecord {
+    /// The memo's title, which ends with the question, the first of several: what *Reviewed
+    /// selection* finds the question by.
+    fn title(&self) -> String {
+        let text = self.by.first().map_or("", |q| q.text.as_str());
+        let title = match self.by.len() {
+            0 | 1 => format!("Quick decision: {text}"),
+            n => format!("Quick decision ({n} questions): {text}"),
+        };
+        title.trim().to_string()
+    }
+
     /// The memo's text: what was decided and how, then each document decided.
     fn body(&self, applied: &SortApplied, lines: &str, now: Timestamp) -> String {
         let mut out = String::new();
@@ -188,33 +237,27 @@ impl SortRecord {
         if !self.question_set.trim().is_empty() {
             let _ = writeln!(out, "Question set: {}", self.question_set);
         }
-        let _ = writeln!(
-            out,
-            "Question: {} ({})",
-            self.question_text, self.question_key
-        );
-        if let Some(option) = &self.option {
-            let _ = writeln!(out, "Option measured: {option}");
-        }
-        let measure = match (self.levels, &self.option) {
-            (Some(_), _) => "the mean level",
-            (None, Some(_)) => "the probability of the option",
-            (None, None) => {
-                "the probability of yes (for a file of several pages, its page most likely to \
-                 say yes)"
+        if let [question] = self.by.as_slice() {
+            let _ = write!(out, "Question: ");
+            question.lines(&mut out, "");
+        } else {
+            let _ = writeln!(
+                out,
+                "Sorted by {} questions together: {}",
+                self.by.len(),
+                match self.together {
+                    Together::Every =>
+                        "kept when every one keeps a file, set aside as soon as one sets it aside",
+                    Together::Any =>
+                        "kept as soon as one keeps a file, set aside when every one sets it aside",
+                }
+            );
+            for (n, question) in (1..).zip(&self.by) {
+                let _ = write!(out, "{n}. ");
+                question.lines(&mut out, "   ");
+                let _ = writeln!(out, "   Alone: {}", question.counts.words());
             }
-        };
-        let _ = writeln!(out, "Measured by: {measure}");
-        let _ = writeln!(
-            out,
-            "Kept at or above: {}",
-            threshold(self.keep_at, self.levels)
-        );
-        let _ = writeln!(
-            out,
-            "Set aside below: {}",
-            threshold(self.set_aside_below, self.levels)
-        );
+        }
         let _ = writeln!(out, "Every file of the job: {}", self.counts.words());
         let _ = writeln!(
             out,
@@ -481,9 +524,7 @@ impl Projects {
             target: MemoTarget::Job {
                 job_id: record.job_id,
             },
-            title: format!("Quick decision: {}", record.question_text)
-                .trim()
-                .to_string(),
+            title: record.title(),
             body: record.body(&applied, &lines, now).trim().to_string(),
             created_at: now,
             updated_at: now,

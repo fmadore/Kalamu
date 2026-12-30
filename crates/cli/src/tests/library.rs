@@ -185,7 +185,10 @@ async fn a_volume_is_read_fetched_once_into_the_data_folder_and_read_as_one_docu
             "{pages}: {refused:?}"
         );
     }
-    assert!(command_line(["run", "-p", "l", "--library", "x", "a.pdf"]).is_err());
+    for files in [&["a.pdf"][..], &["--files-from", "list.txt"]] {
+        let words = [&["run", "-p", "l", "--library", "x"][..], files].concat();
+        assert!(command_line(words).is_err(), "{files:?}");
+    }
     let words = ["run", "-p", "l", "--library", "x", "--bibliography-pages"];
     assert!(
         command_line(words).is_err(),

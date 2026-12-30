@@ -483,6 +483,92 @@ fn variants_are_merged_relabelled_split_and_kept_apart() {
     assert!(f.view().rows.iter().all(|r| r.entry != Some(country.id)));
 }
 
+/// Names of several words that sound alike are possibly the same, whatever the transliteration;
+/// what often sounds alike and is not is left alone.
+#[test]
+fn names_that_sound_alike_are_possibly_the_same() {
+    let f = fixture();
+    let docs = [f.document("a")];
+    let people = [
+        "Aboubacar Cissé",
+        "Cissé, Aboubakar",
+        "Ahmadou Bamba (1853-1927)",
+        "Cheikh Amadou Bamba",
+        "Amadou Bamba (1990)",
+        "Bamba, Amadou, 1990-",
+        "Amadou Bamba, 1990-2020",
+        // A silent letter, and one that is heard; one surname under two titles, one initial for
+        // two forenames, two sisters.
+        "Alpha Condé",
+        "Alpha Conté",
+        "Imam Traoré",
+        "El Hadj Traoré",
+        "Traoré",
+        "I. Sanou",
+        "E. Sanou",
+        "Aminata Sow",
+        "Aminata Sy",
+    ];
+    // Towns of one word: Kouba is in Algiers. Numbers, Roman and of other scripts.
+    let places = [
+        "Cuba",
+        "Kouba",
+        "XVIIe siècle",
+        "XVIIIe siècle",
+        "Mosquée Hassan II",
+        "Mosquée Hassan III",
+        "مؤتمر باماكو ٢٠٠١",
+        "مؤتمر باماكو ٢٠١١",
+        "Bobo-Dioulasso",
+        "Bobo Diulasso",
+        "Fin du XIXe siècle",
+        "Fin du XIXème siècle",
+    ];
+    f.analysis(&docs, &[&[(&people, &places)]]);
+    let view = f.view();
+    let alike = |namespace: &str, label: &str| -> Vec<String> {
+        let keys = &row(&view, namespace, label).similar;
+        keys.iter()
+            .map(|k| k.trim_start_matches("form:").to_string())
+            .collect()
+    };
+    assert_eq!(alike("people", "Aboubacar Cissé"), ["Cissé, Aboubakar"]);
+    // A date goes with the name written without one, and not with another date; a life not over
+    // when it was written, with its end.
+    let [undated, born, living, over] = [people[3], people[4], people[5], people[6]];
+    for (dated, mut others) in [
+        (people[2], vec![undated]),
+        (undated, vec![people[2], born, over, living]),
+        (born, vec![undated, living]),
+        (living, vec![born, over, undated]),
+        (over, vec![living, undated]),
+    ] {
+        let mut found = alike("people", dated);
+        found.sort_unstable();
+        others.sort_unstable();
+        assert_eq!(found, others, "{dated}");
+    }
+    for alone in &people[7..] {
+        assert!(alike("people", alone).is_empty(), "{alone}");
+    }
+    for alone in &places[..8] {
+        assert!(alike("places", alone).is_empty(), "{alone}");
+    }
+    assert_eq!(alike("places", places[8]), [places[9]]);
+    assert_eq!(alike("places", places[10]), [places[11]]);
+
+    // Two people for the researcher are no longer offered as one.
+    let kept = [form("Aboubacar Cissé"), form("Cissé, Aboubakar")];
+    f.dictionary
+        .keep_apart(f.project, "people", &kept[0], &kept[1])
+        .unwrap();
+    assert!(
+        row(&f.view(), "people", "Aboubacar Cissé")
+            .similar
+            .is_empty()
+    );
+}
+
 #[test]
 fn decisions_survive_a_restart_and_entries_without_evidence_are_marked() {
     let dir = tempfile::tempdir().unwrap();

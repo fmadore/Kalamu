@@ -3,19 +3,18 @@
 //! `crates/shell/src/projects.rs`: the provenance of results already written made to name their
 //! documents as they now stand, and a deleted project's copied-in originals removed.
 
-use std::path::PathBuf;
-
 use kalamu_core::{CollectionId, JobId, Project, ProjectId, SourceId};
 use serde_json::json;
 
 use super::find::{self, refused};
 use super::{CollectionAction, Ctx};
 use crate::exit::{CliError, Code};
+use crate::listed::{Given, Titles};
 use crate::output::{Out, short};
 use kalamu_shell::projects as shared;
 
 /// The provenance of these results written again, as the app writes it after the same change.
-fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
+pub(super) fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
     shared::rewrite_provenance(&ctx.shell.engine, sources);
 }
 
@@ -128,7 +127,7 @@ pub fn show(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
-fn said(out: Out, verb: &str, p: &Project) {
+pub(super) fn said(out: Out, verb: &str, p: &Project) {
     out.say(
         format!("{verb} project {} “{}”", short(p.id), p.name),
         json!({ "event": "project", "project": p }),
@@ -222,20 +221,21 @@ pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
-/// Files read as New job reads them, and added as documents; one that cannot be read stops the
-/// command before any is added. Each file's warnings are said.
+/// Files read as New job reads them, and added as documents, with the titles a list gives them;
+/// one that cannot be read stops the command before any is added. Each file's warnings are said.
 pub fn add(
     ctx: &Ctx,
     asked: &str,
-    files: &[PathBuf],
+    named: &Given,
     collection: Option<&str>,
     out: Out,
 ) -> Result<Code, CliError> {
     let view = find::view(ctx, asked)?;
     let collection = collection.map(|c| find::collection(&view, c)).transpose()?;
     // Absolute, as `run` stores them, so that the app and a later command find them.
-    let given = files.iter().map(|p| crate::kept_path(p));
+    let given = named.files.iter().map(|p| crate::kept_path(p));
     let given: Vec<String> = given.collect::<Result<_, _>>()?;
+    crate::commands::all_there(&given)?;
     let found = kalamu_media::expand(given.clone(), None);
     if let Some(folder) = found.refused.iter().find(|r| r.folder) {
         return Err(CliError::NotFound(format!(
@@ -254,7 +254,12 @@ pub fn add(
             "nothing named is a file Kalamu reads".into(),
         ));
     }
-    let code = add_files(ctx, view.project.id, &paths, &given, collection, out)?;
+    let asked = ToAdd {
+        paths: &paths,
+        named: &given,
+        titles: &named.titles,
+    };
+    let code = add_files(ctx, view.project.id, asked, collection, out)?;
     let looker = ctx.looker();
     looker
         .added_from(view.project.id, &given)
@@ -262,16 +267,29 @@ pub fn add(
     Ok(code)
 }
 
-/// Adds files to a project as documents. One of `named` that cannot be read stops the command
+/// Files to add to a project.
+pub(super) struct ToAdd<'a> {
+    pub paths: &'a [String],
+    /// Those of them named by the researcher, not met in a folder.
+    pub named: &'a [String],
+    /// The titles a list gives them.
+    pub titles: &'a Titles,
+}
+
+/// Adds files to a project as documents. One of those named that cannot be read stops the command
 /// before any is added; another, met in a folder, is said and left where it is.
 pub(super) fn add_files(
     ctx: &Ctx,
     project: ProjectId,
-    paths: &[String],
-    named: &[String],
+    asked: ToAdd<'_>,
     collection: Option<CollectionId>,
     out: Out,
 ) -> Result<Code, CliError> {
+    let ToAdd {
+        paths,
+        named,
+        titles,
+    } = asked;
     let mut code = Code::Done;
     let mut sources = Vec::new();
     for (path, inspected) in paths.iter().zip(ctx.shell.engine.inspect(paths)) {
@@ -296,18 +314,20 @@ pub(super) fn add_files(
             }
         }
     }
-    let names: Vec<String> = sources.iter().map(|s| s.file_name.clone()).collect();
     let ids = ctx
         .projects
-        .add_documents(project, sources, collection)
+        .add_documents(project, sources.clone(), collection)
         .map_err(refused)?;
     ctx.shell.engine.pause_kept_jobs();
-    for (id, name) in ids.iter().zip(names) {
+    for (id, source) in ids.iter().zip(&sources) {
+        let name = &source.file_name;
         out.say(
             format!("added {}  {name}", short(id)),
             json!({ "event": "document", "document": id, "file": name }),
         );
     }
+    let documents = ids.iter().copied().zip(&sources);
+    super::chosen::entitle(ctx.shell, project, documents, titles, out)?;
     Ok(code)
 }
 
@@ -437,6 +457,24 @@ pub fn merge(ctx: &Ctx, asked: &str, from: &str, into: &str, out: Out) -> Result
     Ok(Code::Done)
 }
 
+/// A collection made in a project, and said.
+pub(super) fn new_collection(
+    ctx: &Ctx,
+    project: ProjectId,
+    name: &str,
+    out: Out,
+) -> Result<CollectionId, CliError> {
+    let c = ctx
+        .projects
+        .create_collection(project, name)
+        .map_err(refused)?;
+    out.say(
+        format!("made collection {} “{}”", short(c.id), c.name),
+        json!({ "event": "collection", "collection": c }),
+    );
+    Ok(c.id)
+}
+
 /// A project's collections listed, or one made, renamed, deleted, filled or emptied.
 pub fn collections(
     ctx: &Ctx,
@@ -466,11 +504,7 @@ pub fn collections(
             }
         }
         Some(CollectionAction::New { name }) => {
-            let c = p.create_collection(project, &name).map_err(refused)?;
-            out.say(
-                format!("made collection {} “{}”", short(c.id), c.name),
-                json!({ "event": "collection", "collection": c }),
-            );
+            new_collection(ctx, project, &name, out)?;
         }
         Some(CollectionAction::Rename { collection, name }) => {
             let id = find::collection(&view, &collection)?;

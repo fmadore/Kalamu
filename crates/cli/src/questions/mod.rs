@@ -311,12 +311,7 @@ fn export(
         }
     }
     let to = crate::session::resolve(to);
-    if to.exists() && !replace {
-        return Err(CliError::Usage(format!(
-            "{} is already there: add --replace to replace it",
-            to.display()
-        )));
-    }
+    crate::not_over(&to, replace)?;
     shared::export(library, &ids, &to).map_err(|e| CliError::Other(e.to_string()))?;
     out.say(
         format!(

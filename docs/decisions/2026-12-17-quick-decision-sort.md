@@ -2,6 +2,9 @@
 
 **Date:** 17 December 2026
 
+*Extended on 30 December 2026: several questions sort the files together, and a yes or no by its no
+([decision](2026-12-30-screening-from-a-script.md)).*
+
 ## Context
 
 A quick decision's table answers "what did the model say of each file"

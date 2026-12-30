@@ -123,7 +123,7 @@ pub(super) fn collect_vocabulary(
     let mut typed = asked.vocabulary.join("\n");
     if let Some(file) = &asked.vocabulary_file {
         typed.push('\n');
-        typed.push_str(&super::read_file(file)?);
+        typed.push_str(&crate::session::read_file(file)?);
     }
     let terms = kalamu_catalog::vocabulary_of(&typed);
     if terms.is_empty() {
@@ -154,7 +154,7 @@ pub(super) fn read_glossary(asked: &Choices, task: Task) -> Result<Option<String
             "--glossary applies to translation only".into(),
         ));
     }
-    let text = super::read_file(file)?;
+    let text = crate::session::read_file(file)?;
     match kalamu_core::glossary::settled(&text) {
         Some(terms) => Ok(Some(terms)),
         None => Err(CliError::Usage(format!(

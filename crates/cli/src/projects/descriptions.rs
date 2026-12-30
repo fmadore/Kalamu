@@ -260,9 +260,7 @@ pub fn references(
         }
         ReferencesAction::Unfill { undo_file } => {
             let undo_file = crate::session::resolve(&undo_file);
-            let text = std::fs::read_to_string(&undo_file).map_err(|e| {
-                CliError::Other(format!("{} cannot be read: {e}", undo_file.display()))
-            })?;
+            let text = crate::session::read_file(&undo_file)?;
             let filled: Vec<Filled> = serde_json::from_str(&text).map_err(|e| {
                 CliError::Usage(format!(
                     "{} is not the record a fill kept: {e}",

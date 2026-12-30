@@ -13,28 +13,49 @@ import type { QuestionKind } from '../bindings/QuestionKind.js';
 import type { QuestionProblem } from '../bindings/QuestionProblem.js';
 import type { SavedQuestions } from '../bindings/SavedQuestions.js';
 import { freeName } from './freeName.js';
+import { say } from './mockNames.js';
 
 const FILE = 'C:\\Users\\you\\Documents\\Sorting pages.json';
 
+/** The set and its questions, as its answers name them too (`mockDecisions.ts`). */
+export const SORTING_PAGES = say('Sorting pages', 'Tri des pages');
+export const HANDWRITTEN = say('Is this page handwritten?', 'Cette page est-elle manuscrite ?');
+export const KIND_OF_DOCUMENT = say(
+	'What kind of document is this page?',
+	'Quel genre de document est cette page ?'
+);
+export const LETTER = say('letter', 'lettre');
+export const REPORT = say('report', 'rapport');
+export const PRINTED_FORM = say('printed form', 'formulaire');
+
 const SAMPLE: SavedQuestions = {
 	id: 'questions-00000000-0000-0000-0000-0000000000q1',
-	name: 'Sorting pages',
-	description: 'A first look at a box of scans',
+	name: SORTING_PAGES,
+	description: say('A first look at a box of scans', 'Un premier regard sur un carton numérisé'),
 	questions: [
 		{
 			key: 'handwritten',
-			instructions: 'Is this page handwritten?',
-			kind: { type: 'yes_no', yes: 'Most of the text is written by hand' }
+			instructions: HANDWRITTEN,
+			kind: {
+				type: 'yes_no',
+				yes: say(
+					'Most of the text is written by hand',
+					'La plus grande partie est écrite à la main'
+				)
+			}
 		},
 		{
 			key: 'kind',
-			instructions: 'What kind of document is this page?',
+			instructions: KIND_OF_DOCUMENT,
 			kind: {
 				type: 'choice',
 				options: [
-					{ id: 'letter', description: '' },
-					{ id: 'report', description: '' },
-					{ id: 'printed form', description: 'A form printed, then filled in' }
+					{ id: LETTER, description: '' },
+					{ id: REPORT, description: '' },
+					{
+						id: PRINTED_FORM,
+						description: say('A form printed, then filled in', 'Imprimé, puis rempli')
+					}
 				]
 			}
 		}

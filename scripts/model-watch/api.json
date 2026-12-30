@@ -11,7 +11,7 @@
 		"gemini": {
 			"url": "https://aistudio.google.com/docs/changelog",
 			"form": "markdown-bullets",
-			"read_through": "2026-12-18",
+			"read_through": "2026-12-22",
 			"sends": [
 				"v1beta",
 				"v1beta/decisions",

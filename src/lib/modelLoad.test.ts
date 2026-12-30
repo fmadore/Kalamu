@@ -20,7 +20,7 @@ describe('how a model runs on its server', () => {
 		const said = loadSentence(en, partly);
 		expect(said).toContain('Only 62% of gemma3:12b (10.3 GB)');
 		expect(said).toContain('“Reads up to”');
-		expect(loadSentence(fr, partly)).toContain('« Lit jusqu’à »');
+		expect(loadSentence(fr, partly)).toContain('«\u00a0Lit jusqu’à\u00a0»');
 		expect(loadSentence(fr, partly)).toMatch(/^Seuls 62\s%/);
 	});
 

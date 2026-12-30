@@ -18,29 +18,44 @@ import type { SourceFile } from '../bindings/SourceFile.js';
 import decisionModels from './decisionModels.json';
 import { decisionSortCommand, modelsOf } from './mockDecisionSort.js';
 import { largeRows } from './mockLarge.js';
+import { say } from './mockNames.js';
+import {
+	HANDWRITTEN,
+	KIND_OF_DOCUMENT,
+	LETTER,
+	PRINTED_FORM,
+	REPORT,
+	SORTING_PAGES
+} from './mockQuestions.js';
+
+const LEVELS = [
+	say('Illegible', 'Illisible'),
+	say('Hard to read', 'Difficile à lire'),
+	say('Easy to read', 'Facile à lire')
+];
 
 const QUESTIONS: Question[] = [
 	{
 		key: 'handwritten',
-		instructions: 'Is this page handwritten?',
+		instructions: HANDWRITTEN,
 		kind: { type: 'yes_no' }
 	},
 	{
 		key: 'kind',
-		instructions: 'What kind of document is this page?',
+		instructions: KIND_OF_DOCUMENT,
 		kind: {
 			type: 'choice',
 			options: [
-				{ id: 'letter', description: '' },
-				{ id: 'report', description: '' },
-				{ id: 'printed form', description: '' }
+				{ id: LETTER, description: '' },
+				{ id: REPORT, description: '' },
+				{ id: PRINTED_FORM, description: '' }
 			]
 		}
 	},
 	{
 		key: 'legible',
-		instructions: 'How legible is this page?',
-		kind: { type: 'scale', levels: ['Illegible', 'Hard to read', 'Easy to read'] }
+		instructions: say('How legible is this page?', 'Cette page est-elle facile à lire ?'),
+		kind: { type: 'scale', levels: LEVELS }
 	}
 ];
 
@@ -50,7 +65,7 @@ const files = ['register-1932.pdf', 'letter-04.jpg', 'circular-12.jpg'];
 
 export const decisionJob: Job = {
 	id: '00000000-0000-0000-0000-0000000000dj',
-	name: 'Sorting the 1932 box',
+	name: say('Sorting the 1932 box', 'Tri du carton de 1932'),
 	task: 'quick_decision',
 	created_at: Date.now() - 1_800_000,
 	sources: files.map((file_name, i) => ({
@@ -73,7 +88,7 @@ export const decisionJob: Job = {
 			model: 'gemini-decision-2',
 			prompt: {
 				preset_id: null,
-				preset_name: 'Sorting pages',
+				preset_name: SORTING_PAGES,
 				template: '',
 				text: '',
 				user_prompt: ''
@@ -162,7 +177,7 @@ const yesNo = (yes: number): Said => ({
 	sure: Math.max(yes, 1 - yes)
 });
 function choice(p: [number, number, number]): Said {
-	const options = ['letter', 'report', 'printed form'].map((option, i) => ({
+	const options = [LETTER, REPORT, PRINTED_FORM].map((option, i) => ({
 		option,
 		probability: p[i]
 	}));
@@ -170,13 +185,12 @@ function choice(p: [number, number, number]): Said {
 	return { type: 'choice', option: best.option, probability: best.probability, options };
 }
 function scale(p: [number, number, number]): Said {
-	const levels = ['Illegible', 'Hard to read', 'Easy to read'];
 	const level = p.indexOf(Math.max(...p)) + 1;
 	const mean = p.reduce((sum, q, i) => sum + q * (i + 1), 0);
 	return {
 		type: 'scale',
 		level,
-		description: levels[level - 1],
+		description: LEVELS[level - 1],
 		probability: p[level - 1],
 		mean,
 		levels: p
@@ -246,7 +260,7 @@ export function decisionTable(): DecisionTable {
 			{
 				setup_id: SETUP_ID,
 				label: 'gemini-decision-2',
-				question_set: 'Sorting pages',
+				question_set: SORTING_PAGES,
 				resolution: 'medium',
 				models: modelsOf(),
 				questions: QUESTIONS,

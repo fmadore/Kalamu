@@ -19,10 +19,12 @@ It fills up as you analyse: any list field, such as people, places or keywords, 
 one to see every spelling, and where it was found.
 
 - **Merge them yourself.** Tick the spellings and choose **Merge into one entry**, under the label you prefer. The filter **Possible variants** shows names
-  spelled alike once capitals, accents, punctuation and word order are set aside.
+  spelled alike once capitals, accents, punctuation and word order are set aside, and names of several words that sound alike, such as *Aboubacar Cissé*
+  and *Aboubakar Cissé*. It sends nothing and costs nothing: start there.
 - **Or ask a model.** **Ask a model to propose merges** sends the names, with a few document titles, and comes back with proposals marked **Certain**,
   **Likely** or **Possible**. That is the model's own word, not a probability. Nothing is merged until you accept it. An offline model can do it
-  too: it reads a long list in several requests, which takes longer.
+  too, a few dozen names at a time, which takes longer. Be wary of what a small one calls **Possible**: in our trial of Gemma 4 E4B, nine in ten of those
+  were two people who shared a first name or a surname, and nothing else.
 - **Say when two are different.** Two brothers may share a surname. **Keep apart** settles it, and the pair is not proposed again.
 
 Once gathered, the names serve elsewhere. Exports can give the answers of your analyses under your labels. A new transcription can be given them, with

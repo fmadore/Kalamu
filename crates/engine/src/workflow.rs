@@ -308,7 +308,7 @@ impl Engine {
                 changed |= self.step_failed(&run, i, &e.into())?;
                 continue;
             }
-            self.tie_to_project(&run, job.id);
+            self.tie_to_project(&run, step.input, job.id);
             self.emit(ProgressEvent::StepStarted {
                 run_id: run.id,
                 step: i as u32,
@@ -327,12 +327,22 @@ impl Engine {
     /// Has a step's job tied to the documents of the project its run was started from; nothing
     /// for a run started on files. Here, where the job is made, not where the run's progress is
     /// followed: a listener that falls behind misses events (#654). A failure is logged, and the
-    /// step runs all the same.
-    fn tie_to_project(&self, run: &WorkflowRun, job: JobId) {
-        if let (Some(project), Some(documents)) = (run.project, self.documents.get())
-            && let Err(e) = documents.tie(project, job, run.collection)
-        {
-            tracing::warn!(run = %run.id, job = %job, error = %e, "step not tied to its project");
+    /// step runs all the same. Files the project did not hold become its documents: what is
+    /// sending them stops when it is kept on this computer. Only a step that reads the run's files
+    /// puts them in its collection: a later one would bring back a document taken out since.
+    fn tie_to_project(&self, run: &WorkflowRun, input: StepInput, job: JobId) {
+        let (Some(project), Some(documents)) = (run.project, self.documents.get()) else {
+            return;
+        };
+        let collection = match input {
+            StepInput::Sources => run.collection,
+            StepInput::Step { .. } => None,
+        };
+        match documents.tie(project, job, collection) {
+            Ok(()) => self.pause_kept_jobs(),
+            Err(e) => {
+                tracing::warn!(run = %run.id, job = %job, error = %e, "step not tied to its project");
+            }
         }
     }
 

@@ -7,7 +7,7 @@ use kalamu_prompts::{EditedWorkflow, Pipeline, PromptError, StepEdit, Workflow};
 use tauri::State;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 #[tauri::command]
 pub fn list_workflows(state: State<'_, AppState>) -> Vec<Workflow> {
@@ -119,7 +119,7 @@ pub async fn import_workflow(state: State<'_, AppState>, path: String) -> CmdRes
     let workflows = state.workflows.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        let json = super::read_text(path.as_ref())?;
         let mut workflows = crate::lock(&workflows);
         Ok(engine.with_prompts(|prompts| workflows.import(&json, prompts))?)
     })

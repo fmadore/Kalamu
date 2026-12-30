@@ -215,6 +215,21 @@ fn documents_are_added_once_and_grouped_without_copies() {
         vec![("Dossier 3".to_string(), 1), ("Letters".to_string(), 2)]
     );
 
+    // Typed through the folder above, as an earlier version kept it: the same file.
+    let mut around = SourceFile {
+        id: SourceId::new(),
+        ..a.clone()
+    };
+    let above = f.dir.path().join("scripts").join("..").join(&a.file_name);
+    around.path = above.display().to_string();
+    let again = f.projects.add_documents(p.id, vec![around.clone()], None);
+    assert_eq!(again.unwrap(), [docs[0]]);
+    let read = f.job(Task::TextExtraction, vec![around.clone()]);
+    assert_eq!(f.projects.link_job(p.id, read.id, None).unwrap(), [docs[0]]);
+    f.projects
+        .detach(p.id, docs[0], read.id, around.id)
+        .unwrap();
+
     // Out of a collection, still in the project; a collection deleted, its documents stay.
     f.projects
         .remove_from_collection(p.id, letters.id, &[docs[1]])
@@ -355,6 +370,31 @@ fn a_job_started_in_the_project_is_linked_to_its_documents() {
     assert_eq!(f.store.documents(p.id).unwrap().len(), 2);
 }
 
+/// A document is titled by its file's name read as words, but by the name someone gave it as it
+/// was given: a video's title, or that of pages grouped as one document.
+#[test]
+fn a_document_s_first_title_is_the_name_someone_gave_or_a_readable_one() {
+    let f = fixture();
+    let p = f.projects.create("Press", "").unwrap();
+    let slug = "burkina-faso-une-attaque-a-djibo";
+    let article = f.file(&format!("{slug}.pdf"), "article");
+    let video = SourceFile {
+        title: Some(slug.into()),
+        ..f.file("video", "video")
+    };
+    let page = SourceFile {
+        kind: InputKind::Image,
+        ..f.file("page.png", "page")
+    };
+    let pages = SourceFile::image_document(slug, vec![kalamu_core::PageFile::of(&page).unwrap()]);
+    f.projects
+        .add_documents(p.id, vec![article, video, pages], None)
+        .unwrap();
+    let documents = f.store.documents(p.id).unwrap();
+    let titles: Vec<&str> = documents.iter().map(|d| d.title.as_str()).collect();
+    assert_eq!(titles, ["Burkina faso une attaque a djibo", slug, slug]);
+}
+
 #[test]
 fn several_jobs_are_linked_together_or_not_at_all() {
     let f = fixture();
@@ -384,6 +424,17 @@ fn several_jobs_are_linked_together_or_not_at_all() {
     assert_eq!(f.store.documents(p.id).unwrap().len(), 2);
     assert_eq!(f.store.links(p.id).unwrap().len(), 3);
     assert_eq!(f.store.members(p.id).unwrap().len(), 2);
+
+    // Made again for another collection: the documents the project had already go there too.
+    let other = f.projects.create_collection(p.id, "June").unwrap();
+    let again = f
+        .projects
+        .link_jobs(p.id, &[first.id, second.id], Some(other.id))
+        .unwrap();
+    assert_eq!(again, linked);
+    let members = f.store.members(p.id).unwrap();
+    let in_other: Vec<_> = members.iter().filter(|(c, _)| *c == other.id).collect();
+    assert_eq!((members.len(), in_other.len()), (4, 2));
 }
 
 /// The same subtitle file imported twice is one document, which has the recording that came with

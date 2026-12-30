@@ -40,6 +40,7 @@ mod tabled;
 mod texts;
 mod themes;
 mod timeline;
+mod titles;
 mod views;
 
 pub use answered::{ChoiceAnswers, DocumentAnswer};
@@ -63,7 +64,7 @@ pub use new_files::FolderAsk;
 pub use profiled::ProfiledOf;
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
-pub use sorted::{FilePlaced, SortApplied, SortRecord};
+pub use sorted::{FilePlaced, RecordedQuestion, SortApplied, SortRecord};
 pub use tabled::{Analysed, AnalysedDocument};
 pub use texts::{DocumentText, SelectionComparison};
 pub use themes::{
@@ -73,6 +74,7 @@ pub use themes::{
 pub use timeline::{
     MAX_GROUPS, Timeline, TimelineBar, TimelineDocument, TimelineGroup, TimelineSeries,
 };
+pub use titles::file_title;
 pub use views::{
     CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectOutline,
     ProjectView, TagView, TaskBrief,

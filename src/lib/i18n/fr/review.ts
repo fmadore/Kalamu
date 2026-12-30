@@ -18,7 +18,7 @@ export const review: Messages['review'] = {
 	document: 'Document entier',
 	video: 'Vidéo entière',
 	openVideo: 'Ouvrir sur YouTube',
-	originalFile: (name: string) => `Original : ${name}`,
+	originalFile: (name: string) => `Original : ${name}`,
 	originalHint: 'Ouvrir l’image d’origine de cette page',
 	videoPlayer: 'La vidéo, dans le lecteur de YouTube',
 	videoHint: 'Cliquez sur une ligne pour lire la vidéo à partir de là.',
@@ -50,26 +50,26 @@ export const review: Messages['review'] = {
 		'Modifié dans les réponses corrigées de ce document, pour chaque modèle qui l’a relevé. Les réponses du modèle sont conservées.',
 	/** The button at the end of a list answer that opens a field to add to it. */
 	addItem: 'Ajouter',
-	addTo: (field: string) => `Ajouter à « ${field} »`,
+	addTo: (field: string) => `Ajouter à « ${field} »`,
 	addName: (field: string) =>
-		`Ajouter à « ${field} » : un nom, ou plusieurs séparés par des points-virgules`,
-	addChoice: (field: string) => `Choix à ajouter à « ${field} »`,
-	addPlaceholder: 'Un nom ; un autre nom',
+		`Ajouter à « ${field} » : un nom, ou plusieurs séparés par des points-virgules`,
+	addChoice: (field: string) => `Choix à ajouter à « ${field} »`,
+	addPlaceholder: 'Un nom ; un autre nom',
 	addHint:
-		'Entrée ajoute et garde le champ ouvert ; Échap le ferme. Ajouté pour chaque modèle qui a lu le document ; les réponses des modèles sont conservées.',
+		'Entrée ajoute et garde le champ ouvert ; Échap le ferme. Ajouté pour chaque modèle qui a lu le document ; les réponses des modèles sont conservées.',
 	addEmpty: 'Saisissez un nom à ajouter.',
 	allChosen: 'Tous les choix sont déjà dans la liste.',
 	itemsAdded: (names: string[]) =>
 		names.length === 1
-			? `« ${names[0]} » ajouté aux réponses`
-			: `${names.map((n) => `« ${n} »`).join(', ')} ajoutés aux réponses`,
+			? `« ${names[0]} » ajouté aux réponses`
+			: `${names.map((n) => `« ${n} »`).join(', ')} ajoutés aux réponses`,
 	alreadyListed: (names: string[]) =>
-		`Déjà dans la liste : ${names.map((n) => `« ${n} »`).join(', ')}`,
+		`Déjà dans la liste : ${names.map((n) => `« ${n} »`).join(', ')}`,
 	notAChoice: (names: string[]) =>
-		`Ne fait pas partie des choix de ce champ : ${names.map((n) => `« ${n} »`).join(', ')}`,
+		`Ne fait pas partie des choix de ce champ : ${names.map((n) => `« ${n} »`).join(', ')}`,
 	/** Read after a name the researcher added or renamed, which no model listed. */
 	yours: (name: string) => `${name}, votre correction`,
-	yoursHint: 'Ajouté ou renommé par vous ; aucun modèle ne l’a relevé',
+	yoursHint: 'Ajouté ou renommé par vous ; aucun modèle ne l’a relevé',
 	choiceKeys:
 		'Marqué dans la source tant qu’il a le focus. Entrée, ou la touche de menu, le retire.',
 	edit: 'Corriger',
@@ -168,9 +168,9 @@ export const review: Messages['review'] = {
 		drawHint:
 			'Faites glisser sur la page pour encadrer une partie. Appuyez de nouveau pour placer un cadre au milieu de la page et le déplacer avec les flèches.',
 		drawing:
-			'Faites glisser sur la page pour tracer le cadre, ou appuyez de nouveau sur « Tracer une zone » pour en placer un au milieu. Échap annule.',
+			'Faites glisser sur la page pour tracer le cadre, ou appuyez de nouveau sur « Tracer une zone » pour en placer un au milieu. Échap annule.',
 		adjusting: (shift: string) =>
-			`Faites glisser le cadre pour le déplacer, ou ses coins et ses côtés pour en changer la taille. Au clavier : les flèches le déplacent, ${shift} et les flèches changent sa taille, Entrée enregistre, Échap annule.`,
+			`Faites glisser le cadre pour le déplacer, ou ses coins et ses côtés pour en changer la taille. Au clavier : les flèches le déplacent, ${shift} et les flèches changent sa taille, Entrée enregistre, Échap annule.`,
 		box: 'Le cadre de la zone',
 		moveResize: 'Déplacer ou changer la taille',
 		done: 'Terminé',
@@ -180,7 +180,7 @@ export const review: Messages['review'] = {
 		adjusted:
 			'Vous avez déplacé ce cadre ou changé sa taille. Celui du modèle est conservé et peut être remis.',
 		yours: 'Votre zone',
-		ownName: (text: string) => (text ? `Votre zone : ${text}` : 'Votre zone'),
+		ownName: (text: string) => (text ? `Votre zone : ${text}` : 'Votre zone'),
 		adjustedName: (text: string) => `${text} (votre cadre)`,
 		text: 'Ce qui est écrit ici (facultatif)',
 		textHint: (keys: string) => `Enregistré quand vous quittez le champ, ou avec ${keys}.`,
@@ -194,7 +194,7 @@ export const review: Messages['review'] = {
 		removed: 'Zone supprimée.',
 		putBackDone: 'Le cadre du modèle est remis.',
 		noPositions:
-			'Ce modèle n’a pas situé le texte sur cette page : comparez le texte à la page entière, ou tracez une zone vous-même.',
+			'Ce modèle n’a pas situé le texte sur cette page : comparez le texte à la page entière, ou tracez une zone vous-même.',
 		noneYet:
 			'Aucune zone sur cette page pour l’instant. Tracez-en une autour d’une partie à noter.',
 		said: {
@@ -327,7 +327,7 @@ export const review: Messages['review'] = {
 	rowActions: 'Ligne',
 	noRows: 'Aucune entrée n’a été relevée sur cette page.',
 	rowsNotRead:
-		'Cette page n’a pas pu être lue : ses entrées manquent. Relancez-la depuis la page du traitement.',
+		'Cette page n’a pas pu être lue : ses entrées manquent. Relancez-la depuis la page du traitement.',
 	addRow: 'Ajouter une ligne',
 	insertRow: (n: number) => `Ajouter une ligne après la ligne ${n}`,
 	removeRow: (n: number) => `Retirer la ligne ${n}`,
@@ -404,12 +404,12 @@ export const regionReading: Messages['regionReading'] = {
 	defaultPrompt: 'Par défaut',
 	sentCloud: (provider: string) =>
 		`Seule cette partie de la page est envoyée à ${provider}, sous forme d’image. Rien d’autre du document n’est envoyé.`,
-	sentOffline: 'Lu sur cet ordinateur ; rien n’est envoyé.',
+	sentOffline: 'Lu sur cet ordinateur ; rien n’est envoyé.',
 	sentServer: (server: string, host: string) =>
 		`Seule cette partie de la page est envoyée au serveur « ${server} » à l’adresse ${host}, sous forme d’image. Rien d’autre du document n’est envoyé.`,
 	costAbout: (usd: string) => `Environ ${usd}.`,
 	costOffline: 'Gratuit, sur cet ordinateur.',
-	costStored: 'Déjà lu : sans frais.',
+	costStored: 'Déjà lu : sans frais.',
 	costUnknown: 'Ce modèle n’a pas de prix publié.',
 	noKey: (provider: string) => `Ajoutez d’abord une clé pour ${provider} dans Paramètres.`,
 	notInstalled: (model: string) => `Téléchargez d’abord ${model} dans Paramètres.`,
@@ -433,12 +433,12 @@ export const regionReading: Messages['regionReading'] = {
 	discard: 'Écarter',
 	close: 'Fermer',
 	nowhere:
-		'Kalamu ne sait pas exactement où se trouvent les mots de cette zone dans le texte de la page : vous pouvez copier cette lecture, mais pas la mettre dans le texte.',
+		'Kalamu ne sait pas exactement où se trouvent les mots de cette zone dans le texte de la page : vous pouvez copier cette lecture, mais pas la mettre dans le texte.',
 	failed: (reason: string) =>
 		`Rien à proposer (${reason}). Réessayez, ou choisissez un autre modèle.`,
-	changed: 'Les mots du texte de la page ont changé pendant la lecture : rien n’a été remplacé.',
+	changed: 'Les mots du texte de la page ont changé pendant la lecture : rien n’a été remplacé.',
 	lookAgain: 'Revoir le texte',
 	acceptedRegion: 'Le texte de la zone est enregistré.',
-	acceptedText: 'Mots remplacés ; les fichiers de résultats suivent dans quelques secondes.',
+	acceptedText: 'Mots remplacés ; les fichiers de résultats suivent dans quelques secondes.',
 	undone: 'Lecture de la zone annulée.'
 };

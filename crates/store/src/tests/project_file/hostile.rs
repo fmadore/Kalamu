@@ -21,15 +21,17 @@ use super::*;
 use crate::project_file::tables;
 use crate::tests::reuse_decisions::{decision, reused};
 
-/// Changes a file behind Kalamu's back, its keys unchecked.
+/// Changes a file behind Kalamu's back, its keys unchecked. Nothing waits for the disk: a test
+/// changes a file thousands of times, which took minutes on Windows.
 pub(super) fn edit(
     path: &Path,
     sql: &str,
     args: &[&dyn rusqlite::ToSql],
 ) -> Result<(), StoreError> {
     let file = rusqlite::Connection::open(path).map_err(db)?;
-    file.pragma_update(None, "foreign_keys", false)
-        .map_err(db)?;
+    for checked in ["foreign_keys", "synchronous"] {
+        file.pragma_update(None, checked, false).map_err(db)?;
+    }
     file.execute(sql, args).map(|_| ()).map_err(db)
 }
 

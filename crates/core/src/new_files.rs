@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::file_names::folded;
+use crate::file_names::{folded, place_of};
 use crate::{InputKind, JobId, Task, Timestamp};
 
 /// How many of its files a folder gives a project before it is taken for one of the project's.
@@ -112,10 +112,10 @@ pub struct ProjectFolders {
     pub stopped: Vec<ProjectFolder>,
 }
 
-/// A path as it is set against another: without case and its accents written one way, as in
-/// [`folded`].
+/// A path as it is set against another ([`place_of`]): without case and its accents written one
+/// way, as in [`folded`].
 fn place(path: &str) -> PathBuf {
-    PathBuf::from(folded(path))
+    place_of(&folded(path))
 }
 
 /// Whether two paths name the same place, however each is written.
@@ -131,7 +131,7 @@ pub fn is_inside(path: &str, folder: &str) -> bool {
 /// What a folder gave the project itself, its sub-folders aside.
 struct Gave {
     folder: String,
-    files: HashSet<String>,
+    files: HashSet<PathBuf>,
     last: Timestamp,
 }
 
@@ -154,7 +154,7 @@ pub fn folders_of(held: &[HeldFile], known: &[ProjectFolder]) -> ProjectFolders 
             files: HashSet::new(),
             last: file.added_at,
         });
-        gave.files.insert(folded(&file.path));
+        gave.files.insert(place(&file.path));
         gave.last = gave.last.max(file.added_at);
     }
     // What was said of the nearest folder above that is looked through with its sub-folders,
@@ -227,14 +227,14 @@ pub fn mostly_held(held: usize, there: usize) -> bool {
 /// What tells a file of a folder from one the project holds or left out.
 #[derive(Debug, Default)]
 pub struct Known {
-    places: HashSet<String>,
+    places: HashSet<PathBuf>,
     /// Name, size and date: a file moved into another folder.
     same: HashSet<(String, u64, i64)>,
     /// How many files of each size the project holds.
     sizes: HashMap<u64, u32>,
     dated: HashSet<(u64, i64)>,
     contents: HashSet<String>,
-    seen: HashMap<String, FolderFile>,
+    seen: HashMap<PathBuf, FolderFile>,
     /// Size and date of what was left out: renaming a file, or moving it, changes neither.
     left: HashSet<(u64, i64)>,
 }
@@ -243,7 +243,7 @@ impl Known {
     pub fn of(held: &[HeldFile], seen: Vec<FolderFile>) -> Self {
         let mut known = Self::default();
         for file in held {
-            known.places.insert(folded(&file.path));
+            known.places.insert(place(&file.path));
             if !file.sha256.is_empty() {
                 known.contents.insert(file.sha256.to_lowercase());
                 *known.sizes.entry(file.size_bytes).or_default() += 1;
@@ -258,14 +258,14 @@ impl Known {
             if let (true, Some(modified)) = (file.left_out, file.modified_ms) {
                 known.left.insert((file.size_bytes, modified));
             }
-            known.seen.insert(folded(&file.path), file);
+            known.seen.insert(place(&file.path), file);
         }
         known
     }
 
     /// Whether the project holds the file at `path` itself.
     pub fn holds_place(&self, path: &str) -> bool {
-        self.places.contains(&folded(path))
+        self.places.contains(&place(path))
     }
 
     /// Whether the project holds this file, moved: the same name, size and date.
@@ -286,7 +286,7 @@ impl Known {
 
     /// The fingerprint read before of the file at `path`, unchanged since.
     pub fn read_before(&self, path: &str, size: u64, modified_ms: Option<i64>) -> Option<&str> {
-        let seen = self.seen.get(&folded(path))?;
+        let seen = self.seen.get(&place(path))?;
         (seen.size_bytes == size && seen.modified_ms == modified_ms && modified_ms.is_some())
             .then_some(seen.sha256.as_deref())?
     }
@@ -294,7 +294,7 @@ impl Known {
     /// Whether the researcher left the file out: this one, whatever it holds now, or one that
     /// was renamed or moved here.
     pub fn left_out(&self, path: &str, size: u64, modified_ms: Option<i64>) -> bool {
-        self.seen.get(&folded(path)).is_some_and(|s| s.left_out)
+        self.seen.get(&place(path)).is_some_and(|s| s.left_out)
             || modified_ms.is_some_and(|m| self.left.contains(&(size, m)))
     }
 }

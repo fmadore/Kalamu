@@ -179,6 +179,13 @@ pub fn write_record(
 /// The one writer of the files Kalamu leaves in the researcher's folders, whole or not at all.
 pub use kalamu_engine::write_whole;
 
+/// The text of a file the researcher gives, however the program that wrote it did: UTF-8 with a
+/// mark at its start or without, UTF-16 as Windows PowerShell's `>` writes it, or Windows-1252
+/// ([`kalamu_core::text_reading`]).
+pub fn read_whole(path: &Path) -> std::io::Result<String> {
+    std::fs::read(path).map(|bytes| kalamu_core::text_reading::read(&bytes))
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {

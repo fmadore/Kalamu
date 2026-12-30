@@ -74,18 +74,41 @@ export const decisions = {
 		table: { label: 'Table', hint: 'One row per file, every answer in its own column.' },
 		sort: {
 			label: 'Sort and decide',
-			hint: 'Sort the files by one question, then keep or set aside many at once.'
+			hint: 'Sort the files by one question or several, then keep or set aside many at once.'
 		}
 	},
 	/** Sort and decide. */
 	sortTitle: 'Sort and decide',
 	sortSetup: 'Answers of',
 	sortQuestion: 'Sort by',
+	/** The answer a question is sorted by: a choice's, or the yes or the no of a yes or no. */
 	sortOption: 'Option',
+	sortAnswer: 'Answer',
 	sortHelp:
 		'Files at or above the upper threshold are kept, files below the lower one are set aside, and those in between are left for you to check. Moving a threshold only changes these counts until you apply them. Each probability is the model’s own estimate, not a certainty.',
 	sortHelpScale:
 		'For a scale, the thresholds are mean levels, from 1 (the first level) up. Files at or above the upper threshold are kept, files below the lower one are set aside, and those in between are left for you to check. Each probability is the model’s own estimate, not a certainty.',
+	/** With several questions: said once above them, and under a scale's own number. */
+	sortHelpSeveral:
+		'Each question has its own thresholds. It keeps the files at or above the upper one, sets aside those below the lower one, and leaves those in between for you to check. Moving a threshold only changes these counts until you apply them. Each probability is the model’s own estimate, not a certainty.',
+	scaleNote: 'For a scale, the thresholds are mean levels, from 1 (the first level) up.',
+	anotherQuestion: 'Sort by another question too',
+	questionNumber: (n: number) => `Question ${n}`,
+	remove: 'Remove',
+	removeQuestion: (n: number) => `Remove question ${n}`,
+	/** Over how many files one question puts in each group, the others left out. */
+	alone: 'This question alone',
+	/** What several questions say of a file together. */
+	togetherTitle: 'Keep a file when',
+	together: {
+		every: 'every question keeps it',
+		any: 'at least one question keeps it'
+	},
+	togetherHelp: {
+		every:
+			'A file is set aside as soon as one question sets it aside. The rest is left for you to check.',
+		any: 'A file is set aside only when every question sets it aside. The rest is left for you to check.'
+	},
 	keepAt: 'Keep at or above',
 	setAsideBelow: 'Set aside below',
 	thresholds: 'Thresholds',
@@ -108,9 +131,12 @@ export const decisions = {
 	none_in_group: 'No file here at these thresholds.',
 	/** What a card's number measures. */
 	valueYes: (p: string) => `Yes: ${p}`,
+	valueNo: (p: string) => `No: ${p}`,
 	valueOption: (option: string, p: string) => `${option}: ${p}`,
 	valueLevel: (mean: string) => `Mean level ${mean}`,
 	valueNone: 'No answer',
+	/** With several questions, each one's under its number. */
+	valueNumbered: (n: number, value: string) => `${n}. ${value}`,
 	/** The decision a document carries now. */
 	decisionNow: {
 		keep: 'Kept',
@@ -139,6 +165,12 @@ export const decisions = {
 		close: 'Back to every file',
 		title: 'Check the thresholds on a sample',
 		help: 'Decide a few files yourself, and see how many the thresholds get right. The files are drawn evenly from the lowest answer to the highest, and shown without the model’s answer so that it does not sway you. Nothing is sent.',
+		/** Sorted by several questions: what to decide each file for, as the choice *Keep a file
+		 * when* has it. */
+		together: {
+			every: 'Keep a file only if every question should keep it.',
+			any: 'Keep a file if at least one question should keep it.'
+		},
 		size: 'Files to decide',
 		files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
 		mostWrong: 'Accept at most this share wrong',
@@ -155,6 +187,9 @@ export const decisions = {
 		use: 'Use these thresholds',
 		noneSuggested:
 			'No thresholds to suggest yet: decide files of both kinds, or accept a larger share of wrong ones.',
+		/** Sorted by several questions. */
+		noneForSeveral:
+			'No thresholds are suggested for several questions. Move yours to see what they get right: the sample stays the same.',
 		table: 'Every threshold',
 		threshold: 'Threshold',
 		aboveRight: 'At or above, right',

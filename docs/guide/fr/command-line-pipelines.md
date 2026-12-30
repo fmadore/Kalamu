@@ -20,8 +20,9 @@ les noms des commandes.
 `models` liste les modèles que Kalamu propose pour un nouveau travail, tirés de sa liste de modèles
 et des serveurs ajoutés dans **Paramètres › Ollama et autres serveurs**, avec pour chacun
 l’identifiant de son fournisseur, son identifiant, les tâches qu’il fait et les niveaux de
-**Réflexion** qu’il accepte (`reasoning: low medium high`). Sous un modèle hors ligne, une ligne dit à
-quoi il convient (`good for:`, en anglais).
+**Réflexion** qu’il accepte (`reasoning: low medium high`), ou, pour un modèle de décision qui lit les
+images plus ou moins finement, ce que prend `--resolution` (`resolution: low medium* high`). Sous un
+modèle hors ligne, une ligne dit à quoi il convient (`good for:`, en anglais).
 
 ```bash
 kalamu-cli models --task text_extraction
@@ -29,9 +30,9 @@ kalamu-cli models --refresh
 ```
 
 - `--task <TASK>` : seulement les modèles d’une tâche : `text_extraction`, `audio_transcription`,
-  `analysis`, `contents`, `text_correction` ou `translation` (`text-extraction` avec des traits
-  d’union est accepté aussi). Une étoile marque alors le niveau auquel démarre un traitement de cette
-  tâche.
+  `analysis`, `contents`, `text_correction`, `translation` ou `quick_decision` (`text-extraction`
+  avec des traits d’union est accepté aussi). Une étoile marque alors le niveau auquel démarre un
+  traitement de cette tâche.
 - `--refresh` fait d’abord ce que fait **Chercher une liste de modèles à jour** dans **Paramètres ›
   Général** : il télécharge la liste des modèles depuis le dépôt de Kalamu sur GitHub, la vérifie, et
   la garde si elle est plus récente que celle en usage, pour l’application aussi. Rien de ce qui est

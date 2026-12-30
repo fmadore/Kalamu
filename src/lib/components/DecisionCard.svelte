@@ -5,13 +5,15 @@
 
 <script lang="ts">
 	// One file of *Sort and decide*: its page (or a text file's first line), its name, the number
-	// it was sorted by, its group said in words and by an icon, the decision its document carries
-	// now, Keep and Set aside given by hand, and its pages' answers on asking.
+	// each question sorts it by, its group said in words and by an icon, the decision its document
+	// carries now, Keep and Set aside given by hand, and its pages' answers on asking.
 	import DecisionPieces from './DecisionPieces.svelte';
 	import Icon from './Icon.svelte';
 	import PageThumb from './PageThumb.svelte';
 	import type { FileDecision } from '#lib/bindings/FileDecision.js';
+	import type { Group } from '#lib/bindings/Group.js';
 	import type { Question } from '#lib/bindings/Question.js';
+	import type { SortedBy } from '#lib/bindings/SortedBy.js';
 	import type { SortedFile } from '#lib/bindings/SortedFile.js';
 	import type { SourceDecisions } from '#lib/bindings/SourceDecisions.js';
 	import { firstLine, valueText } from '#lib/decisionSort.js';
@@ -23,8 +25,7 @@
 		jobId,
 		file,
 		decided,
-		question,
-		option,
+		sortedBy,
 		questions,
 		row,
 		busy,
@@ -36,8 +37,8 @@
 		jobId: string;
 		file: SortedFile;
 		decided: FileDecision;
-		question: Question;
-		option: string | null;
+		/** What the files were sorted by. */
+		sortedBy: SortedBy[];
 		questions: Question[];
 		/** The file's row of the answers' table, for its pages. */
 		row: SourceDecisions | undefined;
@@ -56,9 +57,8 @@
 	let open = $state(false);
 	let text = $state<string | null>(null);
 	const isText = $derived(file.kind === 'text');
-	const groupIcon = $derived(
-		file.placed.group === 'kept' ? 'check' : file.placed.group === 'set_aside' ? 'close' : 'flag'
-	);
+	const iconOf = (group: Group) =>
+		group === 'kept' ? 'check' : group === 'set_aside' ? 'close' : 'flag';
 
 	$effect(() => {
 		if (!isText) return;
@@ -79,7 +79,7 @@
 	});
 </script>
 
-<li class="card" data-group={blind ? undefined : file.placed.group} data-row={drawnAt}>
+<li class={['card', { open }]} data-group={blind ? undefined : file.group} data-row={drawnAt}>
 	<div class="picture">
 		{#if isText}
 			<p class="text" aria-label={t.textFile}>{text ?? ''}</p>
@@ -90,11 +90,26 @@
 	<div class="about">
 		<span class="name mono">{file.file_name}</span>
 		{#if !blind}
-			<span class="value mono">{valueText(file, question, option, m)}</span>
+			{#each sortedBy as by, i (i)}
+				{const placed = $derived(file.by[i])}
+				{const value = $derived(valueText(placed.value, by, m))}
+				{#if sortedBy.length === 1}
+					<span class="value mono">{value}</span>
+				{:else}
+					<span class="value numbered mono" title={by.question.instructions}>
+						<span>{t.valueNumbered(i + 1, value)}</span>
+						<Icon name={iconOf(placed.group)} size={12} />
+						<span class="sr-only">{t.groups[placed.group]}</span>
+					</span>
+				{/if}
+			{/each}
 			<span class="group">
-				<Icon name={groupIcon} size={12} />
-				{t.groups[file.placed.group]}{#if file.placed.why && file.placed.why !== 'uncertain'}
-					<span class="why">· {t.why[file.placed.why]}</span>{/if}
+				<Icon name={iconOf(file.group)} size={12} />
+				<span>
+					{t.groups[file.group]}{#if file.why && file.why !== 'uncertain'}
+						<span class="why">&nbsp;· {t.why[file.why]}</span>
+					{/if}
+				</span>
 			</span>
 		{/if}
 		{#if now}
@@ -151,6 +166,10 @@
 		border-radius: var(--radius-card);
 		background: var(--surface-2);
 	}
+	/* Its pages' table as wide as the list. */
+	.card.open {
+		grid-column: 1 / -1;
+	}
 	.picture {
 		grid-row: span 2;
 	}
@@ -180,12 +199,22 @@
 	.value {
 		color: var(--text-secondary);
 	}
-	.group {
-		display: inline-flex;
-		gap: var(--space-1);
+	.numbered {
+		display: flex;
+		gap: var(--space-2);
 		align-items: center;
+	}
+	/* Its icon on the first line of its words. */
+	.group {
+		display: flex;
+		gap: var(--space-1);
+		align-items: start;
 		color: var(--text-bright);
 		font-weight: 500;
+	}
+	.group :global(svg) {
+		flex: none;
+		margin-top: 0.3em;
 	}
 	.why {
 		font-weight: 400;

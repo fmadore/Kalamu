@@ -29,6 +29,10 @@ best](review.md#the-models-of-a-project). It can be [saved as one file](project-
 - **Add an existing job** brings in work you have already paid for. You can also drag a finished job from the sidebar onto
   the project, or tick several in **All jobs** and choose **Add to a project…**.
 
+A document takes the name of its file. A file saved from a website is often named after its address,
+such as `burkina-faso-une-attaque-a-djibo.pdf`: its document is then called *Burkina faso une
+attaque a djibo*. **Rename**, beside the title on the document's page, gives it the title you want.
+
 ### Add what is new
 
 The folder you added often goes on growing: the photographs of your next visit, the next recordings. When you open the
