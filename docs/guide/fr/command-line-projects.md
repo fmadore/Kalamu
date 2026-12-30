@@ -65,9 +65,9 @@ kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-asi
 - `delete-documents` retire des documents du projet ; leurs traitements, résultats et fichiers
   restent.
 - `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` fait ce que font **Garder** et **Écarter**
-  sur la page du projet : une seule étiquette de décision sur chaque document, *Gardé* ou *Écarté*
+  sur la page du projet : une seule étiquette de décision sur chaque document, *Gardé* ou *Écarté*
   dans la langue d’interface de `settings` (*Kept* ou *Set aside* en anglais), quelle que soit la
-  langue d’une décision précédente ; `clear` la retire. Les fichiers d’une décision rapide se
+  langue d’une décision précédente ; `clear` la retire. Les fichiers d’une décision rapide se
   décident en nombre avec [`decide`](command-line-jobs.md#garder-et-ecarter).
 - `collections <PROJECT>` liste les collections ; `new`, `rename`, `delete` (ses documents restent
   dans le projet), `add` et `remove` (ils restent dans le projet) les changent.
@@ -290,7 +290,7 @@ kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --exp
 
 - `--near`, `--any-accent`, `--case` et `--old-spelling` sont les **Options** de l’écran. `--order`
   vaut `document`, `before` (le mot qui précède), `after` (le mot qui suit) ou `found` (le mot
-  trouvé). `--limit` (100 par défaut) est le nombre de lignes listées ; toutes les occurrences sont
+  trouvé). `--limit` (100 par défaut) est le nombre de lignes listées ; toutes les occurrences sont
   comptées.
 - `--collection`, `--tag`, `--task` et `--review` disent quels textes sont lus.
 - `--export` écrit toutes les lignes, et `--export-counts` les fréquences par document, chacun dans un
@@ -310,7 +310,7 @@ kalamu-cli projects check-draft entretiens chapitre-2.docx --export citations-ch
 ```
 
 `--export` écrit un classeur, un CSV et un rapport Word. Le code de sortie est 0 quels que soient les
-verdicts : un script les lit dans `--json`.
+verdicts : un script les lit dans `--json`.
 
 ### La chronologie (`projects timeline`) {#chronologie}
 
@@ -489,7 +489,7 @@ kalamu-cli projects references entretiens forget "Entretien 3"                  
   liste JSON des documents et des éléments écrits, rien d’autre), pour que `unfill` puisse le
   reprendre. Chaque document rempli garde aussi sa référence entière, avec sa clé de citation, que
   `projects export` écrit alors dans une colonne `citation_key`.
-- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
+- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
   remplissage a écrit, sauf ce que vous avez changé depuis.
 - `forget` retire la référence gardée d’un document, sans toucher à sa description.
 
@@ -533,7 +533,7 @@ kalamu-cli projects dictionary entretiens export "Dictionnaire entretiens.json"
   détails. `glossary` écrit celles d’une langue sous la forme que lit `run --glossary`
   ([Un traitement sans configuration](command-line-jobs.md#sans-configuration)), ou les affiche
   sans `--out`.
-- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
+- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
   dans un classeur et un CSV à côté. Les remplacements n’y sont pas.
 
 ### Les regroupements proposés (`dictionary propose`) {#regroupements-proposes}

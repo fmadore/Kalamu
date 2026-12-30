@@ -81,7 +81,7 @@ divergent souvent est un champ à mieux décrire, ou à coder à la main.
 Quelques mois plus tard, un modèle plus récent lira peut-être mieux vos documents. Vérifiez-le sur les pages que vous avez déjà corrigées, sans les corriger de nouveau.
 
 1. Sur la page d’un traitement terminé, cliquez sur **Comparer avec un autre modèle**. Le menu d’un traitement le propose aussi, et un projet le propose pour les documents que vous sélectionnez.
-2. Kalamu propose un modèle que le traitement n’a pas utilisé ; choisissez-en un autre si vous préférez. Pour essayer le même modèle avec un autre prompt ou plus de réflexion, choisissez-le de nouveau et ouvrez **Autres réglages**.
+2. Kalamu propose un modèle que le traitement n’a pas utilisé ; choisissez-en un autre si vous préférez. Pour essayer le même modèle avec un autre prompt ou plus de réflexion, choisissez-le de nouveau et ouvrez **Autres réglages**.
 3. S’il y a plusieurs documents, gardez **Seulement les documents corrigés ou relus**, ou prenez **Tous les documents**. Cliquez ensuite sur **Lancer**.
 
 Seul le nouveau modèle reçoit quelque chose, et seul lui est payé. Les lectures précédentes viennent de ce que Kalamu a gardé, même si leur modèle n’est plus proposé. Si certaines ont été effacées du disque, la fenêtre dit combien de pages seraient lues et payées de nouveau.
@@ -157,7 +157,7 @@ Au clavier, appuyez deux fois sur **Tracer une zone** pour placer un cadre au mi
 
 ## Ce qui peut mal tourner, et comment Kalamu vous le dit
 
-- **Une page a échoué.** Le fournisseur l’a refusée, ou la connexion a été coupée. La page est signalée, avec la raison, et **Relancer les pages en échec** ne renvoie que celles-là. Les fichiers des documents auxquels elles appartiennent sont alors écrits à nouveau ; ceux des autres documents restent tels quels.
+- **Une page a échoué.** Le fournisseur l’a refusée, ou la connexion a été coupée. La page est signalée, avec la raison, et **Relancer les pages en échec** ne renvoie que celles-là. Les fichiers des documents auxquels elles appartiennent sont alors écrits à nouveau ; ceux des autres documents restent tels quels.
 - **Une réponse a été tronquée** à la longueur maximale que le modèle peut écrire. La page le dit. Envoyez moins de pages à la fois, ou prenez un modèle qui écrit des réponses plus longues.
 - **Une transcription n’a aucun mot pendant une minute ou plus.** Au-dessus d’elle, la relecture dit de quand à quand. L’enregistrement est peut-être silencieux à cet endroit, ou le modèle a laissé de côté ce qui s’y dit : appuyez sur la ligne d’avant, et écoutez.
 - **Un mot contient des lettres d’un autre alphabet**, comme un *а* cyrillique dans un mot yoruba, ou un *ș* roumain à la place du *ṣ*. Il paraît juste, et aucune recherche ne le trouve. La page nomme ces mots, dans un texte lu, une transcription ou une correction, jusqu’à ce que vous les corrigiez ou marquiez la page comme relue. Choisissez la **Langue** dans Nouveau traitement, pour que Kalamu sache quelles lettres attendre : avec **Détecter automatiquement**, il ne nomme que les mots qui mêlent des alphabets qui se ressemblent.
