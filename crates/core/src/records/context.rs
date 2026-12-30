@@ -498,7 +498,7 @@ fn fold(text: &str) -> String {
         })
         .collect::<String>()
         .to_lowercase();
-    composed.split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::one_line(&composed)
 }
 
 /// Whether nothing comes before `piece` in its document: its first page or the left half of it,

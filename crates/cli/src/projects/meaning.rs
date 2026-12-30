@@ -14,6 +14,7 @@
 use std::sync::Arc;
 
 use clap::Subcommand;
+use kalamu_core::result::short_clock;
 use kalamu_core::{EmbeddingRunState, EmbeddingSpace, ProjectId, ProviderId};
 use kalamu_engine::{AnswerAsk, EngineError, Meaning, MeaningError};
 use kalamu_search::MeaningRequest;
@@ -497,7 +498,7 @@ fn ask(
         for hit in &document.media {
             let place = match (hit.page, hit.start_ms, hit.end_ms) {
                 (Some(p), _, _) => format!("page {p}"),
-                (_, Some(s), Some(e)) => format!("{}–{}", format_clock(s), format_clock(e)),
+                (_, Some(s), Some(e)) => format!("{}–{}", short_clock(s), short_clock(e)),
                 _ => format!("part {}", hit.part + 1),
             };
             out.note(format!(
@@ -653,16 +654,4 @@ fn remove(
         json!({ "event": "meaning_space_removed", "space": space }),
     );
     Ok(Code::Done)
-}
-
-fn format_clock(ms: u64) -> String {
-    let total = ms / 1000;
-    let h = total / 3600;
-    let m = (total % 3600) / 60;
-    let s = total % 60;
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
 }

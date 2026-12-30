@@ -101,14 +101,14 @@ fn numbered_answer(lines: &[(&str, &str)]) -> ProcessOutput {
         .map(|(id, text)| {
             vec![
                 FieldAnswer {
-                    key: crate::placed::lines::ID.into(),
+                    key: kalamu_core::numbered::ID.into(),
                     value: FieldValue::Text((*id).into()),
                     reason: None,
                     inferred: None,
                     context: None,
                 },
                 FieldAnswer {
-                    key: crate::placed::lines::TEXT.into(),
+                    key: kalamu_core::numbered::TEXT.into(),
                     value: FieldValue::Text((*text).into()),
                     reason: None,
                     inferred: None,
@@ -120,7 +120,7 @@ fn numbered_answer(lines: &[(&str, &str)]) -> ProcessOutput {
     ProcessOutput {
         text: String::new(),
         fields: vec![FieldAnswer {
-            key: crate::placed::lines::LINES.into(),
+            key: kalamu_core::numbered::LINES.into(),
             value: FieldValue::Entries(entries),
             reason: None,
             inferred: None,

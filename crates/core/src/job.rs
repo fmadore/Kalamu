@@ -369,17 +369,6 @@ pub enum JobHold {
 }
 
 impl JobHold {
-    /// Whether Kalamu resumes the job on its own once the cause has passed.
-    pub fn resumes_itself(&self) -> bool {
-        match self {
-            Self::Unreachable { .. } => true,
-            Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. } => false,
-            // Space is freed, the model downloaded, or consent given again by the researcher,
-            // who says when by starting the job again.
-            Self::DiskFull { .. } | Self::NotDownloaded { .. } | Self::NoConsent { .. } => false,
-        }
-    }
-
     /// Whether the hold is kept in the job database, so that it outlives the app: one about
     /// spending, whose cause a restart does not change.
     pub fn is_kept(&self) -> bool {

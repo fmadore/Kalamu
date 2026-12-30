@@ -417,7 +417,7 @@ mod tests {
             spent_usd: 21.0,
             batches_usd: None,
         };
-        assert!(held.is_kept() && !held.resumes_itself());
+        assert!(held.is_kept());
     }
 
     #[test]

@@ -540,11 +540,19 @@ fn a_records_analysis_is_estimated_page_by_page() {
         .unwrap_or_else(|| panic!("no Hydrogen"));
 
     let directory = estimate("analysis.directory");
-    let expected = catalog.estimate_records(model, 4, 0, instructions("analysis.directory"), None);
+    let expected = catalog.estimate_records(
+        model,
+        4,
+        0,
+        instructions("analysis.directory"),
+        None,
+        (0, 0),
+    );
     assert_eq!(directory.rows[0].estimate.usd, expected.usd);
     assert_eq!(directory.total_usd, expected.usd);
     let register = estimate("analysis.register");
-    let expected = catalog.estimate_records(model, 4, 0, instructions("analysis.register"), None);
+    let expected =
+        catalog.estimate_records(model, 4, 0, instructions("analysis.register"), None, (0, 0));
     assert_eq!(register.rows[0].estimate.usd, expected.usd);
 
     // An analysis answered once per document keeps its own formula, and costs less.

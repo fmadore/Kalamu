@@ -8,6 +8,7 @@
 //! `languageCodes` none of them deprecated, in the API's description of 2 December 2026
 //! (`languageHints`, `languageAuto` and `adaptationPhrases` are, and are not sent).
 
+use kalamu_core::timed::join_turns;
 use kalamu_core::{
     LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
     RequestSetting, Segment, SetupOptions, Tuning,
@@ -16,7 +17,7 @@ use serde_json::{Value, json};
 
 use super::Gemini;
 use crate::http::base64;
-use crate::turns::{check_transcript, join_turns, lines, speaker_label};
+use crate::turns::{check_transcript, lines, speaker_label};
 
 /// The most terms Google's `customVocabulary` accepts in one request (Gemini Transcribe 1).
 const MAX_CUSTOM_VOCABULARY: usize = 1_000;

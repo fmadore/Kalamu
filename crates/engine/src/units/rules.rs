@@ -278,7 +278,7 @@ pub(crate) fn file_stem(source_stem: &str, position: u32, title: &str) -> String
             c => c,
         })
         .collect();
-    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let title = kalamu_core::one_line(&title);
     let title: String = title.chars().take(60).collect();
     let title = cut(title.trim_end_matches(['.', ' ']), TITLE_BYTES);
     let mut end = format!(" {:02}", position + 1);

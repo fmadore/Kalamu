@@ -4,19 +4,12 @@
 //! When the researcher chooses the *OCR correction keeping the layout* preset
 //! (`text_correction.keep_layout`), each page's frozen lines (or blocks for a block-placed
 //! extraction) are sent as numbered units, `[1] ...`, `[2] ...`, one per line, and the model
-//! answers with the same numbers in one structured field ([`schema`]). The answer is accepted
-//! only when it returns every number sent, once, and no other ([`read`]); otherwise the engine
-//! retries as for any broken answer, mirroring timed-transcript translation ([`kalamu_core::aligned`]).
+//! answers with the same numbers in one structured field ([`schema`]), taken only when it gives
+//! every number back, once, and no other ([`kalamu_core::numbered`]), as a transcript translated
+//! line by line is.
 
 use kalamu_core::snapshot::SnapshotPageRegions;
-use kalamu_core::{AnalysisSchema, Field, FieldAnswer, FieldKind, TextRegion};
-
-/// The field that holds the corrected lines.
-pub(crate) const LINES: &str = "lines";
-/// A line's number, as sent.
-pub(crate) const ID: &str = "id";
-/// A line's corrected text.
-pub(crate) const TEXT: &str = "text";
+use kalamu_core::{AnalysisSchema, FieldAnswer, TextRegion, numbered, one_line};
 
 /// Added to the request of a page corrected line by line, after the prompt's own.
 pub(crate) const REQUEST: &str = "The text below is one page, one numbered line at a time: the line's \
@@ -32,47 +25,16 @@ spelling, wording and layout.";
 
 /// A line-by-line correction's answer: each line's number and its corrected text.
 pub(crate) fn schema() -> AnalysisSchema {
-    AnalysisSchema {
-        fields: vec![Field {
-            key: LINES.to_string(),
-            label: "Corrected lines".to_string(),
-            instructions: "Every numbered line of the page, corrected: one entry per line, in \
-                           the same order."
-                .to_string(),
-            kind: FieldKind::Entries {
-                fields: vec![
-                    Field {
-                        key: ID.to_string(),
-                        label: "Number".to_string(),
-                        instructions: "The line's number, exactly as given, without brackets."
-                            .to_string(),
-                        kind: FieldKind::Text,
-                        reason: false,
-                        no_dictionary: false,
-                        part: None,
-                    },
-                    Field {
-                        key: TEXT.to_string(),
-                        label: "Corrected line".to_string(),
-                        instructions: "The corrected text of this line, and nothing else."
-                            .to_string(),
-                        kind: FieldKind::Text,
-                        reason: false,
-                        no_dictionary: false,
-                        part: None,
-                    },
-                ],
-            },
-            reason: false,
-            no_dictionary: false,
-            part: None,
-        }],
-    }
-}
-
-/// A line's words on one line, its spaces evened out.
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    numbered::schema(
+        (
+            "Corrected lines",
+            "Every numbered line of the page, corrected: one entry per line, in the same order.",
+        ),
+        (
+            "Corrected line",
+            "The corrected text of this line, and nothing else.",
+        ),
+    )
 }
 
 /// The lines (or blocks) to send numbered for one page, and how many lines belong to each block
@@ -122,7 +84,7 @@ pub(crate) fn units(lines: &[String]) -> String {
     lines
         .iter()
         .enumerate()
-        .map(|(i, line)| format!("[{}] {}", i + 1, line))
+        .map(|(i, line)| numbered::unit(i + 1, line))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -136,64 +98,10 @@ pub(crate) fn tagged_ocr_text(text: &str) -> String {
     )
 }
 
-/// A line's number as the model gave it, brackets and spaces allowed.
-fn number(raw: &str) -> Option<usize> {
-    raw.trim()
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .trim()
-        .parse()
-        .ok()
-}
-
-/// Reads the model's numbered lines back: refused unless every line `1..=count` came back once
-/// and no other number appeared. An empty string is allowed for a line that held only scanner
-/// noise.
+/// The page's `count` lines as corrected ([`numbered::read`]). An empty one is allowed: a line
+/// that held only scanner noise.
 pub(crate) fn read(answers: &[FieldAnswer], count: usize) -> Result<Vec<String>, String> {
-    let entries = answers
-        .iter()
-        .find(|a| a.key == LINES)
-        .map(|a| a.value.entries())
-        .ok_or_else(|| "the answer has no corrected lines".to_string())?;
-    let mut corrected: Vec<Option<String>> = vec![None; count];
-    for entry in entries {
-        let field = |key: &str| {
-            entry
-                .iter()
-                .find(|a| a.key == key)
-                .map(|a| a.value.joined())
-                .unwrap_or_default()
-        };
-        let raw = field(ID);
-        let at = number(&raw)
-            .filter(|&n| n >= 1 && n <= count)
-            .map(|n| n - 1)
-            .ok_or_else(|| {
-                format!(
-                    "the answer gives a line \"{}\" that was not sent",
-                    raw.trim()
-                )
-            })?;
-        let text = one_line(&field(TEXT));
-        if corrected[at].replace(text).is_some() {
-            return Err(format!("line {} came back twice", at + 1));
-        }
-    }
-    let missing: Vec<String> = corrected
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| t.is_none())
-        .map(|(i, _)| (i + 1).to_string())
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!(
-            "{} of {} lines did not come back corrected: {}",
-            missing.len(),
-            count,
-            missing.join(", ")
-        ));
-    }
-    Ok(corrected.into_iter().flatten().collect())
+    numbered::read(answers, 1..count + 1, "corrected", false)
 }
 
 /// Reassembles corrected lines into page text, keeping `\n\n` between blocks and `\n` within a
@@ -237,6 +145,7 @@ pub(crate) fn fingerprint(pages: &[SnapshotPageRegions]) -> String {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use kalamu_core::numbered::{ID, LINES, TEXT};
     use kalamu_core::{FieldValue, TextLine, TextWord};
 
     fn entry(id: &str, text: &str) -> Vec<FieldAnswer> {

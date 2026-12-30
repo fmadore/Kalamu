@@ -211,7 +211,7 @@ pub fn bare_doi(doi: &str) -> Option<String> {
 
 /// A value with its spaces made one, `None` when nothing is left.
 pub fn kept(value: &str) -> Option<String> {
-    let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
+    let value = crate::one_line(value);
     (!value.is_empty()).then_some(value)
 }
 

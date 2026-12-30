@@ -113,7 +113,7 @@ fn plan(document: &Document, defaults: &SourceDescription, fill: &Fill) -> Plann
     let title = fill
         .title
         .as_deref()
-        .map(|t| t.split_whitespace().collect::<Vec<_>>().join(" "))
+        .map(kalamu_core::one_line)
         .filter(|after| {
             !after.is_empty()
                 && *after != document.title

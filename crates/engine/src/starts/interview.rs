@@ -90,7 +90,7 @@ pub fn suggested_name(description: &str, project: Option<&str>) -> String {
     if let Some(project) = project.map(str::trim).filter(|p| !p.is_empty()) {
         return project.to_string();
     }
-    let words = description.split_whitespace().collect::<Vec<_>>().join(" ");
+    let words = kalamu_core::one_line(description);
     if words.chars().count() <= NAME_LENGTH {
         return words;
     }

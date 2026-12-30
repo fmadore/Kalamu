@@ -30,7 +30,6 @@ use kalamu_core::{ProviderError, RequestSetting, Segment, StopSignal};
 use crate::models::ModelManager;
 use crate::transcription::{Loaded, Slot};
 
-pub(crate) use align::{MAX_PAUSE_MS, MAX_TURN_MS, join_turns};
 pub use models::{DIARISATION, DIARISATION_MODELS, DIARISATION_PROVENANCE_MODEL, DIARISER_ID};
 use network::Networks;
 use pipeline::diarize_samples;
@@ -77,7 +76,7 @@ impl Diarizer {
     }
 
     /// Runs speaker diarisation over 16 kHz mono `samples` and labels `segments`, whose lines the
-    /// caller joins into turns ([`join_turns`]).
+    /// caller joins into turns ([`kalamu_core::timed::join_turns`]).
     /// Intended to be called inside `tokio::task::spawn_blocking`.
     pub(crate) fn label_segments(
         &self,

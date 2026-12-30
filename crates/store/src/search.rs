@@ -19,7 +19,7 @@ use std::sync::{Mutex, MutexGuard};
 use kalamu_core::{IndexSize, JobId, Passage, PassageKey, PassageWords, SearchIndex, StoreError};
 use rusqlite::{Connection, OptionalExtension, params};
 
-use super::index_file::{Unreadable, open_index};
+use super::index_file::{self, Unreadable, open_index};
 use super::{Cached, corrupt, db, to_json};
 
 /// Raised whenever the layout below changes: an index of another version is made again.
@@ -58,22 +58,12 @@ impl SqliteIndex {
     /// made anew: it holds nothing that the job store does not. Any other failure is returned
     /// and the file kept.
     pub fn open(path: &Path) -> Result<Self, StoreError> {
-        open_index(path, Unreadable::Delete, Self::open_file)
-    }
-
-    fn open_file(path: &Path) -> rusqlite::Result<Self> {
-        let conn = Connection::open(path)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
-        conn.pragma_update(None, "synchronous", "NORMAL")?;
-        crate::forget_deleted(&conn)?;
-        Self::init(conn)
+        open_index(path, Unreadable::Delete, Self::init)
     }
 
     /// A private index in memory, for tests.
     pub fn in_memory() -> Result<Self, StoreError> {
-        Connection::open_in_memory()
-            .and_then(Self::init)
-            .map_err(db)
+        index_file::in_memory(Self::init)
     }
 
     fn init(conn: Connection) -> rusqlite::Result<Self> {
@@ -230,18 +220,7 @@ impl SearchIndex for SqliteIndex {
     }
 
     fn indexed_jobs(&self) -> Result<Vec<JobId>, StoreError> {
-        let conn = self.conn();
-        let mut stmt = conn
-            .prepare("SELECT DISTINCT job_id FROM passages")
-            .map_err(db)?;
-        let rows = stmt
-            .query_map([], |row| row.get::<_, String>(0))
-            .map_err(db)?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(row.map_err(db)?.parse().map_err(corrupt)?);
-        }
-        Ok(out)
+        index_file::jobs_of(&self.conn(), "passages")
     }
 
     fn forget_job(&self, job: JobId) -> Result<(), StoreError> {

@@ -147,51 +147,13 @@ pub(crate) fn realign_traced(regions: &[TextRegion], corrected: &str) -> Option<
     if regions.iter().any(|r| r.lines.is_empty()) {
         return None;
     }
-    let old: Vec<&str> = regions
-        .iter()
-        .flat_map(|r| &r.lines)
-        .flat_map(|l| &l.words)
-        .map(|w| w.text.as_str())
-        .collect();
+    let words = regions.iter().flat_map(|r| &r.lines).flat_map(|l| &l.words);
+    let old: Vec<&str> = words.map(|w| w.text.as_str()).collect();
     let new: Vec<&str> = corrected.split_whitespace().collect();
-    let held = diff_words(&old, &new)?;
-
-    let mut held = held.into_iter();
-    let mut out = Vec::new();
-    let mut from = Vec::new();
-    for (b, region) in regions.iter().enumerate() {
-        let mut lines = Vec::new();
-        let mut lines_from = Vec::new();
-        for (l, line) in region.lines.iter().enumerate() {
-            let mut words = Vec::new();
-            let mut words_from = Vec::new();
-            for (w, word) in line.words.iter().enumerate() {
-                let tokens = held.next().unwrap_or_default();
-                let placed = place(word, &tokens);
-                words_from.extend(std::iter::repeat_n(w, placed.len()));
-                words.extend(placed);
-            }
-            if let Some(line) = fit_line(words) {
-                lines.push(line);
-                lines_from.push((l, words_from));
-            }
-        }
-        if lines.is_empty() {
-            continue;
-        }
-        from.push((b, lines_from));
-        let text = lines
-            .iter()
-            .map(TextLine::text)
-            .collect::<Vec<_>>()
-            .join("\n");
-        out.push(TextRegion {
-            text,
-            lines,
-            ..region.clone()
-        });
-    }
-    Some(Realigned { regions: out, from })
+    let mut held = diff_words(&old, &new)?.into_iter();
+    laid(regions, |line| {
+        Some(held.by_ref().take(line.words.len()).collect())
+    })
 }
 
 /// Lays `corrected` onto word-placed `regions` line by line when the line count matches, so a
@@ -208,29 +170,35 @@ pub(crate) fn realign_lines_traced(regions: &[TextRegion], corrected: &str) -> O
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
+    let mut corrected_line = corrected_lines.iter();
+    let by_line = |line: &TextLine| {
+        let old: Vec<&str> = line.words.iter().map(|w| w.text.as_str()).collect();
+        let new: Vec<&str> = corrected_line.next()?.split_whitespace().collect();
+        diff_words(&old, &new)
+    };
     if corrected_lines.len() == total_lines
-        && let Some(by_line) = realign_exact_lines(regions, &corrected_lines)
+        && let Some(laid) = laid(regions, by_line)
     {
-        return Some(by_line);
+        return Some(laid);
     }
     realign_traced(regions, corrected)
 }
 
-fn realign_exact_lines(regions: &[TextRegion], corrected_lines: &[&str]) -> Option<Realigned> {
-    let mut line_iter = corrected_lines.iter();
+/// The corrected words laid where the extraction's stood: `held` gives, line after line, those
+/// each of its words holds. A line or a block left with none goes; `None` when `held` cannot say.
+fn laid<'a>(
+    regions: &[TextRegion],
+    mut held: impl FnMut(&TextLine) -> Option<Vec<Vec<&'a str>>>,
+) -> Option<Realigned> {
     let mut out = Vec::new();
     let mut from = Vec::new();
     for (b, region) in regions.iter().enumerate() {
         let mut lines = Vec::new();
         let mut lines_from = Vec::new();
         for (l, line) in region.lines.iter().enumerate() {
-            let new_line = *line_iter.next()?;
-            let old: Vec<&str> = line.words.iter().map(|w| w.text.as_str()).collect();
-            let new: Vec<&str> = new_line.split_whitespace().collect();
-            let held = diff_words(&old, &new)?;
             let mut words = Vec::new();
             let mut words_from = Vec::new();
-            for (w, (word, tokens)) in line.words.iter().zip(held).enumerate() {
+            for (w, (word, tokens)) in line.words.iter().zip(held(line)?).enumerate() {
                 let placed = place(word, &tokens);
                 words_from.extend(std::iter::repeat_n(w, placed.len()));
                 words.extend(placed);

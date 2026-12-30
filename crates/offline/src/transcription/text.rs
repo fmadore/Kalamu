@@ -4,9 +4,7 @@
 //! lines are joined into sentences.
 
 use kalamu_core::Segment;
-use kalamu_core::timed::{ends_sentence, unspaced};
-
-use crate::diarize::{MAX_PAUSE_MS, MAX_TURN_MS};
+use kalamu_core::timed::{MAX_PAUSE_MS, MAX_TURN_MS, ends_sentence, unspaced};
 
 /// How many times running a word, or a group of words, is repeated before it counts as a loop.
 const LOOP_WORD: usize = 6;

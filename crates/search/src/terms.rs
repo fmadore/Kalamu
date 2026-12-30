@@ -76,7 +76,7 @@ pub(crate) fn written(query: &str, mode: MatchMode, stars: bool) -> Vec<Vec<Stri
     for (i, chunk) in query.split(QUOTES).enumerate() {
         if i % 2 == 1 {
             tokens.push(Token {
-                text: chunk.split_whitespace().collect::<Vec<_>>().join(" "),
+                text: kalamu_core::one_line(chunk),
                 quoted: true,
             });
         } else {

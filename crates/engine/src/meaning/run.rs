@@ -171,13 +171,17 @@ impl Meaning {
     /// Checks that the project's text can be prepared now, and claims the project so a second
     /// run does not start beside it. The run itself is [`Meaning::run`].
     pub fn check(&self, project: ProjectId) -> Result<Ready, MeaningError> {
-        let ready = self.ready(project)?;
+        self.claimed(self.ready(project)?)
+    }
+
+    /// Claims the project for a run with what is ready, or refuses while one goes on.
+    pub(super) fn claimed(&self, ready: Ready) -> Result<Ready, MeaningError> {
         let mut running = lock(&self.running);
-        if running.contains_key(&project) {
+        if running.contains_key(&ready.project) {
             return Err(MeaningError::AlreadyRunning);
         }
         running.insert(
-            project,
+            ready.project,
             Running {
                 provider: ready.model.provider.clone(),
                 model: ready.model.id.clone(),

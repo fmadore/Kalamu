@@ -28,12 +28,7 @@ pub(crate) fn plain(raw: &str) -> String {
         }
     }
     let dashed = out.replace("---", "\u{2014}").replace("--", "\u{2013}");
-    dashed
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .nfc()
-        .collect()
+    kalamu_core::one_line(&dashed).nfc().collect()
 }
 
 /// The combining mark an accent command puts on its letter.

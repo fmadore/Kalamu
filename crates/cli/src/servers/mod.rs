@@ -20,7 +20,7 @@ use kalamu_catalog::{
     ServerDraft, TrialModel, TrialServer, Trials,
 };
 use kalamu_core::address::checked_address;
-use kalamu_core::{ApiKey, EmbeddingLog, ProviderId};
+use kalamu_core::{ApiKey, EmbeddingLog, ProviderId, one_line};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};

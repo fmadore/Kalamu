@@ -3,7 +3,7 @@
 //! of work, which the row read last says best, having been read with the one before.
 
 use super::ReferencePart;
-use crate::{FieldKind, FieldValue};
+use crate::{FieldKind, FieldValue, each_once};
 
 /// The value, and whether it was put together from two pieces: a title begun on one page and
 /// ended on the next.
@@ -20,9 +20,9 @@ pub(super) fn value(
             FieldValue::List(items) => items.clone(),
             other => vec![other.joined()],
         });
-        return (FieldValue::List(once(items)), false);
+        return (FieldValue::List(each_once(items)), false);
     }
-    let texts = once(values.iter().map(|v| v.joined()));
+    let texts = each_once(values.iter().map(|v| v.joined()));
     if matches!(kind, FieldKind::Choice { .. }) {
         return (
             FieldValue::Text(texts.last().cloned().unwrap_or_default()),
@@ -64,18 +64,6 @@ fn join(out: &mut String, piece: &str, address: bool) {
         out.push(' ');
     }
     out.push_str(piece);
-}
-
-/// Those that say something, each once.
-fn once(items: impl IntoIterator<Item = String>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for item in items {
-        let item = item.trim();
-        if !item.is_empty() && !out.iter().any(|o| o.to_lowercase() == item.to_lowercase()) {
-            out.push(item.to_string());
-        }
-    }
-    out
 }
 
 #[cfg(test)]

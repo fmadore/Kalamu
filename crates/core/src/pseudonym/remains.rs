@@ -306,7 +306,7 @@ pub fn copied_title(title: &str, rules: &[Rule]) -> String {
     left = left_in_title(&spaced, rules);
     if left.is_empty() {
         let text = spaced.text();
-        return text.split_whitespace().collect::<Vec<_>>().join(" ");
+        return crate::one_line(&text);
     }
     let found = |rule: &Rule| spaced.found.iter().any(|f| f.entry == rule.entry);
     let mut names: Vec<&str> = Vec::new();

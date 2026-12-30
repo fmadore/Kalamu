@@ -7,7 +7,7 @@
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
-use crate::{FieldAnswer, FieldValue};
+use crate::{FieldAnswer, FieldValue, one_line};
 
 /// A form folded for comparison only: capitals, accents and punctuation set aside, as
 /// iwac-ai-pipelines folds names before matching them, so `Traoré, Moussa` and `traore moussa`
@@ -20,7 +20,7 @@ pub fn folded(form: &str) -> String {
         .flat_map(char::to_lowercase)
         .map(|c| if c.is_alphanumeric() { c } else { ' ' })
         .collect();
-    plain.split_whitespace().collect::<Vec<_>>().join(" ")
+    one_line(&plain)
 }
 
 /// An item as two are compared: capitals and the spaces around it set aside, and an accent written
@@ -77,17 +77,12 @@ pub fn rename_item(
         .collect()
 }
 
-/// An item as the researcher typed it, its runs of spaces closed up and its ends trimmed.
-fn tidy(item: &str) -> String {
-    item.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 /// The items in what the researcher typed or pasted to add to a list: one per line or between
 /// semicolons, as [`FieldValue::joined`] writes a list on one line, each tidied, the blank ones
 /// left out and one typed twice kept once.
 pub fn split_items(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for item in text.split([';', '\n', '\r']).map(tidy) {
+    for item in text.split([';', '\n', '\r']).map(one_line) {
         if !item.is_empty() && !out.iter().any(|o| same_item(o, &item)) {
             out.push(item);
         }
@@ -106,7 +101,7 @@ pub fn add_items(
 ) -> (Vec<FieldAnswer>, Vec<String>) {
     let mut added: Vec<String> = Vec::new();
     let mut grow = |list: &mut Vec<String>| {
-        for item in items.iter().map(|i| tidy(i)) {
+        for item in items.iter().map(|i| one_line(i)) {
             if !item.is_empty() && !list.iter().any(|v| same_item(v, &item)) {
                 list.push(item.clone());
                 added.push(item);

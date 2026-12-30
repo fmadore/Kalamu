@@ -20,6 +20,17 @@ pub(crate) fn confirmed(out: Out, question: &str) -> bool {
     matches!(answer.trim(), "y" | "Y" | "yes" | "Yes")
 }
 
+/// Refuses to delete anything unless `yes` (`--yes`) or, at a terminal, the researcher's answer
+/// to `question` agrees.
+pub(crate) fn may_delete(out: Out, yes: bool, question: &str) -> Result<(), CliError> {
+    if yes || confirmed(out, question) {
+        return Ok(());
+    }
+    Err(CliError::Usage(
+        "nothing deleted: run again with --yes to delete without being asked".into(),
+    ))
+}
+
 /// Refuses work that would send files to a provider the researcher has not agreed to, unless
 /// `allow_send` (`--allow-send`, `--yes`) or, at a terminal, their answer agrees for this run;
 /// or that names a provider the engine does not know (a server since removed). Consent given in

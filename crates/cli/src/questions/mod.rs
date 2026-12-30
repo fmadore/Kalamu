@@ -283,11 +283,7 @@ fn delete(
 ) -> Result<Code, CliError> {
     let saved = find(library, asked)?;
     let question = format!("Delete the question set “{}”? [y/N] ", saved.name);
-    if !yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, yes, &question)?;
     library
         .delete(&saved.id)
         .map_err(|e| CliError::Other(format!("the question set cannot be deleted: {e}")))?;

@@ -5,7 +5,7 @@
 use kalamu_core::{ProjectId, ReuseDecision, ReuseDecisionId, StoreError};
 use rusqlite::params;
 
-use super::{SqliteStore, corrupt, db, to_json};
+use super::{SqliteStore, db, json_rows, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE reuse_decisions (
@@ -25,17 +25,11 @@ pub(crate) fn list(
     store: &SqliteStore,
     project: ProjectId,
 ) -> Result<Vec<ReuseDecision>, StoreError> {
-    let conn = store.read();
-    let mut stmt = conn
-        .prepare(
-            "SELECT data FROM reuse_decisions WHERE project_id = ?1 ORDER BY decided_at, rowid",
-        )
-        .map_err(db)?;
-    let rows = stmt
-        .query_map([project.to_string()], |row| row.get::<_, String>(0))
-        .map_err(db)?;
-    rows.map(|row| serde_json::from_str(&row.map_err(db)?).map_err(corrupt))
-        .collect()
+    json_rows(
+        &store.read(),
+        "SELECT data FROM reuse_decisions WHERE project_id = ?1 ORDER BY decided_at, rowid",
+        [project.to_string()],
+    )
 }
 
 pub(crate) fn put(store: &SqliteStore, decision: &ReuseDecision) -> Result<(), StoreError> {

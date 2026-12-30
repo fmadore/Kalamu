@@ -6,7 +6,7 @@
 use kalamu_core::timed::{append, as_left, ends_sentence};
 use kalamu_core::{Segment, Task};
 
-use super::{MAX_PAUSE_MS, MAX_TURN_MS};
+use kalamu_core::timed::{MAX_PAUSE_MS, MAX_TURN_MS};
 
 /// Once a line has lasted this long, it ends with the sentence being said.
 const LINE_MS: u64 = 10_000;

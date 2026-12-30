@@ -22,8 +22,8 @@ mod parts;
 use std::ops::Range;
 
 use kalamu_core::{
-    AnalysisSchema, ProcessRequest, ProviderError, Task, Usage, aligned, correction, structured,
-    timed::ends_sentence,
+    AnalysisSchema, ProcessRequest, ProviderError, Task, Usage, aligned, correction, numbered,
+    structured, timed::ends_sentence,
 };
 use serde_json::{Value, json};
 
@@ -99,7 +99,7 @@ impl Translation {
         let text = structured::document_text(request.input);
         let (form, parts) = match fields.fields.as_slice() {
             [field] if field.key == correction::TEXT => Form::of_text(&text),
-            [field] if field.key == aligned::LINES => Form::of_lines(&text),
+            [field] if field.key == numbered::LINES => Form::of_lines(&text),
             _ => return None,
         };
         // What is said of numbered lines goes: they are given as a text like another.

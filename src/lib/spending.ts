@@ -116,15 +116,6 @@ export function monthName(month: string, locale: string): string {
 	});
 }
 
-/** A ceiling as typed, in US dollars: `null` for none (left empty, nothing, or not a number),
- *  otherwise to the cent, a comma read as the decimal mark. */
-export function parseCeiling(typed: string | number | null | undefined): number | null {
-	if (typed === null || typed === undefined) return null;
-	const n = typeof typed === 'number' ? typed : Number(typed.trim().replace(',', '.'));
-	if (!Number.isFinite(n) || n <= 0) return null;
-	return Math.max(0.01, Math.round(n * 100) / 100);
-}
-
 /** Converts a USD ceiling into the display currency (rounded to two decimal places) for editing
  * in an input field; empty string for none. */
 export function formatCeilingInput(usd: number | null | undefined, rate = 1): string {
@@ -133,8 +124,9 @@ export function formatCeilingInput(usd: number | null | undefined, rate = 1): st
 	return (Math.round(usd * rate * 100) / 100).toString();
 }
 
-/** Parses a ceiling typed in the display currency and converts it to US dollars (rounded to the
- * cent, as the engine and settings store it); `null` for none. */
+/** A ceiling as typed in the display currency, in US dollars to the cent, as the engine and the
+ * settings store it, a comma read as the decimal mark; `null` for none (left empty, nothing, or not
+ * a number). */
 export function parseCeilingInCurrency(
 	typed: string | number | null | undefined,
 	rate = 1

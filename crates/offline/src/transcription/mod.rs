@@ -22,10 +22,10 @@ use std::time::Duration;
 
 use kalamu_core::{
     CutReason, LanguageChoice, PCM_16K_MONO, ProcessOutput, Provider, ProviderError,
-    RequestSetting, Segment, StopSignal, Task, Usage,
+    RequestSetting, Segment, StopSignal, Task, Usage, timed::join_turns,
 };
 
-use crate::diarize::{Diarizer, join_turns};
+use crate::diarize::Diarizer;
 use crate::models::{self, ModelManager};
 use crate::speech_protocol::MAX_LINE_CHARS;
 use crate::{EngineName, cpu};

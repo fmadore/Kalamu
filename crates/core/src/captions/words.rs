@@ -143,9 +143,7 @@ fn mark(text: &str) -> Option<(Mark, &str)> {
         "v" if closes => Mark::Voice(None),
         // `<v.loud Fatou Diallo>`: the name after the tag and its classes.
         "v" => match tag.split_once(char::is_whitespace) {
-            Some((_, name)) => {
-                Mark::Voice(Some(name.split_whitespace().collect::<Vec<_>>().join(" ")))
-            }
+            Some((_, name)) => Mark::Voice(Some(crate::one_line(name))),
             None => Mark::Look,
         },
         "br" => Mark::Break,

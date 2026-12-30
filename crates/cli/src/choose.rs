@@ -10,6 +10,31 @@ use serde_json::json;
 
 use crate::exit::CliError;
 
+/// What is saved with the id `asked`, or named so, ignoring case, among `all`: a pipeline, a
+/// workflow, a profile. `id_and_name` reads one's; `kind` and `lists` say what was looked for
+/// and which command lists them.
+pub(crate) fn saved<T: Clone>(
+    all: &[T],
+    asked: &str,
+    id_and_name: impl Fn(&T) -> (&str, &str),
+    (kind, lists): (&str, &str),
+) -> Result<T, CliError> {
+    let id = asked.trim();
+    let name = id.to_lowercase();
+    all.iter()
+        .find(|saved| id_and_name(saved).0 == id)
+        .or_else(|| {
+            all.iter()
+                .find(|saved| id_and_name(saved).1.to_lowercase() == name)
+        })
+        .cloned()
+        .ok_or_else(|| {
+            CliError::NotFound(format!(
+                "no {kind} “{asked}”: `kalamu-cli {lists}` lists them"
+            ))
+        })
+}
+
 /// The task named `asked` (`text_extraction`, `text-extraction`), as `Task` writes it.
 pub fn task(asked: &str) -> Result<Task, CliError> {
     serde_json::from_value(json!(asked.trim().replace('-', "_"))).map_err(|_| {

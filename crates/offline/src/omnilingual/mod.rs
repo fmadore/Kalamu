@@ -23,12 +23,12 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, LanguageChoice, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
-    RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning,
+    RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning, timed::join_turns,
 };
 
 use crate::EngineName;
 use crate::cpu::threads;
-use crate::diarize::{self, Diarizer, join_turns};
+use crate::diarize::{self, Diarizer};
 use crate::models::{ModelFile, ModelManager};
 use crate::onnx::RUNTIME;
 use crate::transcription::audio::to_float;

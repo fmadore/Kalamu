@@ -366,7 +366,6 @@ async fn a_job_paused_for_the_connection_stays_paused_with_a_hold_when_consent_w
             provider: ProviderId::new("fake"),
         })
     );
-    assert!(!hold.as_ref().is_some_and(JobHold::resumes_itself));
 
     // Re-consent and resume: the hold clears and the remaining pages finish without re-reading.
     consent.0.store(true, Ordering::SeqCst);

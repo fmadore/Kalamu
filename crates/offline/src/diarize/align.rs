@@ -1,12 +1,11 @@
-//! Aligning diarised speaker turns with timed ASR segments (a speech engine's lines or words),
-//! numbering speakers in order of first appearance (`Speaker 1`, `Speaker 2`, …), and joining
-//! consecutive clauses from the same speaker into readable turns, once the loops inside each
-//! one's words are folded (`transcription/`).
+//! Aligning diarised speaker turns with timed ASR segments (a speech engine's lines or words), and
+//! numbering speakers in order of first appearance (`Speaker 1`, `Speaker 2`, …). Their clauses are
+//! joined into turns by `core` ([`kalamu_core::timed::join_turns`]), once the loops inside each one's
+//! words are folded (`transcription/`).
 
 use std::collections::HashMap;
 
 use kalamu_core::Segment;
-use kalamu_core::timed::append;
 
 /// One diarised speech turn on the piece's clock, before alignment with ASR text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,11 +18,6 @@ pub(super) struct SpeakerTurn {
 /// How far from the nearest diarised turn an ASR segment with no direct overlap still borrows
 /// that turn's speaker (handles slight timestamp drift on short utterances at boundaries).
 const NEAREST_TURN_MARGIN_MS: u64 = 1_500;
-/// Longest merged turn, matching `crates/providers/src/turns.rs` so subtitle cues stay tight.
-pub(crate) const MAX_TURN_MS: u64 = 30_000;
-/// Longest pause merged inside one speaker's turn.
-pub(crate) const MAX_PAUSE_MS: u64 = 2_000;
-
 /// Assigns speaker labels from `turns` to `segments`, and numbers speakers `Speaker 1`,
 /// `Speaker 2`, … in order of first appearance.
 pub(super) fn assign(mut segments: Vec<Segment>, turns: &[SpeakerTurn]) -> Vec<Segment> {
@@ -84,54 +78,10 @@ fn speaker_for_span(start_ms: u64, end_ms: u64, turns: &[SpeakerTurn]) -> Option
         .map(|(_, spk)| spk)
 }
 
-/// Consecutive segments from the same speaker joined into one turn, matching
-/// `crates/providers/src/turns.rs`: ordered by start, overlapping speakers kept separate, those
-/// with no speaker left as they are.
-pub(crate) fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
-    segments.sort_by_key(|s| s.start_ms);
-    let overlapped = overlapping_speakers(&segments);
-    let mut out: Vec<Segment> = Vec::with_capacity(segments.len());
-    let mut last_overlapped = false;
-    for (seg, overlapped) in segments.into_iter().zip(overlapped) {
-        if let Some(last) = out.last_mut()
-            && !overlapped
-            && !last_overlapped
-            && seg.speaker.is_some()
-            && last.speaker == seg.speaker
-            && seg.start_ms.saturating_sub(last.end_ms) <= MAX_PAUSE_MS
-            && seg.end_ms.saturating_sub(last.start_ms) <= MAX_TURN_MS
-        {
-            append(&mut last.text, seg.text.trim());
-            last.end_ms = last.end_ms.max(seg.end_ms);
-            continue;
-        }
-        last_overlapped = overlapped;
-        out.push(seg);
-    }
-    out
-}
-
-fn overlapping_speakers(segments: &[Segment]) -> Vec<bool> {
-    let mut overlapped = vec![false; segments.len()];
-    for (i, seg) in segments.iter().enumerate() {
-        if seg.speaker.is_none() {
-            continue;
-        }
-        for (j, other) in segments.iter().enumerate().skip(i + 1) {
-            if other.start_ms >= seg.end_ms {
-                break;
-            }
-            if other.speaker.is_some() && other.speaker != seg.speaker {
-                overlapped[i] = true;
-                overlapped[j] = true;
-            }
-        }
-    }
-    overlapped
-}
-
 #[cfg(test)]
 mod tests {
+    use kalamu_core::timed::join_turns;
+
     use super::*;
     use crate::transcription::text::{cleaned, without_repeated_lines};
 

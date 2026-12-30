@@ -2,7 +2,7 @@
 //! paragraphs, or a transcript's sentences, each with the lines it was said in.
 
 use kalamu_core::{
-    aligned, correction,
+    correction, numbered,
     timed::{append, ends_sentence},
 };
 use serde_json::{Value, json};
@@ -85,7 +85,7 @@ impl Form {
         (Self::Text(before), parts)
     }
 
-    /// The sentences of a transcript's lines, as [`aligned::units`] writes them.
+    /// The sentences of a transcript's lines, as [`kalamu_core::aligned::units`] writes them.
     pub fn of_lines(text: &str) -> (Self, Vec<Part>) {
         let sentences = sentences(text).into_iter();
         let (lines, parts) = sentences
@@ -107,10 +107,10 @@ impl Form {
                     let lengths: Vec<usize> = lines.iter().map(|(_, length)| *length).collect();
                     let words = spread(sentence, &lengths);
                     lines.iter().zip(words).map(|((number, _), words)| {
-                        json!({ (aligned::ID): number.to_string(), (aligned::TEXT): words })
+                        json!({ (numbered::ID): number.to_string(), (numbered::TEXT): words })
                     })
                 });
-                json!({ (aligned::LINES): lines.collect::<Vec<_>>() })
+                json!({ (numbered::LINES): lines.collect::<Vec<_>>() })
             }
         }
     }
@@ -195,7 +195,7 @@ pub(super) fn shortened(part: &str) -> String {
     out + space
 }
 
-/// The sentences of a transcript's lines as [`aligned::units`] writes them, each with the lines
+/// The sentences of a transcript's lines as [`kalamu_core::aligned::units`] writes them, each with the lines
 /// it was said in. One ends with a line that ends a sentence, at a blank line, and with any line
 /// once it is [`LONG_SENTENCE`].
 fn sentences(text: &str) -> Vec<(Vec<Line>, String)> {

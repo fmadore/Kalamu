@@ -262,7 +262,7 @@ pub fn same_tag(a: &str, b: &str) -> bool {
 
 /// A tag as typed, its spaces trimmed and runs of spaces made one; `None` when nothing is left.
 pub fn tag_name(typed: &str) -> Option<String> {
-    let tag = typed.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tag = crate::one_line(typed);
     (!tag.is_empty()).then_some(tag)
 }
 

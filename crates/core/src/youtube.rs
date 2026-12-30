@@ -91,7 +91,7 @@ impl SourceFile {
     /// review and its result files. The id stays in the file name, so two videos with the same
     /// title never share files.
     pub fn with_title(mut self, title: &str) -> Self {
-        let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+        let title = crate::one_line(title);
         if title.is_empty() {
             return self;
         }

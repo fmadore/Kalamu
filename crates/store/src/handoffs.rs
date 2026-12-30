@@ -5,7 +5,7 @@
 use kalamu_core::{DocumentLink, Handoff, HandoffId, HandoffSummary, JobId, ProjectId, StoreError};
 use rusqlite::{OptionalExtension, params};
 
-use super::{SqliteStore, corrupt, db, projects, to_json};
+use super::{SqliteStore, corrupt, db, json_rows, projects, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE handoffs (
@@ -52,18 +52,12 @@ pub(crate) fn list(
     store: &SqliteStore,
     project: ProjectId,
 ) -> Result<Vec<HandoffSummary>, StoreError> {
-    let conn = store.read();
-    let mut stmt = conn
-        .prepare(
-            "SELECT summary FROM handoffs WHERE project_id = ?1
-             ORDER BY approved_at DESC, rowid DESC",
-        )
-        .map_err(db)?;
-    let rows = stmt
-        .query_map([project.to_string()], |row| row.get::<_, String>(0))
-        .map_err(db)?;
-    rows.map(|row| serde_json::from_str(&row.map_err(db)?).map_err(corrupt))
-        .collect()
+    json_rows(
+        &store.read(),
+        "SELECT summary FROM handoffs WHERE project_id = ?1
+         ORDER BY approved_at DESC, rowid DESC",
+        [project.to_string()],
+    )
 }
 
 pub(crate) fn get(store: &SqliteStore, id: HandoffId) -> Result<Handoff, StoreError> {

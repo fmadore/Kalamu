@@ -1,13 +1,16 @@
 //! A transcript's timed lines: read from the `[hh:mm:ss]` markers a model writes into its text,
 //! joined where two parts of a recording overlap, and as the researcher's correction leaves them
 //! (`left`); and where they say nothing for a long while (`wordless`). A shared reading of stored
-//! results, used by the review, the search and the exports.
+//! results, used by the review, the search and the exports. And a speech model's lines joined into
+//! the turns of each voice (`turns`), as every engine and provider keeps them.
 
 mod laid;
 mod left;
+mod turns;
 mod wordless;
 
 pub use left::{TimesLost, as_left, lines_left};
+pub use turns::{MAX_PAUSE_MS, MAX_TURN_MS, join_turns};
 pub use wordless::{WORDLESS_MS, Wordless, wordless};
 
 use crate::Segment;

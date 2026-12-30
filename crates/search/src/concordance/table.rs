@@ -4,17 +4,6 @@ use kalamu_core::{CsvCells, PieceRef, Table};
 
 use super::{Concordance, ConcordanceLine};
 
-/// `1:02:03`, or `2:03` within the first hour.
-fn clock(ms: u64) -> String {
-    let s = ms / 1000;
-    let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
-}
-
 fn number(value: f64) -> String {
     format!("{value:.2}")
 }
@@ -22,7 +11,7 @@ fn number(value: f64) -> String {
 /// A passage's page, or the time in its recording.
 pub(crate) fn place(at_ms: Option<u64>, piece: &PieceRef, index: u32) -> String {
     match (at_ms, piece.label()) {
-        (Some(at), _) => clock(at),
+        (Some(at), _) => kalamu_core::result::short_clock(at),
         (None, label) if label.is_empty() => (index + 1).to_string(),
         (None, label) => label,
     }

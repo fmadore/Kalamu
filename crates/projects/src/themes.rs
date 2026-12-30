@@ -468,7 +468,7 @@ fn has_themes(setup: &Setup) -> bool {
 }
 
 fn normalise_theme(raw: &str, labels: &BTreeMap<String, String>) -> Option<String> {
-    let trimmed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = kalamu_core::one_line(raw);
     if trimmed.is_empty() {
         return None;
     }

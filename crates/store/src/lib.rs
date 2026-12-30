@@ -297,6 +297,20 @@ fn scoped(
     }
 }
 
+/// The records `sql` selects, each written as JSON in the one column it gives.
+fn json_rows<T: serde::de::DeserializeOwned>(
+    conn: &Connection,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<T>, StoreError> {
+    let mut stmt = conn.prepare(sql).map_err(db)?;
+    let rows = stmt
+        .query_map(params, |row| row.get::<_, String>(0))
+        .map_err(db)?;
+    rows.map(|row| serde_json::from_str(&row.map_err(db)?).map_err(corrupt))
+        .collect()
+}
+
 fn to_json<T: serde::Serialize>(value: &T) -> Result<String, StoreError> {
     serde_json::to_string(value).map_err(corrupt)
 }

@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 
 use crate::pseudonym::{self, Rule};
-use crate::{EntryId, RequestSetting};
+use crate::{EntryId, RequestSetting, one_line};
 
 /// The name a page's terms are recorded under with its answer.
 pub const GLOSSARY: &str = "glossary";
@@ -23,11 +23,6 @@ pub struct Term {
     pub translation: String,
 }
 
-/// Runs of spaces made one, none at the ends.
-fn tidy(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 /// The terms a glossary's text gives, in its order. A line without a spelling or a translation
 /// gives none, and a spelling given twice keeps its first translation.
 pub fn terms(text: &str) -> Vec<Term> {
@@ -35,13 +30,13 @@ pub fn terms(text: &str) -> Vec<Term> {
     text.lines()
         .filter_map(|line| {
             let (written, translation) = line.split_once('=')?;
-            let translation = tidy(translation);
+            let translation = one_line(translation);
             if translation.is_empty() {
                 return None;
             }
             let written: Vec<String> = written
                 .split('|')
-                .map(tidy)
+                .map(one_line)
                 .filter(|w| !w.is_empty() && seen.insert(pseudonym::spelling_key(w)))
                 .collect();
             (!written.is_empty()).then_some(Term {
@@ -61,10 +56,10 @@ pub fn write(terms: &[Term]) -> String {
             let written: Vec<String> = t
                 .written
                 .iter()
-                .map(|w| tidy(w))
+                .map(|w| one_line(w))
                 .filter(|w| !w.is_empty() && !w.contains(['=', '|']))
                 .collect();
-            let translation = tidy(&t.translation);
+            let translation = one_line(&t.translation);
             (!written.is_empty() && !translation.is_empty())
                 .then(|| format!("{} = {translation}", written.join(" | ")))
         })
