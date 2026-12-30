@@ -51,7 +51,7 @@ Ici les accents comptent, parce que *ou* et *où* sont deux mots, et seuls les m
 **Exporter les lignes…** et **Exporter les fréquences…** écrivent des classeurs Excel, chacun accompagné d’un CSV.
 
 Avant de citer un chiffre, sachez ce qui a été compté. Chaque document compte une fois, dans la lecture que vous avez retenue ou dans la seule qu’il ait. Les documents qui ont plusieurs lectures et aucune retenue sont
-laissés de côté, et nommés. **Texte lu**, sous **Options**, compte plutôt dans les traductions ou les résumés. Enfin, un mot mal lu par un modèle n’est pas trouvé : vérifiez quelques lignes sur leurs pages.
+laissés de côté, et nommés. **Texte lu**, sous **Options**, compte plutôt dans les traductions, ou dans le texte d’une seule tâche. Enfin, un mot mal lu par un modèle n’est pas trouvé : vérifiez quelques lignes sur leurs pages.
 
 ## Vérifier vos citations
 

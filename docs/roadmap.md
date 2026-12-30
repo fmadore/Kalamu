@@ -6,7 +6,7 @@ why it is built as it is in the [decisions](decisions/). A finished item leaves 
 
 ## Where things stand
 
-On 28 December 2026:
+On 30 December 2026:
 
 | Where | Version |
 | --- | --- |
@@ -29,10 +29,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
-- **The December architecture checkpoint's last items**
-  ([#551](https://github.com/fmadore/Kalamu/issues/551)): the screens and start-up timed on a real
-  Windows PC and a real Mac ([`npm run time:app`](development.md#the-app-timed)), and two unused
-  programs left out at the next llama.cpp pin.
+- **What the December architecture checkpoints leave**
+  ([#551](https://github.com/fmadore/Kalamu/issues/551),
+  [30 December](decisions/2026-12-30-architecture-checkpoint.md#left-for-later)): the screens and
+  start-up timed on a real Windows PC and a real Mac
+  ([`npm run time:app`](development.md#the-app-timed)), and two unused programs left out at the next
+  llama.cpp pin. What to try of the second one on the candidate is
+  [listed there](decisions/2026-12-30-architecture-checkpoint.md#to-try-on-the-candidate-on-windows-and-on-a-mac).
 
 ### 2. Validation still owed
 
@@ -82,7 +85,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | --- | --- | --- |
 | Post-interview analysis | Unguided exploratory pass, cross-interview guide coverage, local structural/prosodic markers, corpus keyness, live runs on 1–2 hour recordings | [#38](https://github.com/fmadore/Kalamu/issues/38) (closed) |
 | Reviewed-result snapshots | Frozen structured results (analyses, tables of contents), reviewed-only snapshots, snapshot retention policy | [#47](https://github.com/fmadore/Kalamu/issues/47) (closed) |
-| Project dictionary | Live large-field merge evaluation, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
+| Project dictionary | Live large-field merge evaluation, by a model on this computer too, shortened-forename matching, conflict-previewed import, versioned dictionary as workflow input, homonym disambiguation via text anchors | [#48](https://github.com/fmadore/Kalamu/issues/48) (closed) |
 | Multi-step workflows | Multi-input steps (text + accepted dictionary), project-level & export steps, engine-computed whole-run estimates, reusing prior review corrections across reruns | [#49](https://github.com/fmadore/Kalamu/issues/49) (closed) |
 | Reviewed selections given to a pipeline | Items of a table of contents, rows of a register, the dictionary's version, a project's export as a step | [#671](https://github.com/fmadore/Kalamu/issues/671) (closed) |
 | Literature review matrix | A synthesis of competing interpretations from passages the researcher chose, what the documents selected leave uncovered | [#675](https://github.com/fmadore/Kalamu/issues/675) (closed) |

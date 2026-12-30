@@ -993,6 +993,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **30 December 2026 (projects kept on this computer)**: a document of a project kept on this computer that
+  is also in another project is no longer sent from there in a cross-interview synthesis, a preparation brief,
+  an answer from the passages found, a dictionary proposal or the search by meaning, which versions up to
+  2.3.0 could send, as the policy already said it would not be. What is kept of an answer asked for outside a
+  job now says which model wrote it, and its version. A dictionary's list of names can be asked of a language
+  model on this computer whatever its length.
 - **30 December 2026 (reused passages)**: the passages a project's documents share are looked for on the
   computer. What the user says of one, with their note and the words of both documents, is kept in the job
   database and in project files. Nothing of this is sent.

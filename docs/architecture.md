@@ -62,8 +62,9 @@ entry true in the pull request that changes its crate.
   lost its tables (`tables_apart`).
 - What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
   (`file_names`), and version numbers compared (`version`).
-- The exact model behind a name and where a result was read (`identity`), how a model runs in
-  memory and per-answer timings (`model_load`).
+- The exact model behind a name, where a result was read and what wrote an answer that no
+  document's provenance tells of (`identity`), how a model runs in memory and per-answer timings
+  (`model_load`).
 - The key an answer that came in a project file is kept under, which no request made here gives
   (`brought`).
 - A description's date read as written, for comparing and for placing in time (`dated`), a Hijri
@@ -112,7 +113,8 @@ entry true in the pull request that changes its crate.
   under, read from there by Settings, the command line and the third-party notices (`model.rs`).
 - Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits,
   prices), and each model's line: the successor its provider names, retired models, ids once
-  used (aliases).
+  used (aliases). What a downloaded list may be (`checks.rs`), and what makes no sense in one,
+  part by part (`checks/sense.rs`).
 - The researcher's own servers and their tried models (`own/`), merged into the catalogue and
   never refreshed, an embedding model among them listed for the search by meaning
   (`own/embedding.rs`), a decision model among them offered for quick decisions beside the
@@ -305,6 +307,8 @@ entry true in the pull request that changes its crate.
   (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
   where the values came from.
+- The themes its analyses found, one row each over the documents (`themes.rs`), gathered from
+  what is stored (`themes/gather.rs`).
 - What a project's coded export holds, gathered from its theme matrix, with the text of the documents
   no analysis answered and those it leaves out (`qda.rs`).
 - Keep and Set aside as tags, read and given in every interface language's words handed in
@@ -399,12 +403,17 @@ entry true in the pull request that changes its crate.
 - Job orchestration: queue, splitting, calls, retries (one policy and one loop for every call
   that waits on its answer, `retry`, `retry::send`, and one way to keep its answer,
   `Engine::keep_answer`), caching, resume, progress events, cost.
+- A job's pieces by set-up and source (`recorded.rs`), which what goes over its documents asks, so
+  that a job of thousands is read once and not once for each.
 - One pool of calls for a whole job, fed document after document (`run/sources.rs`): a document's
   pieces, then what brings them together, a table of contents' pages combined or a long text's
   parts, while the others go on (`run/opened.rs`).
 - One pace per provider for every call to it (`gate`), a records document's pages read in order,
   each with the page before's last entry and keyed by it (`page_before`), and a job paused by
   Kalamu with its reason (`held`).
+- Work that would send a kept project's documents off this computer refused where it is made or
+  started, whatever asked for it, a text of another project read from one of them too, which says
+  what it was read from (`kept.rs`, `ReadFrom`).
 - The researcher's consent asked before any work is made or started for a provider off this
   computer, and given for one run (`consent.rs`). A run about to send to a provider that its start
   did not name, as every answer seemed to be there, asks then, and pauses the job
@@ -595,8 +604,9 @@ entry true in the pull request that changes its crate.
   cancelled, their text printed and exported (`jobs.rs`, the export written by the engine), and their
   pages to check named (`warnings.rs`).
 - Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
-  file, what is new in its folders, memos, exports, a project's search, search by meaning and themes, and
-  its texts read as a whole, `reading.rs`).
+  file, what is new in its folders, memos, exports, a project's search, search by meaning and themes,
+  its texts read as a whole, `reading.rs`, and an answer asked of a model outside a job, waited for and
+  said with who wrote it, `answered.rs`).
 - Pipelines, prompts and workflows exported and imported, prompts edited, workflows saved and
   their runs started, followed, approved, resumed (`pipelines/`, `prompts/`, `workflows/`).
 - Servers of the researcher's own, Ollama on this computer and offline models (`servers/`,

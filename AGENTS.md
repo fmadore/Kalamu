@@ -127,7 +127,8 @@ Rules that keep this modular:
   the *Model list* workflow checks; a new format is a new exporter. If it needs edits in several crates, the design is wrong: fix the design first.
 - **The engine never matches on a provider's name, nor a provider on a model's.** What shapes a
   model's request is a catalogue field, passed in `Tuning`; what a provider can do beyond the
-  common path it says itself (`identity()`, `loaded()`, `batching()`), nothing by default.
+  common path it says itself (`identity()`, `loaded()`, `batching()`, `gives_more_now()`), nothing by
+  default.
 - **A rule lives in `core` only when it is pure and shared.** A rule that takes values and
   gives values (no file, no database, no network, no clock but the one it is handed) and that
   more than one crate above `core` needs, or both shells, belongs in `core`. A rule one crate
@@ -218,7 +219,13 @@ Rules that keep this modular:
   which records it in the store before and after. No side channel that bypasses the cache, and
   no way for a job to be given the answers of a project file that it did not come with
   (`core`'s `brought`). A workflow step is a job like any other, and only the engine decides when
-  one starts.
+  one starts. A request made outside a job (a passage or a region asked again, a synthesis, a brief,
+  an answer from passages) goes through the engine's `single.rs`, and what the cache serves either is
+  `served.rs`'s to say.
+- **What a loop asks for each document is looked up, never searched for.** A job or a project holds
+  thousands: what is needed of the others is read once before the loop and held by id
+  (`Job::sources_by_id`, the engine's `Recorded`, `TiedResults`). `tests/large.rs` and
+  `tests/scale.rs`, ignored unless asked for, time 5,000 documents.
 - **Async with Tokio**; cancellation and pause are explicit, not by dropping tasks mid-write.
 - **Errors**: `thiserror` types in library crates, with messages a researcher can understand at
   the edge; `anyhow` only in `app`. No `unwrap()` or `expect()` outside tests and startup:

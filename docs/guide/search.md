@@ -53,7 +53,7 @@ Here accents count, because *ou* and *où* are two words, and only whole words a
 **Export the lines…** and **Export the counts…** write Excel workbooks, with a CSV beside each.
 
 Before you cite a number, know what was counted. Each document counts once, in the reading you made preferred or the only one it has. Documents with several readings and none
-preferred are left out, and named. **Text read**, under **Options**, counts in translations or summaries instead. And a word that a model misread is not found: check a few lines against
+preferred are left out, and named. **Text read**, under **Options**, counts in the translations instead, or in the text of one task alone. And a word that a model misread is not found: check a few lines against
 their pages.
 
 ## Check your quotations
