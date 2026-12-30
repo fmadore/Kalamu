@@ -32,7 +32,7 @@ trop lente : si elle arrive quand même, elle est gardée, et redemander ne co�
 
 Kalamu vérifie la réponse face aux passages. Il indique combien de phrases ne reposent sur aucune citation retrouvée, et laisse de côté les citations
 qu’il n’a pas pu vérifier. Cochez **Comparer les tensions et contre-exemples (contre-lecture)** pour faire chercher aussi les désaccords et les cas
-contraires.
+contraires. La dernière ligne dit quel modèle l’a écrite, et quand ; elle part avec ce que vous copiez.
 
 ## Préparer le prochain entretien
 

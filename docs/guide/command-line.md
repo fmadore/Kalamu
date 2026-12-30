@@ -168,12 +168,14 @@ nothing unless you add `--yes` (`-y`). Where a command would send your files to 
 not agreed to, `--yes` means `--allow-send` instead
 ([below](#sending-your-files-consent-and-keys)).
 
-**Stopping.** <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses a job cleanly: the pages being read finish and
-are kept, and the command ends with exit code `130`. A second press stops work on this computer or
-on a server of your own at once; a page cut short there is read again from its start when you
-resume. A download, a library's fetch or a search by meaning's preparation stops the same way,
-keeping what came down. A job that the open app runs is paused or cancelled from any terminal, with
-[`pause` and `cancel`](command-line-jobs.md#stopping-a-job-the-app-runs-pause-cancel), and
+**Stopping.** <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses a job cleanly: the pages being read finish and are
+kept, and the command ends with exit code `130`. A second press stops work on this computer or on a
+server of your own at once; a page cut short there is read again from its start when you resume. A
+download, a library's fetch or a search by meaning's preparation stops the same way, keeping what
+came down. An answer a project asked for (from the passages found, a synthesis, a preparation) is
+paid for once it is sent: the command waits for it and keeps it, so that asking again costs nothing;
+a second press ends at once. A job that the open app runs is paused or cancelled from any terminal,
+with [`pause` and `cancel`](command-line-jobs.md#stopping-a-job-the-app-runs-pause-cancel), and
 [`delete`](command-line-jobs.md#renaming-and-deleting-jobs) is the way to be rid of a job.
 
 **What it records.** Every file `kalamu-cli` writes records that it came from the command line:

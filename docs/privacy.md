@@ -412,12 +412,12 @@ this computer is refused any model that would send its passages elsewhere. Nothi
 searching alone.
 
 The quotations in the answer are verified locally against the passages. The answer, with its
-verified quotations, is stored in the job database among the stored answers, under a fingerprint
-of the question, the passages and the model, so the same question asked again shows it at no
-cost; it is not tied to the project, stays when the project is deleted, and is removed by
-*Clear unused results*. Your question and the passages are not stored apart from that
-fingerprint. What the answer cost is written to the record of spending with the project's name,
-as any paid call is.
+verified quotations and what is kept of the model that wrote any answer (below), is stored in
+the job database among the stored answers, under a fingerprint of the question, the passages and
+the model, so the same question asked again shows it at no cost; it is not tied to the project,
+stays when the project is deleted, and is removed by *Clear unused results*. Your question and
+the passages are not stored apart from that fingerprint. What the answer cost is written to the
+record of spending with the project's name, as any paid call is.
 
 ## What the app keeps on the computer
 

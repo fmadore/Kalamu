@@ -146,7 +146,7 @@ pub use handoff::{
     HandoffInput, HandoffPipeline, HandoffQuestion, HandoffReads, HandoffSetup, HandoffSort,
     HandoffSummary, InputFrom, Outcome, SinceEarlier, TagDecision,
 };
-pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
+pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn, WrittenBy};
 pub use ids::{
     CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId,
     ReuseDecisionId, RunId, SearchId, SetupId, SourceId, Timestamp, UnitId,

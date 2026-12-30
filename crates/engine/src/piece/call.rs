@@ -10,7 +10,7 @@ use kalamu_core::{
     ProgressEvent, Provider, ProviderError, RequestSetting, SetupOptions, Step, StopSignal, Tuning,
 };
 
-use super::{Called, MOST_THOUGHT_ASKED_AGAIN};
+use super::{Answer, Called, MOST_THOUGHT_ASKED_AGAIN};
 use crate::check::AnswerCheck;
 use crate::retry::{Call, Next, Retry, Tried};
 use crate::{Engine, EngineError};
@@ -100,11 +100,11 @@ impl Engine {
         };
         let mut last_error = match crate::retry::send(&mut call, &gate, retry, stop).await {
             Tried::Answer((output, sent)) => {
-                return Ok(Called::Answer {
-                    output: Box::new(output),
+                return Ok(Called::Answer(Box::new(Answer {
+                    output,
                     sent,
                     duration_ms: started.elapsed().as_millis() as u64,
-                });
+                })));
             }
             Tried::Stopped => return Ok(Called::Interrupted),
             Tried::Ended(early) => return early,

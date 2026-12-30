@@ -32,6 +32,7 @@ comes, it is kept, and asking again costs nothing.
 
 Kalamu checks the answer against the passages. It says how many sentences rest on no quotation it could find, and leaves out the citations
 it could not verify. Tick **Contrast and check tensions (counter-reading)** to have disagreements and counter-examples looked for as well.
+The last line says which model wrote it, and when; it goes with what you copy.
 
 ## Prepare the next interview
 

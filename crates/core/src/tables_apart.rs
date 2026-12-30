@@ -3,10 +3,9 @@
 //! Mistral OCR gives a page's tables apart from its text, and writes `[tbl-0.html](tbl-0.html)`
 //! where each stood. Up to version 2.2.0 Kalamu kept the text alone, so those answers hold the
 //! place of a table and not the table. They stay as they are for the jobs that hold them; the
-//! cache does not serve them to another, and the page is read again under a key of its own
-//! ([`CacheKey::with_tables`]).
+//! cache does not serve them to another, and the page is read again under a key of its own.
 
-use crate::{CacheKey, StoredResult};
+use crate::StoredResult;
 
 /// Whether `text` holds the place of a table that was given apart from it.
 pub fn lacks_a_table(text: &str) -> bool {
@@ -28,15 +27,6 @@ impl StoredResult {
     /// Whether the answer lost a table the model read.
     pub fn lacks_a_table(&self) -> bool {
         lacks_a_table(&self.output.text)
-    }
-}
-
-impl CacheKey {
-    /// The key of the answer read again because the one under this key lost its tables. Made
-    /// from the key as the set-up gives it, as that of another model's answer is
-    /// ([`CacheKey::identified`]).
-    pub fn with_tables(&self) -> Self {
-        self.identified("tables")
     }
 }
 
@@ -64,13 +54,5 @@ mod tests {
         ] {
             assert!(!lacks_a_table(whole), "{whole}");
         }
-    }
-
-    #[test]
-    fn the_page_read_again_has_a_key_of_its_own() {
-        let key = CacheKey("abc".into());
-        assert_eq!(key.with_tables().0, "abc@tables");
-        assert_eq!(key.with_tables().root(), "abc");
-        assert_eq!(key.with_tables().with_tables(), key.with_tables());
     }
 }

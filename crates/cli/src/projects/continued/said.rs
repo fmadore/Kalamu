@@ -325,7 +325,8 @@ pub fn blocker(shell: &Shell, blocker: &HandoffBlocker) -> String {
             "Nothing to read: no document kept here has something new to give this pipeline.".into()
         }
         HandoffBlocker::Model(missing) => {
-            let model = model_name(shell, &missing.provider, &missing.model);
+            let catalog = shell.engine.catalog();
+            let model = catalog.model_name(&missing.provider, &missing.model);
             let provider = provider_names(&shell.engine, std::slice::from_ref(&missing.provider));
             match missing.why {
                 CannotRun::KeyMissing => {
@@ -345,13 +346,4 @@ pub fn blocker(shell: &Shell, blocker: &HandoffBlocker) -> String {
             "Its results have no folder to go beside: say where with --out.".into()
         }
     }
-}
-
-/// A model by the name the catalogue gives it.
-pub fn model_name(shell: &Shell, provider: &ProviderId, model: &str) -> String {
-    shell
-        .engine
-        .catalog()
-        .model(provider, model)
-        .map_or_else(|| model.to_string(), |m| m.name.clone())
 }

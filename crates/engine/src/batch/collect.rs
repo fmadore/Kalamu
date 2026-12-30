@@ -14,6 +14,7 @@ use kalamu_core::{
 use super::{BatchOutcome, waiting};
 use crate::control::lock;
 use crate::failure::Failure;
+use crate::piece::Answer;
 use crate::{Control, Engine, EngineError};
 
 /// How long after its window a batch that cannot be read is still asked about. Gemini gives a
@@ -215,13 +216,14 @@ impl Engine {
                 Ok(output) => {
                     let mut output = crate::piece::finish(job.task, output);
                     output.usage.batch = true;
-                    let preview = crate::piece::preview(&output.text);
                     let stored = self.keep_answer(
                         state.cache_key.as_deref().unwrap_or_default(),
                         (&setup.provider, &setup.model),
-                        output,
-                        item.request.clone(),
-                        waited,
+                        Answer {
+                            output,
+                            sent: item.request.clone(),
+                            duration_ms: waited,
+                        },
                         self.read_on(job.id, &setup.provider, &setup.model),
                     )?;
                     let (usage, cost) = (&stored.output.usage, stored.cost_usd);
@@ -234,7 +236,7 @@ impl Engine {
                     self.record_spending(paid, &setup.provider, &setup.model, usage, cost)?;
                     state.status = PieceStatus::Done;
                     state.clear_error();
-                    self.save(&mut state, Some(preview))?;
+                    self.save(&mut state, Some(crate::piece::preview(&stored.output.text)))?;
                     self.add_cost(job.id, spent, cost);
                 }
                 // Cancelled before the provider reached it: still to do.

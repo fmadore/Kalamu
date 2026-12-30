@@ -2,7 +2,7 @@
 	// Under a review's request: what keeps it from going (no key, the model not downloaded), then
 	// what it costs (about $x, free on this computer, already answered, no published price). Each
 	// dialog says these in its own words.
-	import type { PassageEstimate } from '#lib/bindings/PassageEstimate.js';
+	import type { AskEstimate } from '#lib/bindings/AskEstimate.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import type { ModelChoice } from '#lib/modelAsk.svelte.js';
 
@@ -13,7 +13,7 @@
 		testid
 	}: {
 		choice: ModelChoice;
-		estimate: PassageEstimate | null;
+		estimate: AskEstimate | null;
 		texts: {
 			noKey: (provider: string) => string;
 			notInstalled: (model: string) => string;

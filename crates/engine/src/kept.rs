@@ -136,9 +136,7 @@ impl Engine {
 
     /// A provider's name in the catalogue, its id when the catalogue does not list it.
     pub(crate) fn provider_name(&self, id: &ProviderId) -> String {
-        self.current_catalog()
-            .provider(id)
-            .map_or_else(|| id.to_string(), |p| p.name.clone())
+        self.current_catalog().provider_name(id).to_string()
     }
 
     /// The kept project, if any, that `project` is or that one of `sources` (of `job`, once it

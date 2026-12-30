@@ -188,6 +188,9 @@ export const common = {
 	/** Under a long table drawn a page at a time. */
 	shownRows: (shown: number, total: number) => `${shown} of ${total} shown`,
 	showMore: (n: number) => `Show ${n} more`,
+	/** Under an answer made outside any job: `model` is its name, with its exact version in
+	 *  brackets where the name does not tell it. */
+	writtenBy: (model: string, date: string) => `Written by ${model}, ${date}.`,
 	/** An error that names the step of a workflow at fault. */
 	atStep: (n: number, sentence: string) => `Step ${n}: ${sentence}`
 };
@@ -255,13 +258,21 @@ export const close = {
 		body: (tray: string) =>
 			`They can keep running in the background, with Kalamu in ${tray}. Or quit now: they pause, what is finished is kept, and next time you resume the jobs from Jobs and continue the preparation from the project’s Search, under Meaning.`
 	},
+	/** Only an answer asked outside a job is awaited: a passage corrected, a region read again, an
+	 *  answer from the passages found, a synthesis or a brief. */
+	answers: {
+		title: 'An answer you asked for has not come yet',
+		body: (tray: string) =>
+			`Kalamu can wait for it in the background, in ${tray}. Or quit now: an answer asked of an online service is paid for, so Kalamu waits for it and keeps it before closing; one written on this computer or by a server of your own is stopped.`,
+		quit: 'Quit'
+	},
 	background: 'Keep running in the background',
 	quit: 'Pause and quit',
 	stay: 'Cancel',
 	waiting: (n: number) =>
 		n === 1
-			? 'Waiting for 1 piece already sent. It is paid for, so Kalamu stores it before closing; this takes a few minutes at most.'
-			: `Waiting for ${n} pieces already sent. They are paid for, so Kalamu stores them before closing; this takes a few minutes at most.`,
+			? 'Waiting for 1 answer already asked for. It is paid for, so Kalamu stores it before closing; this takes a few minutes at most.'
+			: `Waiting for ${n} answers already asked for. They are paid for, so Kalamu stores them before closing; this takes a few minutes at most.`,
 	quitNow: 'Quit now',
 	hidden: (reopen: string) =>
 		`Kalamu is still working. Click its icon in ${reopen} to open it again.`

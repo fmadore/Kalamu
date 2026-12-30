@@ -414,9 +414,11 @@ entry true in the pull request that changes its crate.
   resumable and costed.
 - An answer written from the passages of the search it names, one of the project's last few, whose
   passages stay in memory; checked, cached and costed (`meaning/answer.rs`).
-- One path for a project's single calls, that answer and a cross-interview synthesis or brief
-  alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries,
-  ledger line (`project_call.rs`).
+- What every call made outside a job shares: one call at a time for an answer however many ask,
+  what the cache serves a job served to it too, waited for on quitting, one rule for its estimate
+  (`single.rs`). On top of it, a request from the review, a passage corrected or a region read again
+  (`asked.rs`), and a project's own, that answer, a cross-interview synthesis or a brief: kept-here
+  and consent checks, ceiling, key, retries, ledger line (`project_call.rs`).
 - Its servers' embedders and its models replaced while the app runs, a server's model pulled
   again told apart by its version (`meaning/servers.rs`).
 - Consent to the search by meaning held for one command and never recorded, beside the recorded one
@@ -445,9 +447,10 @@ entry true in the pull request that changes its crate.
   the pages both read (`scores/by_model.rs`; its export, `scores/by_model/table.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
-- What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
-  that lost its tables, or one its provider says it would give more of now (`Provider::gives_more_now`),
-  each then read again beside the first (`served.rs`).
+- What the cache serves a piece or a call made outside a job, and which answers it does not: another
+  model's, one cut off short, one that lost its tables, one its provider says it would give more of now
+  (`Provider::gives_more_now`), one the call refuses. Each is then asked for again and kept beside the
+  first, in a slot of its own that the next ask finds, whatever was asked in between (`served.rs`).
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
   one that no job's record lists as it now is (`output/there.rs`).

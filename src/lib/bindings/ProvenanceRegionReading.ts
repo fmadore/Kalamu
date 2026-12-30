@@ -29,7 +29,16 @@ x: number, y: number, width: number, height: number, provider: ProviderId,
  * For a server of the researcher's own, its name and address, as for the document's
  * [`Provenance::server`].
  */
-server?: ServerRecord, model: string, prompt: ProvenancePrompt, request?: Array<RequestSetting>, went_to: ReadingPlace, 
+server?: ServerRecord, model: string, 
+/**
+ * The exact model where its name does not tell it: the version its provider named in the
+ * answer, or the digest its server gave.
+ */
+model_version?: string, prompt: ProvenancePrompt, request?: Array<RequestSetting>, went_to: ReadingPlace, 
+/**
+ * The model's reading stopped before its end, so what the region holds last may be missing.
+ */
+truncated?: boolean, 
 /**
  * The researcher changed the model's reading before accepting it.
  */

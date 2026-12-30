@@ -19,7 +19,12 @@ piece: number, provider: ProviderId,
  * For a server of the researcher's own, its name and address, as for the document's
  * [`Provenance::server`].
  */
-server?: ServerRecord, model: string, prompt: ProvenancePrompt, request?: Array<RequestSetting>, 
+server?: ServerRecord, model: string, 
+/**
+ * The exact model where its name does not tell it: the version its provider named in the
+ * answer, or the digest its server gave.
+ */
+model_version?: string, prompt: ProvenancePrompt, request?: Array<RequestSetting>, 
 /**
  * Characters of the passage, and of the context sent on each side of it.
  */

@@ -130,10 +130,10 @@ async fn a_synthesis_or_a_brief_read_from_a_kept_project_s_document_is_refused_i
     ] {
         let asked = s.synthesis(from.clone());
         assert_eq!(named(engine.estimate_theme_synthesis(&asked)), both);
-        assert_eq!(named(engine.synthesise_theme(asked).await), both);
+        assert_eq!(named(engine.synthesise_theme("ask", asked).await), both);
         let asked = s.brief(from);
         assert_eq!(named(engine.estimate_next_interview(&asked)), both);
-        assert_eq!(named(engine.next_interview_brief(asked).await), both);
+        assert_eq!(named(engine.next_interview_brief("ask", asked).await), both);
     }
     assert_eq!(s.k.f.fake.calls(), calls, "nothing sent");
 
@@ -141,15 +141,20 @@ async fn a_synthesis_or_a_brief_read_from_a_kept_project_s_document_is_refused_i
     let own = s.read(&[&s.own]);
     assert!(
         engine
-            .synthesise_theme(s.synthesis(own.clone()))
+            .synthesise_theme("ask", s.synthesis(own.clone()))
             .await
             .is_ok()
     );
-    assert!(engine.next_interview_brief(s.brief(own)).await.is_ok());
+    assert!(
+        engine
+            .next_interview_brief("ask", s.brief(own))
+            .await
+            .is_ok()
+    );
     assert_eq!(s.k.f.fake.calls(), calls + 2);
     s.k.keep(false);
     let all = s.synthesis(ReadFrom::Project);
-    assert!(engine.synthesise_theme(all).await.is_ok());
+    assert!(engine.synthesise_theme("ask", all).await.is_ok());
 }
 
 /// Taken out of the open project once its themes were gathered: the result read from it is told
@@ -241,7 +246,7 @@ async fn a_synthesis_is_not_tried_again_once_its_document_is_kept() {
         model: "answers-1".into(),
         ..s.synthesis(s.read(&[&s.shared]))
     };
-    let (answer, ()) = tokio::join!(s.k.f.engine.synthesise_theme(asked), async {
+    let (answer, ()) = tokio::join!(s.k.f.engine.synthesise_theme("ask", asked), async {
         while answers.calls() == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }

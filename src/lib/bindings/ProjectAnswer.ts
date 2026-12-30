@@ -3,6 +3,7 @@ import type { AnswerOutcome } from "./AnswerOutcome";
 import type { AnswerPassage } from "./AnswerPassage";
 import type { AnswerSentence } from "./AnswerSentence";
 import type { ProviderId } from "./ProviderId";
+import type { WrittenBy } from "./WrittenBy";
 
 /**
  * An answer written from the passages, as the researcher reads it.
@@ -32,6 +33,10 @@ unchecked: Array<string>,
  * Quotations found in no passage, left out.
  */
 left_out: number, 
+/**
+ * What wrote it, and when.
+ */
+written_by: WrittenBy, 
 /**
  * What the call cost; none for a model without a price, or when taken from the cache.
  */

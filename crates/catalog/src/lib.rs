@@ -275,6 +275,12 @@ impl Catalog {
         self.providers.iter().find(|p| &p.id == id)
     }
 
+    /// A provider by its name, a server of the researcher's own by the one they gave it; its id
+    /// when the catalogue does not list it.
+    pub fn provider_name<'a>(&'a self, id: &'a ProviderId) -> &'a str {
+        self.provider(id).map_or(id.as_str(), |p| p.name.as_str())
+    }
+
     /// Models that can do a task, in catalogue order (recommended first within a provider),
     /// those replaced or retired included: New job offers them only to a set-up that already
     /// names one. A table of contents, a correction and a translation are made of analyses, so

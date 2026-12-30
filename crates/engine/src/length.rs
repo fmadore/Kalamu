@@ -28,12 +28,10 @@ impl Engine {
                 .into_iter()
                 .next()
             {
-                let model = catalog
-                    .model(&request.provider, &request.model)
-                    .map_or_else(|| request.model.clone(), |m| m.name.clone());
+                let model = catalog.model_name(&request.provider, &request.model);
                 return Err(EngineError::TextTooLong {
                     file: long.file,
-                    model,
+                    model: model.to_string(),
                     words: long.words,
                     most: long.most_words,
                 });

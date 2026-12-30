@@ -8,10 +8,17 @@
 //! cost when the new job runs, those that came in a project file with the sample too
 //! ([`crate::brought`]). A prompt edited since the sample does not change them.
 
-use kalamu_core::{CacheKey, Job, JobId, PieceRef, Setup, SetupId, SetupRequest, StoreError};
+use std::collections::HashSet;
+
+use kalamu_core::records::context;
+use kalamu_core::{
+    CacheKey, Job, JobId, PieceRef, Setup, SetupId, SetupRequest, SourceId, StoreError,
+};
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::page_before::chained;
+use crate::served::AskedOf;
 use crate::{Engine, EngineError, Estimate, EstimateRequest};
 
 /// What reading every page of a sample's documents with one of its set-ups would cost: the
@@ -46,6 +53,14 @@ impl Engine {
         let Some(chosen) = sample.setups.iter().find(|s| s.id == setup) else {
             return Ok(0);
         };
+        // Pages spread through a document that is read each with the page before: the whole job
+        // asks for them with a page the sample did not read, but for those it read from the first.
+        let spread = sample.settings.sample_spread;
+        let in_a_chain: HashSet<SourceId> = (sample.sources.iter())
+            .filter(|source| spread && chained(chosen, source))
+            .map(|source| source.id)
+            .collect();
+        let mut last: Option<(SourceId, PieceRef)> = None;
         for piece in self.store.pieces(sample.id)? {
             let page = matches!(
                 piece.piece,
@@ -55,15 +70,17 @@ impl Engine {
                 continue;
             }
             let Some(key) = piece.cache_key else { continue };
+            let from_the_first = context::begins(&piece.piece)
+                || (last.as_ref()).is_some_and(|(source, before)| {
+                    *source == piece.source_id && context::follows(before, &piece.piece)
+                });
+            if in_a_chain.contains(&piece.source_id) && !from_the_first {
+                continue;
+            }
             // A page cut off at a smaller longest answer than asked for now is read again.
-            if self.would_serve(
-                sample.task,
-                &chosen.provider,
-                &chosen.model,
-                chosen.options.reasoning.as_deref(),
-                &CacheKey(key),
-            )? {
+            if self.would_serve(AskedOf::setup(sample.task, chosen), &CacheKey(key))? {
                 cached += 1;
+                last = Some((piece.source_id, piece.piece));
             }
         }
         Ok(cached)

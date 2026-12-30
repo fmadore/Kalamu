@@ -10,8 +10,8 @@ import { onMac, openView, pressTo } from './helpers.js';
 
 test.describe.configure({ timeout: 60_000 });
 
-async function open(page: Page, view = 'review'): Promise<Locator> {
-	await openView(page, view);
+async function open(page: Page, view = 'review', extra = ''): Promise<Locator> {
+	await openView(page, view, extra);
 	const main = page.getByRole('main');
 	await expect(main.locator('.page-sheet canvas')).toBeVisible();
 	return main;
@@ -418,6 +418,22 @@ test('a region drawn is read again by a model, its reading used as the region’
 	await expect(mine).toHaveAccessibleName(/^Your region: .+/);
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(mine).toHaveAccessibleName('Your region');
+});
+
+test('a reading the model did not finish is offered, and said to be cut off', async ({ page }) => {
+	const main = await open(page, 'review', '&reading-cut');
+	await main.getByRole('button', { name: 'Show text regions' }).click();
+	await pageThree(page, main);
+	await main.getByRole('button', { name: 'Draw a region' }).click();
+	await dragOn(page, main, [0.1, 0.1], [0.5, 0.25]);
+	await page
+		.locator('.region-note')
+		.getByRole('button', { name: 'Read this region again…' })
+		.click();
+	const dialog = page.getByRole('dialog', { name: 'Read this region again' });
+	await dialog.getByRole('button', { name: 'Read', exact: true }).click();
+	await expect(dialog.getByRole('note')).toContainText('stopped at its length limit here');
+	await expect(dialog.getByRole('button', { name: 'Use as this region’s text' })).toBeEnabled();
 });
 
 test('the card is dragged out of the way, kept there, and put back by a double click', async ({

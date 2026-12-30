@@ -11,6 +11,7 @@ use super::*;
 use crate::consent::testing::Told;
 
 mod asked_about;
+mod found_again;
 
 const PULLED: &str = "pulled";
 const MODEL: &str = "pulled-model";

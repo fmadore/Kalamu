@@ -163,10 +163,10 @@ pub fn run() {
         .setup(move |app| setup::setup(app, moved))
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // While jobs or preparations run, or while changes not saved would be lost with
-                // the window (not when it only hides, on macOS), the interface asks first: about
-                // the changes, then about what the event says runs. Otherwise the window closes,
-                // or on macOS hides with the app left in the Dock.
+                // While something runs, or while changes not saved would be lost with the window
+                // (not when it only hides, on macOS), the interface asks first: about the changes,
+                // then about what the event says runs. Otherwise the window closes, or on macOS
+                // hides with the app left in the Dock.
                 let state = window.state::<AppState>();
                 let work = commands::window::at_work(&state);
                 let draft = !platform::CLOSE_HIDES_WINDOW && commands::window::draft_open(&state);

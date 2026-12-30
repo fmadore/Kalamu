@@ -9,6 +9,7 @@ use kalamu_core::{
     RunId, Setup, StopSignal, Timestamp,
 };
 
+use crate::served::AskedOf;
 use crate::{Engine, EngineError};
 
 /// Pause and cancel requests for a running job, checked between pieces. `stop` reaches every
@@ -146,9 +147,11 @@ impl Engine {
     }
 
     /// Pauses every running job whose files are now of a project kept on this computer and
-    /// would leave it: asked when the researcher keeps a project, or puts a file or a job in
-    /// one that is kept, since a job started before was allowed to send them.
+    /// would leave it, and stops the requests from the review that would: asked when the
+    /// researcher keeps a project, or puts a file or a job in one that is kept, since what was
+    /// started before was allowed to send them.
     pub fn pause_kept_jobs(&self) {
+        self.stop_kept_asks();
         for id in self.running_jobs() {
             if let Err(e) = self.pause_if_refused(id) {
                 tracing::warn!(job = %id, error = %e, "whether the job may go on is not known");
@@ -275,14 +278,8 @@ impl Engine {
         // ones, as a job stopped part-way most often has theirs missing.
         let held = |piece: &PieceState| {
             piece.cache_key.as_ref().is_some_and(|key| {
-                self.would_serve(
-                    job.task,
-                    &setup.provider,
-                    &setup.model,
-                    setup.options.reasoning.as_deref(),
-                    &CacheKey(key.clone()),
-                )
-                .unwrap_or(false)
+                self.would_serve(AskedOf::setup(job.task, setup), &CacheKey(key.clone()))
+                    .unwrap_or(false)
             })
         };
         let own = || {

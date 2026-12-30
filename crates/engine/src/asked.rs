@@ -1,13 +1,14 @@
 //! What every request the researcher makes from the review goes through, whatever it asks (a
 //! passage corrected, a region read again): recorded before its call; answered from the cache
-//! for nothing when the same was asked before; otherwise called through the engine's
-//! [`Engine::call`], with the provider's retries, raced against a stop signal the researcher can
-//! raise; recorded after it (answered, failed, cancelled), a refusal the provider billed charged
-//! to a piece; then decided, the decision and what it writes recorded in one transaction.
+//! for nothing when the same was asked before; otherwise called, once however often the same is
+//! asked meanwhile ([`crate::single`]), through the engine's [`Engine::call`], with the
+//! provider's retries, raced against a stop signal the researcher can raise; recorded after it
+//! (answered, failed, cancelled), a refusal the provider billed charged to a piece; then decided,
+//! the decision and what it writes recorded in one transaction.
 //!
-//! Each kind says, through [`Asked`], where it is kept, which answers it refuses before they
-//! are stored, and how it reads an answer; what it sends, what it costs beforehand and what
-//! accepting writes stay in its own module.
+//! Each kind says, through [`Asked`], where it is kept, what it is about, which answers it
+//! refuses before they are stored, and how it reads an answer; what it sends, what it costs
+//! beforehand and what accepting writes stay in its own module.
 //!
 //! No job is made: a request belongs to the result reviewed, and its cost to that result's job.
 
@@ -17,34 +18,17 @@ use std::time::Duration;
 
 use kalamu_catalog::Catalog;
 use kalamu_core::{
-    ApiKey, CacheKey, Correction, Job, JobId, JobStore, LanguageChoice, PieceState, PreparedInput,
-    Proposal, ProposalStatus, ProviderId, Reach, Setup, SetupId, SourceId, StopSignal, StoreError,
-    Timestamp,
+    ApiKey, CacheKey, Correction, Job, JobId, JobStore, LanguageChoice, PassageProposal,
+    PieceState, PreparedInput, Proposal, ProposalStatus, ProviderId, RegionReading, Setup, SetupId,
+    SourceId, SpendingKind, StopSignal, StoreError, StoredResult, Task, Timestamp,
 };
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::control::lock;
 use crate::piece::Called;
+use crate::served::AskedOf;
+use crate::single::AskEstimate;
+use crate::spending::Paid;
 use crate::{Engine, EngineError};
-
-/// What asking about a passage, or for a region to be read again, would cost, before it is
-/// asked.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PassageEstimate {
-    /// About what the call costs at the model's prices; none for a model without one, for an
-    /// engine inside Kalamu, or when the answer is already stored. A server of the
-    /// researcher's own has a price only where the researcher gave it one, on this computer
-    /// too.
-    pub usd: Option<f64>,
-    /// Read on this computer: nothing is sent. True for an engine inside Kalamu and for a
-    /// server of the researcher's own at a local address ([`kalamu_core::Reach::ThisComputer`]).
-    pub offline: bool,
-    /// The same passage, context, model and prompt (or the same picture of a region, model and
-    /// prompt) were asked about before: the stored answer is offered again, for nothing.
-    pub cached: bool,
-}
 
 /// A kind of request made from the review, as the steps every kind goes through need it.
 pub(crate) trait Asked: Proposal + Clone + Send + Sync + 'static {
@@ -54,11 +38,13 @@ pub(crate) trait Asked: Proposal + Clone + Send + Sync + 'static {
     /// Records it as it stands, by its id, with what a decision writes.
     fn record(&self, store: &dyn JobStore, effect: Option<&Self::Effect>)
     -> Result<(), StoreError>;
+    /// The document it is about, by its job and source, and whom it is sent to.
+    fn about(&self) -> (JobId, SourceId, &ProviderId);
     /// Why the model's answer is refused before it is stored: not kept, so asking again calls
     /// again, and billed all the same.
     fn refusal(&self, answer: &str) -> Option<String>;
     /// Reads an answer, the model's or the cache's, into the record: offered, or failed.
-    fn answered(&mut self, answer: &str);
+    fn answered(&mut self, answer: &StoredResult);
 }
 
 /// One call of a request: its request frozen as a job's would be.
@@ -70,15 +56,14 @@ pub(crate) struct Call {
     pub charged: PieceState,
     pub input: PreparedInput,
     pub key: CacheKey,
-    pub api_key: ApiKey,
 }
 
 /// How a call ended.
 enum Ended {
+    /// The answer as stored, just paid for or, when `cached`, one stored already.
     Answer {
-        text: String,
-        cost: Option<f64>,
-        request: Vec<kalamu_core::RequestSetting>,
+        stored: Box<StoredResult>,
+        cached: bool,
     },
     Interrupted,
     Failed(String),
@@ -97,6 +82,8 @@ pub(crate) struct WaitingCalls {
     pub(crate) region_readings: Calls,
     /// Cross-interview calls ([`crate::cross_interview`]).
     pub(crate) cross_interviews: Calls,
+    /// Answers asked from the passages a search by meaning found ([`crate::meaning`]).
+    pub(crate) answers: Calls,
 }
 
 /// A request waiting for its model, by id, so the researcher can stop waiting; no longer listed
@@ -149,69 +136,54 @@ impl Engine {
         Ok(api_key)
     }
 
-    /// What asking would cost: `usd` at the model's prices; nothing to pay (`usd` none, and
-    /// `offline`) on this computer, for an engine inside Kalamu or a server of the researcher's
-    /// own given no price (#412), a price typed for such a server kept; nothing when the answer
-    /// under `key` is stored already.
+    /// What asking `task` of `setup`'s model would cost, `usd` at its prices: nothing when the
+    /// answer stored under `key` would be served.
     pub(crate) fn estimated(
         &self,
-        provider: &ProviderId,
+        task: Task,
+        setup: &Setup,
         key: &CacheKey,
         usd: impl FnOnce(&Catalog) -> Option<f64>,
-    ) -> Result<PassageEstimate, EngineError> {
-        let found = self.provider(provider)?;
-        let offline = found.reach() == Reach::ThisComputer;
-        if self.store.cached_result(key)?.is_some() {
-            return Ok(PassageEstimate {
-                usd: None,
-                offline,
-                cached: true,
-            });
-        }
-        let usd = usd(&self.current_catalog());
-        let free = offline && usd.is_none_or(|u| u == 0.0);
-        Ok(PassageEstimate {
-            usd: usd.filter(|_| !free),
-            offline,
-            cached: false,
-        })
+    ) -> Result<AskEstimate, EngineError> {
+        let cached = self.would_serve(AskedOf::setup(task, setup), key)?;
+        self.asking_costs(&setup.provider, cached, usd)
     }
 
-    /// Records a request as asked, then answers it from the cache when the answer under `key`
-    /// is stored: read, recorded, and true.
-    pub(crate) fn asked_or_cached<P: Asked>(
-        &self,
-        proposal: &mut P,
-        key: &CacheKey,
-    ) -> Result<bool, EngineError> {
-        proposal.record(&*self.store, None)?;
-        let Some(stored) = self.store.cached_result(key)? else {
-            return Ok(false);
-        };
-        let lifecycle = proposal.lifecycle();
-        *lifecycle.cached = true;
-        *lifecycle.request = stored.request.clone();
-        proposal.answered(&stored.output.text);
-        proposal.record(&*self.store, None)?;
-        Ok(true)
-    }
-
-    /// Calls the model for a request recorded as asked, and records how it ended: answered,
-    /// failed, or cancelled when `stop` is raised meanwhile. The call goes on alone after a
-    /// stop, so an answer that arrives after is still stored and asking again costs nothing.
-    pub(crate) async fn call_raced<P: Asked>(
+    /// Answers a request, recorded as asked before anything is sent: from the cache, for nothing,
+    /// when the answer is stored and would be served; else by the model, asked once however often
+    /// the same is asked meanwhile. Recorded again as it ended: answered, failed, or cancelled
+    /// when `stop` is raised meanwhile. A service's call goes on alone after a stop, so an answer
+    /// that arrives after is still stored and asking again costs nothing.
+    pub(crate) async fn answer_asked<P: Asked>(
         &self,
         mut proposal: P,
         call: Call,
         stop: &StopSignal,
     ) -> Result<P, EngineError> {
+        let (task, setup) = (call.job.task, &call.setup);
+        // What keeps the model from answering is said before the request is recorded, unless an
+        // answer is stored, which needs neither a key nor money.
+        if !self.would_serve(AskedOf::setup(task, setup), &call.key)? {
+            self.ready_key(&setup.provider, &setup.model, &call.job.settings.languages)?;
+            if self.month_ceiling_blocks(&setup.provider, &setup.model) {
+                return Err(EngineError::MonthCeiling);
+            }
+        }
         let me = self
             .me
             .upgrade()
             .ok_or_else(|| EngineError::Output("the engine is closing".into()))?;
+        proposal.record(&*self.store, None)?;
         let called = {
             let (stop, judge) = (stop.clone(), proposal.clone());
-            tokio::spawn(async move { me.call_once(call, &judge, &stop).await })
+            let under_way = self.under_way(&stop);
+            tokio::spawn(async move {
+                let _under_way = under_way;
+                // The same asked while a call for it runs waits for that call, which holds this
+                // to its end even when no one waits for it any more.
+                let _alone = me.one_at_a_time(&call.key).lock_owned().await;
+                me.call_once(call, &judge, &stop).await
+            })
         };
         let ended = tokio::select! {
             joined = called => Some(joined),
@@ -224,37 +196,52 @@ impl Engine {
             Some(Err(e)) => lifecycle.fail(e.to_string()),
             Some(Ok(Err(e))) => lifecycle.fail(e.to_string()),
             Some(Ok(Ok(Ended::Failed(reason)))) => lifecycle.fail(reason),
-            Some(Ok(Ok(Ended::Answer {
-                text,
-                cost,
-                request,
-            }))) => {
-                *lifecycle.cost_usd = cost;
-                *lifecycle.request = request;
-                proposal.answered(&text);
+            Some(Ok(Ok(Ended::Answer { stored, cached }))) => {
+                lifecycle.answered_from(&stored, cached);
+                proposal.answered(&stored);
             }
         }
         proposal.record(&*self.store, None)?;
         Ok(proposal)
     }
 
-    /// The call itself, with the provider's retries: its answer stored under the request's key
-    /// with its cost, as a job's piece's is; refused by `judge` and billed to the charged piece,
-    /// not stored.
+    /// The answer kept, when it would be served by the model as it is now; else the call itself,
+    /// with the provider's retries: its answer stored with its cost, as a job's piece's is;
+    /// refused by `judge` and billed to the charged piece, not stored.
     async fn call_once<P: Asked>(
         &self,
         call: Call,
         judge: &P,
         stop: &StopSignal,
     ) -> Result<Ended, EngineError> {
+        // Stopped while another call for the same answer ran: nothing is sent.
+        if stop.is_stopped() {
+            return Ok(Ended::Interrupted);
+        }
         let Call {
             job,
             setup,
             mut charged,
             input,
             key,
-            api_key,
         } = call;
+        // Asked again: the wait for that call may have been long.
+        let (about, source, to) = judge.about();
+        self.check_kept_ask(about, source, to)?;
+        self.check_consent(std::slice::from_ref(to))?;
+        let identity = self.identity_now(&setup.provider, &setup.model).await;
+        let digest = identity.as_ref().and_then(|i| i.digest.as_deref());
+        let (key, kept) = self.served(AskedOf::setup(job.task, &setup), &key, digest)?;
+        if let Some(stored) = kept {
+            return Ok(Ended::Answer {
+                stored: Box::new(stored),
+                cached: true,
+            });
+        }
+        if self.month_ceiling_blocks(&setup.provider, &setup.model) {
+            return Ok(Ended::Failed(EngineError::MonthCeiling.to_string()));
+        }
+        let api_key = self.ready_key(&setup.provider, &setup.model, &job.settings.languages)?;
         let provider = self.provider(&setup.provider)?;
         let spent = Arc::new(Mutex::new(self.store.spent(job.id)?));
         let called = self
@@ -273,35 +260,29 @@ impl Engine {
             )
             .await?;
         match called {
-            Called::Answer {
-                output,
-                sent,
-                duration_ms,
-            } => {
-                let output = crate::piece::finish(job.task, *output);
-                if let Some(reason) = judge.refusal(&output.text) {
+            Called::Answer(mut answer) => {
+                answer.output = crate::piece::finish(job.task, answer.output);
+                if let Some(reason) = judge.refusal(&answer.output.text) {
                     // Paid for, though nothing is kept: charged to the piece reviewed.
                     self.bill(
                         &charged,
                         &setup.provider,
                         &setup.model,
-                        &output.usage,
+                        &answer.output.usage,
                         &spent,
                     )?;
                     return Ok(Ended::Failed(reason));
                 }
-                let text = output.text.clone();
-                let paid = crate::spending::Paid {
+                let paid = Paid {
                     job: charged.job_id,
                     source: charged.source_id,
-                    kind: kalamu_core::SpendingKind::Review,
+                    kind: SpendingKind::Review,
                 };
-                let cost =
-                    self.store_answer(&key, setup.step(), output, sent.clone(), duration_ms, paid)?;
+                let read_on = self.read_now(&setup, identity);
+                let stored = self.store_answer(&key, setup.step(), *answer, read_on, paid)?;
                 Ok(Ended::Answer {
-                    text,
-                    cost,
-                    request: sent,
+                    stored: Box::new(stored),
+                    cached: false,
                 })
             }
             Called::Interrupted => Ok(Ended::Interrupted),
@@ -310,6 +291,32 @@ impl Engine {
                 e.map_or_else(|| "The model did not answer".to_string(), |e| e.to_string()),
             )),
             Called::OverCeiling => Ok(Ended::Failed(EngineError::MonthCeiling.to_string())),
+        }
+    }
+
+    /// Stops the requests from the review that would now send a document kept on this computer
+    /// elsewhere, as [`Engine::pause_kept_jobs`] pauses the jobs: what a service was already sent
+    /// comes back and is kept.
+    pub(crate) fn stop_kept_asks(&self) {
+        self.stop_refused::<PassageProposal>(&self.waiting.passages);
+        self.stop_refused::<RegionReading>(&self.waiting.region_readings);
+    }
+
+    fn stop_refused<P: Asked>(&self, waiting: &Calls) {
+        let waiting: Vec<(String, StopSignal)> = lock(waiting)
+            .iter()
+            .map(|(id, stop)| (id.clone(), stop.clone()))
+            .collect();
+        for (id, stop) in waiting {
+            // One not recorded yet sent nothing, and asks again before it does.
+            let Ok(asked) = P::load(&*self.store, &id) else {
+                continue;
+            };
+            let (job, source, to) = asked.about();
+            if let Err(e) = self.check_kept_ask(job, source, to) {
+                tracing::warn!(job = %job, error = %e, "a request from the review was stopped");
+                stop.stop();
+            }
         }
     }
 

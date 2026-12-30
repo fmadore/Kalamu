@@ -133,7 +133,7 @@ Sous les résultats d’une recherche par le sens, **Écrire une réponse à par
   sur cet ordinateur n’envoie rien.
 - **Le modèle peut dire que les passages ne répondent pas.** C’est son jugement sur ces passages. Cela ne veut pas dire que vos documents n’en parlent jamais : essayez d’autres mots, ou faites lire chaque document avec
   [Lesquels parlent de ma question ?](projects.md#lesquels-parlent-de-ma-question)
-- **Copier la réponse** emporte les phrases, leurs passages, et le document et la page de chacun.
+- **Copier la réponse** emporte les phrases, leurs passages, le document et la page de chacun, et quel modèle l’a écrite, et quand.
 
 > La réponse ne s’appuie que sur les passages listés, pas sur tous vos documents, ni sur ce que sait le modèle. Elle n’est pas gardée avec le projet, et une nouvelle recherche ou un filtre changé la ferme : copiez-la si vous en avez besoin.
 

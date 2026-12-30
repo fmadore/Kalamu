@@ -3,7 +3,9 @@
 //! changed or the reading has no place to go; listed in provenance only once accepted.
 
 use kalamu_core::provenance::ReadingPlace;
-use kalamu_core::{ProposalStatus, ReadingEffect, ReadingTarget, RegionAsk, RegionReadingError};
+use kalamu_core::{
+    CutReason, ProposalStatus, ReadingEffect, ReadingTarget, RegionAsk, RegionReadingError,
+};
 
 use super::*;
 
@@ -114,6 +116,32 @@ async fn a_reading_accepted_into_the_page_s_text_replaces_the_region_s_words() {
         .undo_region_reading("g1", before)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(s.shown().as_deref(), Some(TEXT));
+}
+
+/// A region too long for the model's answer: what it read is offered, said to be cut off, from
+/// the cache too, and provenance says so once it is accepted.
+#[tokio::test]
+async fn a_reading_the_model_did_not_finish_is_offered_and_said_to_be_cut_off() {
+    let s = setting().await;
+    s.reader.cut.store(true, Ordering::SeqCst);
+    for (id, cached) in [("g1", false), ("g2", true)] {
+        let reading = s
+            .engine
+            .ask_region_reading(s.ask(id))
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(reading.status, ProposalStatus::Answered);
+        assert_eq!(reading.cut_off, Some(CutReason::default()));
+        assert_eq!((reading.cached, s.calls()), (cached, 1));
+    }
+    s.engine
+        .accept_region_reading("g2", "Note en marge : vu le 3".into())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let doc = s
+        .engine
+        .export_document(&s.job, s.job.setups[0].id, s.job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(doc.provenance.region_readings[0].truncated);
 }
 
 #[tokio::test]

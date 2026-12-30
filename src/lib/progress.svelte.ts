@@ -141,6 +141,8 @@ export function applyProgress(event: ProgressEvent): void {
 		runsChanged();
 		return;
 	}
+	// Of no job: read where the window asks about closing (`CloseDialog`).
+	if (event.type === 'answers_awaited') return;
 	const live = liveJob(event.job_id);
 	switch (event.type) {
 		case 'step_started':

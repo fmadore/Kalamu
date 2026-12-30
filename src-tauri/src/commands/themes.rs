@@ -212,10 +212,7 @@ pub async fn synthesise_theme(
 ) -> CmdResult<ThemeSynthesisResult> {
     let built = Built::of(&state);
     let request = super::off_thread(move || built.synthesis(ask)).await?;
-    Ok(state
-        .engine
-        .synthesise_theme_stoppable(&id, request)
-        .await?)
+    Ok(state.engine.synthesise_theme(&id, request).await?)
 }
 
 /// Estimates cost and size of building the next-interview preparation brief.
@@ -239,10 +236,7 @@ pub async fn next_interview_brief(
 ) -> CmdResult<NextInterviewBrief> {
     let built = Built::of(&state);
     let request = super::off_thread(move || built.brief(ask)).await?;
-    Ok(state
-        .engine
-        .next_interview_brief_stoppable(&id, request)
-        .await?)
+    Ok(state.engine.next_interview_brief(&id, request).await?)
 }
 
 /// Stops waiting for a synthesis or a brief; an answer that still comes is kept, so asking again

@@ -453,6 +453,7 @@ function answer(a: Record<string, unknown>): ProjectAnswer {
 					],
 		unchecked: not ? [] : ['The writer was paid by the governor.'],
 		left_out: not ? 0 : 1,
+		written_by: { provider: ask.provider, model: ask.model, written_at: Date.now() },
 		cost_usd: cached ? null : 0.0031,
 		cached
 	};

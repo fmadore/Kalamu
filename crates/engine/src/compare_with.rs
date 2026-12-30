@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::rest::request_of;
+use crate::served::AskedOf;
 use crate::{Engine, EngineError, Estimate, EstimateRequest, NewJob};
 
 /// What a comparison made from finished work asks.
@@ -148,13 +149,9 @@ impl Engine {
             // it would be given now, is read again.
             let setup = earlier.setups.iter().find(|s| s.id == piece.setup_id);
             let held = match (&piece.cache_key, setup) {
-                (Some(key), Some(setup)) if piece.status.is_finished() => self.would_serve(
-                    earlier.task,
-                    &setup.provider,
-                    &setup.model,
-                    setup.options.reasoning.as_deref(),
-                    &CacheKey(key.clone()),
-                )?,
+                (Some(key), Some(setup)) if piece.status.is_finished() => {
+                    self.would_serve(AskedOf::setup(earlier.task, setup), &CacheKey(key.clone()))?
+                }
                 _ => false,
             };
             if held {
@@ -245,10 +242,7 @@ impl Engine {
                     || source_pieces.iter().any(|piece| match &piece.cache_key {
                         Some(key) if piece.status.is_finished() => !self
                             .would_serve(
-                                earlier.task,
-                                &setup.provider,
-                                &setup.model,
-                                setup.options.reasoning.as_deref(),
+                                AskedOf::setup(earlier.task, setup),
                                 &CacheKey(key.clone()),
                             )
                             .unwrap_or(false),

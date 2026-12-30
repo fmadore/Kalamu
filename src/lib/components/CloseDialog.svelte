@@ -14,11 +14,22 @@
 
 	const m = messages();
 	let quitting = $state(false);
-	/** Pieces sent and not yet back, which quitting waits for: they are paid for. */
+
+	/** Answers asked outside a job and awaited. */
+	let answers = $state(untrack(() => work.answers));
+	onMount(() =>
+		listenWhileMounted(() =>
+			on.progress((event) => {
+				if (event.type === 'answers_awaited') answers = event.answers;
+			})
+		)
+	);
+	/** Answers sent for and not yet back, a job's pieces and those asked alone: quitting waits for
+	 * them, since they are paid for. */
 	const inFlight = $derived(
 		Object.values(app.live).reduce(
 			(n, live) => n + Object.values(live.pieces).filter((p) => p.status === 'running').length,
-			0
+			answers
 		)
 	);
 
@@ -43,16 +54,21 @@
 
 	// The question goes once all it was asked about has finished behind it: it would say it is
 	// still running.
+	const running = $derived(jobs || preparing.length > 0 || answers > 0);
 	$effect(() => {
-		if (!jobs && preparing.length === 0 && !quitting) app.closeRequested = null;
+		if (!running && !quitting) app.closeRequested = null;
 	});
 
-	/** The words for what still runs. */
-	const words = $derived(
-		preparing.length === 0 ? m.close : jobs ? m.close.both : m.close.preparing
-	);
+	/** The words for what still runs; for what the question was asked about once nothing does,
+	 * while the app closes. */
+	const words = $derived.by(() => {
+		const jobsRun = running ? jobs : work.jobs;
+		if ((running ? preparing : work.preparing).length > 0)
+			return jobsRun ? m.close.both : m.close.preparing;
+		return jobsRun ? m.close : m.close.answers;
+	});
 
-	/** Quits, waiting for the pieces sent; if the app cannot, the question is asked again. */
+	/** Quits, waiting for the answers sent for; if the app cannot, the question is asked again. */
 	async function quit() {
 		quitting = true;
 		await quitNow();
@@ -90,7 +106,7 @@
 			<button class="btn" onclick={quitNow}>{m.close.quitNow}</button>
 		{:else}
 			<button class="btn" onclick={stay}>{m.close.stay}</button>
-			<button class="btn" onclick={quit}>{m.close.quit}</button>
+			<button class="btn" onclick={quit}>{'quit' in words ? words.quit : m.close.quit}</button>
 			<button class="btn primary" onclick={background}>{m.close.background}</button>
 		{/if}
 	</div>

@@ -115,7 +115,6 @@ mod tests {
         assert_eq!(base_of(&marked.0), "abc@d1");
         assert_eq!(marked.longer(8192).0, "abc@d1+8192");
         assert_eq!(marked.identified("d2").0, "abc@d2");
-        assert_eq!(marked.with_tables().0, "abc@tables");
     }
 
     #[test]

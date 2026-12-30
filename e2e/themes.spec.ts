@@ -59,6 +59,9 @@ test('a synthesis stays with the theme it was made for', async ({ page }) => {
 		.getByRole('button', { name: /^Synthesise across interviews/ })
 		.click();
 	await expect(said(first)).toBeVisible();
+	await expect(opened(first).getByTestId('written-by')).toHaveText(
+		/^\s*Written by .+, .+ \d{4}\.\s*$/
+	);
 });
 
 test('a synthesis and a brief can be waited for no longer', async ({ page }) => {

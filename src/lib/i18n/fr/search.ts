@@ -144,7 +144,7 @@ export const meaningAnswer: Messages['meaningAnswer'] = {
 	copyQuestion: (question: string) => `Question : ${question}`,
 	copyPassages: 'Passages',
 	copyNote:
-		'Écrite par un modèle à partir de ces seuls passages ; Kalamu a vérifié que chaque citation se trouve dans son passage.'
+		'Le modèle n’a lu que ces passages ; Kalamu a vérifié que chaque citation se trouve dans son passage.'
 };
 
 export const meaning: Messages['meaning'] = {

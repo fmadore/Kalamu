@@ -12,8 +12,7 @@
 //! The passages are those of the search the answer names, kept in memory for the project's last
 //! few, never text the interface sends: a later search of the same question, with other filters,
 //! changes nothing of what is sent for this one (#633). No job is made: the answer belongs to
-//! the project, and nothing is recorded before the call; one stopped by a quit is sent again when
-//! asked again, as the search's own question is.
+//! the project, and nothing is recorded before the call.
 
 use std::sync::Arc;
 
@@ -22,8 +21,8 @@ use kalamu_core::project_answer::{
 };
 use kalamu_core::{
     CacheKey, DocumentId, LanguageChoice, PieceRef, PreparedInput, ProcessOutput, ProjectId,
-    PromptSnapshot, Provider, ProviderError, ProviderId, Reach, SearchId, Setup, SetupId,
-    SetupOptions, SpendingKind, Task,
+    PromptSnapshot, ProviderError, ProviderId, SearchId, Setup, SetupId, SetupOptions,
+    SpendingKind, Task, WrittenBy,
 };
 use kalamu_search::{FoundPassage, Hit, MeaningPassage};
 use serde::{Deserialize, Serialize};
@@ -32,7 +31,7 @@ use ts_rs::TS;
 use super::{Meaning, MeaningError};
 use crate::asked::Waiting;
 use crate::control::lock;
-use crate::project_call::{ProjectCall, ProjectCallError};
+use crate::project_call::{ProjectCall, ProjectCallDone, ProjectCallError};
 use crate::{EngineError, ReadFrom};
 
 /// An answer the researcher asks for: the search whose question and passages it is written from,
@@ -119,6 +118,8 @@ pub struct ProjectAnswer {
     pub unchecked: Vec<String>,
     /// Quotations found in no passage, left out.
     pub left_out: u32,
+    /// What wrote it, and when.
+    pub written_by: WrittenBy,
     /// What the call cost; none for a model without a price, or when taken from the cache.
     pub cost_usd: Option<f64>,
     pub cached: bool,
@@ -154,14 +155,9 @@ pub(super) fn chosen(found: Vec<FoundPassage>) -> Vec<FoundPassage> {
 
 /// The request, made and checked before anything is sent.
 struct Plan {
-    provider: Arc<dyn Provider>,
-    setup: Setup,
-    input: PreparedInput,
-    key: CacheKey,
+    call: ProjectCall,
     query: String,
     found: Vec<FoundPassage>,
-    /// The results the passages were read from.
-    read_from: ReadFrom,
     passages: Passages,
 }
 
@@ -237,19 +233,32 @@ impl Meaning {
             windows: None,
         };
         let key = CacheKey::project_answer(&setup, &numbered);
+        let placed = passages.clone();
         Ok(Plan {
-            provider,
-            setup,
-            input: PreparedInput {
-                piece: PieceRef::Whole,
-                mime: "text/plain".into(),
-                bytes: numbered.into_bytes().into(),
-                file_name: "passages.txt".into(),
+            call: ProjectCall {
+                project,
+                read_from,
+                provider,
+                setup,
+                schema: asked::schema(),
+                input: PreparedInput {
+                    piece: PieceRef::Whole,
+                    mime: "text/plain".into(),
+                    bytes: numbered.into_bytes().into(),
+                    file_name: "passages.txt".into(),
+                },
+                languages: LanguageChoice::default(),
+                key,
+                kind: SpendingKind::Answer,
+                refuse: None,
+                finish: Some(Box::new(move |output: &mut ProcessOutput| {
+                    asked::place_all(&mut output.fields, &placed);
+                    output.text = asked::schema().render(&output.fields);
+                })),
+                label: "answer from passages",
             },
-            key,
             query,
             found,
-            read_from,
             passages,
         })
     }
@@ -261,34 +270,21 @@ impl Meaning {
         ask: &AnswerAsk,
     ) -> Result<AnswerEstimate, MeaningError> {
         let plan = self.plan(project, ask)?;
-        let offline = plan.provider.reach() == Reach::ThisComputer;
-        let cached = self.engine.store.cached_result(&plan.key)?.is_some();
+        let cost = self
+            .engine
+            .project_call_costs(&plan.call, ANSWER_TOKENS)
+            .map_err(refused)?;
         let mut documents: Vec<DocumentId> = plan.found.iter().map(|f| f.document_id).collect();
         documents.sort();
         documents.dedup();
         let chars: usize = plan.found.iter().map(|f| f.text.chars().count()).sum();
-        let usd = (!cached)
-            .then(|| {
-                let catalog = self.engine.current_catalog();
-                let m = catalog.model(&ask.provider, &ask.model)?;
-                let (input, output) = (m.pricing.input_per_mtok?, m.pricing.output_per_mtok?);
-                let read = (plan.setup.prompt.text.len()
-                    + plan.setup.prompt.user_prompt.len()
-                    + plan.input.bytes.len()) as f64
-                    / 4.0;
-                Some((read * input + ANSWER_TOKENS * output) / 1_000_000.0)
-            })
-            .flatten()
-            // Nothing to pay on this computer: an engine inside Kalamu, or a server of the
-            // researcher's own given no price (#412). A price typed for one is kept.
-            .filter(|usd| !(offline && *usd == 0.0));
         Ok(AnswerEstimate {
             passages: plan.found.len() as u32,
             documents: documents.len() as u32,
             chars: chars as u32,
-            usd,
-            offline,
-            cached,
+            usd: cost.usd,
+            offline: cost.offline,
+            cached: cost.cached,
         })
     }
 
@@ -302,56 +298,27 @@ impl Meaning {
         project: ProjectId,
         ask: AnswerAsk,
     ) -> Result<ProjectAnswer, MeaningError> {
-        let plan = self.plan(project, &ask)?;
         let Plan {
-            provider,
-            setup,
-            input,
-            key,
+            call,
             query,
             found,
-            read_from,
             passages,
-        } = plan;
-        let placed = passages.clone();
-        let call = ProjectCall {
-            project,
-            read_from,
-            provider,
-            setup,
-            schema: asked::schema(),
-            input,
-            languages: LanguageChoice::default(),
-            key,
-            kind: SpendingKind::Answer,
-            finish: Some(Box::new(move |output: &mut ProcessOutput| {
-                asked::place_all(&mut output.fields, &placed);
-                output.text = asked::schema().render(&output.fields);
-            })),
-            label: "answer from passages",
-        };
-        let waiting = Waiting::new(&self.answers, &ask.id);
+        } = self.plan(project, &ask)?;
+        let waiting = Waiting::new(&self.engine.waiting.answers, &ask.id);
         let done = self
             .engine
             .run_project_call(call, &waiting.stop)
             .await
             .map_err(meaning_error)?;
         let checked = asked::read(&done.stored.output.fields, &passages);
-        Ok(shown(
-            query,
-            &ask,
-            &found,
-            checked,
-            done.cost_usd,
-            done.cached,
-        ))
+        Ok(shown(query, &ask, &found, checked, done))
     }
 
-    /// Stops waiting for an answer; nothing when it is not waiting. The call goes on, and an
-    /// answer that comes is kept, so asking again costs nothing: asked again before it comes,
-    /// the same answer waits for that call rather than making another.
+    /// Stops waiting for an answer; nothing when it is not waiting. A call already sent goes on,
+    /// and an answer that comes is kept, so asking again costs nothing: asked again before it
+    /// comes, the same answer waits for that call rather than making another.
     pub fn cancel_answer(&self, id: &str) {
-        Waiting::cancel(&self.answers, id);
+        Waiting::cancel(&self.engine.waiting.answers, id);
     }
 }
 
@@ -391,8 +358,7 @@ fn shown(
     ask: &AnswerAsk,
     found: &[FoundPassage],
     checked: CheckedAnswer,
-    cost_usd: Option<f64>,
-    cached: bool,
+    done: ProjectCallDone,
 ) -> ProjectAnswer {
     let sentences = checked
         .sentences
@@ -433,8 +399,9 @@ fn shown(
         sentences,
         unchecked: checked.unchecked,
         left_out: checked.left_out,
-        cost_usd,
-        cached,
+        written_by: done.stored.written_by(),
+        cost_usd: done.cost_usd,
+        cached: done.cached,
     }
 }
 

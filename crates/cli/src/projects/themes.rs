@@ -15,7 +15,7 @@ use kalamu_engine::{CrossInterviewEstimate, NextInterviewRequest, ThemeSynthesis
 use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
 use serde_json::json;
 
-use super::search::wait;
+use super::answered::{wait_for_answer, written_by};
 use super::{Ctx, find};
 use crate::choose;
 use crate::commands::confirmed;
@@ -289,11 +289,7 @@ pub(super) fn agree_to_send(
     }
     if !allow_send {
         let catalog = shell.engine.catalog();
-        let name = catalog
-            .providers
-            .iter()
-            .find(|p| p.id == *provider)
-            .map_or_else(|| provider.as_str().to_string(), |p| p.name.clone());
+        let name = catalog.provider_name(provider);
         if !confirmed(
             out,
             &format!("This sends {what} to {name}. Send it? [y/N] "),
@@ -326,6 +322,9 @@ fn estimated(estimate: &CrossInterviewEstimate, items: &str, out: Out) {
     );
 }
 
+/// What the one synthesis or brief of a command is asked under, to stop waiting for it.
+const ASKED: &str = "kalamu-cli";
+
 /// A theme synthesised across interviews: its estimate, which the engine refuses when what the
 /// quotations were read from is kept on this computer, then, unless `estimate_only`, the call
 /// once the researcher agrees to send it.
@@ -348,7 +347,12 @@ pub(crate) fn synthesise(
         allow_send,
         out,
     )?;
-    let result = wait(shell.engine.synthesise_theme(request))?;
+    let result = wait_for_answer(
+        shell,
+        shell.engine.synthesise_theme(ASKED, request),
+        || shell.engine.cancel_cross_interview(ASKED),
+        out,
+    )??;
     for sentence in &result.sentences {
         out.note(&sentence.text);
     }
@@ -370,6 +374,7 @@ pub(crate) fn synthesise(
             result.unchecked.len()
         ));
     }
+    out.note(written_by(shell, &result.written_by));
     out.say(
         format!(
             "Synthesis of “{}”: {} sentence(s) checked, cost {}{}",
@@ -408,7 +413,12 @@ pub(crate) fn brief(
         allow_send,
         out,
     )?;
-    let brief = wait(shell.engine.next_interview_brief(request))?;
+    let brief = wait_for_answer(
+        shell,
+        shell.engine.next_interview_brief(ASKED, request),
+        || shell.engine.cancel_cross_interview(ASKED),
+        out,
+    )??;
     out.note(&brief.summary);
     for (heading, items) in [
         ("Well covered", &brief.well_covered),
@@ -423,6 +433,7 @@ pub(crate) fn brief(
             }
         }
     }
+    out.note(written_by(shell, &brief.written_by));
     out.say(
         format!(
             "Brief for the next interview written, cost {}{}",

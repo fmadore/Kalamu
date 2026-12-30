@@ -209,7 +209,7 @@ The exit code tells a script how the command ended:
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
 | `9` | Kalamu waits for you: a workflow run, whose step you check before `runs approve`; or a selection that changed since the code given to `projects continue --approve`, shown again with its new code. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; nothing is saved of a server being found or tried. A `watch` always ends so, or by itself with the code of what ended it. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept; an answer already asked for by a project is kept, and asking again costs nothing; nothing is saved of a server being found or tried. A `watch` always ends so, or by itself with the code of what ended it. |
 
 ## Examples
 

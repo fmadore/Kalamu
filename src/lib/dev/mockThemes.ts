@@ -185,7 +185,8 @@ function sampleBrief(ask: BriefAsk) {
 			.split('\n')
 			.map((l) => l.trim())
 			.filter(Boolean),
-		provider: ask.provider
+		provider: ask.provider,
+		model: ask.model
 	};
 }
 
@@ -227,7 +228,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return estimate;
 		}
 		case 'synthesise_theme': {
-			const { project, theme, provider } = a.ask as SynthesisAsk;
+			const { project, theme, provider, model } = a.ask as SynthesisAsk;
 			const passages = samplePassages(project, theme);
 			const first = passages[0];
 			const result: ThemeSynthesisResult = {
@@ -252,6 +253,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 					: [],
 				unchecked: [],
 				left_out: 0,
+				written_by: { provider, model, written_at: Date.now() },
 				cost_usd: provider === 'ollama' ? undefined : 0.004,
 				cached: false
 			};
@@ -269,7 +271,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return estimate;
 		}
 		case 'next_interview_brief': {
-			const { covered, absent, leads, provider } = sampleBrief(a.ask as BriefAsk);
+			const { covered, absent, leads, provider, model } = sampleBrief(a.ask as BriefAsk);
 			const brief: NextInterviewBrief = {
 				summary:
 					covered.length > 0
@@ -281,6 +283,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 					(t) => `Ask what role ${t.toLowerCase()} plays in day-to-day choices.`
 				),
 				emergent_leads: leads,
+				written_by: { provider, model, written_at: Date.now() },
 				cost_usd: provider === 'ollama' ? undefined : 0.002,
 				cached: false
 			};

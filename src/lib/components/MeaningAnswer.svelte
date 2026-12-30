@@ -12,6 +12,7 @@
 	import AskStatus from './AskStatus.svelte';
 	import Icon from './Icon.svelte';
 	import ModelPickers from './ModelPickers.svelte';
+	import WrittenBy from './WrittenBy.svelte';
 	import type { AnswerAsk } from '#lib/bindings/AnswerAsk.js';
 	import type { AnswerEstimate } from '#lib/bindings/AnswerEstimate.js';
 	import type { AnswerPassage } from '#lib/bindings/AnswerPassage.js';
@@ -233,6 +234,7 @@
 				</p>
 			</div>
 			<p class="muted caption">{t.note(answer.passages.length)}</p>
+			<WrittenBy by={answer.written_by} />
 
 			{#if answer.outcome === 'model_said_no'}
 				<div class="none" data-testid="answer-outcome">

@@ -9,6 +9,7 @@
 //! documents kept. Organising never calls a model; the search, the search by meaning and the
 //! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
+pub(crate) mod answered;
 mod args;
 pub(crate) mod chosen;
 mod continued;

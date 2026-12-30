@@ -68,6 +68,7 @@ import {
 } from './mockPhotos.js';
 import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
+import { answersAwaited } from './mockAsking.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { questionsCommand } from './mockQuestions.js';
@@ -1033,7 +1034,7 @@ export function installMock(): void {
 		},
 		{ shouldMockEvents: true }
 	);
-	installClose(projectsPreparing);
+	installClose(projectsPreparing, answersAwaited);
 	// `piece_audio` names a blob URL here, not a file, so it is its own address.
 	(
 		window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string } }

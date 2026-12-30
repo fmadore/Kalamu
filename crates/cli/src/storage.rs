@@ -135,14 +135,14 @@ fn clear_unused(shell: &Shell, yes: bool, out: Out) -> Result<Code, CliError> {
     let unused = shell.store.unused_results()?;
     if unused.results == 0 {
         out.say(
-            "Nothing to remove: every stored answer belongs to a job you kept.",
+            "Nothing to remove: every stored answer is held by a job.",
             json!({ "event": "unused_cleared", "results": 0, "bytes": 0 }),
         );
         return Ok(Code::Done);
     }
     let question = format!(
-        "Remove {} {} kept from deleted jobs (about {})? Asking for the same pages again would be \
-         paid for again.",
+        "Remove {} {} no job holds, the syntheses and answers of your projects included (about \
+         {})? Asking for the same thing again would be paid for again.",
         unused.results,
         answers(unused.results),
         size(unused.bytes)

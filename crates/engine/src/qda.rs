@@ -73,12 +73,8 @@ impl Engine {
             .schema
             .as_ref()
             .map_or(&[], |s| s.fields.as_slice());
-        let model = self
-            .current_catalog()
-            .models
-            .iter()
-            .find(|m| m.provider == setup.provider && m.id == setup.model)
-            .map_or_else(|| setup.model.clone(), |m| m.name.clone());
+        let catalog = self.current_catalog();
+        let model = catalog.model_name(&setup.provider, &setup.model);
         let preset = setup.prompt.preset_name.trim();
         let analysis = format!("Kalamu: {preset}");
         let pieces = self.store.source_pieces(job.id, setup_id, source_id)?;
@@ -109,7 +105,7 @@ impl Engine {
             &answers,
             Proposed {
                 analysis: &analysis,
-                model: &model,
+                model,
                 checked,
             },
             labels,

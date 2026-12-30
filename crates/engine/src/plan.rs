@@ -15,6 +15,7 @@ use kalamu_media::OpenSource;
 use crate::aligned::Lines;
 use crate::failure::Failure;
 use crate::placed::PlacedPages;
+use crate::served::AskedOf;
 use crate::{Engine, EngineError};
 
 /// The pieces a job has recorded, by set-up, source and index.
@@ -360,14 +361,8 @@ impl Engine {
                     stored
                         .and_then(|s| s.cache_key.as_ref().map(|k| (s, CacheKey(k.clone()))))
                         .filter(|(_, k)| {
-                            self.would_serve(
-                                job.task,
-                                &setup.provider,
-                                &setup.model,
-                                setup.options.reasoning.as_deref(),
-                                k,
-                            )
-                            .unwrap_or(false)
+                            self.would_serve(AskedOf::setup(job.task, setup), k)
+                                .unwrap_or(false)
                         })
                 } else {
                     None

@@ -4,8 +4,10 @@
 //! consent (given for one run and never recorded) and for a project kept on this computer,
 //! where a model on it still works. Never a live service.
 
+use std::time::Duration;
+
 use kalamu_core::test_support::FakeEmbedder;
-use kalamu_core::{EmbedLimits, EmbeddingLog, ProjectId};
+use kalamu_core::{EmbedLimits, EmbeddingLog, FieldAnswer, FieldValue, ProjectId};
 use kalamu_engine::{CrossPassage, NextInterviewRequest, ThemeSynthesisRequest};
 
 use super::*;
@@ -13,8 +15,10 @@ use crate::projects::themes;
 
 /// A company's service standing in for Gemini that reads PDF pages and writes analyses of
 /// text, counting its calls.
-struct Reader {
+pub(super) struct Reader {
     calls: AtomicU32,
+    /// Answers only once this is put down, as a service that takes its time does.
+    pub(super) held: AtomicBool,
 }
 
 #[async_trait::async_trait]
@@ -33,8 +37,22 @@ impl Provider for Reader {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        while self.held.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // A brief's one part said: all of them empty, it would be refused.
+        let brief = (request.analysis)
+            .is_some_and(|schema| schema.fields.iter().any(|f| f.key == "follow_up_probes"));
+        let probes = FieldAnswer {
+            key: "follow_up_probes".into(),
+            value: FieldValue::List(vec!["Who bought the salt?".into()]),
+            reason: None,
+            inferred: None,
+            context: None,
+        };
         Ok(ProcessOutput {
             text: format!("{} read a page about the market of Kankan", request.model),
+            fields: Vec::from_iter(brief.then_some(probes)),
             usage: Usage {
                 input_tokens: 1_000,
                 output_tokens: 100,
@@ -56,7 +74,7 @@ const LIMITS: EmbedLimits = EmbedLimits {
 
 pub(super) struct Set {
     pub(super) f: Folder,
-    reader: Arc<Reader>,
+    pub(super) reader: Arc<Reader>,
     pub(super) cloud: Arc<FakeEmbedder>,
     local: Arc<FakeEmbedder>,
 }
@@ -67,6 +85,7 @@ impl Set {
             f: Folder::new(),
             reader: Arc::new(Reader {
                 calls: AtomicU32::new(0),
+                held: AtomicBool::new(false),
             }),
             cloud: Arc::new(FakeEmbedder::cloud("openai", LIMITS)),
             local: Arc::new(FakeEmbedder::local("local-llm", LIMITS)),
@@ -427,7 +446,7 @@ async fn the_theme_matrix_is_listed_and_written_where_asked() {
 }
 
 /// What a synthesis of *Trade* over two interviews sends.
-fn trade(project: ProjectId) -> ThemeSynthesisRequest {
+pub(super) fn trade(project: ProjectId) -> ThemeSynthesisRequest {
     let passage = |doc: &str, quote: &str| CrossPassage {
         document_name: doc.into(),
         speaker: Some("Speaker 1".into()),

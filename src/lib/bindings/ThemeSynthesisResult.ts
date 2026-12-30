@@ -2,8 +2,13 @@
 import type { AnswerOutcome } from "./AnswerOutcome";
 import type { CheckedSentence } from "./CheckedSentence";
 import type { CrossPassage } from "./CrossPassage";
+import type { WrittenBy } from "./WrittenBy";
 
 /**
  * Verified synthesis across interviews for a single theme.
  */
-export type ThemeSynthesisResult = { theme: string, passages: Array<CrossPassage>, outcome: AnswerOutcome, answered: boolean, sentences: Array<CheckedSentence>, unchecked: Array<string>, left_out: number, cost_usd?: number, cached: boolean, };
+export type ThemeSynthesisResult = { theme: string, passages: Array<CrossPassage>, outcome: AnswerOutcome, answered: boolean, sentences: Array<CheckedSentence>, unchecked: Array<string>, left_out: number, 
+/**
+ * What wrote it, and when.
+ */
+written_by: WrittenBy, cost_usd?: number, cached: boolean, };

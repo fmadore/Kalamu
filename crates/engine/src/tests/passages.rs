@@ -6,9 +6,11 @@
 use std::sync::atomic::AtomicBool;
 
 use kalamu_core::passage_correction::PassageError;
-use kalamu_core::{Correction, PassageAsk, ProposalNote, ProposalStatus};
+use kalamu_core::{Correction, ModelIdentity, PassageAsk, ProposalNote, ProposalStatus};
 
 use super::*;
+
+mod alone;
 
 /// Corrects passages: answers the passage's corrected text, or what it is told to, and records
 /// each request.
@@ -20,6 +22,10 @@ struct Corrector {
     answer: Mutex<String>,
     /// Waits for the stop signal before answering.
     slow: AtomicBool,
+    /// Answers only once this is put down, stopped or not, as a service already asked does.
+    held: AtomicBool,
+    /// What it says it serves under its model's name, as `ollama pull` changes it.
+    digest: Mutex<Option<String>>,
 }
 
 impl Corrector {
@@ -29,6 +35,8 @@ impl Corrector {
             sent: Mutex::new(Vec::new()),
             answer: Mutex::new(String::new()),
             slow: AtomicBool::new(false),
+            held: AtomicBool::new(false),
+            digest: Mutex::new(None),
         })
     }
 }
@@ -37,6 +45,14 @@ impl Corrector {
 impl Provider for Corrector {
     fn id(&self) -> ProviderId {
         ProviderId::new("corrector")
+    }
+
+    async fn identity(&self, _key: &ApiKey, _model: &str) -> Option<ModelIdentity> {
+        let digest = self.digest.lock().unwrap_or_else(|p| p.into_inner());
+        digest.clone().map(|digest| ModelIdentity {
+            digest: Some(digest),
+            ..ModelIdentity::default()
+        })
     }
 
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
@@ -65,6 +81,9 @@ impl Provider for Corrector {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        while self.held.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
         }
         let given = self
             .answer

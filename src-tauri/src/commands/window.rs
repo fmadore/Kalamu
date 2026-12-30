@@ -66,19 +66,23 @@ pub struct AtWork {
     pub jobs: bool,
     /// The projects being prepared for the search by meaning.
     pub preparing: Vec<ProjectId>,
+    /// How many answers asked outside a job are awaited from a model (a passage corrected, a
+    /// region read again, an answer from the passages found, a synthesis, a brief).
+    pub answers: u32,
 }
 
 impl AtWork {
     pub fn any(&self) -> bool {
-        self.jobs || !self.preparing.is_empty()
+        self.jobs || !self.preparing.is_empty() || self.answers > 0
     }
 }
 
-/// What runs now: jobs, and preparations for the search by meaning.
+/// What runs now: jobs, preparations for the search by meaning, and answers awaited.
 pub fn at_work(state: &AppState) -> AtWork {
     AtWork {
         jobs: !state.engine.running_jobs().is_empty(),
         preparing: state.meaning.preparing(),
+        answers: state.engine.answers_awaited(),
     }
 }
 
@@ -106,11 +110,11 @@ pub fn pause_running(state: &AppState, at_once: bool) -> Vec<JobId> {
 /// minutes, so past this something is stuck and waiting longer would not help.
 const QUIT_WAIT: Duration = Duration::from_secs(11 * 60);
 
-/// Pauses running jobs at once, and the preparations for the search by meaning, waits for the
-/// pieces and the texts already sent to come back and be stored (they are paid for, and dropping
-/// them would send and pay for them again), and exits; a job's work on this computer, or on a
-/// server of the researcher's own, is stopped rather than waited for. Asked again while it waits,
-/// it exits at once.
+/// Pauses running jobs at once, and the preparations for the search by meaning, sends nothing
+/// more for the answers asked outside a job, waits for the pieces, the texts and the answers
+/// already asked for to come back and be stored (they are paid for, and dropping them would send
+/// and pay for them again), and exits; work on this computer, or on a server of the researcher's
+/// own, is stopped rather than waited for. Asked again while it waits, it exits at once.
 pub async fn pause_and_quit(app: AppHandle) {
     {
         let state = app.state::<AppState>();
@@ -122,9 +126,11 @@ pub async fn pause_and_quit(app: AppHandle) {
         for project in state.meaning.preparing() {
             state.meaning.pause(project);
         }
+        state.engine.stop_answers();
         let deadline = Instant::now() + QUIT_WAIT;
         while (running.iter().any(|id| state.engine.is_running(*id))
-            || !state.meaning.preparing().is_empty())
+            || !state.meaning.preparing().is_empty()
+            || state.engine.answers_awaited() > 0)
             && Instant::now() < deadline
         {
             tokio::time::sleep(Duration::from_millis(200)).await;

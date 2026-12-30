@@ -127,13 +127,9 @@ impl Engine {
         {
             return None;
         }
-        let name = self
-            .current_catalog()
-            .provider(id)
-            .map_or_else(|| id.to_string(), |p| p.name.clone());
         Some(EngineError::Consent {
             provider: id.clone(),
-            name,
+            name: self.provider_name(id),
         })
     }
 

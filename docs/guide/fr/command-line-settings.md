@@ -234,10 +234,11 @@ kalamu-cli storage clear-unused --yes
 kalamu-cli storage clear-listening
 ```
 
-- `storage unused` compte les réponses enregistrées dont aucun traitement ne se sert plus (celles
-  des traitements supprimés), et la place qu’elles prennent ; `storage clear-unused` les supprime,
-  comme **Supprimer les résultats inutilisés**, après avoir demandé (ou avec `--yes`). Redemander
-  ces pages serait payé de nouveau.
+- `storage unused` compte les réponses enregistrées qu’aucun traitement ne détient (celles des
+  traitements supprimés, et celles que vos projets ont demandées hors d’un traitement : synthèses,
+  préparations d’entretien, réponses à partir des passages trouvés), et la place qu’elles
+  prennent ; `storage clear-unused` les supprime, comme **Supprimer les résultats inutilisés**,
+  après avoir demandé (ou avec `--yes`). Redemander la même chose serait payé de nouveau.
 - `storage clear-listening` supprime les copies d’enregistrements converties pour l’écoute, comme
   **Vider les copies pour l’écoute** ; elles sont refaites, sans frais, quand on en écoute une.
 

@@ -17,6 +17,7 @@ use kalamu_core::{
 
 use crate::failure::Failure;
 use crate::piece::{Input, Outcome};
+use crate::served::AskedOf;
 use crate::{Engine, EngineError};
 
 /// What one kind of second step does with a document's parts.
@@ -207,14 +208,8 @@ impl Engine {
             return Ok(Outcome::Finished);
         }
         if let Some(brought) = brought {
-            let (found, answer) = self.served(
-                job.task,
-                step.provider,
-                step.model,
-                setup.options.reasoning.as_deref(),
-                &brought,
-                self.digest_of(job.id, step.provider, step.model).as_deref(),
-            )?;
+            let of = AskedOf::step(job.task, step, &setup.options);
+            let (found, answer) = self.served_in(job.id, of, &brought)?;
             if let Some(answer) = answer.filter(|_| found == brought) {
                 merge.cache_key = Some(brought.0);
                 return self.take_cached(merge, &answer);

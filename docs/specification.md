@@ -839,10 +839,12 @@ paying twice.
   the background from the notification area (the menu bar on a Mac, where closing the window
   never quits and ⌘Q asks first too). Changes not saved (a correction, a prompt, a workflow)
   are asked about first, as leaving their screen asks, whenever closing the window, quitting or
-  restarting would lose them (not when the red button only hides the window on a Mac). Quitting pauses the jobs and waits for the pieces
-  already sent, which are paid for, to come back and be stored, saying how many; "Quit now"
-  stops waiting. A pause or cancel also ends a wait between retries, so no further attempt is
-  sent.
+  restarting would lose them (not when the red button only hides the window on a Mac). Quitting
+  pauses the jobs and waits for the pieces already sent, which are paid for, to come back and be
+  stored, saying how many; "Quit now" stops waiting. An answer asked for outside a job (a passage
+  corrected, a region read again, an answer from the passages found, a synthesis, a brief) is asked
+  about and waited for in the same way, whether or not its panel still waits for it. A pause or
+  cancel also ends a wait between retries, so no further attempt is sent.
 - **Pause finishes the pieces in flight.** Pause starts nothing new (no piece sent or started,
   no retry, no source opened) and lets every piece already being worked on finish and be stored:
   an offline model's page, an answer from a server of the researcher's own and a cloud call
@@ -1974,8 +1976,9 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   from: another one closes it, the same question with other filters included. The answer is kept
   in the result cache, so the same question over the same passages with the same model costs
   nothing; it has an `answer` line in the spending ledger, is stopped by the month's ceiling, and
-  is refused for a project kept on this computer unless the model runs here. It is not yet kept
-  with the project, listed or exported
+  is refused for a project kept on this computer unless the model runs here. It names the model
+  that wrote it, with its exact version where that is known, and the day, on screen and when it is
+  copied, as a synthesis and a brief do. It is not yet kept with the project, listed or exported
   ([decision](decisions/2026-12-02-ask-a-project-a-question.md),
   [#323](https://github.com/fmadore/Kalamu/issues/323)).
 
@@ -2729,7 +2732,8 @@ listening can be cleared there. Deleted text is overwritten in the job database,
 index and the vectors as it is deleted (SQLite's `secure_delete`), so it is not left in the
 file's free pages; it stays in the safety copies until they are replaced, three days of
 launches for the daily ones. Deleting a job deletes its corrections; the answers it was given
-stay in the store for later jobs until *Clear unused results* removes them.
+stay in the store for later jobs until *Clear unused results* removes them, with those a project
+asked for outside a job.
 
 **A copy in a second place.** The safety copies are on the computer and are lost with it. Under
 Settings › Storage › *Safety copies*, *Also keep a copy in another folder…* has Kalamu put the

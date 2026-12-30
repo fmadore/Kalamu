@@ -11,6 +11,7 @@ import type { ProjectAnswer } from './bindings/ProjectAnswer.js';
 import type { Messages } from './i18n/index.js';
 import { hitPlace } from './projectSearch.js';
 import type { ReviewFind } from './state.svelte.js';
+import { writtenBy } from './writtenBy.js';
 
 /** What the review opens at for a quotation: its passage's piece, and its own words among
  * those the review's search finds there. */
@@ -37,14 +38,15 @@ export function citedPassages(answer: ProjectAnswer): Set<number> {
 }
 
 /** The answer as plain text, to copy: the question, each sentence with its passages' numbers,
- * then the passages it cites with their document, place and words. Sentences that could not
- * be checked are left out, as they are not part of the answer; with none shown, what the
- * engine says the answer came to, naming `model`, which wrote it. */
+ * then the passages it cites with their document, place and words, and who wrote it (`model` is
+ * the model's name). Sentences that could not be checked are left out, as they are not part of
+ * the answer; with none shown, what the engine says the answer came to. */
 export function answerText(answer: ProjectAnswer, m: Messages, model: string): string {
 	const t = m.meaningAnswer;
 	const lines = [t.copyQuestion(answer.query), ''];
 	if (answer.outcome !== 'answered') {
 		lines.push(answer.outcome === 'model_said_no' ? t.notAnswered(model) : t.noneChecked(model));
+		lines.push('', writtenBy(answer.written_by, model, m));
 		return lines.join('\n');
 	}
 	for (const s of answer.sentences) lines.push(`${s.text} [${sentencePassages(s).join(', ')}]`);
@@ -59,6 +61,6 @@ export function answerText(answer: ProjectAnswer, m: Messages, model: string): s
 			`[${p.number}] ${p.title}, ${hitPlace(p.passage.hit, m)}${m.common.colon} ${[...new Set(quotes)].join(' … ')}`
 		);
 	}
-	lines.push('', t.copyNote);
+	lines.push('', `${writtenBy(answer.written_by, model, m)} ${t.copyNote}`);
 	return lines.join('\n');
 }

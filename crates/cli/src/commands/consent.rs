@@ -76,14 +76,6 @@ pub(crate) fn beside_agreed(
 /// The providers' names as the catalogue gives them, a server of one's own by its name.
 pub(crate) fn provider_names(engine: &Engine, ids: &[ProviderId]) -> String {
     let catalog = engine.catalog();
-    ids.iter()
-        .map(|id| {
-            catalog
-                .providers
-                .iter()
-                .find(|p| p.id == *id)
-                .map_or_else(|| id.as_str().to_string(), |p| p.name.clone())
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+    let names: Vec<&str> = ids.iter().map(|id| catalog.provider_name(id)).collect();
+    names.join(", ")
 }

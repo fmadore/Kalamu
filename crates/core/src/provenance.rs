@@ -498,6 +498,11 @@ pub struct ProvenancePassage {
     #[ts(optional)]
     pub server: Option<ServerRecord>,
     pub model: String,
+    /// The exact model where its name does not tell it: the version its provider named in the
+    /// answer, or the digest its server gave.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub model_version: Option<String>,
     pub prompt: ProvenancePrompt,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request: Vec<RequestSetting>,
@@ -594,10 +599,19 @@ pub struct ProvenanceRegionReading {
     #[ts(optional)]
     pub server: Option<ServerRecord>,
     pub model: String,
+    /// The exact model where its name does not tell it: the version its provider named in the
+    /// answer, or the digest its server gave.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub model_version: Option<String>,
     pub prompt: ProvenancePrompt,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request: Vec<RequestSetting>,
     pub went_to: ReadingPlace,
+    /// The model's reading stopped before its end, so what the region holds last may be missing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub truncated: bool,
     /// The researcher changed the model's reading before accepting it.
     pub edited: bool,
     pub cost_usd: Option<f64>,

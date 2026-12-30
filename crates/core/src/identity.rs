@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{CacheKey, ServerRecord, StoredResult};
+use crate::{CacheKey, ProviderId, ServerRecord, StoredResult, Timestamp};
 
 /// What a provider says of the exact model it serves under a name, asked once at a job's start
 /// and at each resume. Each field is `None` where the provider does not say.
@@ -130,6 +130,27 @@ impl ProvenanceReadOn {
     }
 }
 
+/// What wrote an answer that no document's provenance tells of (a theme's synthesis, the next
+/// interview's brief, an answer from the passages found), said with the answer; and, for a passage
+/// corrected or a region read again, what its record keeps for the provenance it ends in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct WrittenBy {
+    pub provider: ProviderId,
+    pub model: String,
+    /// What tells the exact model where its name does not: the version its provider named in the
+    /// answer, else the digest its server gave.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub version: Option<String>,
+    /// For a server of the researcher's own, its name and address as they stood then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub server: Option<ServerRecord>,
+    /// When the model wrote it: before it was asked for, for an answer already stored.
+    pub written_at: Timestamp,
+}
+
 /// Whether models of digests `was` and `now` may be taken for the same: unless both are known
 /// and differ.
 pub fn same_model(was: Option<&str>, now: Option<&str>) -> bool {
@@ -139,7 +160,33 @@ pub fn same_model(was: Option<&str>, now: Option<&str>) -> bool {
     }
 }
 
+impl WrittenBy {
+    /// The model's version as a reader is shown it: a digest by its first twelve characters, as
+    /// Ollama lists its models, and any other as the provider wrote it.
+    pub fn short_version(&self) -> Option<&str> {
+        let version = self.version.as_deref()?;
+        let digest = version.strip_prefix("sha256:").unwrap_or(version);
+        let is_digest = digest.len() >= 40 && digest.bytes().all(|b| b.is_ascii_hexdigit());
+        Some(if is_digest { &digest[..12] } else { version })
+    }
+}
+
 impl StoredResult {
+    /// What wrote it, and when.
+    pub fn written_by(&self) -> WrittenBy {
+        let named = self.output.model_version.as_deref().map(str::trim);
+        let version = named
+            .filter(|v| !v.is_empty() && *v != self.model)
+            .or_else(|| self.digest());
+        WrittenBy {
+            provider: self.provider.clone(),
+            model: self.model.clone(),
+            version: version.map(str::to_string),
+            server: self.read_on.as_ref().and_then(|r| r.server.clone()),
+            written_at: self.created_at,
+        }
+    }
+
     /// The digest of the model that read it, as recorded when it was read.
     pub fn digest(&self) -> Option<&str> {
         self.read_on.as_ref().and_then(ReadOn::digest)
@@ -156,24 +203,18 @@ impl StoredResult {
 const IDENTIFIED: char = '@';
 
 impl CacheKey {
-    /// The key of an answer read by a model of digest `digest` because the answer under this
-    /// key was another model's, under the same name. Made from the key as the set-up gives it
-    /// ([`CacheKey::root`]); only letters and digits of the digest are kept, at most 64, so a
+    /// The key of an answer read by a model of digest `mark` because the answer under this key
+    /// was another model's, under the same name; or read again because that one, kept by an
+    /// earlier version of Kalamu, lacks what `mark` names. Made from the key as the set-up gives
+    /// it ([`CacheKey::root`]); only letters and digits of the mark are kept, at most 64, so a
     /// key never holds a separator.
-    pub fn identified(&self, digest: &str) -> Self {
-        let digest: String = digest
+    pub fn identified(&self, mark: &str) -> Self {
+        let mark: String = mark
             .chars()
             .filter(char::is_ascii_alphanumeric)
             .take(64)
             .collect();
-        Self(format!("{}{IDENTIFIED}{digest}", self.root()))
-    }
-
-    /// The key of an answer asked for again because the one under this key, given by an earlier
-    /// version of Kalamu, lacks something its provider gives now
-    /// ([`crate::Provider::gives_more_now`]).
-    pub fn renewed(&self) -> Self {
-        self.identified("renewed")
+        Self(format!("{}{IDENTIFIED}{mark}", self.root()))
     }
 
     /// The key as the set-up gives it, without a digest ([`CacheKey::identified`]), a longest
@@ -264,5 +305,30 @@ mod tests {
             kept.map(|r| (r.server, r.model)),
             Some((Some(server), None))
         );
+    }
+
+    /// What wrote an answer names the exact model behind its name, when something tells it: the
+    /// version the provider gave with the answer, else the digest its server said it serves.
+    #[test]
+    fn what_wrote_an_answer_names_the_exact_model_when_it_is_known() {
+        const DIGEST: &str = "68ce51a83d9d1e4d2f8a68ce51a83d9d1e4d2f8a68ce51a83d9d1e4d2f8a68ce";
+        let by = |answered_as: Option<&str>, digest: Option<&str>| {
+            let mut result = read_by(digest);
+            result.output.model_version = answered_as.map(str::to_string);
+            result.written_by()
+        };
+        // A name that says no more than the model's own is no version.
+        for same in [None, Some(""), Some(" gemma3:4b ")] {
+            assert_eq!(by(same, None).version, None);
+        }
+        let dated = by(Some("gemma3-20261101"), Some(DIGEST));
+        assert_eq!(dated.short_version(), Some("gemma3-20261101"));
+        let pulled = by(Some("gemma3:4b"), Some(DIGEST));
+        assert_eq!(pulled.version.as_deref(), Some(DIGEST));
+        assert_eq!(pulled.short_version(), Some("68ce51a83d9d"));
+        let prefixed = by(None, Some(&format!("sha256:{DIGEST}")));
+        assert_eq!(prefixed.short_version(), Some("68ce51a83d9d"));
+        assert_eq!(pulled.model, "gemma3:4b");
+        assert_eq!(pulled.written_at, Timestamp(0));
     }
 }

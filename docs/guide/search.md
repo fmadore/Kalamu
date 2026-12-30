@@ -136,7 +136,7 @@ Under the results of a search by meaning, **Write an answer from these passages*
   sends nothing.
 - **The model may say that the passages do not answer.** That is its judgement on these passages. It does not mean that your documents never speak of it: try other words, or have every document read with
   [Which of these speak of my question?](projects.md#which-of-these-speak-of-my-question)
-- **Copy the answer** takes the sentences, their passages, and the document and page of each.
+- **Copy the answer** takes the sentences, their passages, the document and page of each, and which model wrote it, and when.
 
 > The answer draws only on the passages listed, not on all your documents, nor on what the model knows. It is not kept with the project, and searching again or changing a filter closes it: copy it if you need it.
 

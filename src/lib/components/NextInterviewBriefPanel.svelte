@@ -5,6 +5,7 @@
 	// project's (`interviewBrief.svelte.ts`) and stay when the panel, or the project, is left.
 	import { onDestroy } from 'svelte';
 	import ModelPicker from './ModelPicker.svelte';
+	import WrittenBy from './WrittenBy.svelte';
 	import type { BriefAsk } from '#lib/bindings/BriefAsk.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
@@ -204,6 +205,7 @@
 						{#each result.emergent_leads as item, i (i)}<li>{item}</li>{/each}
 					</ul>
 				{/if}
+				<WrittenBy by={result.written_by} />
 			</div>
 		{/if}
 	</section>

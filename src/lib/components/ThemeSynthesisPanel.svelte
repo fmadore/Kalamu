@@ -7,6 +7,7 @@
 	// can be stopped.
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import ModelPicker from './ModelPicker.svelte';
+	import WrittenBy from './WrittenBy.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
 	import type { SynthesisAsk } from '#lib/bindings/SynthesisAsk.js';
@@ -206,6 +207,7 @@
 				{#if result.left_out > 0}
 					<p class="muted caption">{t.leftOut(result.left_out)}</p>
 				{/if}
+				<WrittenBy by={result.written_by} />
 			</div>
 		{/if}
 	</div>

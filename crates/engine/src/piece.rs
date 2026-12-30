@@ -6,13 +6,15 @@ use std::sync::{Arc, Mutex};
 use kalamu_core::accents::joined;
 use kalamu_core::{
     CacheKey, Charge, FailureReason, Job, JobId, PieceState, PieceStatus, PreparedInput,
-    ProcessOutput, ProgressEvent, Provider, ProviderError, ProviderId, RequestSetting, Setup,
-    SourceFile, SpendingKind, Step, StopSignal, StoredResult, Task, Timestamp, Tuning, Usage,
+    ProcessOutput, ProgressEvent, Provider, ProviderError, ProviderId, ReadOn, RequestSetting,
+    Setup, SourceFile, SpendingKind, Step, StopSignal, StoredResult, Task, Timestamp, Tuning,
+    Usage,
 };
 use kalamu_media::{MediaError, OpenSource};
 
 use crate::check::AnswerCheck;
 use crate::control::lock;
+use crate::served::AskedOf;
 use crate::spending::Paid;
 use crate::{Engine, EngineError};
 
@@ -52,15 +54,18 @@ pub(crate) enum Input {
     },
 }
 
+/// An answer as its call brought it back, to be kept.
+pub(crate) struct Answer {
+    pub output: ProcessOutput,
+    /// What the request carried, for provenance.
+    pub sent: Vec<RequestSetting>,
+    pub duration_ms: u64,
+}
+
 /// How a call ended, after its retries.
 pub(crate) enum Called {
-    Answer {
-        // Boxed: an answer is far larger than the enum's other variants.
-        output: Box<ProcessOutput>,
-        /// What the request carried, for provenance.
-        sent: Vec<RequestSetting>,
-        duration_ms: u64,
-    },
+    // Boxed: an answer is far larger than the enum's other variants.
+    Answer(Box<Answer>),
     /// Stopped by a pause or cancel.
     Interrupted,
     /// The key or the account is unusable.
@@ -263,14 +268,8 @@ impl Engine {
         // An answer cut off at a smaller longest answer than the model is asked for now, or read
         // by another model under the same name, is read again, under a key of its own
         // ([`crate::served`]).
-        let (key, cached) = self.served(
-            job.task,
-            step.provider,
-            step.model,
-            options.reasoning.as_deref(),
-            &key,
-            self.digest_of(job.id, step.provider, step.model).as_deref(),
-        )?;
+        let of = AskedOf::step(job.task, step, &options);
+        let (key, cached) = self.served_in(job.id, of, &key)?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
             return self.take_cached(state, &cached);
@@ -349,24 +348,19 @@ impl Engine {
             )
             .await?;
         match called {
-            Called::Answer {
-                output,
-                sent,
-                duration_ms,
-            } => {
-                let output = finish(job.task, *output);
+            Called::Answer(mut answer) => {
+                answer.output = finish(job.task, answer.output);
                 let paid = Paid {
                     job: state.job_id,
                     source: state.source_id,
                     kind: SpendingKind::Piece,
                 };
-                // Its first lines taken before the answer is handed over, not a copy of it.
-                let shown = preview(&output.text);
-                let cost = self.store_answer(&key, step, output, sent, duration_ms, paid)?;
+                let read_on = self.read_on(job.id, step.provider, step.model);
+                let stored = self.store_answer(&key, step, *answer, read_on, paid)?;
                 state.status = PieceStatus::Done;
                 state.clear_error();
-                self.save(&mut state, Some(shown))?;
-                self.add_cost(job.id, &spent, cost);
+                self.save(&mut state, Some(preview(&stored.output.text)))?;
+                self.add_cost(job.id, &spent, stored.cost_usd);
                 Ok(Outcome::Finished)
             }
             Called::Interrupted => {
@@ -455,12 +449,15 @@ impl Engine {
         &self,
         key: &str,
         by: (&ProviderId, &str),
-        output: ProcessOutput,
-        request: Vec<RequestSetting>,
-        duration_ms: u64,
-        read_on: Option<kalamu_core::ReadOn>,
+        answer: Answer,
+        read_on: Option<ReadOn>,
     ) -> Result<StoredResult, kalamu_core::StoreError> {
         let (provider, model) = by;
+        let Answer {
+            output,
+            sent: request,
+            duration_ms,
+        } = answer;
         let catalog = self.current_catalog();
         let cost_usd = catalog
             .model(provider, model)
@@ -480,28 +477,25 @@ impl Engine {
         Ok(stored)
     }
 
-    /// Stores an answer under its key with what it cost, writes what it cost to the spending
-    /// ledger for whom it was `paid`, and returns the cost.
+    /// Stores an answer read where `read_on` says under its key with what it cost, writes what it
+    /// cost to the spending ledger for whom it was `paid`, and returns it as stored.
     pub(crate) fn store_answer(
         &self,
         key: &CacheKey,
         step: Step<'_>,
-        output: ProcessOutput,
-        sent: Vec<RequestSetting>,
-        duration_ms: u64,
+        answer: Answer,
+        read_on: Option<ReadOn>,
         paid: Paid,
-    ) -> Result<Option<f64>, EngineError> {
-        let timed = output.timing.is_some();
-        let read_on = self.read_on(paid.job, step.provider, step.model);
-        let by = (step.provider, step.model);
-        let stored = self.keep_answer(&key.0, by, output, sent, duration_ms, read_on)?;
-        let cost = stored.cost_usd;
-        self.record_spending(paid, step.provider, step.model, &stored.output.usage, cost)?;
+    ) -> Result<StoredResult, EngineError> {
+        let timed = answer.output.timing.is_some();
+        let stored = self.keep_answer(&key.0, (step.provider, step.model), answer, read_on)?;
+        let (usage, cost) = (&stored.output.usage, stored.cost_usd);
+        self.record_spending(paid, step.provider, step.model, usage, cost)?;
         if timed {
             self.pace_changed(step.provider, step.model);
         }
         self.after_answer(paid.job, step.provider, step.model);
-        Ok(cost)
+        Ok(stored)
     }
 
     /// Stores a piece's new state and reports it.

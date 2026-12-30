@@ -58,8 +58,8 @@ pub fn newer_release(state: State<'_, AppState>) -> Option<Release> {
         .newer_release(env!("CARGO_PKG_VERSION"))
 }
 
-/// What [`clear_unused_results`] would remove: how many stored answers no job refers to any
-/// more, and about how much space they take, so Settings can say "nothing to remove" without
+/// What [`clear_unused_results`] would remove: how many stored answers no job holds, and about
+/// how much space they take, so Settings can say "nothing to remove" without
 /// asking, or say what it will remove before asking. Only reads, so allowed while jobs run.
 #[tauri::command]
 pub async fn unused_results(state: State<'_, AppState>) -> CmdResult<UnusedResults> {
@@ -67,8 +67,8 @@ pub async fn unused_results(state: State<'_, AppState>) -> CmdResult<UnusedResul
     super::off_thread(move || Ok(cache.unused_results().map_err(EngineError::from)?)).await
 }
 
-/// Deletes the stored answers no job refers to any more, those of deleted jobs above all, and
-/// gives their space back to the disk. Refused while a job runs: the database is held while it
+/// Deletes the stored answers no job holds, those of deleted jobs above all and those a project
+/// asked for outside a job, and gives their space back to the disk. Refused while a job runs: the database is held while it
 /// is compacted, which on a large one takes a while.
 #[tauri::command]
 pub async fn clear_unused_results(state: State<'_, AppState>) -> CmdResult<PrunedResults> {

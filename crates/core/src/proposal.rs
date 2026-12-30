@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{RequestSetting, Timestamp};
+use crate::{RequestSetting, StoredResult, Timestamp, WrittenBy};
 
 /// Where a proposal stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -69,6 +69,10 @@ pub struct Lifecycle<'a> {
     pub status: &'a mut ProposalStatus,
     /// What the request carried besides the prompt.
     pub request: &'a mut Vec<RequestSetting>,
+    /// The key of the stored answer.
+    pub cache_key: &'a mut String,
+    /// What wrote the answer, and when.
+    pub written_by: &'a mut Option<WrittenBy>,
     pub cost_usd: &'a mut Option<f64>,
     /// The answer was one already stored.
     pub cached: &'a mut bool,
@@ -80,6 +84,17 @@ pub struct Lifecycle<'a> {
 }
 
 impl Lifecycle<'_> {
+    /// Answered by `stored`, just paid for or, when `cached`, one already stored that costs
+    /// nothing: what its request carried, what wrote it and where it is kept. Whether it is
+    /// offered is its kind's to say.
+    pub fn answered_from(&mut self, stored: &StoredResult, cached: bool) {
+        *self.request = stored.request.clone();
+        *self.cache_key = stored.cache_key.clone();
+        *self.written_by = Some(stored.written_by());
+        *self.cost_usd = stored.cost_usd.filter(|_| !cached);
+        *self.cached = cached;
+    }
+
     /// The call failed, or its answer was refused.
     pub fn fail(&mut self, error: String) {
         *self.status = ProposalStatus::Failed;

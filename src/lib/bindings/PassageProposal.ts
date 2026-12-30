@@ -5,6 +5,7 @@ import type { ProposalNote } from "./ProposalNote";
 import type { ProposalStatus } from "./ProposalStatus";
 import type { RequestSetting } from "./RequestSetting";
 import type { Timestamp } from "./Timestamp";
+import type { WrittenBy } from "./WrittenBy";
 
 /**
  * A passage asked about, as the store keeps it: the request, the prompt as sent, the answer,
@@ -23,6 +24,11 @@ request: Array<RequestSetting>,
  * The key of the stored answer, the same for the same passage, context, model and prompt.
  */
 cache_key: string, 
+/**
+ * What wrote the answer, and when; none before it, and for a request made before Kalamu kept
+ * it.
+ */
+written_by?: WrittenBy, 
 /**
  * The corrected passage, once checked; its spaces at either end are the passage's own.
  */

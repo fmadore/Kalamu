@@ -4,6 +4,8 @@
 // kept so the same request again costs nothing. Each kind of request checks, answers and writes
 // in its own way (`mockPassages.ts`, `mockRegionReadings.ts`). Development builds only.
 
+import { emit } from '@tauri-apps/api/event';
+import type { ProgressEvent } from '../bindings/ProgressEvent.js';
 import type { ProposalStatus } from '../bindings/ProposalStatus.js';
 import type { Timestamp } from '../bindings/Timestamp.js';
 
@@ -41,6 +43,15 @@ type Pace<A> = {
 	slow: string;
 };
 
+/** The answers awaited now, of every kind of request, as the engine counts them. */
+let awaited = 0;
+export const answersAwaited = (): number => awaited;
+
+function countAwaited(by: 1 | -1) {
+	awaited += by;
+	void emit('progress', { type: 'answers_awaited', answers: awaited } satisfies ProgressEvent);
+}
+
 export class PretendModel<A extends { id: string; provider: string }, R extends Kept> {
 	/** The requests asked, by id. */
 	readonly asked = new Map<string, R>();
@@ -75,8 +86,10 @@ export class PretendModel<A extends { id: string; provider: string }, R extends 
 		const key = this.#pace.key(ask);
 		const stored = this.#answered.get(key);
 		const slow = new URLSearchParams(location.search).has(this.#pace.slow);
+		countAwaited(1);
 		return new Promise<R>((resolve) => {
 			const done = (status: 'answered' | 'cancelled') => {
+				countAwaited(-1);
 				this.#waiting.delete(ask.id);
 				clearTimeout(timer);
 				const answer = stored ?? read();

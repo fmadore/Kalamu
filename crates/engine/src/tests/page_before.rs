@@ -726,6 +726,42 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
     assert_eq!(at_once(Task::Analysis, &source, Reads::default()), None);
 }
 
+/// Pages spread through a register were read without the page before that the whole job gives
+/// them: it asks for them again, and its estimate says so. The first pages are the whole job's.
+#[tokio::test]
+async fn pages_spread_through_a_register_are_not_counted_as_read_for_the_whole_of_it() {
+    let f = register_fixture();
+    let cases = [(5, 2, true, 0), (4, 4, true, 4), (6, 2, false, 2)];
+    for (pages, sample_pages, sample_spread, kept) in cases {
+        let source = f.pdf(&format!("registre-{pages}.pdf"), pages);
+        let whole = f.job(vec![source], "analysis.register", true);
+        let settings = kalamu_core::JobSettings {
+            sample_pages: Some(sample_pages),
+            sample_spread,
+            ..whole.settings
+        };
+        let made = f.engine.insert_job(
+            "Sample".into(),
+            whole.task,
+            whole.sources,
+            whole.setups,
+            settings,
+            whole.output,
+        );
+        let sample = made.unwrap_or_else(|e| panic!("{e}"));
+        let setup = sample.setups[0].id;
+        assert_eq!(f.run(sample.id).await, JobStatus::Completed);
+        let read = f.sent().len();
+        let rest = f.engine.rest_estimate(sample.id, setup);
+        let counted = rest.unwrap_or_else(|e| panic!("{e}")).cached_pages;
+        assert_eq!(counted as usize, kept, "{sample_pages} of {pages} pages");
+        let rest = f.engine.rest_of_sample(sample.id, setup, "Whole".into());
+        let rest = rest.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(f.run(rest.id).await, JobStatus::Completed);
+        assert_eq!(f.sent().len() - read, pages - kept, "as estimated");
+    }
+}
+
 /// The key of one of two models compared is refused: the pages of the other, each waiting for the
 /// one before, are not all read first. The page being read is kept.
 #[tokio::test]

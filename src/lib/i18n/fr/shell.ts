@@ -176,6 +176,7 @@ export const common: Messages['common'] = {
 	keepEditing: 'Continuer à modifier',
 	shownRows: (shown: number, total: number) => `${shown} affichés sur ${total}`,
 	showMore: (n: number) => `Afficher ${n} de plus`,
+	writtenBy: (model: string, date: string) => `Texte écrit par ${model}, le ${date}.`,
 	atStep: (n: number, sentence: string) => `Étape ${n} : ${sentence}`
 };
 
@@ -233,13 +234,19 @@ export const close: Messages['close'] = {
 		body: (tray: string) =>
 			`Ils peuvent continuer en arrière-plan, avec Kalamu dans ${tray}. Ou quittez maintenant : ils sont mis en pause, ce qui est terminé est conservé, et la prochaine fois vous reprendrez les traitements depuis Traitements et la préparation depuis la recherche du projet, sous Sens.`
 	},
+	answers: {
+		title: 'Une réponse que vous avez demandée n’est pas encore arrivée',
+		body: (tray: string) =>
+			`Kalamu peut l’attendre en arrière-plan, dans ${tray}. Ou quittez maintenant : une réponse demandée à un service en ligne est payée, Kalamu l’attend donc et la garde avant de se fermer ; une réponse écrite sur cet ordinateur ou par un serveur à vous est arrêtée.`,
+		quit: 'Quitter'
+	},
 	background: 'Continuer en arrière-plan',
 	quit: 'Mettre en pause et quitter',
 	stay: 'Annuler',
 	waiting: (n: number) =>
 		n === 1
-			? 'En attente d’1 segment déjà envoyé. Il est payé : Kalamu l’enregistre avant de se fermer, ce qui prend quelques minutes au plus.'
-			: `En attente de ${n} segments déjà envoyés. Ils sont payés : Kalamu les enregistre avant de se fermer, ce qui prend quelques minutes au plus.`,
+			? 'En attente d’1 réponse déjà demandée. Elle est payée : Kalamu l’enregistre avant de se fermer, ce qui prend quelques minutes au plus.'
+			: `En attente de ${n} réponses déjà demandées. Elles sont payées : Kalamu les enregistre avant de se fermer, ce qui prend quelques minutes au plus.`,
 	quitNow: 'Quitter maintenant',
 	hidden: (reopen: string) =>
 		`Kalamu travaille toujours. Cliquez sur son icône dans ${reopen} pour le rouvrir.`

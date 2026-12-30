@@ -399,10 +399,11 @@ pub fn watch(app: &AppHandle, mut events: broadcast::Receiver<ProgressEvent>) {
                         tracing::warn!(error = %e, "the finished job was not told of");
                     }
                 }
-                // A change to a workflow run as a whole, to what a job costs, or to a paused
-                // job's hold moves no count.
+                // A change to a workflow run as a whole, to what a job costs, to a paused job's
+                // hold, or to the answers asked outside a job moves no count.
                 Some(Ok(
                     ProgressEvent::RunChanged { .. }
+                    | ProgressEvent::AnswersAwaited { .. }
                     | ProgressEvent::CostUpdated { .. }
                     | ProgressEvent::JobHoldChanged { .. },
                 )) => {}

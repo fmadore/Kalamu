@@ -26,6 +26,7 @@
 	import { ModelChoice, ModelRequest, readSetup } from '#lib/modelAsk.svelte.js';
 	import { IMAGES } from '#lib/newJobModels.js';
 	import { SourcePage } from '#lib/pdf.js';
+	import { cutOffText } from '#lib/pieces.js';
 	import { pageWidthFor, pixelsOf } from '#lib/regionReading.js';
 	import { onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
@@ -246,6 +247,9 @@
 				<figcaption class="muted">{r.answer}</figcaption>
 				<p class="text own-direction">{reading.answer}</p>
 			</figure>
+		{/if}
+		{#if reading.cut_off}
+			<p class="notice" role="note">{cutOffText(reading.cut_off, m)}</p>
 		{/if}
 		{#if target.kind === 'nowhere'}
 			<p class="notice" role="note">{r.nowhere}</p>

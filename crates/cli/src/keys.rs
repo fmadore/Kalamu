@@ -378,13 +378,7 @@ fn keyed_provider(shell: &Shell, asked: &str) -> Result<ProviderId, CliError> {
 }
 
 fn provider_name(shell: &Shell, id: &ProviderId) -> String {
-    shell
-        .engine
-        .catalog()
-        .providers
-        .iter()
-        .find(|p| p.id == *id)
-        .map_or_else(|| id.to_string(), |p| p.name.clone())
+    shell.engine.catalog().provider_name(id).to_string()
 }
 
 /// The key to save: typed unseen at a terminal, or read whole from the standard input (a pipe,

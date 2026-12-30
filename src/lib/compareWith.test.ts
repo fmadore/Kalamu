@@ -155,7 +155,9 @@ describe('what the researcher is told', () => {
 		expect(notes[2]).toBe(
 			'Gemini Old is no longer served by its provider: its results come only from what Kalamu kept.'
 		);
-		expect(notes[3]).toMatch(/^1 page read before is no longer kept, or lacks something: a model still served/);
+		expect(notes[3]).toMatch(
+			/^1 page read before is no longer kept, or lacks something: a model still served/
+		);
 		expect(costNotes(job, choice(), estimate({ read_again_pieces: 3 }), catalog, en)[2]).toBe(
 			'3 pages read before are no longer kept, or lack something: they will be read again with the earlier model, at that model’s price, on top of the price above.'
 		);

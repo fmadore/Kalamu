@@ -21,6 +21,7 @@ use kalamu_search::MeaningRequest;
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
+use super::answered::{wait_for_answer, written_by};
 use super::search::{Filters, open as open_search, wait};
 use super::themes::agree_to_send;
 use super::{Ctx, find};
@@ -577,7 +578,14 @@ fn answer(
     // A project kept on this computer was refused with the estimate.
     let provider: ProviderId = ask.provider.clone();
     agree_to_send(shell, &provider, "the passages found", allow_send, out)?;
-    let answer = wait(meaning.answer(project, ask)).map_err(refused)?;
+    let id = ask.id.clone();
+    let answer = wait_for_answer(
+        shell,
+        meaning.answer(project, ask),
+        || meaning.cancel_answer(&id),
+        out,
+    )?
+    .map_err(refused)?;
     for sentence in &answer.sentences {
         let sources: Vec<String> = sentence
             .quotes
@@ -589,6 +597,7 @@ fn answer(
     for passage in &answer.passages {
         out.note(format!("  [{}] {}", passage.number, passage.title));
     }
+    out.note(written_by(shell, &answer.written_by));
     out.say(
         format!(
             "Answer: {} sentence(s) checked, {} left out, cost {}{}",

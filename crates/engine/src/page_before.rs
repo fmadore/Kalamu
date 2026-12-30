@@ -24,7 +24,8 @@ use kalamu_media::OpenSource;
 
 use crate::check::AnswerCheck;
 use crate::in_flight::Reservation;
-use crate::piece::{Input, Outcome};
+use crate::piece::{Answer, Input, Outcome};
+use crate::served::AskedOf;
 use crate::{Engine, EngineError};
 
 /// Whether a set-up of `task` with this frozen prompt may read each page with the page before:
@@ -149,8 +150,12 @@ impl Engine {
             ..ProcessOutput::default()
         };
         let output = check.check(output).map_err(EngineError::Output)?;
-        let by = (&setup.provider, setup.model.as_str());
-        self.keep_answer(&key.0, by, output, settings, 0, None)?;
+        let answer = Answer {
+            output,
+            sent: settings,
+            duration_ms: 0,
+        };
+        self.keep_answer(&key.0, (&setup.provider, &setup.model), answer, None)?;
         state.status = PieceStatus::Done;
         state.clear_error();
         self.save(state, Some(String::new()))
@@ -221,15 +226,7 @@ impl Engine {
             let key = self.key_held(job.id, setup.id, state.cache_key.as_deref(), key);
             // The key its answer is kept under, when a cut-off answer is read again
             // ([`crate::served`]): the next page reads its page before there.
-            let (key, _) = self.served(
-                job.task,
-                &setup.provider,
-                &setup.model,
-                setup.options.reasoning.as_deref(),
-                &key,
-                self.digest_of(job.id, &setup.provider, &setup.model)
-                    .as_deref(),
-            )?;
+            let (key, _) = self.served_in(job.id, AskedOf::setup(job.task, setup), &key)?;
             if blank.contains(&state.piece) {
                 state.cache_key = Some(key.0.clone());
                 self.keep_blank(setup, &schema, before, &key, &mut state)?;

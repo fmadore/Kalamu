@@ -16,14 +16,16 @@
 use kalamu_core::fingerprint::sha256_hex;
 use kalamu_core::region_reading as reading;
 use kalamu_core::{
-    ApiKey, CacheKey, Job, JobSettings, JobStore, PieceRef, PieceState, PieceStatus, PreparedInput,
-    ProposalStatus, ReadingEffect, ReadingTarget, RegionAsk, RegionError, RegionReading,
-    RegionReadingError, Setup, SetupRequest, SourceFile, StopSignal, StoreError, Task, Timestamp,
+    CacheKey, Job, JobId, JobSettings, JobStore, PieceRef, PieceState, PieceStatus, PreparedInput,
+    ProposalStatus, ProviderId, ReadingEffect, ReadingTarget, RegionAsk, RegionError,
+    RegionReading, RegionReadingError, Setup, SetupRequest, SourceFile, SourceId, StopSignal,
+    StoreError, StoredResult, Task, Timestamp,
 };
 use kalamu_media::{Crop, MediaError, OpenSource, RegionRefusal};
 
-use crate::asked::{Asked, Call, PassageEstimate, Waiting};
+use crate::asked::{Asked, Call, Waiting};
 use crate::control::lock;
+use crate::single::AskEstimate;
 use crate::{Engine, EngineError};
 
 mod decide;
@@ -43,20 +45,27 @@ impl Asked for RegionReading {
         store.put_region_reading(self, effect)
     }
 
+    fn about(&self) -> (JobId, SourceId, &ProviderId) {
+        (self.ask.job_id, self.ask.source_id, &self.ask.provider)
+    }
+
     /// None: whatever the model read is stored, as a text extraction's is.
     fn refusal(&self, _answer: &str) -> Option<String> {
         None
     }
 
-    /// Offered when the model found text, failed when not.
-    fn answered(&mut self, text: &str) {
-        self.answered_at = Some(Timestamp::now());
+    /// Offered when the model found text, and said to be cut off when it stopped before its end;
+    /// failed when it found none.
+    fn answered(&mut self, answer: &StoredResult) {
+        let output = &answer.output;
+        self.cut_off = output.truncated.then_some(output.cut_reason);
+        let text = &output.text;
         if text.trim().is_empty() {
             self.status = ProposalStatus::Failed;
             self.error = Some(RegionReadingError::Empty.to_string());
         } else {
             self.status = ProposalStatus::Answered;
-            self.answer = Some(text.to_string());
+            self.answer = Some(text.clone());
         }
     }
 }
@@ -74,6 +83,14 @@ struct Planned {
     accepted: Vec<&'static str>,
     /// The piece a refusal the provider billed is charged to.
     charged: PieceState,
+}
+
+impl Planned {
+    /// The key of the reading of the picture cut, `input`.
+    fn key(&self, input: &PreparedInput) -> CacheKey {
+        let picture = sha256_hex(&input.bytes);
+        CacheKey::region(&self.setup, &self.settings.languages, &picture)
+    }
 }
 
 /// A store's "not found" for a region, as the region's own error.
@@ -261,23 +278,6 @@ impl Engine {
         Ok(input)
     }
 
-    /// The key of the region's reading. A first one that lost its tables is asked again, as a
-    /// page's is (`served.rs`).
-    fn region_key(
-        &self,
-        planned: &Planned,
-        input: &PreparedInput,
-    ) -> Result<CacheKey, EngineError> {
-        let (setup, languages) = (&planned.setup, &planned.settings.languages);
-        let key = CacheKey::region(setup, languages, &sha256_hex(&input.bytes));
-        let first = self.store.cached_result(&key)?;
-        Ok(if first.is_some_and(|first| first.lacks_a_table()) {
-            key.with_tables()
-        } else {
-            key
-        })
-    }
-
     /// What reading the region would cost: the picture cut, priced as the share of a page of a
     /// text extraction it covers (its picture, text and thinking; the instructions whole), as a
     /// job's estimate prices a page, and as a whole page for a model priced by the page; nothing
@@ -286,14 +286,14 @@ impl Engine {
     pub async fn region_reading_estimate(
         &self,
         ask: &RegionAsk,
-    ) -> Result<PassageEstimate, EngineError> {
+    ) -> Result<AskEstimate, EngineError> {
         let planned = self.plan_reading(ask)?;
         let input = self
             .cut_region(&planned, ask, &StopSignal::default())
             .await?;
-        let key = self.region_key(&planned, &input)?;
+        let key = planned.key(&input);
         let prompt = &planned.setup.prompt;
-        self.estimated(&ask.provider, &key, |catalog| {
+        self.estimated(TASK, &planned.setup, &key, |catalog| {
             let m = catalog.model(&ask.provider, &ask.model)?;
             let chars = prompt.text.len() + prompt.user_prompt.len();
             let work = kalamu_catalog::Workload {
@@ -319,20 +319,14 @@ impl Engine {
         self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
         self.check_consent(std::slice::from_ref(&ask.provider))?;
         let planned = self.plan_reading(&ask)?;
-        let api_key = self.ready_key(
-            &ask.provider,
-            &planned.setup.model,
-            &planned.settings.languages,
-        )?;
         let waiting = Waiting::new(&self.waiting.region_readings, &ask.id);
-        self.read_region(ask, planned, api_key, &waiting.stop).await
+        self.read_region(ask, planned, &waiting.stop).await
     }
 
     async fn read_region(
         &self,
         ask: RegionAsk,
         planned: Planned,
-        api_key: ApiKey,
         stop: &StopSignal,
     ) -> Result<RegionReading, EngineError> {
         let mut proposal = RegionReading {
@@ -341,7 +335,9 @@ impl Engine {
             prompt: planned.setup.prompt.clone(),
             request: Vec::new(),
             cache_key: String::new(),
+            written_by: None,
             answer: None,
+            cut_off: None,
             cost_usd: None,
             cached: false,
             error: None,
@@ -361,16 +357,8 @@ impl Engine {
             }
             Err(e) => return Err(e),
         };
-        let key = self.region_key(&planned, &input)?;
+        let key = planned.key(&input);
         proposal.cache_key = key.0.clone();
-        if self.store.cached_result(&key)?.is_none()
-            && self.month_ceiling_blocks(&ask.provider, &planned.setup.model)
-        {
-            return Err(EngineError::MonthCeiling);
-        }
-        if self.asked_or_cached(&mut proposal, &key)? {
-            return Ok(proposal);
-        }
         let Planned {
             mut job,
             setup,
@@ -386,9 +374,8 @@ impl Engine {
             charged,
             input,
             key,
-            api_key,
         };
-        self.call_raced(proposal, call, stop).await
+        self.answer_asked(proposal, call, stop).await
     }
 
     /// Stops waiting for a region's reading; nothing when it is not waiting.

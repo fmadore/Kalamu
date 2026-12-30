@@ -280,6 +280,8 @@ fn belongs(event: &ProgressEvent, id: JobId) -> bool {
         | ProgressEvent::JobHoldChanged { job_id }
         | ProgressEvent::JobFinished { job_id, .. }
         | ProgressEvent::ModelLoaded { job_id, .. } => *job_id == id,
-        ProgressEvent::StepStarted { .. } | ProgressEvent::RunChanged { .. } => false,
+        ProgressEvent::StepStarted { .. }
+        | ProgressEvent::RunChanged { .. }
+        | ProgressEvent::AnswersAwaited { .. } => false,
     }
 }

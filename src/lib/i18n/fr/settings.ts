@@ -376,7 +376,7 @@ export const settings: Messages['settings'] = {
 	hideRelease: 'Masquer jusqu’à la prochaine version',
 	storageTitle: 'Réponses conservées',
 	storageHint:
-		'Kalamu conserve chaque réponse donnée par un modèle : une page demandée de nouveau avec les mêmes réglages ne coûte rien. Le nettoyage supprime les réponses conservées des traitements que vous avez supprimés, pour libérer de la place sur le disque ; redemander l’une de ces pages serait de nouveau payant.',
+		'Kalamu conserve chaque réponse donnée par un modèle : redemander la même chose ne coûte rien. Le nettoyage supprime les réponses qu’aucun traitement ne détient, pour libérer de la place sur le disque : celles des traitements que vous avez supprimés, et celles que vos projets ont demandées hors d’un traitement (une synthèse, la préparation d’un entretien, une réponse à partir des passages trouvés). Redemander l’une d’elles serait de nouveau payant.',
 	clearUnused: 'Supprimer les résultats inutilisés',
 	clearUnusedBusy: 'Disponible quand aucun traitement n’est en cours.',
 	clearUnusedOk: 'Supprimer',
@@ -386,10 +386,9 @@ export const settings: Messages['settings'] = {
 			: `${answers} ${count === 1 ? 'réponse supprimée' : 'réponses supprimées'}, ${size} libérés.`,
 	setAside: (path: string) =>
 		`Vos paramètres n’ont pas pu être lus : Kalamu a démarré avec ses réglages par défaut. L’ancien fichier est conservé sous ${path}.`,
-	clearUnusedNothing:
-		'Rien à supprimer : chaque réponse conservée appartient à un traitement que vous avez gardé.',
+	clearUnusedNothing: 'Rien à supprimer : chaque réponse conservée est détenue par un traitement.',
 	clearUnusedAsk: (count: number, answers: string, bytes: number) =>
-		`Supprimer ${answers} ${count === 1 ? 'réponse conservée' : 'réponses conservées'} de traitements supprimés (${
+		`Supprimer ${answers} ${count === 1 ? 'réponse' : 'réponses'} qu’aucun traitement ne détient, synthèses et réponses de vos projets comprises (${
 			bytes < 1e6
 				? 'moins de 1 Mo'
 				: `environ ${
@@ -397,7 +396,7 @@ export const settings: Messages['settings'] = {
 							? `${new Intl.NumberFormat('fr', { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(bytes / 1e9)} Go`
 							: `${Math.round(bytes / 1e6)} Mo`
 					}`
-		}) ? Redemander les mêmes pages serait de nouveau payant.`
+		}) ? Redemander la même chose serait de nouveau payant.`
 };
 
 export const spending: Messages['spending'] = {
