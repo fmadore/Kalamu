@@ -246,13 +246,13 @@ test('a language the chosen model does not know names the models that do', async
 	await main.getByRole('radio', { name: 'Choose languages' }).check();
 	const box = main.getByRole('searchbox', { name: 'Type to find a language' });
 	const list = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
-	await box.fill('dioula');
+	await box.fill('wolof');
 	await expect(list).toHaveText(
-		'Dioula is not one of the languages of Whisper Large v3 Turbo. Choose Omnilingual ASR 1B for it.'
+		'Wolof is not one of the languages of Whisper Large v3 Turbo. Choose Omnilingual ASR 1B for it.'
 	);
 	// Nothing is taken with Enter; a name that is no language's is said as before.
 	await page.keyboard.press('Enter');
-	await expect(main.getByRole('button', { name: 'Remove Dioula' })).toHaveCount(0);
+	await expect(main.getByRole('button', { name: 'Remove Wolof' })).toHaveCount(0);
 	await box.fill('qwerty');
 	await expect(list).toHaveText('No language by that name.');
 });
