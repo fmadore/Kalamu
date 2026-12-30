@@ -65,11 +65,11 @@ export const settings: Messages['settings'] = {
 		'Choisissez votre type de document pour voir les modèles compatibles, la destination de vos données et le coût.',
 	welcomeOffline: 'Utiliser un modèle sur cet ordinateur',
 	welcomeOfflineHint:
-		'Gratuit, sans compte. Rien ne quitte votre ordinateur. Le modèle se télécharge une seule fois ; il est plus lent qu’un modèle en ligne.',
+		'Gratuit, sans compte. Rien ne quitte votre ordinateur. Le modèle se télécharge une seule fois ; il est plus lent qu’un modèle en ligne.',
 	welcomeKey: 'Ajouter la clé d’un service en ligne',
 	welcomeKeyHint:
 		'Plus rapide et souvent plus juste. Vous ouvrez un compte chez le fournisseur, qui facture ce que vous utilisez, et vos fichiers lui sont envoyés.',
-	welcomeGuide: 'Vous découvrez ces outils ? Le guide explique chaque étape.',
+	welcomeGuide: 'Vous découvrez ces outils ? Le guide explique chaque étape.',
 	welcome: {
 		startWith: 'Avec quoi commencez-vous ?',
 		intents: {
@@ -120,7 +120,7 @@ export const settings: Messages['settings'] = {
 		showWelcome: 'Afficher les choix de départ'
 	},
 	aboutGuide: 'Pas à pas, de l’installation de Kalamu à l’export des résultats vérifiés.',
-	aboutCite: 'Pour citer Kalamu dans une publication, indiquez la version ci-dessus et son DOI :',
+	aboutCite: 'Pour citer Kalamu dans une publication, indiquez la version ci-dessus et son DOI :',
 	keysTitle: 'Clés d’API',
 	keysHint: (keychain: string) =>
 		`Les clés sont conservées dans ${keychain} et envoyées seulement à leur fournisseur. Les fichiers vont directement de cet ordinateur au fournisseur que vous choisissez.`,
@@ -203,7 +203,7 @@ export const settings: Messages['settings'] = {
 			title: 'Transcription avec GigaAM Multilingual',
 			hint: 'Tourne sur le processeur. Il transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, les langues du Caucase et le russe, là où Whisper est faible ou échoue. Il ne sait pas prendre une liste de vocabulaire ni traduire en anglais.',
 			noEngine:
-				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner GigaAM : les installateurs et la version du Store le contiennent.',
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner GigaAM : les installateurs et la version du Store le contiennent.',
 			keywords:
 				'gigaam audio parole transcription enregistrement entretien asie centrale caucase kazakh kirghize ouzbek tadjik turkmène azéri russe',
 			cpu: speechCpu
@@ -228,7 +228,7 @@ export const settings: Messages['settings'] = {
 			title: 'Extraction de texte avec des modèles OCR',
 			hint: 'De petits modèles de vision entraînés à lire des pages. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais bien plus lentement : de quelques dizaines de secondes à plus d’une minute par page sur le processeur, plusieurs fois plus vite sur un processeur graphique. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne.',
 			noEngine:
-				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',
 			cpu: (missing: string) =>
 				`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
 			keywords: 'ocr htr vision numérisation scan manuscrit journal colonnes tableaux extraction'
@@ -237,7 +237,7 @@ export const settings: Messages['settings'] = {
 			title: 'Analyses avec des modèles de langue',
 			hint: 'Modèles de langue sélectionnés (Gemma 4, Qwen 4 et Sunflower 9B sous Apache 2.0, AfriqueQwen 8B sous CC BY 4.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées (Sunflower 9B et AfriqueQwen 8B ne lisent que des textes) ; pour analyser un PDF, extrayez d’abord son texte.',
 			noEngine:
-				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
 			cpu: (missing: string) =>
 				`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
 			keywords:
@@ -257,7 +257,7 @@ export const settings: Messages['settings'] = {
 			title: 'Recherche par le sens',
 			hint: 'Permet à la recherche d’un projet de trouver des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et dessine la carte de ses documents. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
 			noEngine:
-				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner la recherche par le sens hors ligne : les installateurs et la version du Store le contiennent.',
+				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner la recherche par le sens hors ligne : les installateurs et la version du Store le contiennent.',
 			cpu: (missing: string) =>
 				`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
 			keywords:
@@ -276,7 +276,7 @@ export const settings: Messages['settings'] = {
 			'HeOCR R8b (Apache 2.0). Les livres et journaux anciens en caractères hébraïques carrés se lisent mieux avec ces données qu’avec l’hébreu ; les numérisations et photographies de pages récentes, un peu moins bien. Elles n’écrivent pas les points-voyelles et ne lisent pas les lettres latines.'
 	},
 	ocrSpeed: (seconds: number, graphics: boolean) =>
-		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
+		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
 	ocrGraphics: (name: string) =>
 		`Faire tourner Whisper, les modèles OCR et les modèles de langue sur le processeur graphique (${name})`,
 	ocrGraphicsHint:
@@ -285,7 +285,7 @@ export const settings: Messages['settings'] = {
 	graphicsDeviceAuto: (name: string) => `Choisi par Kalamu (${name})`,
 	graphicsDeviceHint:
 		'Kalamu prend une carte graphique avant une puce graphique intégrée et, parmi les cartes, celle qui a le plus de mémoire ; choisissez-en une autre pour laisser celle-ci libre, ou quand l’autre est plus rapide. Le changement s’applique dès la page, l’enregistrement ou la requête suivants. Si la carte choisie n’est plus trouvée, Kalamu revient à son propre choix.',
-	ocrNotTimed: 'Pas encore mesuré sur cet ordinateur : les premières pages lues le diront.',
+	ocrNotTimed: 'Pas encore mesuré sur cet ordinateur : les premières pages lues le diront.',
 	/** Beside Mistral 5 Nano in the language models section: its licence is not a free one. */
 	llmLicence: (name: string) =>
 		`Licence non libre (Mistral 5 Nano) : Mistral le publie sous la ${name}. Tout le monde peut s’en servir pour la recherche, l’enseignement ou tout autre travail, sauf qu’une licence commerciale de Mistral est requise pour une activité de modèle en tant que service (Model as a Service) ou pour une organisation dont le chiffre d’affaires cumulé, filiales comprises, dépasse 1 milliard de dollars américains sur 12 mois consécutifs. Kalamu ne distribue pas le modèle : il est téléchargé depuis Hugging Face (ggml-org), sous cette licence. Gemma 4 et Qwen 4 sont sous Apache 2.0, et AfriqueQwen 8B sous CC BY 4.0.`,
@@ -340,7 +340,7 @@ export const settings: Messages['settings'] = {
 	catalogRefresh: 'Chercher une liste de modèles à jour',
 	catalogAuto: 'Vérifier au démarrage',
 	catalogRefused:
-		'La dernière liste de modèles publiée par Kalamu contient des erreurs : elle n’est pas utilisée. Kalamu garde la liste ci-dessus.',
+		'La dernière liste de modèles publiée par Kalamu contient des erreurs : elle n’est pas utilisée. Kalamu garde la liste ci-dessus.',
 	catalogNote:
 		'Les prix sont en dollars américains, tirés de la liste que publie chaque fournisseur à la date ci-dessus. Ils changent : Kalamu n’affiche donc que des estimations. Un modèle marqué « préversion » peut changer ou être retiré.',
 	appearanceTitle: 'Apparence et langue',
@@ -401,7 +401,7 @@ export const settings: Messages['settings'] = {
 
 export const spending: Messages['spending'] = {
 	title: 'Dépenses',
-	lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont fixés par les fournisseurs en dollars américains ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
+	lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont fixés par les fournisseurs en dollars américains ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
 	currencyTitle: 'Devise',
 	currency: 'Devise d’affichage',
 	currencyHintUsd:
@@ -414,7 +414,7 @@ export const spending: Messages['spending'] = {
 		'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’une chaîne de traitement, la suite d’un échantillon. Vide : aucun.',
 	monthCeiling: (code: string) => `Arrêter tout travail dans un mois à (${code})`,
 	monthCeilingHint:
-		'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
+		'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 	pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
 	pastEstimateHint:
 		'Un traitement qui a coûté la moitié de plus que son estimation, et au moins dix cents de plus, se met en pause et dit pourquoi. Reprendre le laisse continuer.',
@@ -434,7 +434,7 @@ export const spending: Messages['spending'] = {
 	unpricedNote:
 		'Les appels sur cet ordinateur, à un moteur de Kalamu ou à un serveur personnel installé là sans prix, ne coûtent rien et sont comptés à part. Les appels à un serveur personnel sur le réseau sans prix sont « sans prix » : ils sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
 	earlierNote: (day: string) =>
-		`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
+		`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
 	nothing: 'Aucune dépense pour l’instant.',
 	export: 'Exporter en tableur…',
 	exportTitle:
@@ -443,20 +443,20 @@ export const spending: Messages['spending'] = {
 	exported: 'Dépenses exportées.',
 	ceiling: (code: string) => `Arrêter à (${code})`,
 	ceilingHint:
-		'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
+		'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
 	ceilingAnalysis:
 		'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
 	ceilingNotice: (limit: string, spent: string) =>
-		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
+		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
 	newCeiling: (code: string) => `Nouveau plafond (${code})`,
 	resumeWith: 'Reprendre avec ce plafond',
 	resumeWithout: 'Reprendre sans plafond',
 	ceilingAbove: (spent: string) =>
 		`Fixez un plafond supérieur à ${spent}, ce que le traitement a déjà coûté.`,
 	pastEstimateNotice: (estimate: string, spent: string) =>
-		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
+		`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
 	monthNotice: (limit: string, spent: string) =>
-		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
+		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
 	monthWithBatchesNotice: (limit: string, spent: string, batches: string) =>
 		`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, et les lots d’autres traitements, envoyés et pas encore revenus, sont estimés à ${batches} ; ensemble, ils atteignent le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, reprenez une fois ces lots revenus, ou relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
 	newMonthCeiling: (code: string) => `Nouveau plafond mensuel (${code})`,
@@ -470,13 +470,13 @@ export const spending: Messages['spending'] = {
 
 export const database: Messages['database'] = {
 	title: 'Copies de sécurité',
-	hint: 'Kalamu garde des copies de sa base de données, qui contient vos traitements, vos corrections, vos projets et les réponses que vous avez payées : une chaque jour où vous ouvrez Kalamu, les trois dernières étant gardées, et une avant qu’une mise à jour ne la modifie. Elles restent sur cet ordinateur, dans ce dossier :',
+	hint: 'Kalamu garde des copies de sa base de données, qui contient vos traitements, vos corrections, vos projets et les réponses que vous avez payées : une chaque jour où vous ouvrez Kalamu, les trois dernières étant gardées, et une avant qu’une mise à jour ne la modifie. Elles restent sur cet ordinateur, dans ce dossier :',
 	show: {
 		windows: 'Afficher dans l’Explorateur de fichiers',
 		macos: 'Afficher dans le Finder',
 		linux: 'Afficher dans le gestionnaire de fichiers'
 	},
-	none: 'Aucune copie pour l’instant : la première est faite peu après l’ouverture de Kalamu.',
+	none: 'Aucune copie pour l’instant : la première est faite peu après l’ouverture de Kalamu.',
 	listLabel: 'Copies gardées',
 	kinds: {
 		daily: 'Copie du jour',
@@ -486,102 +486,102 @@ export const database: Messages['database'] = {
 	},
 	line: (date: string, kind: string, size: string) => `${date} · ${kind} · ${size}`,
 	setAsideHint:
-		'Un fichier mis de côté est votre base de données telle qu’elle était quand une copie a pris sa place, ou quand elle ne pouvait pas être lue. Kalamu ne l’efface jamais : vous pouvez l’effacer vous-même quand vous n’en avez plus besoin.',
+		'Un fichier mis de côté est votre base de données telle qu’elle était quand une copie a pris sa place, ou quand elle ne pouvait pas être lue. Kalamu ne l’efface jamais : vous pouvez l’effacer vous-même quand vous n’en avez plus besoin.',
 	open: 'Ouvrir cette copie…',
 	openBusy: 'Disponible quand aucun traitement n’est en cours.',
 	openAsk: (date: string) =>
-		`Ouvrir la copie du ${date} à la place de votre base de données ? Kalamu va redémarrer. Votre base telle qu’elle est maintenant est gardée dans le dossier des copies, rien n’est donc effacé, mais ce que vous avez fait après le ${date} n’apparaîtra pas.`,
+		`Ouvrir la copie du ${date} à la place de votre base de données ? Kalamu va redémarrer. Votre base telle qu’elle est maintenant est gardée dans le dossier des copies, rien n’est donc effacé, mais ce que vous avez fait après le ${date} n’apparaîtra pas.`,
 	openOk: 'Ouvrir et redémarrer',
 	skipped: (free: string) =>
-		`Aucune copie n’a été faite cette fois : il serait resté trop peu de place libre sur le disque (${free} libres). Libérez de la place pour que Kalamu puisse de nouveau faire des copies.`,
+		`Aucune copie n’a été faite cette fois : il serait resté trop peu de place libre sur le disque (${free} libres). Libérez de la place pour que Kalamu puisse de nouveau faire des copies.`,
 	damaged:
 		'Kalamu a trouvé un problème dans sa base de données peu après son ouverture. Ouvrez la copie la plus récente ci-dessous pour revenir à elle.',
 	damagedAsk: (date: string) =>
-		`Kalamu a trouvé un problème dans sa base de données. Ouvrir à sa place la copie du ${date} ? Kalamu va redémarrer. Le fichier abîmé est gardé dans le dossier des copies, rien n’est donc effacé, mais ce que vous avez fait après le ${date} n’apparaîtra pas.`,
+		`Kalamu a trouvé un problème dans sa base de données. Ouvrir à sa place la copie du ${date} ? Kalamu va redémarrer. Le fichier abîmé est gardé dans le dossier des copies, rien n’est donc effacé, mais ce que vous avez fait après le ${date} n’apparaîtra pas.`,
 	damagedNoCopy:
-		'Kalamu a trouvé un problème dans sa base de données, et il n’en existe encore aucune copie. Exportez dès maintenant ce qui compte pour vous ; les journaux de Kalamu en disent plus.',
+		'Kalamu a trouvé un problème dans sa base de données, et il n’en existe encore aucune copie. Exportez dès maintenant ce qui compte pour vous ; les journaux de Kalamu en disent plus.',
 	later: 'Pas maintenant',
 	restored: (date: string) =>
 		`La copie du ${date} est ouverte à la place de votre base de données. La base qu’elle remplace est gardée dans le dossier des copies.`,
 	restoreFailed:
-		'La copie choisie n’a pas pu être ouverte : Kalamu a donc ouvert votre base de données telle qu’elle était. Les journaux de Kalamu disent pourquoi.',
+		'La copie choisie n’a pas pu être ouverte : Kalamu a donc ouvert votre base de données telle qu’elle était. Les journaux de Kalamu disent pourquoi.',
 	startedEmpty:
-		'Votre base de données n’a pas pu être lue : Kalamu a donc démarré avec une liste vide. Le fichier abîmé est gardé dans le dossier des copies.',
+		'Votre base de données n’a pas pu être lue : Kalamu a donc démarré avec une liste vide. Le fichier abîmé est gardé dans le dossier des copies.',
 	unreadable: (names: string, count: number) =>
 		count === 1
-			? `Un traitement n’a pas pu être lu par cette version de Kalamu ; il n’apparaît donc pas dans la liste : ${names}. Il est gardé tel quel ; une version plus récente de Kalamu pourra peut-être le lire.`
-			: `${count} traitements n’ont pas pu être lus par cette version de Kalamu ; ils n’apparaissent donc pas dans la liste : ${names}. Ils sont gardés tels quels ; une version plus récente de Kalamu pourra peut-être les lire.`
+			? `Un traitement n’a pas pu être lu par cette version de Kalamu ; il n’apparaît donc pas dans la liste : ${names}. Il est gardé tel quel ; une version plus récente de Kalamu pourra peut-être le lire.`
+			: `${count} traitements n’ont pas pu être lus par cette version de Kalamu ; ils n’apparaissent donc pas dans la liste : ${names}. Ils sont gardés tels quels ; une version plus récente de Kalamu pourra peut-être les lire.`
 };
 
 export const secondPlace: Messages['secondPlace'] = {
 	title: 'Une copie à un second endroit',
-	hint: 'Ces copies sont sur cet ordinateur : s’il est perdu, volé ou en panne, elles disparaissent avec lui. Kalamu peut aussi mettre la copie la plus récente dans un dossier de votre choix : un dossier que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise, ou une clé USB.',
+	hint: 'Ces copies sont sur cet ordinateur : s’il est perdu, volé ou en panne, elles disparaissent avec lui. Kalamu peut aussi mettre la copie la plus récente dans un dossier de votre choix : un dossier que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise, ou une clé USB.',
 	choose: 'Garder aussi une copie dans un autre dossier…',
 	refused: {
 		not_absolute: 'Choisissez un dossier.',
 		missing: 'Ce dossier est introuvable. Choisissez-en un autre.',
 		inside_data:
-			'Ce dossier se trouve dans le dossier de données de Kalamu : il serait perdu lui aussi avec cet ordinateur. Choisissez-en un autre.',
+			'Ce dossier se trouve dans le dossier de données de Kalamu : il serait perdu lui aussi avec cet ordinateur. Choisissez-en un autre.',
 		redirected:
 			'Ce dossier fait partie de l’espace que cet ordinateur réserve à Kalamu, qu’aucun service ne synchronise. Choisissez-en un autre.'
 	},
 	keptHere: (names: string, count: number) =>
 		count === 1
-			? `Le projet ${names} est gardé sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`
-			: `Les projets ${names} sont gardés sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`,
+			? `Le projet ${names} est gardé sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`
+			: `Les projets ${names} sont gardés sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`,
 	askWhere: (folder: string) =>
-		`Chaque jour où vous ouvrez Kalamu, il mettra la copie la plus récente de votre base de données dans ce dossier, et supprimera celle qu’il y avait mise avant :\n\n${folder}`,
+		`Chaque jour où vous ouvrez Kalamu, il mettra la copie la plus récente de votre base de données dans ce dossier, et supprimera celle qu’il y avait mise avant :\n\n${folder}`,
 	askService: (service: string) =>
-		`${service} synchronise ce dossier : la copie sera donc aussi conservée sur les serveurs de ${service}.`,
+		`${service} synchronise ce dossier : la copie sera donc aussi conservée sur les serveurs de ${service}.`,
 	askUnnamed:
-		'Un service en ligne synchronise ce dossier : la copie sera donc aussi conservée sur ses serveurs.',
+		'Un service en ligne synchronise ce dossier : la copie sera donc aussi conservée sur ses serveurs.',
 	askMaybe: (service: string) =>
 		`${service} synchronise peut-être ce dossier, si vous l’avez activé. La copie sera alors aussi conservée sur ses serveurs.`,
 	askUnknown:
 		'Kalamu ne peut pas savoir si un service synchronise ce dossier. S’il se trouve sur le disque de cet ordinateur et que rien ne le synchronise, la copie sera perdue avec l’ordinateur.',
 	askWhat:
-		'La copie contient tout : le texte de vos sources, vos transcriptions et vos corrections, vos projets et votre dictionnaire.',
+		'La copie contient tout : le texte de vos sources, vos transcriptions et vos corrections, vos projets et votre dictionnaire.',
 	ok: 'Garder une copie là',
 	sending: 'Kalamu y met la copie la plus récente…',
 	done: 'Une copie est désormais gardée là aussi.',
 	chosenNoCopy: (why: string) => `Kalamu mettra désormais ses copies dans ce dossier. ${why}`,
-	on: 'La copie la plus récente est aussi gardée dans ce dossier :',
-	there: (date: string, size: string) => `Copie présente : ${date} · ${size}`,
-	noneYet: 'Pas encore de copie : la prochaine y sera mise peu après l’ouverture de Kalamu.',
+	on: 'La copie la plus récente est aussi gardée dans ce dossier :',
+	there: (date: string, size: string) => `Copie présente : ${date} · ${size}`,
+	noneYet: 'Pas encore de copie : la prochaine y sera mise peu après l’ouverture de Kalamu.',
 	unreachable:
-		'Ce dossier est inaccessible pour le moment (un disque débranché, ou un service déconnecté) : aucune copie n’y a été mise. Kalamu réessaiera à sa prochaine ouverture.',
+		'Ce dossier est inaccessible pour le moment (un disque débranché, ou un service déconnecté) : aucune copie n’y a été mise. Kalamu réessaiera à sa prochaine ouverture.',
 	skipped: (needed: string, free: string) =>
-		`Aucune copie n’y a été mise : son disque doit garder 1 Go libre en plus de la copie (${needed}), et n’a que ${free} libres.`,
+		`Aucune copie n’y a été mise : son disque doit garder 1 Go libre en plus de la copie (${needed}), et n’a que ${free} libres.`,
 	failed:
-		'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
+		'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
 	earlierLeft:
 		'Une copie plus ancienne que Kalamu y avait mise n’a pas encore pu être supprimée (son service de synchronisation l’utilise peut-être encore). Kalamu réessaiera à sa prochaine ouverture.',
 	heldBack: (names: string, count: number) =>
 		count === 1
-			? `Aucune copie n’y est mise tant que le projet ${names} est gardé sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`
-			: `Aucune copie n’y est mise tant que les projets ${names} sont gardés sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`,
+			? `Aucune copie n’y est mise tant que le projet ${names} est gardé sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`
+			: `Aucune copie n’y est mise tant que les projets ${names} sont gardés sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`,
 	stop: 'Ne plus garder de copie là',
 	stopAsk: (folder: string) =>
-		`Ne plus mettre de copies dans ${folder} ? La copie déjà présente reste : supprimez-la vous-même si vous ne voulez plus qu’elle y soit.`,
+		`Ne plus mettre de copies dans ${folder} ? La copie déjà présente reste : supprimez-la vous-même si vous ne voulez plus qu’elle y soit.`,
 	stopOk: 'Arrêter',
 	bringIn: 'Ouvrir une copie venue d’un autre dossier…',
 	bringInHint:
-		'Sur un nouvel ordinateur, ou après une perte : ouvrez la copie que vous avez gardée dans un autre dossier. Kalamu la vérifie avant de proposer de l’ouvrir.',
+		'Sur un nouvel ordinateur, ou après une perte : ouvrez la copie que vous avez gardée dans un autre dossier. Kalamu la vérifie avant de proposer de l’ouvrir.',
 	bringing: 'Vérification de la copie…',
 	bringRefused: {
 		not_kalamu: 'Ce fichier n’est pas une copie de la base de données de Kalamu.',
 		newer:
 			'Cette copie a été faite par une version plus récente de Kalamu. Mettez Kalamu à jour, puis ouvrez-la de nouveau.',
 		damaged:
-			'Cette copie ne peut pas être lue en entier : elle n’est peut-être pas encore complètement téléchargée, ou elle est abîmée. Réessayez quand votre service aura fini de la synchroniser, ou choisissez une autre copie.',
+			'Cette copie ne peut pas être lue en entier : elle n’est peut-être pas encore complètement téléchargée, ou elle est abîmée. Réessayez quand votre service aura fini de la synchroniser, ou choisissez une autre copie.',
 		too_little_room: (needed: string, free: string) =>
-			`Il n’y a pas assez de place libre pour faire venir cette copie : elle occupe ${needed}, et 1 Go doit rester libre en plus (${free} libres).`
+			`Il n’y a pas assez de place libre pour faire venir cette copie : elle occupe ${needed}, et 1 Go doit rester libre en plus (${free} libres).`
 	}
 };
 
 export const storage: Messages['storage'] = {
 	title: 'Stockage',
-	hint: 'Tout ce que Kalamu garde est dans son dossier des données, sur cet ordinateur :',
+	hint: 'Tout ce que Kalamu garde est dans son dossier des données, sur cet ordinateur :',
 	show: {
 		windows: 'Afficher dans l’Explorateur de fichiers',
 		macos: 'Afficher dans le Finder',
@@ -610,25 +610,25 @@ export const storage: Messages['storage'] = {
 	},
 	costs: {
 		models:
-			'Supprimez un modèle dans Paramètres › Modèles hors ligne ; le télécharger de nouveau ne coûte que le temps.',
+			'Supprimez un modèle dans Paramètres › Modèles hors ligne ; le télécharger de nouveau ne coûte que le temps.',
 		originals:
 			'Supprimés avec le projet qui les a apportés. Ses traitements indiquent alors ces fichiers comme manquants.',
 		job_database:
-			'Votre travail : jamais vidé ici. Supprimer les résultats inutilisés, plus bas, le réduit ; supprimer un traitement efface ses corrections.',
+			'Votre travail : jamais vidé ici. Supprimer les résultats inutilisés, plus bas, le réduit ; supprimer un traitement efface ses corrections.',
 		frozen:
-			'Gardés : les traitements qui les lisent ne trouveraient plus leur texte. Supprimés à la désinstallation de Kalamu.',
-		libraries: 'Gardées : les traitements qui les lisent ne trouveraient plus leurs pages.',
+			'Gardés : les traitements qui les lisent ne trouveraient plus leur texte. Supprimés à la désinstallation de Kalamu.',
+		libraries: 'Gardées : les traitements qui les lisent ne trouveraient plus leurs pages.',
 		search_index:
-			'Refait à partir de vos résultats, sur cet ordinateur et sans frais : Préparer à nouveau le texte, dans la recherche d’un projet.',
+			'Refait à partir de vos résultats, sur cet ordinateur et sans frais : Préparer à nouveau le texte, dans la recherche d’un projet.',
 		vectors:
-			'Refaite seulement en envoyant de nouveau le texte à vectoriser, ce qui est de nouveau payant : gardée sauf si vous supprimez la préparation d’un projet.',
+			'Refaite seulement en envoyant de nouveau le texte à vectoriser, ce qui est de nouveau payant : gardée sauf si vous supprimez la préparation d’un projet.',
 		safety_copies:
 			'Les trois dernières copies du jour et une d’avant une mise à jour sont gardées et remplacées d’elles-mêmes. Un fichier mis de côté peut être supprimé quand vous n’en avez plus besoin.',
 		logs: 'Supprimés d’eux-mêmes après trente jours.',
 		working:
-			'Les copies d’enregistrements converties pour l’écoute sont refaites à la lecture ; le reste est supprimé une fois le travail fini.',
+			'Les copies d’enregistrements converties pour l’écoute sont refaites à la lecture ; le reste est supprimé une fois le travail fini.',
 		other:
-			'Peu de place : vos paramètres, prompts, configurations, chaînes de traitement et les données propres à la fenêtre.'
+			'Peu de place : vos paramètres, prompts, configurations, chaînes de traitement et les données propres à la fenêtre.'
 	},
 	clearListening: 'Vider les copies pour l’écoute',
 	clearListeningDone: (size: string) => `${size} libérés.`,
@@ -640,45 +640,45 @@ export const storage: Messages['storage'] = {
 	moveStoreBuild:
 		'Le Kalamu du Mac App Store garde ses données dans le dossier que macOS lui donne, qu’il ne peut pas déplacer. La copie installée depuis l’image disque de Kalamu le peut.',
 	moveAsk: (to: string, size: string, free: string) =>
-		`Copier ${size} dans ${to} ? Ce disque a ${free} libres. Kalamu vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture ; d’ici là rien ne change, et vous pouvez annuler.`,
+		`Copier ${size} dans ${to} ? Ce disque a ${free} libres. Kalamu vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture ; d’ici là rien ne change, et vous pouvez annuler.`,
 	moveWarning: (service: string) =>
-		`${service} synchronise peut-être ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui, sauf si vous savez qu’il n’est pas synchronisé.`,
+		`${service} synchronise peut-être ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui, sauf si vous savez qu’il n’est pas synchronisé.`,
 	moveOk: 'Copier',
 	refused: {
 		not_absolute: 'Choisissez un dossier.',
 		same: 'C’est déjà le dossier des données.',
-		inside_current: 'Ce dossier est dans le dossier des données : choisissez-en un ailleurs.',
-		holds_current: 'Ce dossier contient le dossier des données : choisissez-en un ailleurs.',
+		inside_current: 'Ce dossier est dans le dossier des données : choisissez-en un ailleurs.',
+		holds_current: 'Ce dossier contient le dossier des données : choisissez-en un ailleurs.',
 		synced: (service: string | null) =>
-			`${service ?? 'Un service en ligne'} synchronise ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui.`,
+			`${service ?? 'Un service en ligne'} synchronise ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui.`,
 		redirected:
-			'Windows réserve ce dossier aux applications du Microsoft Store et le supprime avec elles : choisissez un dossier hors d’AppData.',
+			'Windows réserve ce dossier aux applications du Microsoft Store et le supprime avec elles : choisissez un dossier hors d’AppData.',
 		moved_from: (folder: string) =>
-			`${folder} est l’endroit où se trouvaient les données de Kalamu avant leur déplacement, laissé tel quel. Pour revenir à cet endroit, renommez ce dossier ou déplacez-le ailleurs (gardez-le tant que vous n’êtes pas sûr de ne plus en avoir besoin : ce qui y a été fait pendant que le dossier déplacé était introuvable n’est que là), puis choisissez de nouveau cet endroit. Kalamu y copie le dossier des données en usage et l’utilise dès sa prochaine ouverture.`,
+			`${folder} est l’endroit où se trouvaient les données de Kalamu avant leur déplacement, laissé tel quel. Pour revenir à cet endroit, renommez ce dossier ou déplacez-le ailleurs (gardez-le tant que vous n’êtes pas sûr de ne plus en avoir besoin : ce qui y a été fait pendant que le dossier déplacé était introuvable n’est que là), puis choisissez de nouveau cet endroit. Kalamu y copie le dossier des données en usage et l’utilise dès sa prochaine ouverture.`,
 		not_empty: (folder: string) =>
-			`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
+			`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
 		too_little_room: (needed: string, free: string) =>
-			`Ce disque a ${free} libres ; la copie demande ${needed}, un gigaoctet de marge compris.`,
+			`Ce disque a ${free} libres ; la copie demande ${needed}, un gigaoctet de marge compris.`,
 		unreachable: (detail: string) => `Ce dossier est inaccessible (${detail}).`,
 		unreadable: (path: string, detail: string) =>
-			`${path} ne peut pas être lu (${detail}) : un déplacement le laisserait derrière. Rien n’a été déplacé : rendez-le lisible, ou supprimez-le si vous n’en avez plus besoin, puis réessayez.`
+			`${path} ne peut pas être lu (${detail}) : un déplacement le laisserait derrière. Rien n’a été déplacé : rendez-le lisible, ou supprimez-le si vous n’en avez plus besoin, puis réessayez.`
 	},
 	copying: (done: string, total: string, files: string, totalFiles: string) =>
-		`Copie et vérification : ${done} sur ${total}, ${files} fichiers sur ${totalFiles}…`,
+		`Copie et vérification : ${done} sur ${total}, ${files} fichiers sur ${totalFiles}…`,
 	stop: 'Arrêter',
 	copied: (to: string) => `Copié et vérifié. Kalamu utilise ${to} dès sa prochaine ouverture.`,
 	restart: 'Redémarrer maintenant',
 	cancelMove: 'Annuler le déplacement',
 	stopped: 'La copie a été arrêtée et supprimée. Rien n’a changé.',
 	copyFailed: (reason: string) =>
-		`La copie a échoué et a été supprimée ; rien n’a changé. (${reason})`,
+		`La copie a échoué et a été supprimée ; rien n’a changé. (${reason})`,
 	copyFull: 'Ce disque s’est rempli pendant la copie, qui a été supprimée. Rien n’a changé.',
 	movedFrom: (from: string) =>
-		`Le dossier des données a été déplacé à l’ouverture de Kalamu. L’ancien dossier, ${from}, est resté tel quel : supprimez-le une fois vérifié que votre travail est bien ici.`,
+		`Le dossier des données a été déplacé à l’ouverture de Kalamu. L’ancien dossier, ${from}, est resté tel quel : supprimez-le une fois vérifié que votre travail est bien ici.`,
 	previous: (from: string) =>
 		`L’ancien dossier des données, ${from}, n’est plus utilisé. Vous pouvez le supprimer.`,
 	failed: (to: string) =>
-		`Le déplacement vers ${to} n’a pas pu être terminé à l’ouverture de Kalamu : l’ancien dossier reste utilisé et la copie a été supprimée. Les journaux de Kalamu disent pourquoi.`,
+		`Le déplacement vers ${to} n’a pas pu être terminé à l’ouverture de Kalamu : l’ancien dossier reste utilisé et la copie a été supprimée. Les journaux de Kalamu disent pourquoi.`,
 	missing: (folder: string) =>
 		`Le dossier des données déplacé, ${folder}, était introuvable à l’ouverture de Kalamu, qui s’est donc ouvert avec le dossier de cet ordinateur. Branchez son disque et redémarrez Kalamu pour l’utiliser de nouveau.`
 };

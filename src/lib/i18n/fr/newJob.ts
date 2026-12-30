@@ -250,7 +250,7 @@ export const newJob: Messages['newJob'] = {
 		one: { top: 'Le plus puissant', balanced: 'Équilibré', light: 'Léger' },
 		local: 'Sur cet ordinateur',
 		servers: 'Autres serveurs',
-		noKey: (provider: string) => `Pas encore de clé ${provider} : ajoutez-en une dans Paramètres.`
+		noKey: (provider: string) => `Pas encore de clé ${provider} : ajoutez-en une dans Paramètres.`
 	},
 	modelLanguages: (n: number) =>
 		n === 1 ? 'La seule langue qu’il prend en charge' : `Les ${n} langues qu’il prend en charge`,
@@ -320,7 +320,7 @@ export const newJob: Messages['newJob'] = {
 		separate_hint: 'Chaque image est un document à part, avec ses propres fichiers de résultat.',
 		one: 'Les pages d’un seul document',
 		one_hint:
-			'Les images sont les pages d’un même document : lues dans l’ordre ci-dessous et enregistrées en un seul résultat.',
+			'Les images sont les pages d’un même document : lues dans l’ordre ci-dessous et enregistrées en un seul résultat.',
 		name: 'Nom du document',
 		nameHint: 'Les fichiers de résultat portent ce nom, dans le dossier de la première page.',
 		order: 'Ordre des pages',
@@ -341,14 +341,14 @@ export const newJob: Messages['newJob'] = {
 		label: (n: number, name: string) => `Libellé de la page ${n} (${name})`,
 		labelPlaceholder: 'Libellé',
 		labelsHint:
-			'Un libellé désigne la page dans la relecture et les fichiers de résultat à la place de son numéro : f. 12v, p. iii, pl. 4. Laissez-le vide pour garder le numéro.',
+			'Un libellé désigne la page dans la relecture et les fichiers de résultat à la place de son numéro : f. 12v, p. iii, pl. 4. Laissez-le vide pour garder le numéro.',
 		labelsHintLibrary:
-			'Les libellés de la bibliothèque sont affichés en grisé ; ils désignent les pages une fois saisis ou repris.',
+			'Les libellés de la bibliothèque sont affichés en grisé ; ils désignent les pages une fois saisis ou repris.',
 		labelsAfter: (name: string) => `Numéroter les pages après ${name} à partir de son libellé`,
 		labelsAfterShort: 'Numéroter les pages suivantes',
 		labelsCounted: (n: number) => (n === 1 ? '1 page libellée.' : `${n} pages libellées.`),
 		labelsNotCounted: (label: string) =>
-			`Kalamu ne peut pas poursuivre à partir de « ${label} » : terminez le libellé par un nombre, un folio comme 12v ou un chiffre romain comme iii.`,
+			`Kalamu ne peut pas poursuivre à partir de « ${label} » : terminez le libellé par un nombre, un folio comme 12v ou un chiffre romain comme iii.`,
 		libraryLabels: 'Reprendre les libellés de la bibliothèque',
 		clearLabels: 'Effacer les libellés',
 		labelsCleared: 'Libellés effacés.',
@@ -385,12 +385,12 @@ export const newJob: Messages['newJob'] = {
 	notDownloaded: 'Ce modèle hors ligne n’a pas encore été téléchargé.',
 	cannotRunHere: 'Ce modèle ne peut pas fonctionner sur cet ordinateur.',
 	cannotRunHereStart: (model: string) =>
-		`${model} ne peut pas fonctionner sur cet ordinateur : choisissez un autre modèle.`,
+		`${model} ne peut pas fonctionner sur cet ordinateur : choisissez un autre modèle.`,
 	diarisationNotDownloaded:
 		'L’identification des locuteurs n’a pas encore été téléchargée. Téléchargez-la dans Paramètres, ou décochez Identifier les locuteurs pour transcrire sans locuteurs.',
 	openSettings: 'Le télécharger dans Paramètres',
 	notDownloadedStart: (model: string) =>
-		`${model} n’est pas encore sur cet ordinateur : téléchargez-le dans Paramètres › Modèles hors ligne, ou choisissez un autre modèle.`,
+		`${model} n’est pas encore sur cet ordinateur : téléchargez-le dans Paramètres › Modèles hors ligne, ou choisissez un autre modèle.`,
 	timestamps: 'Horodatage',
 	translate: 'L’écrire en anglais',
 	translateHint:
@@ -398,16 +398,16 @@ export const newJob: Messages['newJob'] = {
 	glossary: {
 		title: 'Glossaire',
 		placeholder: 'medersa | médersa = madrasa\nTidjaniya = Tijāniyya',
-		hint: 'Facultatif : des termes et des noms avec la traduction à employer, un par ligne ; une barre sépare les graphies d’un même terme. Chaque page n’est envoyée qu’avec les termes qui s’y trouvent, et un terme modifié ensuite ne fait retraduire que les pages qui le contiennent.',
+		hint: 'Facultatif : des termes et des noms avec la traduction à employer, un par ligne ; une barre sépare les graphies d’un même terme. Chaque page n’est envoyée qu’avec les termes qui s’y trouvent, et un terme modifié ensuite ne fait retraduire que les pages qui le contiennent.',
 		terms: (n: number) => (n < 2 ? `${n} terme.` : `${n} termes.`),
 		fromProject: (language: string) => `Ajouter les traductions de ce projet (${language})`,
 		noTranslations: (language: string) =>
-			`Le dictionnaire de ce projet n’a encore aucune traduction dans cette langue (${language}) : ouvrez une entrée de son dictionnaire et donnez-en une.`
+			`Le dictionnaire de ce projet n’a encore aucune traduction dans cette langue (${language}) : ouvrez une entrée de son dictionnaire et donnez-en une.`
 	},
 	vocabulary: {
 		title: 'Noms et mots à orthographier',
 		placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',
-		hint: 'Personnes, lieux et termes tels que vous les écrivez, un par ligne. Le modèle les reçoit avec chaque partie de l’enregistrement et les écrit ainsi quand il les entend. Whisper, sur cet ordinateur, en prend les soixante premiers environ ; GPT Transcribe les reçoit avec l’enregistrement, sur les serveurs d’OpenAI, et Voxtral sur ceux de Mistral, les 6 000 premiers caractères environ.',
+		hint: 'Personnes, lieux et termes tels que vous les écrivez, un par ligne. Le modèle les reçoit avec chaque partie de l’enregistrement et les écrit ainsi quand il les entend. Whisper, sur cet ordinateur, en prend les soixante premiers environ ; GPT Transcribe les reçoit avec l’enregistrement, sur les serveurs d’OpenAI, et Voxtral sur ceux de Mistral, les 6 000 premiers caractères environ.',
 		fromProject: 'Ajouter les noms du dictionnaire de ce projet',
 		noProjectNames:
 			'Le dictionnaire de ce projet n’a pas encore de noms : ils viennent de ses analyses.'
@@ -465,7 +465,7 @@ export const newJob: Messages['newJob'] = {
 	paceNotBatched: (names: string) =>
 		`${names} n’a pas de service de traitement par lots dans Kalamu et s’exécute toujours page par page, à son prix habituel.`,
 	paceNoDiscount: (names: string) =>
-		`${names} passe par le service de traitement par lots du fournisseur à son prix habituel : le fournisseur n’annonce pas de remise pour lui. Les résultats peuvent tout de même prendre jusqu’à une journée.`,
+		`${names} passe par le service de traitement par lots du fournisseur à son prix habituel : le fournisseur n’annonce pas de remise pour lui. Les résultats peuvent tout de même prendre jusqu’à une journée.`,
 	paceQuotes: (names: string) =>
 		`Avec ${names}, une analyse qui cite le texte est envoyée tout de suite, au prix habituel, pour que Kalamu puisse retrouver chaque citation dans le texte.`,
 	paceTimedLines: (names: string) =>
@@ -482,7 +482,7 @@ export const newJob: Messages['newJob'] = {
 		transcriptHint: 'Ce qui est dit, avec horodatage et intervenants',
 		visual_notes: 'Transcription avec notes visuelles',
 		visual_notesHint:
-			'La transcription, avec des notes horodatées de ce qui se voit : texte à l’écran, diapositives',
+			'La transcription, avec des notes horodatées de ce qui se voit : texte à l’écran, diapositives',
 		description: 'Description visuelle',
 		descriptionHint: 'Ce que montre la vidéo, scène par scène, horodaté',
 		summary: 'Résumé',
@@ -491,7 +491,7 @@ export const newJob: Messages['newJob'] = {
 		quick_decisionHint: 'Questions oui/non, à choix ou sur une échelle, répondues en probabilités'
 	},
 	videoAskOneCall:
-		'Google lit lui-même la vidéo à partir de son lien, son et image, en un seul appel, quoi que vous demandiez : rien n’est téléchargé, et la vidéo est facturée selon sa durée. Un résumé fait à partir d’une transcription, dans une chaîne de traitement de deux étapes, coûte moins cher mais ne voit que les paroles. Chaque choix part d’un prompt prêt à l’emploi, que vous pouvez changer plus bas.',
+		'Google lit lui-même la vidéo à partir de son lien, son et image, en un seul appel, quoi que vous demandiez : rien n’est téléchargé, et la vidéo est facturée selon sa durée. Un résumé fait à partir d’une transcription, dans une chaîne de traitement de deux étapes, coûte moins cher mais ne voit que les paroles. Chaque choix part d’un prompt prêt à l’emploi, que vous pouvez changer plus bas.',
 	withPageTitle: 'Images des pages',
 	withPageLabel: 'Envoyer l’image de chaque page avec son texte',
 	withPageHint:
@@ -522,11 +522,11 @@ export const newJob: Messages['newJob'] = {
 		'Une vidéo n’a pas de dossier à elle : ses transcriptions et ses fichiers de provenance en demandent un.',
 	needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
 	keptStart:
-		'Ce projet est gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.',
+		'Ce projet est gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.',
 	keptStartOf: (name: string) =>
-		`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.`,
+		`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.`,
 	keptFiles: (name: string) =>
-		`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur, ou des textes lus à partir d’eux : seuls les moteurs sur cet ordinateur sont proposés.`,
+		`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur, ou des textes lus à partir d’eux : seuls les moteurs sur cet ordinateur sont proposés.`,
 	libraryFolder:
 		'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 	/** Said where Start is, which is off, when a text is too long for a model chosen. */
@@ -618,8 +618,8 @@ export const prepare: Messages['prepare'] = {
 	photographed: 'Comme sur la photo',
 	photographedHint: 'Remettre cette page comme sur la photo',
 	keep: 'Garder',
-	what: 'Ce qui sera lu est dessiné sur la photo : la partie gardée et la pliure entre deux pages. Ce qui est coupé reste visible ici, en grisé.',
-	kept: 'Gardé pour cette photo : les prochains traitements la liront de la même façon, et seules les pages modifiées seront relues.',
+	what: 'Ce qui sera lu est dessiné sur la photo : la partie gardée et la pliure entre deux pages. Ce qui est coupé reste visible ici, en grisé.',
+	kept: 'Gardé pour cette photo : les prochains traitements la liront de la même façon, et seules les pages modifiées seront relues.',
 	picture: (name: string) => `${name}, telle que photographiée`,
 	prepared: (n: number) =>
 		n === 1 ? '1 page tournée ou recadrée' : `${n} pages tournées ou recadrées`,
@@ -661,9 +661,9 @@ export const warning: Messages['warning'] = {
 	low_resolution: (dpi: number, pages: string) =>
 		`Résolution faible, environ ${dpi} ppp (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Numérisez de nouveau à 300 ppp ou plus si possible.`,
 	low_resolution_prepared: (dpi: number, pages: string) =>
-		`Résolution faible une fois recadrée, environ ${dpi} dpi (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Recadrez moins dans Tourner ou recadrer…, ou photographiez la page de plus près.`,
+		`Résolution faible une fois recadrée, environ ${dpi} dpi (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Recadrez moins dans Tourner ou recadrer…, ou photographiez la page de plus près.`,
 	double_page_spread_prepared: (pages: string) =>
-		`Deux pages côte à côte une fois tournée ou recadrée (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Dans Tourner ou recadrer…, cochez Deux pages côte à côte.`,
+		`Deux pages côte à côte une fois tournée ou recadrée (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Dans Tourner ou recadrer…, cochez Deux pages côte à côte.`,
 	has_text_layer: (n: number) =>
 		`Ce PDF contient déjà du texte sur ${n} des premières pages. L’extraction n’est peut-être pas nécessaire, ou le texte existant peut servir de point de comparaison.`,
 	unreadable_text_layer: (pages: string) =>

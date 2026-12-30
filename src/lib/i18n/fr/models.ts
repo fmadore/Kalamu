@@ -16,19 +16,19 @@ export const models: Messages['models'] = {
 	empty: 'Aucun modèle n’a encore lu le texte de ces documents.',
 
 	fewer: (n, parts, own, other) =>
-		`Sur ${the(n, parts)} que les deux ont ${n <= 1 ? 'lue' : 'lues'}, {fewer} a fait moins d’erreurs que {more} : ${own.characters} des caractères et ${own.words} des mots erronés, contre ${other.characters} et ${other.words}.`,
+		`Sur ${the(n, parts)} que les deux ont ${n <= 1 ? 'lue' : 'lues'}, {fewer} a fait moins d’erreurs que {more} : ${own.characters} des caractères et ${own.words} des mots erronés, contre ${other.characters} et ${other.words}.`,
 	even: (n, parts, own) =>
-		`Sur ${the(n, parts)} que les deux ont ${n <= 1 ? 'lue' : 'lues'}, {fewer} et {more} ont fait autant d’erreurs : ${own.characters} des caractères et ${own.words} des mots erronés.`,
+		`Sur ${the(n, parts)} que les deux ont ${n <= 1 ? 'lue' : 'lues'}, {fewer} et {more} ont fait autant d’erreurs : ${own.characters} des caractères et ${own.words} des mots erronés.`,
 	tooFew: (enough, parts) =>
 		`C’est trop peu pour s’y fier : à moins de ${count(enough, parts)}, une seule difficile à lire décide. Vérifiez-en d’autres parmi celles que les deux ont lues.`,
 	apart:
-		'Ces modèles ont lu des pages différentes : leurs taux ne se comparent pas, car l’un a pu avoir les plus faciles.',
+		'Ces modèles ont lu des pages différentes : leurs taux ne se comparent pas, car l’un a pu avoir les plus faciles.',
 	alone:
-		'Un seul modèle a lu des pages que vous avez vérifiées : il n’y a encore rien à quoi le comparer.',
+		'Un seul modèle a lu des pages que vous avez vérifiées : il n’y a encore rien à quoi le comparer.',
 	unchecked:
-		'Rien de ce que ces modèles ont lu n’a été corrigé ni marqué comme relu : il n’y a pas encore d’erreurs à compter.',
+		'Rien de ce que ces modèles ont lu n’a été corrigé ni marqué comme relu : il n’y a pas encore d’erreurs à compter.',
 	compare: (button) =>
-		`Pour qu’un second modèle lise les mêmes pages, ouvrez un traitement terminé et choisissez « ${button} ».`,
+		`Pour qu’un second modèle lise les mêmes pages, ouvrez un traitement terminé et choisissez « ${button} ».`,
 
 	compareWith: 'Comparer avec',
 	columns: {
@@ -48,7 +48,7 @@ export const models: Messages['models'] = {
 	noneShared: (parts) => (parts ? 'Aucune partie en commun' : 'Aucune page en commun'),
 	free: 'Rien à payer',
 	notPriced: 'Non connu',
-	openJob: (day, job) => `${day} : ouvrir « ${job} »`,
+	openJob: (day, job) => `${day} : ouvrir « ${job} »`,
 
 	wordingOf: (day) => `dans sa version du ${day}`,
 	options: {
@@ -61,11 +61,11 @@ export const models: Messages['models'] = {
 	},
 
 	aheadNote: (enough, parts) =>
-		`En tête : sur ${count(enough, parts)} ou plus lues aussi par un autre modèle, aucun n’a fait moins d’erreurs.`,
+		`En tête : sur ${count(enough, parts)} ou plus lues aussi par un autre modèle, aucun n’a fait moins d’erreurs.`,
 	fewNote: (enough, parts) =>
-		`${parts ? 'Peu de parties' : 'Peu de pages'} : moins de ${enough} vérifiées, si bien qu’une seule difficile à lire pèse lourd dans les taux.`,
+		`${parts ? 'Peu de parties' : 'Peu de pages'} : moins de ${enough} vérifiées, si bien qu’une seule difficile à lire pèse lourd dans les taux.`,
 	unscoredNote:
-		'Non comparées : des parties d’enregistrement que vous avez vérifiées dans un traitement qui le découpait à d’autres endroits.',
+		'Non comparées : des parties d’enregistrement que vous avez vérifiées dans un traitement qui le découpait à d’autres endroits.',
 
 	export: 'Exporter le tableau…',
 	file: (name) => `modèles - ${name}`,

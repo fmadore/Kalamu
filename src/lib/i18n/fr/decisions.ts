@@ -99,7 +99,7 @@ export const decisions: Messages['decisions'] = {
 	setAsideBelow: 'Écarter en dessous de',
 	thresholds: 'Seuils',
 	counts: (kept: string, check: string, aside: string) =>
-		`Gardés : ${kept} · À vérifier : ${check} · Écartés : ${aside}`,
+		`Gardés : ${kept} · À vérifier : ${check} · Écartés : ${aside}`,
 	groups: { kept: 'Gardé', check: 'À vérifier', set_aside: 'Écarté' },
 	why: {
 		uncertain: 'Entre les deux seuils',
@@ -115,16 +115,16 @@ export const decisions: Messages['decisions'] = {
 	},
 	files: 'Fichiers, du plus probable au moins probable',
 	none_in_group: 'Aucun fichier ici avec ces seuils.',
-	valueYes: (p: string) => `Oui : ${p}`,
-	valueNo: (p: string) => `Non : ${p}`,
-	valueOption: (option: string, p: string) => `${option} : ${p}`,
+	valueYes: (p: string) => `Oui : ${p}`,
+	valueNo: (p: string) => `Non : ${p}`,
+	valueOption: (option: string, p: string) => `${option} : ${p}`,
 	valueLevel: (mean: string) => `Niveau moyen ${mean}`,
 	valueNone: 'Pas de réponse',
 	valueNumbered: (n: number, value: string) => `${n}. ${value}`,
 	decisionNow: {
 		keep: 'Gardé',
 		set_aside: 'Écarté',
-		both: 'Gardé et écarté : choisissez'
+		both: 'Gardé et écarté : choisissez'
 	},
 	byHand: 'à la main',
 	keep: 'Garder',
@@ -135,7 +135,7 @@ export const decisions: Messages['decisions'] = {
 	pagesButton: 'Pages',
 	textFile: 'Fichier texte',
 	noProject:
-		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
+		'Pour garder et écarter, les fichiers doivent être dans un projet. Ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant) ; les nombres affichés ici restent à vous en attendant.',
 	inProjects: (names: string) => `Les décisions vont aux documents de ${names}.`,
 	continueIn: (name: string) => `Continuer avec les documents gardés dans « ${name} »`,
 	modelsMixed: (models: string) =>
@@ -154,13 +154,13 @@ export const decisions: Messages['decisions'] = {
 		setAsideAt: (at: string) => `Écartés, en dessous de ${at}`,
 		between: 'À vérifier',
 		side: (of: string, wrong: number, most: string) =>
-			`${wrong === 0 ? 'Aucune erreur' : wrong === 1 ? '1 erreur' : `${wrong} erreurs`} sur ${of} ; parmi tous vos fichiers, sans doute pas plus de ${most} (confiance de 95 %)`,
+			`${wrong === 0 ? 'Aucune erreur' : wrong === 1 ? '1 erreur' : `${wrong} erreurs`} sur ${of} ; parmi tous vos fichiers, sans doute pas plus de ${most} (confiance de 95 %)`,
 		sideNone: 'Aucun fichier de l’échantillon',
 		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
-			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
+			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
 		use: 'Utiliser ces seuils',
 		noneSuggested:
-			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
+			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
 		oneAtATime:
 			'Ce sont toutes vos questions ensemble. Pour que des seuils vous soient proposés, triez selon une question à la fois.',
 		table: 'Tous les seuils',
@@ -172,11 +172,11 @@ export const decisions: Messages['decisions'] = {
 		list: 'Fichiers de l’échantillon'
 	},
 	apply: 'Appliquer…',
-	applyTitle: 'Garder et écarter ces documents ?',
+	applyTitle: 'Garder et écarter ces documents ?',
 	applyBody: (kept: number, aside: number, names: string, count: (n: number) => string) =>
 		`Dans ${names}, ${kept === 1 ? '1 document recevra' : `${count(kept)} documents recevront`} l’étiquette Gardé et ${aside === 1 ? '1 l’étiquette' : `${count(aside)} l’étiquette`} Écarté. Les fichiers à vérifier gardent la décision qu’ils ont.`,
 	applyAfter:
-		'Vous pourrez changer chacune de ces étiquettes ensuite, sur la page du projet. Rien n’est envoyé : les réponses sont déjà sur cet ordinateur. Ce que vous avez décidé est gardé comme mémo sur ce traitement dans le projet.',
+		'Vous pourrez changer chacune de ces étiquettes ensuite, sur la page du projet. Rien n’est envoyé : les réponses sont déjà sur cet ordinateur. Ce que vous avez décidé est gardé comme mémo sur ce traitement dans le projet.',
 	overwriteByHand: 'Remplacer aussi les décisions que j’ai prises à la main',
 	clearCheck: 'Retirer Gardé ou Écarté des fichiers à vérifier',
 	applyConfirm: 'Appliquer',

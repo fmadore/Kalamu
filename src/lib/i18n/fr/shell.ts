@@ -58,9 +58,9 @@ export const shell: Messages['shell'] = {
 	dropOnProject: 'Déposez-le sur un projet pour l’y ajouter',
 	dragHint: 'Faites-le glisser sur un projet de la liste pour l’y ajouter',
 	toResume: 'À reprendre',
-	resumeJob: (name: string) => `Reprendre « ${name} »`,
+	resumeJob: (name: string) => `Reprendre « ${name} »`,
 	resumeOthers: (n: number) => (n === 1 ? '1 autre' : `${n} autres`),
-	resumed: (name: string) => `« ${name} » a repris.`
+	resumed: (name: string) => `« ${name} » a repris.`
 };
 
 export const nav: Messages['nav'] = {
@@ -83,7 +83,7 @@ export const task: Messages['task'] = {
 		'Enregistrements et fichiers vidéo sur cet ordinateur : MP3, M4A, WAV, MP4',
 	youtube: 'Lire une vidéo YouTube',
 	youtubeHint:
-		'Vidéos publiques à partir de leur lien, son et image : transcription, description ou résumé. Rien n’est téléchargé',
+		'Vidéos publiques à partir de leur lien, son et image : transcription, description ou résumé. Rien n’est téléchargé',
 	analysis: 'Analyser des textes',
 	analysisHint:
 		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word et LibreOffice, PDF et résultats antérieurs',
@@ -177,13 +177,13 @@ export const common: Messages['common'] = {
 	shownRows: (shown: number, total: number) => `${shown} affichés sur ${total}`,
 	showMore: (n: number) => `Afficher ${n} de plus`,
 	writtenBy: (model: string, date: string) => `Texte écrit par ${model}, le ${date}.`,
-	atStep: (n: number, sentence: string) => `Étape ${n} : ${sentence}`
+	atStep: (n: number, sentence: string) => `Étape ${n} : ${sentence}`
 };
 
 export const consent: Messages['consent'] = {
 	title: 'Envoyer vos fichiers à un fournisseur d’IA ?',
 	ask: (providers: string, policy: string) =>
-		`Kalamu va envoyer le contenu de vos fichiers à ${providers} : les pages, les enregistrements ou le texte, avec les noms et toute autre donnée personnelle qu’ils contiennent. Chaque fournisseur les lit avec ses modèles d’IA, sous votre propre compte et votre clé d’API, et les conserve selon ses propres conditions. Le développeur de Kalamu ne reçoit rien.\n\nCette question n’est posée qu’une fois par fournisseur. Politique de confidentialité de Kalamu : ${policy}`,
+		`Kalamu va envoyer le contenu de vos fichiers à ${providers} : les pages, les enregistrements ou le texte, avec les noms et toute autre donnée personnelle qu’ils contiennent. Chaque fournisseur les lit avec ses modèles d’IA, sous votre propre compte et votre clé d’API, et les conserve selon ses propres conditions. Le développeur de Kalamu ne reçoit rien.\n\nCette question n’est posée qu’une fois par fournisseur. Politique de confidentialité de Kalamu : ${policy}`,
 	serverNamed: (name: string, host: string) => `au serveur « ${name} » à l’adresse ${host}`,
 	titleServer: 'Envoyer vos fichiers à un autre serveur ?',
 	titleBoth: 'Envoyer vos fichiers à un fournisseur d’IA et à un serveur ?',
@@ -255,15 +255,15 @@ export const close: Messages['close'] = {
 export const textSize: Messages['textSize'] = {
 	interface: 'Taille de l’interface',
 	interfaceHint: (larger: string, smaller: string, usual: string) =>
-		`Tout ce que montre la fenêtre, gardé sur cet ordinateur. ${larger} et ${smaller} la changent depuis n’importe quel écran, et ${usual} revient à 100 %. En relecture d’un scan, ces touches agrandissent ou réduisent plutôt le scan.`,
+		`Tout ce que montre la fenêtre, gardé sur cet ordinateur. ${larger} et ${smaller} la changent depuis n’importe quel écran, et ${usual} revient à 100 %. En relecture d’un scan, ces touches agrandissent ou réduisent plutôt le scan.`,
 	reading: 'Taille du texte relu',
 	readingHint:
 		'Le texte que vous vérifiez et corrigez en relecture, en plus de la taille de l’interface. Gardée sur cet ordinateur.',
 	usual: (size: string) => `${size} (habituelle)`,
 	sample: 'Le Gouverneur général a reçu ce matin les délégués de la Mission catholique.',
-	changed: (size: string) => `Taille de l’interface : ${size}`,
-	largest: (size: string) => `Taille de l’interface : ${size}, la plus grande`,
-	smallest: (size: string) => `Taille de l’interface : ${size}, la plus petite`
+	changed: (size: string) => `Taille de l’interface : ${size}`,
+	largest: (size: string) => `Taille de l’interface : ${size}, la plus grande`,
+	smallest: (size: string) => `Taille de l’interface : ${size}, la plus petite`
 };
 
 export const os: Messages['os'] = {

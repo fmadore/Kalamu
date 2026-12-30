@@ -117,7 +117,7 @@ export const queue: Messages['queue'] = {
 	fileName: (project: string) => `${project} liste à vérifier`,
 	sample: {
 		title: 'Tirées au hasard',
-		hint: 'Des pages tirées au hasard parmi celles que rien ne signale, pour voir comment se lit le reste de ces documents. Les pages signalées ont été retenues pour un problème : ce que vous y trouvez ne dit rien de l’ensemble.',
+		hint: 'Des pages tirées au hasard parmi celles que rien ne signale, pour voir comment se lit le reste de ces documents. Les pages signalées ont été retenues pour un problème : ce que vous y trouvez ne dit rien de l’ensemble.',
 		size: 'Pages',
 		draw: 'Tirer au hasard',
 		drawAgain: 'Tirer de nouveau',
@@ -128,11 +128,11 @@ export const queue: Messages['queue'] = {
 			`${drawn} sur ${candidates === 1 ? '1 page' : `${candidates} pages`} que rien ne signale`,
 		seed: (seed: number) => `Tirage n° ${seed}`,
 		seedHint:
-			'Le même numéro tire les mêmes pages dans les mêmes documents : notez-le pour citer ce tirage.',
+			'Le même numéro tire les mêmes pages dans les mêmes documents : notez-le pour citer ce tirage.',
 		drawnOn: (when: string) => `tiré le ${when}`,
 		reviewed: (reviewed: number, drawn: number) =>
 			`${reviewed} ${reviewed <= 1 ? 'relue' : 'relues'} sur ${drawn}`,
-		none: 'Aucune page ici n’est à la fois lue et sans signalement : il n’y a rien à tirer.',
+		none: 'Aucune page ici n’est à la fois lue et sans signalement : il n’y a rien à tirer.',
 		badge: 'Tirée au hasard',
 		seedField: 'Numéro de tirage',
 		seedFieldHint:
@@ -150,10 +150,10 @@ export const queue: Messages['queue'] = {
 		badge: 'Mis de côté',
 		earlier: 'Mis de côté avec une réponse précédente',
 		earlierHint: (note: string) =>
-			`La réponse a changé depuis que vous l’avez mise de côté${note ? ` (« ${note} »)` : ''} : celle-ci est listée avec les autres.`,
+			`La réponse a changé depuis que vous l’avez mise de côté${note ? ` (« ${note} »)` : ''} : celle-ci est listée avec les autres.`,
 		section: 'Mis de côté',
 		sectionHint:
-			'Ce que vous avez mis de côté pour plus tard, avec votre note. Ces éléments restent dans la liste et attendent toujours votre relecture : mettre de côté ne règle rien.'
+			'Ce que vous avez mis de côté pour plus tard, avec votre note. Ces éléments restent dans la liste et attendent toujours votre relecture : mettre de côté ne règle rien.'
 	},
 	banner: {
 		position: (at: number, total: number) => `${at} sur ${total} à vérifier`,
@@ -169,7 +169,7 @@ export const jobs: Messages['jobs'] = {
 	resume: 'Reprendre',
 	pause: 'Mettre en pause',
 	cancel: 'Annuler',
-	cancelling: 'Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.',
+	cancelling: 'Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.',
 	pausing:
 		'Mise en pause : les pages en cours se terminent d’abord, et sont gardées. Arrêter maintenant interrompt aussitôt le travail sur cet ordinateur ou sur l’un de vos serveurs ; il est refait à la reprise.',
 	stopNow: 'Arrêter maintenant',
@@ -240,22 +240,22 @@ export const jobs: Messages['jobs'] = {
 		'Ce traitement s’est arrêté avant la fin, à la fermeture de l’application ou parce qu’une clé a cessé de fonctionner. Les segments terminés sont enregistrés : la reprise continue là où il s’était arrêté, et rien n’est envoyé ni payé deux fois.',
 	pausedNotice: 'En pause. Reprenez pour continuer là où il s’était arrêté.',
 	/** Above the files a finished job could not write, each with its reason. */
-	unwrittenNotice: 'Certains fichiers n’ont pas pu être écrits :',
+	unwrittenNotice: 'Certains fichiers n’ont pas pu être écrits :',
 	/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 	unreachableNotice: (provider: string) =>
 		`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
 	noConsentNotice: (provider: string) =>
 		`Mis en pause par Kalamu : votre accord est nécessaire pour envoyer des fichiers à ${provider}, donc plus rien n’a été envoyé. Reprendre vous permet de le donner et de continuer là où le traitement s’était arrêté. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
 	notDownloadedNotice: (model: string) =>
-		`Mis en pause par Kalamu : ${model} n’est pas téléchargé sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-le dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
+		`Mis en pause par Kalamu : ${model} n’est pas téléchargé sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-le dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 	languageDataNotice: (languages: string) =>
-		`Mis en pause par Kalamu : les données de langue (${languages}) ne sont pas téléchargées sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-les dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
+		`Mis en pause par Kalamu : les données de langue (${languages}) ne sont pas téléchargées sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-les dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 	diskFullNotice: (folder: string | null, free: string | null) =>
-		`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Stockage montre ce que Kalamu garde.`,
+		`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Stockage montre ce que Kalamu garde.`,
 	waitingNotice: (n: number, due: string) =>
 		`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
 	restWaits:
-		'Les autres segments du traitement attendent leur retour : envoyés maintenant, ils pourraient coûter plus que ce qu’il peut dépenser.',
+		'Les autres segments du traitement attendent leur retour : envoyés maintenant, ils pourraient coûter plus que ce qu’il peut dépenser.',
 	heldNotice: (n: number) =>
 		`${n === 1 ? '1 segment est' : `${n} segments sont`} encore au service de traitement par lots du fournisseur. Reprenez pour récupérer les réponses ; rien n’est envoyé ni payé deux fois.`,
 	pace: 'Rapidité',
@@ -302,7 +302,7 @@ export const jobs: Messages['jobs'] = {
 		noReference:
 			'Rien n’a été corrigé ni marqué comme relu dans ces documents : la comparaison montrera où les modèles diffèrent, mais pas de taux d’erreur.',
 		cost: (cost: string, model: string) => `Environ ${cost} pour ${model}.`,
-		costHere: (model: string) => `Rien à payer pour ${model} : il tourne sur cet ordinateur.`,
+		costHere: (model: string) => `Rien à payer pour ${model} : il tourne sur cet ordinateur.`,
 		costUnknown: (model: string) => `${model} n’a pas de prix publié.`,
 		free: (models: string) =>
 			`Les résultats de ${models} ne coûtent rien : ils viennent de ce que Kalamu a conservé.`,
@@ -375,11 +375,11 @@ export const allJobs: Messages['allJobs'] = {
  * traitement. Tailles et heures arrivent mises en forme. */
 export const modelLoad: Messages['modelLoad'] = {
 	graphics: (model: string, size: string) =>
-		`${model} tient entièrement dans la mémoire graphique (${size}) : la façon la plus rapide dont ce serveur peut le faire tourner.`,
+		`${model} tient entièrement dans la mémoire graphique (${size}) : la façon la plus rapide dont ce serveur peut le faire tourner.`,
 	partly: (model: string, percent: string, size: string) =>
-		`Seuls ${percent} de ${model} (${size}) tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui ralentit chaque page. Un modèle plus petit, ou un « Lit jusqu’à » plus bas, l’y fait tenir.`,
+		`Seuls ${percent} de ${model} (${size}) tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui ralentit chaque page. Un modèle plus petit, ou un « Lit jusqu’à » plus bas, l’y fait tenir.`,
 	processor: (model: string, size: string) =>
-		`${model} tourne sur le processeur (${size}), sans mémoire graphique : comme sur un ordinateur sans carte graphique. Les pages y prennent plus de temps qu’avec une carte, et rien n’est en défaut ; un modèle plus petit lit plus vite.`,
+		`${model} tourne sur le processeur (${size}), sans mémoire graphique : comme sur un ordinateur sans carte graphique. Les pages y prennent plus de temps qu’avec une carte, et rien n’est en défaut ; un modèle plus petit lit plus vite.`,
 	gigabytes: (size: string) => `${size} Go`,
 	megabytes: (size: string) => `${size} Mo`,
 	context: (tokens: string) => `lit jusqu’à ${tokens} jetons`,

@@ -155,7 +155,7 @@ export const handoff: Messages['handoff'] = {
 			? 'Continuer sans le document gardé qui ne peut pas suivre'
 			: `Continuer sans les ${n} documents gardés qui ne peuvent pas suivre`,
 	mustLeave:
-		'Choisissez une lecture, ou faites lire ce qui n’a pas encore de texte ; cochez pour continuer sans.',
+		'Choisissez une lecture, ou faites lire ce qui n’a pas encore de texte ; cochez pour continuer sans.',
 	go: (n) => (n === 1 ? 'Continuer avec 1 document' : `Continuer avec ${n} documents`),
 	going: 'Lancement…',
 	changedNotice:

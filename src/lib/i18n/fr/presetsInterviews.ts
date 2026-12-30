@@ -414,7 +414,7 @@ export const interviewPresets: Record<string, PresetText> = {
 		}
 	},
 	'analysis.screening': {
-		name: 'Parle-t-il de ma question ?',
+		name: 'Parle-t-il de ma question ?',
 		description:
 			'Pour chaque document, s’il parle de votre question de recherche (pertinent, en partie, non pertinent ou incertain), pourquoi, et les passages qui le montrent, chacun retrouvé mot pour mot dans le texte avec sa page.',
 		fields: {
@@ -434,7 +434,7 @@ export const interviewPresets: Record<string, PresetText> = {
 			},
 			passages: {
 				label: 'Passages',
-				help: 'Les passages qui parlent de la question, les plus parlants d’abord ; aucun quand le document n’en parle pas.'
+				help: 'Les passages qui parlent de la question, les plus parlants d’abord ; aucun quand le document n’en parle pas.'
 			}
 		},
 		prompt: {

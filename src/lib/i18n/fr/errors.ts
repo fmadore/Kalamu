@@ -65,11 +65,11 @@ export const error: Messages['error'] = {
 	'meaning.cannot_answer':
 		'Ce modèle ne peut pas écrire de réponse à partir d’un texte. Choisissez-en un autre.',
 	'meaning.month_ceiling':
-		'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses : la préparation s’est donc arrêtée. Ce qu’elle a préparé est conservé : relevez le plafond, puis choisissez Mettre à jour pour reprendre là où elle s’est arrêtée.',
+		'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses : la préparation s’est donc arrêtée. Ce qu’elle a préparé est conservé : relevez le plafond, puis choisissez Mettre à jour pour reprendre là où elle s’est arrêtée.',
 	'spending.month_ceiling':
 		'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses. Rien n’a été envoyé.',
 	'search.too_short': 'Tapez un mot d’au moins deux lettres.',
-	'search.no_word': 'Tapez un mot : une étoile ou de la ponctuation seule ne trouve rien.',
+	'search.no_word': 'Tapez un mot : une étoile ou de la ponctuation seule ne trouve rien.',
 	'search.stopped': 'La recherche a été remplacée par une plus récente.',
 	'search.date': (p: Record<string, string>) =>
 		`« ${p.date} » n’a pas pu être lu comme une date. Écrivez une année, un mois et une année, ou un jour : 1985, mars 1985, 12 mars 1985.`,
@@ -120,7 +120,7 @@ export const error: Messages['error'] = {
 	'dictionary.copy_changed':
 		'Le texte a changé depuis l’affichage de la copie. Revoyez la copie avant de l’exporter.',
 	'dictionary.copy_dictionary_changed':
-		'Le dictionnaire a changé depuis l’affichage de cette copie : le fichier ne serait pas la copie que vous avez lue. La copie est affichée de nouveau : relisez-la avant de l’exporter.',
+		'Le dictionnaire a changé depuis l’affichage de cette copie : le fichier ne serait pas la copie que vous avez lue. La copie est affichée de nouveau : relisez-la avant de l’exporter.',
 	'unit.pages_empty': 'Indiquez au moins une page.',
 	'unit.pages_unreadable':
 		'Utilisez des numéros et des étendues de pages, comme 1, 3-5, 8 (gauche).',
@@ -153,12 +153,12 @@ export const error: Messages['error'] = {
 	'region.not_finite': 'La zone n’a pas pu être mesurée. Tracez-la de nouveau.',
 	'region.outside': 'La zone dépasse de la page. Tracez-la à l’intérieur de la page.',
 	'region.too_small': 'La zone est trop petite. Tracez un cadre plus grand.',
-	'region.no_page': 'Cette page n’est pas dans le fichier : on ne peut pas y tracer de zone.',
+	'region.no_page': 'Cette page n’est pas dans le fichier : on ne peut pas y tracer de zone.',
 	'region.adjusts':
 		'La zone que vous avez modifiée n’est plus sur cette page telle qu’elle a été lue. Tracez de nouveau le cadre.',
 	'region.not_found': 'Cette zone n’existe plus.',
 	'region_reading.changed':
-		'Les mots où irait cette lecture ont changé : rien n’a été envoyé ni remplacé. Revoyez la page.',
+		'Les mots où irait cette lecture ont changé : rien n’a été envoyé ni remplacé. Revoyez la page.',
 	'region_reading.nowhere':
 		'Cette lecture n’a pas de place sûre dans le texte de la page. Copiez-la plutôt.',
 	'region_reading.empty': 'Le modèle n’a trouvé aucun texte dans cette zone.',
@@ -185,9 +185,9 @@ export const error: Messages['error'] = {
 	'job.empty': 'Ajoutez au moins un fichier et choisissez un modèle.',
 	'job.no_language': 'Choisissez la langue dans laquelle traduire.',
 	'job.same_setup':
-		'Ce modèle figure déjà dans le traitement avec le même prompt et les mêmes réglages : il serait comparé à lui-même. Choisissez un autre modèle, ou changez son prompt ou ses réglages.',
+		'Ce modèle figure déjà dans le traitement avec le même prompt et les mêmes réglages : il serait comparé à lui-même. Choisissez un autre modèle, ou changez son prompt ou ses réglages.',
 	'job.mixed_reading':
-		'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
+		'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
 	'job.link_needs_folder':
 		'Choisissez un dossier pour les résultats : une vidéo YouTube, ou des pages téléchargées d’une bibliothèque, n’ont pas de dossier à elles à côté duquel les écrire.',
 	'source.private':
@@ -306,7 +306,7 @@ export const error: Messages['error'] = {
 	'prompt.two_groups': 'Une analyse donne une ligne par entrée une seule fois, pas deux.',
 	'prompt.two_parts': 'Deux colonnes contiennent la même partie d’une référence. Gardez-en une.',
 	'prompt.group_alone':
-		'Avec une ligne par entrée, chaque champ est une colonne de la ligne : placez-y les autres champs.',
+		'Avec une ligne par entrée, chaque champ est une colonne de la ligne : placez-y les autres champs.',
 	'records.not_records': 'Cette analyse n’a pas de lignes à corriger.',
 	'records.no_row': 'Cette ligne n’est plus sur la page. Les lignes ont été relues.',
 	'records.no_column': 'Cette colonne ne fait pas partie de l’analyse.',
@@ -347,13 +347,13 @@ export const error: Messages['error'] = {
 		'Ce n’est pas un fichier de prompts, de configuration ou de chaîne de traitement Kalamu, ou il provient d’une version plus récente de Kalamu.',
 	'questions.invalid': 'Ces questions ne peuvent pas être posées telles quelles.',
 	'decisions.sort':
-		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
+		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
 	'decisions.no_project':
-		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
+		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
 	'handoff.blocked':
-		'Cette sélection ne peut pas continuer telle quelle : ce qui l’en empêche est affiché ci-dessous. Rien n’a été créé ni envoyé.',
+		'Cette sélection ne peut pas continuer telle quelle : ce qui l’en empêche est affiché ci-dessous. Rien n’a été créé ni envoyé.',
 	'handoff.left_behind':
-		'Certains des documents gardés ne peuvent pas continuer : choisissez une lecture pour eux, ou cochez qu’ils restent de côté. Rien n’a été créé ni envoyé.',
+		'Certains des documents gardés ne peuvent pas continuer : choisissez une lecture pour eux, ou cochez qu’ils restent de côté. Rien n’a été créé ni envoyé.',
 	'questions.unnamed': 'Une liste de questions demande un nom.',
 	'questions.invalid_file':
 		'Ce n’est pas un fichier de listes de questions Kalamu, ou il provient d’une version plus récente de Kalamu.',
@@ -404,16 +404,16 @@ export const error: Messages['error'] = {
 	'offline.in_use': 'Un traitement en cours utilise ce modèle ; mettez-le d’abord en pause.',
 	'offline.cancelled': 'Téléchargement annulé.',
 	'offline.download':
-		'Le modèle n’a pas pu être téléchargé. Vérifiez votre connexion internet et réessayez : le téléchargement reprendra là où il s’est arrêté.',
+		'Le modèle n’a pas pu être téléchargé. Vérifiez votre connexion internet et réessayez : le téléchargement reprendra là où il s’est arrêté.',
 	'offline.integrity': 'Le modèle téléchargé était endommagé et a été supprimé. Réessayez.',
 	'offline.io': 'Le fichier du modèle n’a pas pu être lu ou écrit.',
 	'offline.no_space':
 		'Il n’y a pas assez d’espace libre sur le disque qui contient les modèles. Libérez de la place et réessayez.',
 	'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
 	'disk.full':
-		'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Stockage montre ce que Kalamu garde.',
+		'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Stockage montre ce que Kalamu garde.',
 	'disk.short': (p: Record<string, string>) =>
-		`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
+		`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
 	'ollama.pull_not_here': (p: Record<string, string>) =>
 		`Kalamu ne télécharge un modèle que pour Ollama sur cet ordinateur, jamais pour un serveur à ${p.host}.`,
 	'ollama.pull_nothing_answers': (p: Record<string, string>) =>
@@ -436,7 +436,7 @@ export const error: Messages['error'] = {
 	'ollama.pull_server_registry_unreachable':
 		'Le serveur n’a pas pu joindre ollama.com. Le problème vient du serveur.',
 	'storage.refused':
-		'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
+		'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 	'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
 	'storage.store_build': 'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
 	'command_line.unavailable':
@@ -451,11 +451,11 @@ export const error: Messages['error'] = {
 	'catalog.download': 'La liste des modèles n’a pas pu être téléchargée.',
 	'catalog.invalid': 'La liste des modèles téléchargée n’a pas pu être lue.',
 	'catalog.refused':
-		'La liste des modèles téléchargée contient des erreurs : elle n’est pas utilisée. Kalamu garde celle qu’il a.',
+		'La liste des modèles téléchargée contient des erreurs : elle n’est pas utilisée. Kalamu garde celle qu’il a.',
 	'file.read': 'Le fichier n’a pas pu être lu ou écrit.',
 	'file.open': 'Ce fichier n’a pas pu être ouvert. Il a peut-être été déplacé ou supprimé.',
 	'file.missing':
-		'Le fichier n’est plus là où il a été ajouté : ses pages ne peuvent pas être affichées. Ses résultats sont conservés ; remettez-le à sa place pour le voir ici.',
+		'Le fichier n’est plus là où il a été ajouté : ses pages ne peuvent pas être affichées. Ses résultats sont conservés ; remettez-le à sa place pour le voir ici.',
 	'file.other_kind':
 		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',

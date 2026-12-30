@@ -319,7 +319,7 @@ export const presets: Messages['presets'] = {
 	'analysis.directory': {
 		name: 'Annuaire ou liste, une ligne par entrée',
 		description:
-			'Chaque entrée de chaque page, dans l’ordre de lecture : le nom, la profession, l’adresse et les remarques tels qu’imprimés, pour un annuaire, une liste de membres ou un tableau imprimé.',
+			'Chaque entrée de chaque page, dans l’ordre de lecture : le nom, la profession, l’adresse et les remarques tels qu’imprimés, pour un annuaire, une liste de membres ou un tableau imprimé.',
 		fields: {
 			entries: {
 				label: 'Entrées',
@@ -353,7 +353,7 @@ export const presets: Messages['presets'] = {
 	'analysis.register': {
 		name: 'Registre, une ligne par entrée',
 		description:
-			'Chaque acte de chaque page d’un registre paroissial ou d’état civil, ou d’un livre de comptes : numéro, date, nature de l’acte, nom, lieu, personnes citées et remarques, tels qu’écrits, signes de répétition compris.',
+			'Chaque acte de chaque page d’un registre paroissial ou d’état civil, ou d’un livre de comptes : numéro, date, nature de l’acte, nom, lieu, personnes citées et remarques, tels qu’écrits, signes de répétition compris.',
 		fields: {
 			entries: {
 				label: 'Entrées',
