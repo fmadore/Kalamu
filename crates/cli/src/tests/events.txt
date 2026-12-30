@@ -154,6 +154,11 @@ replacement
 replacements
 request
 rest_estimate
+reuse_decided
+reuse_decision
+reuse_decisions_done
+reuse_done
+reuse_passage
 review_sample
 review_sample_removed
 reviewed

@@ -156,7 +156,14 @@ pub(super) fn open(shell: &Shell) -> Result<Opened, CliError> {
 pub(super) fn refused(e: SearchError) -> CliError {
     match e {
         SearchError::NotFound => CliError::NotFound(e.to_string()),
-        SearchError::TooShort | SearchError::NoWord => CliError::Usage(e.to_string()),
+        SearchError::Undecided => {
+            CliError::Usage(format!("{e}, with `kalamu-cli projects prefer`"))
+        }
+        SearchError::TooShort
+        | SearchError::NoWord
+        | SearchError::Date(_)
+        | SearchError::PassageGone
+        | SearchError::PassageShort { .. } => CliError::Usage(e.to_string()),
         _ => CliError::Other(e.to_string()),
     }
 }

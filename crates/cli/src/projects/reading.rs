@@ -29,6 +29,13 @@ pub struct Scope {
     /// Only the documents with this tag.
     #[arg(long)]
     tag: Option<String>,
+    /// Only the documents dated from this date, as you would write it (1985, "march 1985",
+    /// 1985-03-12). One with no date that can be read is left out, and counted.
+    #[arg(long, value_name = "DATE")]
+    from: Option<String>,
+    /// Only the documents dated up to this date.
+    #[arg(long, value_name = "DATE")]
+    to: Option<String>,
     /// The text of this task (translation, summary…) instead of the documents' own words.
     #[arg(long)]
     task: Option<String>,
@@ -38,13 +45,15 @@ pub struct Scope {
 }
 
 impl Scope {
-    fn read(self, view: &ProjectView) -> Result<TextScope, CliError> {
+    pub(super) fn read(self, view: &ProjectView) -> Result<TextScope, CliError> {
         Ok(TextScope {
             collection: self
                 .collection
                 .map(|c| find::collection(view, &c))
                 .transpose()?,
             tag: self.tag.map(|t| tag(view, &t)).transpose()?,
+            from: self.from,
+            to: self.to,
             task: self.task.as_deref().map(choose::task).transpose()?,
             review: self.review.into(),
         })
@@ -99,8 +108,11 @@ pub struct ConcordanceArgs {
 }
 
 /// What was read, said after what was found.
-fn covered(c: &TextCoverage) -> String {
+pub(super) fn covered(c: &TextCoverage) -> String {
     let mut lines = vec![format!("{} of {} document(s) read", c.read, c.documents)];
+    if c.undated > 0 {
+        lines.push(format!("{} left out, with no date read", c.undated));
+    }
     if c.without_text > 0 {
         lines.push(format!("{} with no text yet", c.without_text));
     }
