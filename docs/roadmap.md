@@ -24,8 +24,11 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
+- **Version 2.4.0**: its [notes](release-2.4.0.md) and the stores' texts are ready. The candidate, what
+  is [tried by hand](hand-test.md) on it, the final tag and its approval are the maintainer's
+  ([steps](development.md#releases)).
 - **The stores**: follow Microsoft's certification of 2.3.0 and Apple's review of 2.2.0, sent on
-  23 December, then submit 2.3.0 to Apple ([store-listing.md](store-listing.md)).
+  23 December, then submit 2.4.0 to both ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
@@ -34,8 +37,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
   [30 December](decisions/2026-12-30-architecture-checkpoint.md#left-for-later)): the screens and
   start-up timed on a real Windows PC and a real Mac
   ([`npm run time:app`](development.md#the-app-timed)), and two unused programs left out at the next
-  llama.cpp pin. What to try of the second one on the candidate is
-  [listed there](decisions/2026-12-30-architecture-checkpoint.md#to-try-on-the-candidate-on-windows-and-on-a-mac).
+  llama.cpp pin.
 
 ### 2. Validation still owed
 
@@ -128,7 +130,7 @@ web pages and RTF ([#590](https://github.com/fmadore/Kalamu/issues/590)).
 
 Live since 1.0.0 (2 November 2026). The steps are in [microsoft-store.md](microsoft-store.md), the
 package in [packaging-msix.md](packaging-msix.md), the texts in
-[store-listing.md](store-listing.md). The update to 2.2.0 was submitted on 23 December.
+[store-listing.md](store-listing.md).
 
 ## Toward the Mac App Store
 
