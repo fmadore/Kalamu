@@ -11,7 +11,8 @@ use std::path::PathBuf;
 
 use clap::Args;
 use kalamu_core::{
-    CollectionId, DocumentId, InputKind, JobId, Project, ProjectId, SourceDescription, SourceFile,
+    CollectionId, DocumentId, InputKind, JobId, Project, ProjectError, ProjectId,
+    SourceDescription, SourceFile,
 };
 use kalamu_projects::Fill;
 use serde_json::json;
@@ -302,16 +303,25 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
     })
 }
 
-/// A job just made tied to the project's documents, as the app's Start ties it; a failure is
-/// said and the job stands all the same, as in the app, to be tied later with `projects link`.
-/// The documents, one a source of the job.
-pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) -> Vec<DocumentId> {
-    let ctx = Ctx::new(shell);
-    let tied = ctx.projects.link_job(place.project, job, place.collection);
-    // What is sending those files stops, if the project is kept on this computer.
+/// A job just made for a project tied to its documents, as the app's Start ties it: the
+/// documents, one a source of the job. What is sending those files stops, if the project is kept
+/// on this computer.
+pub fn link(
+    shell: &Shell,
+    project: ProjectId,
+    job: JobId,
+    collection: Option<CollectionId>,
+) -> Result<Vec<DocumentId>, ProjectError> {
+    let linked = Ctx::new(shell).projects.link_job(project, job, collection);
     shell.engine.pause_kept_jobs();
     shell.projects_changed();
-    match tied {
+    linked
+}
+
+/// As [`link`]; a failure is said and the job stands all the same, as in the app, to be tied
+/// later with `projects link`.
+pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) -> Vec<DocumentId> {
+    match link(shell, place.project, job, place.collection) {
         Ok(documents) => {
             out.say(
                 format!(

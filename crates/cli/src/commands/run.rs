@@ -304,7 +304,7 @@ pub async fn run_with(
         prompts: Vec::new(),
     };
     let saved = if let Some(file) = &asked.pipeline_file {
-        let json = crate::pipelines::read_file(file)?;
+        let json = crate::session::read_file(file)?;
         let parsed = kalamu_prompts::PipelineFile::parse(&json).map_err(|e| {
             CliError::Usage(format!(
                 "{} cannot be read as a pipeline: {e}",

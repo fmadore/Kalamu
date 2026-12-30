@@ -95,6 +95,7 @@ kalamu-cli projects add press --files-from new-articles.txt
   such a list.
 - `-` reads the list from the standard input, as another command prints it.
 - The list may be in UTF-8, in UTF-16 as Windows PowerShell writes it, or in Windows-1252 as Excel does.
+  So may any other text or JSON file you give a command.
 - A job made without a pipeline is named after the list.
 
 `projects add`, `runs start`, `transcripts check` and `transcripts import` take `--files-from` too.

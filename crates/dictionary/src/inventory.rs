@@ -464,6 +464,10 @@ fn kept_from(apart: &[KeptApart], id: EntryId) -> Vec<String> {
         .collect()
 }
 
+/// The rows of the names that sound the same, by the numbers each holds and whether the last is
+/// followed by a dash alone ([`alike::Spoken`]).
+type Numbered = BTreeMap<(String, bool), BTreeSet<usize>>;
+
 /// Ties rows of a namespace whose forms share a folded or word-order key, or sound alike
 /// ([`alike::spoken`]), unless the researcher kept them apart.
 fn mark_similar(rows: &mut [DictionaryRow]) {
@@ -474,8 +478,7 @@ fn mark_similar(rows: &mut [DictionaryRow]) {
         }
     };
     let mut written: HashMap<(&str, String), BTreeSet<usize>> = HashMap::new();
-    // By the figures each name holds too.
-    let mut heard: HashMap<(&str, String), BTreeMap<String, BTreeSet<usize>>> = HashMap::new();
+    let mut heard: HashMap<(&str, String), Numbered> = HashMap::new();
     for (i, row) in rows.iter().enumerate() {
         let namespace = row.namespace.as_str();
         for FormView { form, .. } in &row.forms {
@@ -487,20 +490,27 @@ fn mark_similar(rows: &mut [DictionaryRow]) {
                 continue;
             };
             for key in name.keys {
-                let by_figures = heard.entry((namespace, key)).or_default();
-                let same = by_figures.entry(name.figures.clone()).or_default();
+                let numbered = heard.entry((namespace, key)).or_default();
+                let same = numbered
+                    .entry((name.numbers.clone(), name.open))
+                    .or_default();
                 same.insert(i);
             }
         }
     }
     written.values().for_each(&mut tie);
-    for mut by_figures in heard.into_values() {
-        // A name with its dates goes with the same one without any, never with other dates'.
-        let without = by_figures.remove("").unwrap_or_default();
-        tie(&without);
-        for mut same in by_figures.into_values() {
-            same.extend(&without);
-            tie(&same);
+    for numbered in heard.into_values() {
+        let rows = |numbers: &str, open: bool| numbered.get(&(numbers.to_string(), open));
+        for ((numbers, _), same) in &numbered {
+            // A name with its dates goes with the same one without any, or with the first alone
+            // and a dash, never with other dates'.
+            let begun = numbers
+                .rsplit_once(' ')
+                .and_then(|(first, _)| rows(first, true));
+            let also = [rows("", false), rows(numbers, true), begun];
+            let mut group = same.clone();
+            group.extend(also.into_iter().flatten().flatten());
+            tie(&group);
         }
     }
     let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();

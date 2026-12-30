@@ -44,6 +44,6 @@ pub fn import(
     library: &mut ProfileLibrary,
     path: &Path,
 ) -> Result<kalamu_core::ExportProfile, NotShared> {
-    let json = std::fs::read_to_string(path).map_err(NotShared::File)?;
+    let json = super::exports::read_whole(path).map_err(NotShared::File)?;
     library.import(&json).map_err(NotShared::Library)
 }

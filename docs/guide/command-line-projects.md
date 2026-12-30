@@ -118,7 +118,8 @@ kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription -
 - `attach` follows Kalamu's proposal for each file: the document added with that very file, the
   one its text came from, or the same file at the same place, otherwise a new document.
   `--choose FILE=DOCUMENT`, `FILE=new` or `FILE=skip` changes one file's.
-- With `link` and `attach`, `--collection` puts the new documents in a collection.
+- `--collection` puts documents in a collection: with `link`, all those of the jobs; with `attach`,
+  the new ones.
 - `detach` unties a job from a document (`--file` names the job's file when several are tied to
   it); the job and its results stay.
 - `prefer` chooses the result a document is read through for a task, with `--setup` when the job

@@ -495,7 +495,12 @@ fn names_that_sound_alike_are_possibly_the_same() {
         "Ahmadou Bamba (1853-1927)",
         "Cheikh Amadou Bamba",
         "Amadou Bamba (1990)",
-        // One surname under two titles, one initial for two forenames, two sisters.
+        "Bamba, Amadou, 1990-",
+        "Amadou Bamba, 1990-2020",
+        // A silent letter, and one that is heard; one surname under two titles, one initial for
+        // two forenames, two sisters.
+        "Alpha Condé",
+        "Alpha Conté",
         "Imam Traoré",
         "El Hadj Traoré",
         "Traoré",
@@ -504,8 +509,21 @@ fn names_that_sound_alike_are_possibly_the_same() {
         "Aminata Sow",
         "Aminata Sy",
     ];
-    // Towns of one word: Kouba is in Algiers.
-    let places = ["Cuba", "Kouba", "Bobo-Dioulasso", "Bobo Diulasso"];
+    // Towns of one word: Kouba is in Algiers. Numbers, Roman and of other scripts.
+    let places = [
+        "Cuba",
+        "Kouba",
+        "XVIIe siècle",
+        "XVIIIe siècle",
+        "Mosquée Hassan II",
+        "Mosquée Hassan III",
+        "مؤتمر باماكو ٢٠٠١",
+        "مؤتمر باماكو ٢٠١١",
+        "Bobo-Dioulasso",
+        "Bobo Diulasso",
+        "Fin du XIXe siècle",
+        "Fin du XIXème siècle",
+    ];
     f.analysis(&docs, &[&[(&people, &places)]]);
     let view = f.view();
     let alike = |namespace: &str, label: &str| -> Vec<String> {
@@ -515,18 +533,29 @@ fn names_that_sound_alike_are_possibly_the_same() {
             .collect()
     };
     assert_eq!(alike("people", "Aboubacar Cissé"), ["Cissé, Aboubakar"]);
-    // A date goes with the name written without one, and not with another date.
-    for dated in ["Ahmadou Bamba (1853-1927)", "Amadou Bamba (1990)"] {
-        assert_eq!(alike("people", dated), ["Cheikh Amadou Bamba"], "{dated}");
+    // A date goes with the name written without one, and not with another date; a life not over
+    // when it was written, with its end.
+    let [undated, born, living, over] = [people[3], people[4], people[5], people[6]];
+    for (dated, mut others) in [
+        (people[2], vec![undated]),
+        (undated, vec![people[2], born, over, living]),
+        (born, vec![undated, living]),
+        (living, vec![born, over, undated]),
+        (over, vec![living, undated]),
+    ] {
+        let mut found = alike("people", dated);
+        found.sort_unstable();
+        others.sort_unstable();
+        assert_eq!(found, others, "{dated}");
     }
-    assert_eq!(alike("people", "Cheikh Amadou Bamba").len(), 2);
-    for alone in &people[5..] {
+    for alone in &people[7..] {
         assert!(alike("people", alone).is_empty(), "{alone}");
     }
-    for alone in ["Cuba", "Kouba"] {
+    for alone in &places[..8] {
         assert!(alike("places", alone).is_empty(), "{alone}");
     }
-    assert_eq!(alike("places", "Bobo-Dioulasso"), ["Bobo Diulasso"]);
+    assert_eq!(alike("places", places[8]), [places[9]]);
+    assert_eq!(alike("places", places[10]), [places[11]]);
 
     // Two people for the researcher are no longer offered as one.
     let kept = [form("Aboubacar Cissé"), form("Cissé, Aboubakar")];

@@ -55,6 +55,21 @@ fn a_folder_counts_once_it_gave_two_files() {
     assert_eq!(look.added_at, Some(Timestamp(20)));
 }
 
+/// A path typed through the folder above, as an earlier version kept it, names the same place.
+#[test]
+fn a_folder_is_one_however_its_path_is_written() {
+    let files = [
+        held("/Archives/scripts/../Box 12/a.jpg", "a", 1, 10),
+        held("/Archives/Box 12/b.jpg", "b", 1, 20),
+    ];
+    assert_eq!(folders_of(&files, &[]).looks.len(), 1);
+    let known = Known::of(&files, Vec::new());
+    assert!(known.holds_place(&on_disk("/Archives/Box 12/a.jpg")));
+    let same = |a: &str, b: &str| same_place(&on_disk(a), &on_disk(b));
+    assert!(same("/Archives/Box 12/..", "/archives/"));
+    assert!(!same("/Archives/..", "/Archives"));
+}
+
 /// What a document names on another system, or a text Kalamu made, is no folder of this one.
 #[test]
 fn a_path_of_another_system_names_no_folder() {

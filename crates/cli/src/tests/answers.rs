@@ -12,17 +12,6 @@ use super::*;
 use crate::projects::{answered, themes};
 use crate::session::{Answers, OUTPUT_QUEUE, ServerMsg, Session, cancel_handle, scope};
 
-/// Waits, a moment at most, for `there`.
-async fn until(there: impl Fn() -> bool) {
-    for _ in 0..1_000 {
-        if there() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
-    panic!("never");
-}
-
 /// A terminal in which a command of the open app runs.
 struct Terminal {
     session: Arc<Session>,

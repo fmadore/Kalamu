@@ -19,8 +19,9 @@ pub const INPUT_TOKENS: usize = 100_000;
 /// A model that reads no more than this at once, as those on this computer, is asked about few
 /// rows at a time, however many it could read.
 const READS_LITTLE: u32 = 33_000;
-/// What one request holds for it: about eighty rows. Asked about 363 names at once, Gemma 4 E4B
-/// found 5 of the 102 pairs that were one person; about eighty or forty, more than half.
+/// What one request holds for it: eighty rows, or fewer with the titles of long-named documents.
+/// Asked about 363 names at once, Gemma 4 E4B found 5 of the 102 pairs that were one person; about
+/// eighty or forty, more than half.
 const FEW_TOKENS: usize = 1_700;
 /// What the instructions and the form of the answer take of what a model reads.
 const INSTRUCTION_TOKENS: usize = 1_000;

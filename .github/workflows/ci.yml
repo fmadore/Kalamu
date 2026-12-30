@@ -124,7 +124,8 @@ jobs:
         exclude:
           - os: ${{ needs.passed.outputs.mac == 'true' && 'macos-latest' || 'none' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # Against a run that hangs: Windows takes 25 to 35 minutes, and 59 with nothing in the cache.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

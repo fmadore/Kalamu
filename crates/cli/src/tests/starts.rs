@@ -4,22 +4,43 @@
 //! without consent before any job is made or any text sent, priced alone with `--dry-run`, and
 //! stopped at its ceiling. Never a live service.
 
-use kalamu_core::{Job, ProjectId};
+use kalamu_core::{Job, ProgressEvent, ProjectId, Reach};
 
 use super::*;
 use crate::{Command, projects, starts};
 
-/// A company's service standing in for Gemini that reads a PDF's pages and a text alike, and
-/// keeps all it was sent as text.
+/// A company's service standing in for Gemini, or the models of this computer, that reads a PDF's
+/// pages and a text alike, and keeps all it was sent as text.
 struct Reader {
+    id: &'static str,
     calls: AtomicU32,
     sent: std::sync::Mutex<Vec<String>>,
+    /// Whether it answers no call for now.
+    waits: AtomicBool,
+}
+
+impl Reader {
+    fn new(id: &'static str) -> Arc<Self> {
+        Arc::new(Self {
+            id,
+            calls: AtomicU32::new(0),
+            sent: Default::default(),
+            waits: AtomicBool::new(false),
+        })
+    }
 }
 
 #[async_trait::async_trait]
 impl Provider for Reader {
     fn id(&self) -> ProviderId {
-        ProviderId::new("gemini")
+        ProviderId::new(self.id)
+    }
+
+    fn reach(&self) -> Reach {
+        match self.id {
+            "gemini" => Reach::Cloud,
+            _ => Reach::ThisComputer,
+        }
     }
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
@@ -38,6 +59,7 @@ impl Provider for Reader {
             sent.push(&document);
         }
         self.sent.lock().unwrap().push(sent.join("\n"));
+        until(|| !self.waits.load(Ordering::SeqCst)).await;
         Ok(ProcessOutput {
             text: "Moussa Traoré and the market women lent each other money.".into(),
             usage: Usage {
@@ -67,15 +89,12 @@ struct Set {
 impl Set {
     async fn new() -> Self {
         let f = Folder::new();
-        let reader = Arc::new(Reader {
-            calls: AtomicU32::new(0),
-            sent: Default::default(),
-        });
+        let reader = Reader::new("gemini");
         let shell = Shell::assemble(
             f.data(),
             None,
             Wiring {
-                providers: Some(vec![reader.clone()]),
+                providers: Some(vec![reader.clone(), Reader::new("local-llm")]),
                 keys: Arc::new(CliKeys::given(&[("gemini", "k")])),
             },
         )
@@ -123,8 +142,12 @@ impl Set {
 
     /// Whether the job is tied to the project, as the app's Start ties it.
     fn tied(&self, job: &Job) -> bool {
+        self.tied_to(self.project, job)
+    }
+
+    fn tied_to(&self, project: ProjectId, job: &Job) -> bool {
         self.projects()
-            .view(self.project)
+            .view(project)
             .unwrap()
             .jobs
             .contains(&job.id)
@@ -217,6 +240,37 @@ async fn an_interview_of_a_project_kept_here_is_refused_whatever_the_consent() {
     assert_eq!(e.code(), Code::KeptHere, "{e}");
     assert!(s.made().is_empty());
     assert_eq!(s.calls(), before);
+}
+
+/// Analysed on this computer for a project kept there, an interview becomes its document: what was
+/// already sending its text to a company stops.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_interview_made_a_kept_projects_document_stops_what_was_sending_it() {
+    let s = Set::new().await;
+    let kept = s.projects().create("Kept", "").unwrap().id;
+    s.projects().set_kept_here(kept, true).unwrap();
+    let job = first_eight(&s.first);
+    let (cloud, before) = (["interview", &job, "--allow-send"], s.calls());
+    let here = "gemma-4-e4b";
+    let here = ["interview", &job, "--project", "Kept", "--model", here];
+    s.reader.waits.store(true, Ordering::SeqCst);
+    let after = async {
+        until(|| s.calls() > before).await;
+        let mut events = s.shell.engine.subscribe();
+        let analysed = s.cli(&here).await;
+        s.reader.waits.store(false, Ordering::SeqCst);
+        let said = std::iter::from_fn(|| events.try_recv().ok());
+        let stopping = said.filter_map(|event| match event {
+            ProgressEvent::JobPausing { job_id } => Some(job_id),
+            _ => None,
+        });
+        (analysed, stopping.collect::<Vec<_>>())
+    };
+    let (_, (analysed, stopped)) = tokio::join!(s.cli(&cloud), after);
+    analysed.unwrap();
+    let made = s.made();
+    let sending = made.iter().find(|job| !s.tied_to(kept, job)).unwrap();
+    assert_eq!((made.len(), stopped), (2, vec![sending.id]));
 }
 
 #[tokio::test(flavor = "multi_thread")]

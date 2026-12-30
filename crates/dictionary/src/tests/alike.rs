@@ -210,6 +210,7 @@ fn a_vowel_left_open_brings_long_names_together_and_never_short_ones() {
     assert!(!keys("Thierno Diallo").contains("w:SIRNU"));
     // No figure is heard as another.
     assert_ne!(sound("2001"), sound("2011"));
+    assert_ne!(sound("٢٠٠١"), sound("٢٠١١"));
 }
 
 /// A field of a few hundred invented names: forenames and surnames combined, with some written

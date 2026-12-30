@@ -122,7 +122,8 @@ kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription -
 - `attach` suit la proposition de Kalamu pour chaque fichier : le document ajouté avec ce fichier
   même, celui dont vient son texte, ou le même fichier au même endroit, sinon un nouveau document.
   `--choose FILE=DOCUMENT`, `FILE=new` ou `FILE=skip` change celle d’un fichier.
-- Avec `link` et `attach`, `--collection` place les nouveaux documents dans une collection.
+- `--collection` place des documents dans une collection : avec `link`, tous ceux des traitements ;
+  avec `attach`, les nouveaux.
 - `detach` délie un traitement d’un document (`--file` désigne le fichier du traitement quand
   plusieurs y sont liés) ; le traitement et ses résultats restent.
 - `prefer` choisit le résultat par lequel un document est lu pour une tâche, avec `--setup` quand le

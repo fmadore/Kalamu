@@ -381,7 +381,7 @@ pub fn export(
 /// The prompts of a shared file added as the researcher's own, as Prompts' *Import* adds them:
 /// never replacing one already here.
 pub fn import(shell: &Shell, file: &Path, out: Out) -> Result<Code, CliError> {
-    let text = crate::pipelines::read_file(file)?;
+    let text = session::read_file(file)?;
     let added = shell
         .engine
         .with_prompts(|l| l.import(&text))

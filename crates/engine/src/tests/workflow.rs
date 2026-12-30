@@ -568,7 +568,8 @@ async fn a_workflow_runs_on_the_text_of_an_earlier_job() {
 
 /// A run started from a project has each step's job tied to the project's documents by the
 /// engine, which made it, whoever follows the run (#654): one more step does not depend on an
-/// event being heard, nor on the collection the run was started from being there still.
+/// event being heard, nor on the collection the run was started from being there still. A document
+/// taken out of that collection meanwhile stays out of it.
 #[tokio::test]
 async fn each_step_of_a_projects_run_is_tied_to_its_documents() {
     let f = fixture();
@@ -595,25 +596,40 @@ async fn each_step_of_a_projects_run_is_tied_to_its_documents() {
 
     let workflow = extract_then_analyse(true, "fake-model");
     let view = f
-        .run_from(workflow, vec![scan], Some(project), Some(registers))
+        .run_from(workflow, vec![scan.clone()], Some(project), Some(registers))
         .await;
     assert_eq!(states(&view), [StepState::Review, StepState::Waiting]);
     assert_eq!(tied(job_of(&view, 0)), documents);
 
+    // Two runs waiting for their review: the document is taken out of the collection before one
+    // goes on, the collection deleted before the other does.
+    let workflow = extract_then_analyse(true, "fake-model");
+    let other = f
+        .run_from(workflow, vec![scan], Some(project), Some(registers))
+        .await;
+    let go_on = async |run: RunId| {
+        let events = f.engine.subscribe();
+        f.engine
+            .approve_step(run, 0)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let view = f.settle(run, events).await;
+        assert_eq!(states(&view), [StepState::Done, StepState::Done]);
+        assert_eq!(
+            tied(job_of(&view, 1)),
+            documents,
+            "the text read from the document is no document of its own"
+        );
+    };
+    projects
+        .remove_from_collection(project, registers, &documents)
+        .unwrap_or_else(|e| ok(e));
+    go_on(other.run.id).await;
+    let members = f.store.members(project).unwrap_or_else(|e| panic!("{e}"));
+    assert!(members.is_empty(), "{members:?}");
     projects
         .delete_collection(project, registers)
         .unwrap_or_else(|e| ok(e));
-    let events = f.engine.subscribe();
-    f.engine
-        .approve_step(view.run.id, 0)
-        .unwrap_or_else(|e| panic!("{e}"));
-    let view = f.settle(view.run.id, events).await;
-    assert_eq!(states(&view), [StepState::Done, StepState::Done]);
-    assert_eq!(
-        tied(job_of(&view, 1)),
-        documents,
-        "the text read from the document is no document of its own"
-    );
+    go_on(view.run.id).await;
 }
 
 /// What the engine asked of the projects, which answer that they cannot.
@@ -659,8 +675,9 @@ async fn a_steps_tie_is_asked_once_and_a_step_not_tied_runs_all_the_same() {
         .resume_run(view.run.id)
         .unwrap_or_else(|e| panic!("{e}"));
     let asked = projects.0.lock().unwrap_or_else(|p| p.into_inner());
+    let steps = [(0, Some(collection)), (1, None)];
     assert_eq!(
         *asked,
-        [0, 1].map(|step| (project, job_of(&view, step), Some(collection)))
+        steps.map(|(step, collection)| (project, job_of(&view, step), collection))
     );
 }

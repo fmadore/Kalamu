@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kalamu_core::file_names::place_of;
 use kalamu_core::{
     CollectionId, Document, DocumentId, DocumentLink, Job, JobId, ProjectError, ProjectId,
     ProjectStore, SourceFile, SourceId, StoreError, Timestamp,
@@ -89,8 +90,9 @@ impl Held {
         // The same file at the same place is the one case taken for the same document without
         // asking: equal bytes elsewhere may be another copy of another item.
         let at = |sha256: &str, path: Option<&str>| {
+            let place = place_of(path?);
             let mut alike = self.with_content(sha256);
-            alike.find(|d| Some(d.source.path.as_str()) == path)
+            alike.find(|d| place_of(&d.source.path) == place)
         };
         let added = self.by_source.get(&source.id);
         added

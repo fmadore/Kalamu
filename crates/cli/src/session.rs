@@ -215,22 +215,31 @@ pub fn cwd() -> PathBuf {
 }
 
 /// `path` whole, from [`cwd`] when relative, written one way however it was typed: without a last
-/// separator, nor the `..` it holds, so that a file named twice is one. Windows takes the `..` out
-/// of the text; elsewhere what comes before the last one is asked of the disk, as a symbolic link
-/// may lead to another folder.
+/// separator, nor the `..` it holds, so that a file named twice is one. The links it goes through
+/// stay as typed, as those of a folder gone through do.
 pub fn resolve(path: &Path) -> PathBuf {
     let joined = cwd().join(path);
     let whole = std::path::absolute(&joined).unwrap_or(joined);
-    let parts: Vec<Component<'_>> = whole.components().collect();
-    let up = |part: &Component<'_>| matches!(part, Component::ParentDir);
-    let from = parts.iter().rposition(up).map_or(0, |last| last + 1);
-    let above: PathBuf = parts[..from].iter().collect();
-    let mut resolved = match from {
-        0 => above,
-        _ => std::fs::canonicalize(&above).unwrap_or(above),
-    };
-    resolved.extend(&parts[from..]);
+    let mut resolved = PathBuf::new();
+    for part in whole.components() {
+        let up = matches!(part, Component::ParentDir);
+        match up.then(|| above(&resolved)).flatten() {
+            Some(above) => resolved = above,
+            None => resolved.push(part),
+        }
+    }
     resolved
+}
+
+/// The folder above `folder`: asked of the disk past a symbolic link, which may lead elsewhere.
+/// None when `folder` is not one.
+fn above(folder: &Path) -> Option<PathBuf> {
+    let found = std::fs::symlink_metadata(folder).ok()?;
+    if found.is_symlink() {
+        return std::fs::canonicalize(folder.join("..")).ok();
+    }
+    let above = folder.parent().unwrap_or(folder);
+    found.is_dir().then(|| above.to_path_buf())
 }
 
 /// Whether the invoking terminal's stdin is interactive.
@@ -295,17 +304,25 @@ pub fn is_stdin(from: &Path) -> bool {
     from.as_os_str() == "-"
 }
 
-/// A text the researcher gives, from a file or, for `-`, the standard input: UTF-8, UTF-16 as
-/// Windows PowerShell's `>` writes it, or Windows-1252.
+/// A text the researcher gives, from a file ([`read_file`]) or, for `-`, the standard input.
 pub fn read_text(from: &Path) -> Result<String, CliError> {
     if is_stdin(from) {
         return read_stdin_to_string()
             .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
     }
+    read_file(from)
+}
+
+/// The text of a file the researcher gives, however the program that wrote it did
+/// ([`kalamu_shell::exports::read_whole`]).
+pub fn read_file(from: &Path) -> Result<String, CliError> {
     let from = resolve(from);
-    std::fs::read(&from)
-        .map(|bytes| kalamu_core::text_reading::read(&bytes))
-        .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", from.display())))
+    kalamu_shell::exports::read_whole(&from).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            CliError::NotFound(format!("{} cannot be found", from.display()))
+        }
+        _ => CliError::Other(format!("{} cannot be read: {e}", from.display())),
+    })
 }
 
 /// A handle that can be moved into spawned tasks to await `Ctrl+C` (standalone) or an IPC
@@ -366,20 +383,27 @@ mod tests {
     #[test]
     fn a_path_through_the_folder_above_is_the_file_it_leads_to() {
         let folder = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(folder.path()).unwrap();
+        let root = folder.path();
         std::fs::create_dir_all(root.join("far").join("deep")).unwrap();
-        let around = |start: &str| resolve(&root.join(start).join("..").join("a.pdf"));
-        assert_eq!(around("far"), root.join("a.pdf"));
-        assert_eq!(resolve(&root.join("far").join("")), root.join("far"));
+        // As text: two paths a separator apart are the same path.
+        let text = |path: PathBuf| path.display().to_string();
+        let around = |start: &Path| text(resolve(&start.join("..").join("a.pdf")));
+        assert_eq!(around(&root.join("far")), text(root.join("a.pdf")));
+        let typed = root.join("far").join("");
+        assert_eq!(text(resolve(&typed)), text(root.join("far")));
         #[cfg(unix)]
         {
-            let to = root.join("far").join("deep");
-            std::os::unix::fs::symlink(to, root.join("near")).unwrap();
-            assert_eq!(around("near"), root.join("far").join("a.pdf"));
-            assert_eq!(
-                around("nowhere"),
-                root.join("nowhere").join("..").join("a.pdf")
-            );
+            use std::os::unix::fs::symlink;
+            symlink(root.join("far").join("deep"), root.join("near")).unwrap();
+            let real = std::fs::canonicalize(root).unwrap();
+            let led = text(real.join("far").join("a.pdf"));
+            assert_eq!(around(&root.join("near")), led);
+            // A link further up stays as typed, as it does in the files of its folder.
+            symlink(root, root.join("again")).unwrap();
+            let again = root.join("again");
+            assert_eq!(around(&again.join("far")), text(again.join("a.pdf")));
+            let nowhere = root.join("nowhere");
+            assert_eq!(around(&nowhere), text(nowhere.join("..").join("a.pdf")));
         }
     }
 

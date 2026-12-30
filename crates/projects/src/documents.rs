@@ -1,8 +1,9 @@
 //! Documents in a project: added without copies, grouped, tagged, renamed, merged and removed.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use kalamu_core::file_names::place_of;
 use kalamu_core::{
     CollectionId, Document, DocumentId, DocumentLink, JobId, Memberships, Memo, MemoTarget,
     ProjectError, ProjectId, SetupId, SourceFile, Task, Timestamp, same_tag, tag_name,
@@ -11,9 +12,9 @@ use kalamu_core::{
 use crate::titles::default_title;
 use crate::{Projects, missing, named};
 
-/// What a file is known by: its place and its content.
-fn place_and_content(source: &SourceFile) -> (&str, &str) {
-    (&source.path, &source.sha256)
+/// What a file is known by: its place, however its path is written, and its content.
+fn place_and_content(source: &SourceFile) -> (PathBuf, &str) {
+    (place_of(&source.path), &source.sha256)
 }
 
 /// A new document of `project` made of a file, not written yet: of all its pages, whichever of
@@ -57,7 +58,7 @@ impl Projects {
         }
         let held = self.store.documents(project)?;
         // The first document of each file, those this call makes included.
-        let mut known: HashMap<(&str, &str), DocumentId> = HashMap::new();
+        let mut known: HashMap<(PathBuf, &str), DocumentId> = HashMap::new();
         for document in &held {
             known
                 .entry(place_and_content(&document.source))

@@ -15,7 +15,7 @@ use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
-use crate::pipelines::{read_file, write_record};
+use crate::pipelines::write_record;
 use crate::shell::Shell;
 
 #[derive(Subcommand)]
@@ -193,12 +193,7 @@ pub fn show(shell: &Shell, asked: &str, out: Out) -> Result<Code, CliError> {
 /// there are. One already saved under its name or id is saved over, as its next version, only
 /// with `replace`.
 pub fn save(shell: &Shell, file: &Path, replace: bool, out: Out) -> Result<Code, CliError> {
-    let text = if crate::session::is_stdin(file) {
-        crate::session::read_stdin_to_string()
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?
-    } else {
-        read_file(file)?
-    };
+    let text = crate::session::read_text(file)?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| CliError::Usage(format!("{} is not JSON: {e}", file.display())))?;
     // What `workflows show --json` writes, or the workflow alone.
@@ -330,7 +325,7 @@ pub fn export(
 /// under a name not yet taken, without the sharer's output folders, a prompt identical to one
 /// here used as it is and any other a new prompt of the researcher's own.
 pub fn import(shell: &Shell, file: &Path, out: Out) -> Result<Code, CliError> {
-    let text = read_file(file)?;
+    let text = crate::session::read_file(file)?;
     let mut library = library(shell)?;
     let saved = shell
         .engine

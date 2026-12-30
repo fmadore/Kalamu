@@ -60,8 +60,8 @@ entry true in the pull request that changes its crate.
 - The tags of the tables that models write in HTML, which what compares, counts or looks for words passes
   over (`table_tags`), HTML's entities as the characters they name (`entities`), and a stored answer that
   lost its tables (`tables_apart`).
-- What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
-  (`file_names`), and version numbers compared (`version`).
+- What a file Kalamu writes may be called, what a system refuses in a name or keeps for itself, and the
+  place a path names however it is typed (`file_names`); version numbers compared (`version`).
 - The exact model behind a name, where a result was read and what wrote an answer that no
   document's provenance tells of (`identity`), how a model runs in memory and per-answer timings
   (`model_load`).
@@ -537,11 +537,12 @@ entry true in the pull request that changes its crate.
 - And what both shells do around a call: a project's provenance written again, its file saved
   and opened, its originals found, its review list and descriptions, the models that read it
   (`projects.rs`), what is new in its folders (`new_files.rs`), the list of
-  files exports wrote, a table export written beside it and a pipeline's or a workflow's record
-  (`exports.rs`), room on a disk (`disk.rs`), the model list downloaded and kept (`catalog.rs`),
-  the diagnostics file gathered (`diagnostics.rs`), a project's search index, vectors and
-  embedders opened (`search.rs`), a draft's quotations checked and written as a list and a
-  report (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
+  files exports wrote, a table export written beside it, a pipeline's or a workflow's
+  record, and a file the researcher gives read as text (`exports.rs`), room on a disk
+  (`disk.rs`), the model list downloaded and kept (`catalog.rs`), the diagnostics file
+  gathered (`diagnostics.rs`), a project's search index, vectors and embedders opened
+  (`search.rs`), a draft's quotations checked and written as a list and a report
+  (`quotations.rs`), its theme matrix and what a synthesis or a brief sends, built there
   for both shells and written in the interface's language unless another is asked (`themes.rs`),
   its names in the order the interface lists them (`collate.rs`), a server found, tried, saved
   and removed with its consent withdrawn (`servers.rs`), the one list of offline engines with their

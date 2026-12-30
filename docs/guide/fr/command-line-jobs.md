@@ -103,7 +103,7 @@ kalamu-cli projects add presse --files-from nouveaux-articles.txt
   tabulation)* est une telle liste.
 - `-` lit la liste sur l’entrée standard, telle qu’une autre commande l’affiche.
 - La liste peut être en UTF-8, en UTF-16 comme l’écrit Windows PowerShell, ou en Windows-1252 comme
-  l’écrit Excel.
+  l’écrit Excel. C’est vrai aussi de tout autre fichier texte ou JSON que vous donnez à une commande.
 - Un traitement créé sans configuration porte le nom de la liste.
 
 `projects add`, `runs start`, `transcripts check` et `transcripts import` acceptent aussi

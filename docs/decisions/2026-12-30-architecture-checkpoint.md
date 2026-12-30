@@ -129,6 +129,6 @@ piece is written. Two timings join the others, ignored unless asked for
 3. A long interview with speaker labels: the turns 2.3.0 gave, in about half the time. RTen has labelled
    speakers on Linux alone so far, but for two small networks in the tests.
 4. *Stop waiting* on a theme's synthesis; then the window closed while an answer is awaited: Kalamu asks.
-5. A field of a few hundred names, its merges asked of Gemma 4 E4B, about eighty at a time
+5. A field of a few hundred names, its merges asked of Gemma 4 E4B, a few dozen at a time
    ([decision](2026-12-30-names-that-sound-alike.md)): most of what it calls certain or likely is right.
 6. A glance at each screen, light and dark: buttons that are on, lists, tables, the tools over a scan.

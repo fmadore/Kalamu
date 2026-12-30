@@ -66,11 +66,13 @@ pub(crate) fn words(form: &str) -> Vec<String> {
 
 /// A folded word as it sounds, tolerant of transliteration: `ou`, `u`, `w` and `o` alike;
 /// `e`, `i`, `y` and `ai`, `ei` alike; `sh`, `ch`, `sch` and `tch` alike; `dj` and `j`;
-/// `kh` and `h`, the `h` itself left out; doubled letters as one; a final `e` silent and a final
-/// `d` as `t`. Letters of other scripts are kept as they are, and so are figures (`2001`, `2011`).
+/// `kh` and `h`, the `h` itself left out; doubled letters as one; a final `e` silent and a `d`
+/// that ends the word as `t`. Letters of other scripts are kept as they are, and so are figures
+/// (`2001`, `2011`).
 pub(crate) fn sound(word: &str) -> String {
     let mut chars: Vec<char> = word.chars().collect();
-    if chars.len() > 2 && chars.last() == Some(&'e') {
+    let silent = chars.len() > 2 && chars.last() == Some(&'e');
+    if silent {
         chars.pop();
     }
     // An `h` on its own is not heard (`Ahmed`, `Abdullahi`); in `sh`, `kh`, `th` it is part
@@ -124,11 +126,12 @@ pub(crate) fn sound(word: &str) -> String {
     }
     let mut key = String::with_capacity(out.len());
     for c in out.chars() {
-        if !key.ends_with(c) || c.is_ascii_digit() {
+        if !key.ends_with(c) || c.is_numeric() {
             key.push(c);
         }
     }
-    if key.ends_with('D') {
+    // Before an `e` it is heard: `Condé` is not `Conté`.
+    if key.ends_with('D') && !silent {
         key.pop();
         key.push('T');
     }
@@ -148,25 +151,40 @@ pub(crate) fn keys(form: &str) -> BTreeSet<String> {
 
 /// What a name of several words sounds like, to be told possibly the same as another.
 pub(crate) struct Spoken {
-    /// The keys of the whole name ([`keys`]), without its figures.
+    /// The keys of the whole name ([`keys`]), without its numbers.
     pub keys: BTreeSet<String>,
-    /// Its figures as written: no transliteration changes a date or a number.
-    pub figures: String,
+    /// Its numbers as written: no transliteration changes a date.
+    pub numbers: String,
+    /// Whether a dash alone follows the last of them, as after the birth of someone living
+    /// (`1853-`).
+    pub open: bool,
 }
 
-/// `form` as it sounds when it holds two words at least, titles, particles, initials and figures
+/// The number a word is: figures of any script (`1957`, `١٩٥٧`), or a Roman numeral of two
+/// capitals or more, without the end of its ordinal (`XVII` of `XVIIe`).
+fn number(word: &str) -> Option<&str> {
+    let until = |end: fn(char) -> bool| word.find(end).unwrap_or(word.len());
+    if until(|c| !c.is_numeric()) == word.len() {
+        return Some(word).filter(|w| !w.is_empty());
+    }
+    let (roman, ordinal) = word.split_at(until(|c| !matches!(c, 'I' | 'V' | 'X')));
+    let ends = ordinal.chars().count() <= 3 && ordinal.chars().all(char::is_lowercase);
+    (roman.len() > 1 && ends).then_some(roman)
+}
+
+/// `form` as it sounds when it holds two words at least, titles, particles, initials and numbers
 /// left out of the count. None for any other: two towns, or two people of one surname, sound
 /// alike too often.
 pub(crate) fn spoken(form: &str) -> Option<Spoken> {
-    let (mut rest, mut figures) = (String::with_capacity(form.len()), Vec::new());
+    let (mut rest, mut numbers) = (String::with_capacity(form.len()), Vec::new());
     for part in form.split_inclusive(|c: char| !c.is_alphanumeric()) {
         let word = part.trim_end_matches(|c: char| !c.is_alphanumeric());
-        let is_figure = !word.is_empty() && word.chars().all(|c| c.is_ascii_digit());
-        if is_figure {
-            figures.push(word);
-            rest.push_str(&part[word.len()..]);
-        } else {
-            rest.push_str(part);
+        match number(word) {
+            Some(number) => {
+                numbers.push(number);
+                rest.push_str(&part[word.len()..]);
+            }
+            None => rest.push_str(part),
         }
     }
     let mut keys = BTreeSet::new();
@@ -177,9 +195,11 @@ pub(crate) fn spoken(form: &str) -> Option<Spoken> {
         }
         name.whole(&mut keys);
     }
+    let after = form.rsplit(char::is_numeric).next().unwrap_or_default();
     Some(Spoken {
         keys,
-        figures: figures.join(" "),
+        numbers: numbers.join(" "),
+        open: after.contains(['-', '–']) && !after.contains(char::is_alphanumeric),
     })
 }
 
@@ -401,7 +421,7 @@ impl<'a> Name<'a> {
                     out.insert(format!("{kind}:{open}|{others}"));
                 }
             }
-            if !word.chars().all(|c| c.is_ascii_digit()) {
+            if !word.chars().all(char::is_numeric) {
                 out.insert(format!("w:{word}"));
             }
         }

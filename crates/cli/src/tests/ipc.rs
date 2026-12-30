@@ -1292,8 +1292,7 @@ fn what_is_piped_is_whole_or_refused() {
     // Escaped as it travels, its line breaks take two bytes each.
     assert!(ipc::piped("\n".repeat(most - 2).as_bytes()).is_err());
     // Read as a file is: a program on Windows writes UTF-16 or its own page.
-    let mut utf16 = vec![0xFF, 0xFE];
-    utf16.extend("Été à Gao\r\n".encode_utf16().flat_map(u16::to_le_bytes));
+    let utf16 = by_powershell("Été à Gao\r\n");
     assert_eq!(ipc::piped(utf16.as_slice()).unwrap(), "Été à Gao\r\n");
     let latin: Vec<u8> = "Été à Gao".chars().map(|c| c as u8).collect();
     assert_eq!(ipc::piped(latin.as_slice()).unwrap(), "Été à Gao");

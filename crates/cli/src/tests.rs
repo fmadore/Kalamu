@@ -111,6 +111,23 @@ fn into(folder: &Path) -> jobs::ExportTo {
     }
 }
 
+/// `text` as Windows PowerShell's `>` writes it: UTF-16, with its mark.
+fn by_powershell(text: &str) -> Vec<u8> {
+    let units = std::iter::once(0xFEFF).chain(text.encode_utf16());
+    units.flat_map(u16::to_le_bytes).collect()
+}
+
+/// Waits, a moment at most, for `there`.
+async fn until(there: impl Fn() -> bool) {
+    for _ in 0..1_000 {
+        if there() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+    panic!("never");
+}
+
 /// A stand-in for a server on this computer, for one test alone. `MockServer::start()` lends the
 /// same servers from one test to the next, and all of this program's requests to this computer go
 /// through one client: a test could be handed a connection that ends with the test before it,

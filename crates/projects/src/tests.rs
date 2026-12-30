@@ -215,6 +215,21 @@ fn documents_are_added_once_and_grouped_without_copies() {
         vec![("Dossier 3".to_string(), 1), ("Letters".to_string(), 2)]
     );
 
+    // Typed through the folder above, as an earlier version kept it: the same file.
+    let mut around = SourceFile {
+        id: SourceId::new(),
+        ..a.clone()
+    };
+    let above = f.dir.path().join("scripts").join("..").join(&a.file_name);
+    around.path = above.display().to_string();
+    let again = f.projects.add_documents(p.id, vec![around.clone()], None);
+    assert_eq!(again.unwrap(), [docs[0]]);
+    let read = f.job(Task::TextExtraction, vec![around.clone()]);
+    assert_eq!(f.projects.link_job(p.id, read.id, None).unwrap(), [docs[0]]);
+    f.projects
+        .detach(p.id, docs[0], read.id, around.id)
+        .unwrap();
+
     // Out of a collection, still in the project; a collection deleted, its documents stay.
     f.projects
         .remove_from_collection(p.id, letters.id, &[docs[1]])

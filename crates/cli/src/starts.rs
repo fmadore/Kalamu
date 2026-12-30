@@ -308,10 +308,8 @@ async fn start(
     if ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, ceiling)?;
     }
-    // Tied to the project it was made for, as the app's Start ties it.
     if let Some(project) = project {
-        kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone())
-            .link_job(project, job.id, None)
+        crate::projects::chosen::link(shell, project, job.id, None)
             .map_err(crate::projects::refused)?;
     }
     out.say(

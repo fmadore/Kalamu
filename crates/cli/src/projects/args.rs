@@ -190,7 +190,7 @@ pub(super) enum Action {
         /// The jobs, each by its id or its first characters as `jobs` lists them.
         #[arg(required = true, value_name = "JOB")]
         jobs: Vec<String>,
-        /// Put the new documents in this collection.
+        /// Put the jobs' documents in this collection, those the project had already too.
         #[arg(long)]
         collection: Option<String>,
     },

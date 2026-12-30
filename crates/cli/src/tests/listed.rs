@@ -389,11 +389,9 @@ async fn a_list_is_read_in_the_encodings_and_line_ends_programs_write() {
         d.article(IMAMS),
     ];
     let of = |ends: &str| lines.join(ends);
-    let mut utf16 = vec![0xFF, 0xFE];
-    utf16.extend(of("\r\n").encode_utf16().flat_map(u16::to_le_bytes));
     let windows: Vec<u8> = of("\n").chars().map(|c| c as u8).collect();
     for (name, bytes) in [
-        ("powershell", utf16),
+        ("powershell", by_powershell(&of("\r\n"))),
         ("windows-1252", windows),
         ("mac", of("\r").into_bytes()),
         ("marked", format!("\u{feff}{}", of("\n")).into_bytes()),

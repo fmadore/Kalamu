@@ -5,7 +5,7 @@ use kalamu_prompts::Pipeline;
 use tauri::State;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 #[tauri::command]
 pub fn list_pipelines(state: State<'_, AppState>) -> Vec<Pipeline> {
@@ -74,7 +74,7 @@ pub async fn import_pipeline(state: State<'_, AppState>, path: String) -> CmdRes
     let pipelines = state.pipelines.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        let json = super::read_text(path.as_ref())?;
         let mut pipelines = crate::lock(&pipelines);
         Ok(engine.with_prompts(|prompts| pipelines.import(&json, prompts))?)
     })
