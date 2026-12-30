@@ -20,7 +20,7 @@
 	import type { SearchId } from '#lib/bindings/SearchId.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { modelNameOf } from '#lib/catalogText.js';
-	import { describeError, isAppError } from '#lib/errors.js';
+	import { describeError, wasStopped } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningFind } from '#lib/meaning.js';
 	import { ModelChoice, readSetup } from '#lib/modelAsk.svelte.js';
@@ -116,7 +116,7 @@
 			said = t.ready;
 		} catch (e) {
 			stage = 'ask';
-			if (isAppError(e) && e.id === 'provider.interrupted') {
+			if (wasStopped(e)) {
 				stopped = true;
 				said = t.stopped;
 			} else {

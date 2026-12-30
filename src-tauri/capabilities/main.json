@@ -359,6 +359,7 @@
     "allow-synthesise-theme",
     "allow-estimate-next-interview",
     "allow-next-interview-brief",
+    "allow-cancel-cross-interview",
     "allow-list-memos",
     "allow-save-memo",
     "allow-delete-memo",

@@ -5,6 +5,7 @@
 	// project's (`interviewBrief.svelte.ts`) and stay when the panel, or the project, is left.
 	import { onDestroy } from 'svelte';
 	import ModelPicker from './ModelPicker.svelte';
+	import type { BriefAsk } from '#lib/bindings/BriefAsk.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
@@ -58,9 +59,15 @@
 
 	/** What the shell builds the brief's request from: what was typed, beside the project's
 	 * matrix and the interface's language, read there. */
-	function asked() {
-		const { researchQuestion, guide, leads } = brief;
-		return [projectId, researchQuestion, guide, leads, provider, model] as const;
+	function asked(): BriefAsk {
+		return {
+			project: projectId,
+			research_question: brief.researchQuestion,
+			guide: brief.guide,
+			leads: brief.leads,
+			provider,
+			model
+		};
 	}
 
 	let ticket = 0;
@@ -78,7 +85,7 @@
 		estimating = true;
 		const timer = setTimeout(() => {
 			citedApi
-				.estimateNextInterview(...request)
+				.estimateNextInterview(request)
 				.then((est) => {
 					if (!cancelled && mine === ticket) estimate = est;
 				})
@@ -100,8 +107,8 @@
 		const request = asked();
 		const to = provider;
 		try {
-			await brief.make(async () =>
-				(await askConsent([to], catalog)) ? citedApi.nextInterviewBrief(...request) : null
+			await brief.make(async (id) =>
+				(await askConsent([to], catalog)) ? citedApi.nextInterviewBrief(id, request) : null
 			);
 		} catch (e) {
 			if (gone) toast(describeError(e, m), { kind: 'error' });
@@ -146,7 +153,8 @@
 						estimate.items,
 						numberFormat.format(estimate.chars),
 						estimate.usd != null ? formatUsd(estimate.usd) : null,
-						estimate.offline
+						estimate.offline,
+						estimate.cached
 					)}
 				</p>
 			{/if}
@@ -162,7 +170,11 @@
 				>
 					{brief.running ? t.preparingBrief : t.sendBrief}
 				</button>
+				{#if brief.running}
+					<button class="btn sm" onclick={() => brief.stop()}>{t.stopWaiting}</button>
+				{/if}
 			</div>
+			{#if brief.stopped}<p class="muted caption" role="status">{t.stopped}</p>{/if}
 		{/if}
 
 		{#if result}

@@ -57,6 +57,12 @@ export function pipelineTaken(value: unknown): string | null {
 }
 
 /** The step of a workflow an error names, numbered from 1; none for any other error. */
+/** Whether a request to a model ended because the researcher stopped waiting for it, which is
+ * no failure: an answer that still comes is kept. */
+export function wasStopped(value: unknown): boolean {
+	return isAppError(value) && value.id === 'provider.interrupted';
+}
+
 export function errorStep(value: unknown): number | null {
 	return isAppError(value) && typeof value.step === 'number' ? value.step : null;
 }

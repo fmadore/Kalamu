@@ -2,6 +2,7 @@
 // quotations), cross-interview theme matrices, analytic memos and pseudonymised snapshots, kept
 // beside `tauri.ts` so the one bridge does not keep growing.
 
+import type { BriefAsk } from './bindings/BriefAsk.js';
 import type { CitedEdit } from './bindings/CitedEdit.js';
 import type { CitedSource } from './bindings/CitedSource.js';
 import type { CrossInterviewEstimate } from './bindings/CrossInterviewEstimate.js';
@@ -10,6 +11,7 @@ import type { MemoTarget } from './bindings/MemoTarget.js';
 import type { NextInterviewBrief } from './bindings/NextInterviewBrief.js';
 import type { QdaExported } from './bindings/QdaExported.js';
 import type { SourceFile } from './bindings/SourceFile.js';
+import type { SynthesisAsk } from './bindings/SynthesisAsk.js';
 import type { ThemeMatrix } from './bindings/ThemeMatrix.js';
 import type { ThemeSynthesisResult } from './bindings/ThemeSynthesisResult.js';
 import { invoke } from './tauriCore.js';
@@ -42,70 +44,22 @@ export const citedApi = {
 		invoke<QdaExported>('export_project_qda', { project, path }),
 	/** Estimates cost and size of synthesising a theme across interviews; the request is built
 	 * from the project's matrix in Rust, in the interface's language. */
-	estimateThemeSynthesis: (
-		project: string,
-		theme: string,
-		provider: string,
-		model: string,
-		counterReading: boolean
-	) =>
-		invoke<CrossInterviewEstimate>('estimate_theme_synthesis', {
-			project,
-			theme,
-			provider,
-			model,
-			counterReading
-		}),
-	/** Synthesises a reconciled theme across interviews with word-for-word quotation checks. */
-	synthesiseTheme: (
-		project: string,
-		theme: string,
-		provider: string,
-		model: string,
-		counterReading: boolean
-	) =>
-		invoke<ThemeSynthesisResult>('synthesise_theme', {
-			project,
-			theme,
-			provider,
-			model,
-			counterReading
-		}),
+	estimateThemeSynthesis: (ask: SynthesisAsk) =>
+		invoke<CrossInterviewEstimate>('estimate_theme_synthesis', { ask }),
+	/** Synthesises a reconciled theme across interviews with word-for-word quotation checks;
+	 * `id` is what `cancelCrossInterview` stops it by. */
+	synthesiseTheme: (id: string, ask: SynthesisAsk) =>
+		invoke<ThemeSynthesisResult>('synthesise_theme', { id, ask }),
 	/** Estimates cost and size of building the next-interview fieldwork brief, from the
 	 * project's matrix and what was typed (the guide and the leads one a line). */
-	estimateNextInterview: (
-		project: string,
-		researchQuestion: string,
-		guide: string,
-		leads: string,
-		provider: string,
-		model: string
-	) =>
-		invoke<CrossInterviewEstimate>('estimate_next_interview', {
-			project,
-			researchQuestion,
-			guide,
-			leads,
-			provider,
-			model
-		}),
-	/** Prepares a structured brief for the next fieldwork interview from corpus coverage. */
-	nextInterviewBrief: (
-		project: string,
-		researchQuestion: string,
-		guide: string,
-		leads: string,
-		provider: string,
-		model: string
-	) =>
-		invoke<NextInterviewBrief>('next_interview_brief', {
-			project,
-			researchQuestion,
-			guide,
-			leads,
-			provider,
-			model
-		}),
+	estimateNextInterview: (ask: BriefAsk) =>
+		invoke<CrossInterviewEstimate>('estimate_next_interview', { ask }),
+	/** Prepares a structured brief for the next fieldwork interview from corpus coverage; `id` is
+	 * what `cancelCrossInterview` stops it by. */
+	nextInterviewBrief: (id: string, ask: BriefAsk) =>
+		invoke<NextInterviewBrief>('next_interview_brief', { id, ask }),
+	/** Stops waiting for a synthesis or a brief; an answer that still comes is kept. */
+	cancelCrossInterview: (id: string) => invoke<void>('cancel_cross_interview', { id }),
 	/** Lists a project's analytic memos, optionally filtered to one target. */
 	listMemos: (project: string, target: MemoTarget | null = null) =>
 		invoke<Memo[]>('list_memos', { project, target }),

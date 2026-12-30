@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
+use kalamu_core::project_answer::AnswerOutcome;
 use kalamu_core::{ProjectId, ProviderId};
 use kalamu_engine::{CrossInterviewEstimate, NextInterviewRequest, ThemeSynthesisRequest};
 use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
@@ -366,6 +367,18 @@ pub(crate) fn synthesise(
     let result = wait(shell.engine.synthesise_theme(request))?;
     for sentence in &result.sentences {
         out.note(&sentence.text);
+    }
+    match result.outcome {
+        AnswerOutcome::Answered => {}
+        AnswerOutcome::ModelSaidNo => {
+            out.note(
+                "The model said that these quotations do not allow a synthesis of this theme.",
+            );
+        }
+        AnswerOutcome::NoneChecked => out.note(
+            "The model wrote a synthesis, but none of its quotations stands word for word in the \
+             passages, so none of it is shown.",
+        ),
     }
     if !result.unchecked.is_empty() {
         out.note(format!(

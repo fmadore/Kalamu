@@ -61,6 +61,78 @@ test('a synthesis stays with the theme it was made for', async ({ page }) => {
 	await expect(said(first)).toBeVisible();
 });
 
+test('a synthesis and a brief can be waited for no longer', async ({ page }) => {
+	const main = await themes(page, 'Collections', 'Themes');
+	// The model never answers: only a stop, by the id of what was asked, ends the wait.
+	await page.evaluate(() => {
+		const { __TAURI_INTERNALS__: tauri } = window as unknown as {
+			__TAURI_INTERNALS__: {
+				invoke: (cmd: string, args?: { id?: string }) => Promise<unknown>;
+			};
+		};
+		const { invoke } = tauri;
+		const waiting = new Map<string, (e: unknown) => void>();
+		tauri.invoke = (cmd, args) => {
+			const id = args?.id ?? '';
+			if (cmd === 'synthesise_theme' || cmd === 'next_interview_brief')
+				return new Promise((_, reject) => waiting.set(id, reject));
+			if (cmd === 'cancel_cross_interview') waiting.get(id)?.({ id: 'provider.interrupted' });
+			return invoke(cmd, args);
+		};
+	});
+	const kept = 'Stopped waiting. If the answer still comes, it is kept';
+
+	const theme = 'Apprentissage et transmission';
+	await main.getByRole('table').getByRole('button', { name: theme, exact: true }).click();
+	const opened = main.getByRole('region', { name: `Quotations for “${theme}”` });
+	await opened.getByRole('button', { name: /^Synthesise across interviews/ }).click();
+	const synthesise = opened.getByRole('button', { name: 'Generate verified synthesis' });
+	await synthesise.click();
+	await opened.getByRole('button', { name: 'Stop waiting' }).click();
+	await expect(opened.getByRole('status').filter({ hasText: kept })).toBeVisible();
+	await expect(opened.getByRole('button', { name: 'Stop waiting' })).toHaveCount(0);
+	// It can be asked for again, and what was said of the last wait goes.
+	await synthesise.click();
+	await expect(opened.getByRole('status').filter({ hasText: kept })).toHaveCount(0);
+
+	await main.getByRole('button', { name: 'Prepare next interview…' }).click();
+	const brief = main.getByRole('region', { name: 'Prepare next interview…' });
+	await brief.getByRole('button', { name: 'Generate preparation brief' }).click();
+	await brief.getByRole('button', { name: 'Stop waiting' }).click();
+	await expect(brief.getByRole('status').filter({ hasText: kept })).toBeVisible();
+	await expect(brief.getByRole('button', { name: 'Generate preparation brief' })).toBeEnabled();
+	await expect(main.getByRole('alert')).toHaveCount(0);
+});
+
+test('a synthesis none of whose quotations is found says so, and one kept costs nothing', async ({
+	page
+}) => {
+	const main = await themes(page, 'Collections', 'Themes');
+	await page.evaluate(() => {
+		const { __TAURI_INTERNALS__: tauri } = window as unknown as {
+			__TAURI_INTERNALS__: { invoke: (cmd: string, args?: unknown) => Promise<object> };
+		};
+		const { invoke } = tauri;
+		tauri.invoke = async (cmd, args) => {
+			const answer = await invoke(cmd, args);
+			if (cmd === 'estimate_theme_synthesis') return { ...answer, usd: undefined, cached: true };
+			if (cmd !== 'synthesise_theme') return answer;
+			const unchecked = ['The trade passes from mother to daughter.'];
+			return { ...answer, outcome: 'none_checked', sentences: [], unchecked, left_out: 1 };
+		};
+	});
+	const theme = 'Apprentissage et transmission';
+	await main.getByRole('table').getByRole('button', { name: theme, exact: true }).click();
+	const opened = main.getByRole('region', { name: `Quotations for “${theme}”` });
+	await opened.getByRole('button', { name: /^Synthesise across interviews/ }).click();
+	await expect(opened.getByText('Already written: shown again at no cost')).toBeVisible();
+	await opened.getByRole('button', { name: 'Generate verified synthesis' }).click();
+	await expect(
+		opened.getByText('none of its quotations stands word for word in the passages')
+	).toBeVisible();
+	await expect(opened.getByText('1 sentence did not carry a verified quotation.')).toBeVisible();
+});
+
 /** The Themes tab of the sample project, by the names of its button and of its navigation. */
 async function themes(page: Page, collections: string, button: string) {
 	const main = await openView(page, 'project');

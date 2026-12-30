@@ -8,7 +8,9 @@ use kalamu_engine::{
     ThemeSynthesisRequest, ThemeSynthesisResult,
 };
 use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
+use serde::Deserialize;
 use tauri::State;
+use ts_rs::TS;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult};
@@ -111,6 +113,31 @@ pub async fn export_project_qda(
     .await
 }
 
+/// A synthesis as it is asked for: of one theme, by its row in the project's matrix, which gives
+/// the quotations sent.
+#[derive(Debug, Clone, Deserialize, TS)]
+#[ts(export)]
+pub struct SynthesisAsk {
+    pub project: ProjectId,
+    pub theme: String,
+    pub provider: ProviderId,
+    pub model: String,
+    pub counter_reading: bool,
+}
+
+/// The next interview's brief as it is asked for: what was typed, the guide and the leads one a
+/// line, beside what the project's matrix covers.
+#[derive(Debug, Clone, Deserialize, TS)]
+#[ts(export)]
+pub struct BriefAsk {
+    pub project: ProjectId,
+    pub research_question: String,
+    pub guide: String,
+    pub leads: String,
+    pub provider: ProviderId,
+    pub model: String,
+}
+
 /// What a synthesis or a brief is built from: the project's matrix, read as the command line
 /// reads it, and Settings' interface language, which the request is written in.
 struct Built {
@@ -128,51 +155,37 @@ impl Built {
         }
     }
 
-    /// What synthesising `theme` across interviews sends, built as the command line builds it
+    /// What synthesising a theme across interviews sends, built as the command line builds it
     /// (`kalamu_shell::themes`). A theme no longer in the matrix has nothing to send.
-    fn synthesis(
-        &self,
-        project: ProjectId,
-        theme: &str,
-        provider: ProviderId,
-        model: String,
-        counter_reading: bool,
-    ) -> Result<ThemeSynthesisRequest, AppError> {
+    fn synthesis(&self, ask: SynthesisAsk) -> Result<ThemeSynthesisRequest, AppError> {
         use kalamu_shell::themes as shared;
-        let matrix = matrix(&self.projects, &self.dictionary, project)?;
-        let row = shared::row(&matrix, theme).ok_or(EngineError::NothingRead)?;
+        let matrix = matrix(&self.projects, &self.dictionary, ask.project)?;
+        let row = shared::row(&matrix, &ask.theme).ok_or(EngineError::NothingRead)?;
         Ok(shared::synthesis_request(
-            project,
+            ask.project,
             row,
             shared::language(None, &self.interface),
-            provider,
-            model,
-            counter_reading,
+            ask.provider,
+            ask.model,
+            ask.counter_reading,
         ))
     }
 
-    /// What the next interview's brief sends, built from what was typed (the guide and the
-    /// leads one a line) as the command line builds it (`kalamu_shell::themes`).
-    fn brief(
-        &self,
-        project: ProjectId,
-        typed: [String; 3],
-        provider: ProviderId,
-        model: String,
-    ) -> Result<NextInterviewRequest, AppError> {
+    /// What the next interview's brief sends, built as the command line builds it
+    /// (`kalamu_shell::themes`).
+    fn brief(&self, ask: BriefAsk) -> Result<NextInterviewRequest, AppError> {
         use kalamu_shell::themes as shared;
-        let [research_question, guide, leads] = typed;
-        let matrix = matrix(&self.projects, &self.dictionary, project)?;
+        let matrix = matrix(&self.projects, &self.dictionary, ask.project)?;
         Ok(shared::brief_request(
-            project,
+            ask.project,
             &matrix,
             shared::BriefAsked {
-                research_question: Some(research_question),
-                guide: Some(guide),
-                leads: vec![leads],
+                research_question: Some(ask.research_question),
+                guide: Some(ask.guide),
+                leads: vec![ask.leads],
                 language: shared::language(None, &self.interface),
-                provider,
-                model,
+                provider: ask.provider,
+                model: ask.model,
             },
         ))
     }
@@ -182,80 +195,65 @@ impl Built {
 #[tauri::command]
 pub async fn estimate_theme_synthesis(
     state: State<'_, AppState>,
-    project: ProjectId,
-    theme: String,
-    provider: ProviderId,
-    model: String,
-    counter_reading: bool,
+    ask: SynthesisAsk,
 ) -> CmdResult<CrossInterviewEstimate> {
     let built = Built::of(&state);
     let engine = state.engine.clone();
-    super::off_thread(move || {
-        let request = built.synthesis(project, &theme, provider, model, counter_reading)?;
-        Ok(engine.estimate_theme_synthesis(&request)?)
-    })
-    .await
+    super::off_thread(move || Ok(engine.estimate_theme_synthesis(&built.synthesis(ask)?)?)).await
 }
 
 /// Synthesises a reconciled theme across interviews through the engine, checking quotations word
-/// for word against the theme's passages.
+/// for word against the theme's passages. `id` is what [`cancel_cross_interview`] stops it by.
 #[tauri::command]
 pub async fn synthesise_theme(
     state: State<'_, AppState>,
-    project: ProjectId,
-    theme: String,
-    provider: ProviderId,
-    model: String,
-    counter_reading: bool,
+    id: String,
+    ask: SynthesisAsk,
 ) -> CmdResult<ThemeSynthesisResult> {
     state
         .engine
-        .check_kept_project_provider(project, &provider)?;
+        .check_kept_project_provider(ask.project, &ask.provider)?;
     let built = Built::of(&state);
-    let request = super::off_thread(move || {
-        built.synthesis(project, &theme, provider, model, counter_reading)
-    })
-    .await?;
-    Ok(state.engine.synthesise_theme(request).await?)
+    let request = super::off_thread(move || built.synthesis(ask)).await?;
+    Ok(state
+        .engine
+        .synthesise_theme_stoppable(&id, request)
+        .await?)
 }
 
 /// Estimates cost and size of building the next-interview preparation brief.
 #[tauri::command]
 pub async fn estimate_next_interview(
     state: State<'_, AppState>,
-    project: ProjectId,
-    research_question: String,
-    guide: String,
-    leads: String,
-    provider: ProviderId,
-    model: String,
+    ask: BriefAsk,
 ) -> CmdResult<CrossInterviewEstimate> {
     let built = Built::of(&state);
-    let typed = [research_question, guide, leads];
     let engine = state.engine.clone();
-    super::off_thread(move || {
-        let request = built.brief(project, typed, provider, model)?;
-        Ok(engine.estimate_next_interview(&request)?)
-    })
-    .await
+    super::off_thread(move || Ok(engine.estimate_next_interview(&built.brief(ask)?)?)).await
 }
 
-/// Prepares a fieldwork brief for the next interview based on corpus coverage and leads.
+/// Prepares a fieldwork brief for the next interview based on corpus coverage and leads. `id` is
+/// what [`cancel_cross_interview`] stops it by.
 #[tauri::command]
 pub async fn next_interview_brief(
     state: State<'_, AppState>,
-    project: ProjectId,
-    research_question: String,
-    guide: String,
-    leads: String,
-    provider: ProviderId,
-    model: String,
+    id: String,
+    ask: BriefAsk,
 ) -> CmdResult<NextInterviewBrief> {
     state
         .engine
-        .check_kept_project_provider(project, &provider)?;
+        .check_kept_project_provider(ask.project, &ask.provider)?;
     let built = Built::of(&state);
-    let typed = [research_question, guide, leads];
-    let request = super::off_thread(move || built.brief(project, typed, provider, model)).await?;
-    Ok(state.engine.next_interview_brief(request).await?)
+    let request = super::off_thread(move || built.brief(ask)).await?;
+    Ok(state
+        .engine
+        .next_interview_brief_stoppable(&id, request)
+        .await?)
+}
+
+/// Stops waiting for a synthesis or a brief; an answer that still comes is kept, so asking again
+/// costs nothing.
+#[tauri::command]
+pub fn cancel_cross_interview(state: State<'_, AppState>, id: String) {
+    state.engine.cancel_cross_interview(&id);
 }

@@ -319,8 +319,16 @@ export const themes = {
 	preparingBrief: 'Preparing brief…',
 	keptNotice:
 		'This project is kept on this computer: select a local offline model or local server to run cross-interview AI syntheses.',
-	estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) => {
+	/** What a synthesis or a brief sends and costs; `kept` when its answer was written before. */
+	estimateLine: (
+		items: number,
+		chars: string,
+		usd: string | null,
+		offline: boolean,
+		kept: boolean
+	) => {
 		const count = items === 1 ? '1 passage' : `${items} passages`;
+		if (kept) return `${count} (${chars} chars) · Already written: shown again at no cost`;
 		return offline
 			? `${count} (${chars} chars) · Runs locally without a charge`
 			: usd
@@ -329,6 +337,13 @@ export const themes = {
 	},
 	sendSynthesis: 'Generate verified synthesis',
 	sendBrief: 'Generate preparation brief',
+	stopWaiting: 'Stop waiting',
+	stopped:
+		'Stopped waiting. If the answer still comes, it is kept, and asking again costs nothing.',
+	/** The model's own answer that the quotations say too little, and one Kalamu could not check. */
+	notAnswered: 'The model said that these quotations do not allow a synthesis of this theme.',
+	noneChecked:
+		'The model wrote a synthesis, but none of its quotations stands word for word in the passages, so none of it is shown.',
 	uncheckedWarning: (n: number) =>
 		n === 1
 			? '1 sentence did not carry a verified quotation.'
