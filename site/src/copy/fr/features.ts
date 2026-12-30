@@ -76,7 +76,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Langues d’Afrique',
-				'Les enregistrements en mooré, dioula, fon, haoussa, yoruba, wolof et bien d’autres, transcrits par Omnilingual ASR comme brouillon à corriger ; les pages lues par Soma-1X Lite, entraîné pour dix de ces langues ; et les textes traduits par AfriqueQwen 8B, entraîné pour vingt : le tout sur votre ordinateur.',
+				'Les enregistrements en mooré, dioula, fon, haoussa, yoruba, wolof et bien d’autres, transcrits par Omnilingual ASR comme brouillon à corriger ; les pages lues par Soma-1X Lite, entraîné pour dix de ces langues ; et les textes traduits par Sunflower 9B, entraîné pour 67 : le tout sur votre ordinateur.',
 				guide('offline', 'les-enregistrements-en-langues-africaines')
 			],
 			[

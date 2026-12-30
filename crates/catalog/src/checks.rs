@@ -31,8 +31,8 @@ pub(crate) type Hidden = BTreeSet<(String, String)>;
 
 /// Hides the models whose status, tier or way of taking languages this build does not know,
 /// and leaves out of each model's task lists the tasks it does not know; a model left with no
-/// task is hidden. Only names (strings) are read leniently: a value of the wrong kind is left
-/// for the typed reading to refuse.
+/// task, or kept for none but those, is hidden. Only names (strings) are read leniently: a value
+/// of the wrong kind is left for the typed reading to refuse.
 pub(crate) fn hide_unknown(list: &mut Value) -> Hidden {
     let mut hidden = Hidden::new();
     // A decision model has no task to leave out: one whose status or tier this build does not
@@ -86,11 +86,17 @@ fn keep_known_tasks(model: &mut Value) -> bool {
         _ => true,
     };
     let mut left_some = true;
-    for field in ["tasks", "recommended_for", "provider_default_for"] {
+    for field in [
+        "tasks",
+        "only_for",
+        "recommended_for",
+        "provider_default_for",
+    ] {
         if let Some(tasks) = model.get_mut(field).and_then(Value::as_array_mut) {
             let listed = !tasks.is_empty();
             tasks.retain(known);
-            if field == "tasks" && listed && tasks.is_empty() {
+            // Emptied, `only_for` would offer the model for everything it was kept from.
+            if matches!(field, "tasks" | "only_for") && listed && tasks.is_empty() {
                 left_some = false;
             }
         }
@@ -226,6 +232,9 @@ impl Catalog {
                     "{at} lists quick_decision, which only decision_models may"
                 ));
             }
+            if model.only_for.iter().any(|&task| !model.does(task)) {
+                problem(format!("{at}: only_for names a task it cannot do"));
+            }
             if model.inputs.is_empty() || model.inputs.iter().any(|i| !i.contains('/')) {
                 problem(format!(
                     "{at} reads no type of file, or one written without a '/'"
@@ -235,7 +244,12 @@ impl Catalog {
                 ("recommended_for", &model.recommended_for),
                 ("provider_default_for", &model.provider_default_for),
             ] {
-                if tasks.iter().any(|t| !model.tasks.contains(t)) {
+                let kept_from =
+                    |t: &Task| !model.only_for.is_empty() && !model.only_for.contains(t);
+                if tasks
+                    .iter()
+                    .any(|t| !model.tasks.contains(t) || kept_from(t))
+                {
                     problem(format!("{at}: {list} names a task it cannot do"));
                 }
                 if !tasks.is_empty() && !model.is_offered() {

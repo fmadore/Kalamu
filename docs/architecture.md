@@ -238,14 +238,18 @@ entry true in the pull request that changes its crate.
   interface know it.
 - Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
   speech models), Tesseract, the OCR vision models (`vision/`), the small language models for
-  analyses, tables of contents and corrections (`llm/`), each with its files and how each model runs
-  in `models.rs`, the embedding model for the search by
+  analyses, tables of contents, corrections and translations (`llm/`), each with its files and how each
+  model runs in `models.rs`, the embedding model for the search by
   meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
   `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
   `llama-server` started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces
   and ended when idle, with its model removed or with Kalamu, asked over plain HTTP in
   `llama_server/http.rs`, reached through `llm/`'s provider), the last four through llama.cpp
   run as a separate program, behind the same traits as cloud providers.
+- What a piece asks of a language model, and what its answers make (`llm/reading.rs`). A model that
+  translates well and fills a form badly is asked for plain text, over the turns of one conversation
+  (`llm/plain.rs`, [decision](decisions/2026-12-29-sunflower-9b-offline.md)), of a text's paragraphs
+  or of a transcript's sentences, shared out over their lines (`llm/plain/parts.rs`).
 - What the four features that keep a `llama-server` warm share, written once (`llama_server/`:
   the server `server.rs`, the slot that keeps one per feature, ends it when idle or when its
   file is removed, and has the others ended when their models would not fit in memory together

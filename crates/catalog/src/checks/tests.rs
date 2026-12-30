@@ -2,6 +2,8 @@
 
 use serde_json::{Value, json};
 
+use kalamu_core::Task;
+
 use crate::{BUNDLED, Catalog, CatalogError, MAX_BYTES};
 
 fn bundled() -> Value {
@@ -305,6 +307,29 @@ fn an_unknown_task_is_left_out_and_a_model_with_none_known_is_hidden() {
     };
     assert_eq!(helium(&catalog), helium(&bundled));
     assert!(catalog.models.iter().all(|m| m.id != "gpt-6-luna"));
+}
+
+/// A model kept for tasks this build does not know is hidden: with its list emptied, it would be
+/// offered for all the others.
+#[test]
+fn a_model_kept_for_tasks_this_build_does_not_know_is_hidden() {
+    let kept_for = |tasks: &[&str]| {
+        let list = changed(|l| model(l, "sunflower-9b")["only_for"] = json!(tasks));
+        let catalog = Catalog::from_json(&list).unwrap_or_else(|e| panic!("{e}"));
+        let mut models = catalog.models.into_iter();
+        models.find(|m| m.id == "sunflower-9b").map(|m| m.only_for)
+    };
+    assert_eq!(kept_for(&["illustration"]), None);
+    let known = Some(vec![Task::Translation]);
+    assert_eq!(kept_for(&["illustration", "translation"]), known);
+
+    // It names a task the model does, and nothing recommends it for another.
+    refused("only_for names a task it cannot do", |l| {
+        model(l, "sunflower-9b")["only_for"] = json!(["translation", "text_extraction"]);
+    });
+    refused("recommended_for names a task it cannot do", |l| {
+        model(l, "sunflower-9b")["recommended_for"] = json!(["analysis"]);
+    });
 }
 
 /// The successor of a model may be one this build hides: the older model stays offered, as it

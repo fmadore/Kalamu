@@ -543,7 +543,7 @@ impl Engine {
         let provider = self.provider(&chosen.provider)?;
         let reads_text = catalog
             .model(&chosen.provider, &chosen.model)
-            .is_none_or(|m| Task::merges(m.inputs_for(Task::Analysis)));
+            .is_none_or(|m| m.does(Task::Analysis) && Task::merges(m.inputs_for(Task::Analysis)));
         if !provider
             .accepted_inputs(Task::Contents)
             .contains(&"text/plain")

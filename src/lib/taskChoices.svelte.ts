@@ -116,6 +116,11 @@ export function offeredModels(
 	return out;
 }
 
+/** Every model offered, whatever its provider. */
+export function everyOffered(catalog: Catalog, choices: TaskChoices): ModelInfo[] {
+	return choices.providers.flatMap((provider) => offeredModels(catalog, choices, provider));
+}
+
 /** Models to show in a set-up's picker: those offered for its provider, plus its currently
  * chosen model prepended if it was replaced or retired (e.g. from a saved pipeline). */
 export function pickerModelsOf(

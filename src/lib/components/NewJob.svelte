@@ -365,6 +365,7 @@
 				bind:languages={choices.languages}
 				{task}
 				models={choices.models}
+				choices={choices.taskChoices}
 				ignored={choices.languageIgnored}
 			/>
 		{/if}

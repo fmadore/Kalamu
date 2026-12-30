@@ -7,6 +7,7 @@ import {
 	findLanguages,
 	languageBlocker,
 	languageLabel,
+	modelsNaming,
 	modelsNeedingTwoLetters,
 	modelsTakingOne,
 	modelsWithout,
@@ -40,6 +41,14 @@ describe('languages offered in New job', () => {
 		expect(hausa.length <= 1).toBe(true);
 		expect(takesLanguage(model('mistral-ocr-4-1'))).toBe(false);
 		expect(modelsWithout('xx', [model('mistral-ocr-4-1')])).toEqual([]);
+	});
+
+	it('names the models that do know a language the chosen one does not', () => {
+		const speech = catalog.models.filter((m) => m.tasks.includes('audio_transcription'));
+		expect(modelsWithout('dyu', [model('whisper-large-v3-turbo')])).toHaveLength(1);
+		// Not the online models said to read any language: they may not know this one.
+		expect(modelsNaming('dyu', speech)).toEqual(['Omnilingual ASR 1B']);
+		expect(modelsNaming('tlh', speech)).toEqual([]);
 	});
 
 	it('names the transcription models that take one language, or only two-letter codes', () => {

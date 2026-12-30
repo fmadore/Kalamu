@@ -24,7 +24,7 @@ Avec un modèle hors ligne, rien n’est envoyé et rien n’est payé. Il ne fa
 | Les pages en chinois, en japonais ou en coréen, et les formules | **GLM-OCR** | Un modèle en ligne |
 | Les manuscrits allemands, l’arabe ou l’ourdou imprimés, les imprimés hébreux anciens | Un modèle fait pour [cette seule écriture](#des-modeles-pour-une-seule-ecriture) | Un modèle en ligne |
 | Les analyses, tables des matières, corrections et traductions | **Gemma 4 E4B**, sur un portable ordinaire | Un Gemma 4 plus grand, Qwen 4 ou Mistral 5 Nano, si vous avez la mémoire |
-| Les traductions depuis des langues africaines | **Gemma 4 E4B** | **AfriqueQwen 8B**, surtout depuis [le yoruba et le zoulou](#les-textes-en-langues-africaines) |
+| Les traductions depuis et vers des langues africaines | **Sunflower 9B**, sur un ordinateur de 16 Go de mémoire ([quelles langues](#les-textes-en-langues-africaines)) | Un modèle en ligne |
 | Trier par des questions fermées | **d1-2B** ([Décisions rapides](#decisions-rapides-sur-cet-ordinateur)) | **Nemotron 3.5 Decision 8B**, pour les textes |
 | La [recherche par le sens](search.md#la-recherche-par-le-sens-et-la-carte) | **EmbeddingGemma 2** | – |
 
@@ -103,14 +103,28 @@ page : ils ne donnent donc ni PDF interrogeable, ni ALTO, ni PAGE XML.
 
 ## Les textes en langues africaines
 
-**AfriqueQwen 8B** est le modèle de McGill NLP pour vingt langues africaines : l’afrikaans, l’amharique, le haoussa, l’igbo, le kinyarwanda, le malgache, le nyanja, l’oromo, le shona, le somali, le sotho du Sud, le swahili, le tigrigna, le tswana, le xhosa, le yoruba, le zoulou, et l’arabe du Maroc, de Tunisie et d’Égypte. C’est un téléchargement de 5,0 Go, pour un ordinateur de 16 Go de mémoire, sous **Choisir un modèle de langue plus grand**.
+**Sunflower 9B** est le modèle de Sunbird AI pour traduire entre l’anglais et 67 langues africaines ; il écrit aussi le français. Nouveau traitement ne le propose que pour **Traduire un texte**. C’est un téléchargement de 5,7 Go, pour un ordinateur de 16 Go de mémoire, sous **Choisir un modèle de langue plus grand**.
 
-Kalamu l’a essayé sur dix-huit courts récits en huit de ces langues, remis en anglais. Il en a traduit treize, la plupart mieux que Gemma 4 E4B ou 12B, surtout depuis le yoruba et le zoulou. Cinq, en haoussa, en igbo et en kinyarwanda, sont revenus vides ou non traduits. Une page vide échoue, et [une page non traduite le dit](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
+| Sunbird AI le juge | En |
+| --- | --- |
+| Bon | acholi, afrikaans, amharique, chichewa, éwé, haoussa, igbo, kikuyu, kinyarwanda, kirundi, lingala, luganda, luo, lusoga, malgache, ndébélé, oromo, pidgin nigérian, rukiga, runyankole, runyoro, shona, somali, sotho, swahili, tswana, xhosa, yoruba, zoulou |
+| Moyen | akan (twi), bambara, bari, bemba, kabyle, wolof, et quatorze langues d’Ouganda, comme l’ateso, le lango et le lugbara |
+| Faible | berbère, dagaare, dagbani, dinka, kanouri, peul, et douze autres, comme l’alur, le kalenjin et le luhya |
 
-- **Nommez la langue de vos textes.** Quatre de ces cinq ont alors été traduits. Dans **Prompts**, cliquez sur **Dupliquer** pour *Traduction pour la recherche*, et remplacez la **Requête envoyée avec chaque page** de la copie par celle-ci, avec vos langues, en anglais comme le reste du prompt : *The text above is in Hausa. Translate it from Hausa into French, completely, without summarising or leaving out any part, following the instructions given.* Choisissez la copie dans Nouveau traitement.
-- **Il ne lit que des textes.** [Extrayez d’abord le texte](extract-text.md) de vos scans, avec **Soma-1X Lite** par exemple.
-- **Il n’a pas appris à suivre des consignes**, contrairement aux autres. Pour un résumé ou une liste de noms, préférez un Gemma 4.
-- **Comparez-le à un Gemma 4** sur deux ou trois de vos textes ([Comparer des modèles](review.md#comparer-des-modeles)) avant de choisir. Depuis l’amharique, les Gemma 4 faisaient mieux.
+Il n’a appris ni le mooré, ni le dioula, ni le fon. Pour ces langues, prenez un modèle en ligne.
+
+Kalamu l’a essayé sur 26 courts récits en treize de ces langues, remis en anglais. Chacun est revenu plus près de l’original qu’avec Gemma 4 E4B, qui tourne sur un ordinateur plus modeste.
+
+- **Un anglais correct ne prouve rien.** Depuis le bambara, le wolof, le peul, l’éwé, le twi et le yoruba, Gemma 4 E4B a souvent écrit un texte fluide qui raconte autre chose. Sunflower 9B a chaque fois raconté la bonne histoire, avec quelques détails faux ou oubliés : dans une nouvelle du jour en bambara, 31 blessés sont devenus 31 disparus. Faites vérifier un échantillon par quelqu’un qui connaît la langue.
+- **Vers une langue africaine, vérifiez d’abord les nombres.** Dans un récit mis en yoruba, 22 et 23 sont devenus 33 et 34.
+- **Il ne fait que traduire.** Pour résumer des textes ou relever les noms cités, traduisez-les d’abord, puis analysez les traductions avec un Gemma 4. Une [chaîne de traitement](workflows.md) fait l’un après l’autre.
+- **Il ne lit que des textes.** [Extrayez d’abord le texte](extract-text.md) de vos scans, avec **Soma-1X Lite** par exemple, ou [transcrivez](transcribe.md) vos enregistrements, avec **Omnilingual ASR 1B**. Sur deux enregistrements de phrases lues, en haoussa et en swahili, l’anglais disait ensuite ce que disaient 20 des 24 phrases, avec quelques noms et un nombre faux.
+- **Dans une transcription, il traduit des phrases entières**, ou ce qui est dit entre deux pauses quand elle n’a pas de points. Kalamu les répartit sur leurs lignes, dont les temps ne changent pas. Un mot peut se trouver une ligne trop tôt ou trop tard.
+- **Quand un texte s’arrête au milieu d’une phrase, il peut en deviner la suite.** Kalamu lui dit que le texte s’arrête là, et le plus souvent cela suffit. Vérifiez la dernière phrase d’une telle page.
+
+**Pour le tigrigna, essayez AfriqueQwen 8B**, le modèle de McGill NLP (5,0 Go, pour un ordinateur de 16 Go de mémoire), à côté de Gemma 4 E4B : Sunflower 9B ne connaît pas cette langue. Sur deux courts récits, il en a raconté un mieux que Gemma 4 E4B, et a oublié deux phrases de l’autre. Il peut aussi rendre un texte vide ou non traduit. Une page vide échoue, et [une page non traduite le dit](review.md#ce-qui-peut-mal-tourner-et-comment-kalamu-vous-le-dit).
+
+**Pour l’arabe du Maroc, de Tunisie ou d’Égypte, prenez Gemma 4 E4B.** Il a traduit six courts récits sur six, aussi bien qu’AfriqueQwen 8B et sur un ordinateur plus modeste.
 
 ## Télécharger un modèle
 

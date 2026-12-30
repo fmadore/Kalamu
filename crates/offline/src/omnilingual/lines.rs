@@ -2,12 +2,9 @@
 //! what tells one thing said from the next is a pause, or another voice.
 
 use kalamu_core::Segment;
-use kalamu_core::timed::append;
+use kalamu_core::timed::{PAUSE_MS, append};
 
 use crate::transcription::LINE_CHARS;
-
-/// A silence this long, in the recording, ends a line.
-const PAUSE_MS: u64 = 1_000;
 
 /// The lines `words` make: another at a change of voice or a pause of [`PAUSE_MS`], and one too
 /// long for a subtitle cut at the longest pause of its second half.

@@ -477,10 +477,11 @@ changed since, is said not to be compared. Translations made before are looked a
 
 A transcript translated in Kalamu keeps its times. When a transcript whose every part has its
 times is sent on with *Use this text in a new job*, its timed lines are kept with the frozen
-text. The translation sends them as numbered lines, never their times or speakers, and takes an
-answer only when every line comes back once; an answer that does not is asked for again, and
-the passage fails with the reason if it never does. Each translated line takes the time and
-speaker of the line it translates, and the translation is written as SRT and WebVTT in the
+text. The translation sends them as numbered lines, never their times or speakers, only a blank
+line where another person speaks, or where the speaker pauses in a transcript without full stops.
+It takes an answer only when every line comes back once; an answer that does not is asked for
+again, and the passage fails with the reason if it never does. Each translated line takes the time
+and speaker of the line it translates, and the translation is written as SRT and WebVTT in the
 language translated into. A correction keeps the times while it keeps one paragraph per line;
 one that joins or splits lines loses them, and subtitles are then refused with the reason
 rather than written with shifted times. A translation of any other text, or one made before
@@ -2266,13 +2267,15 @@ workbook by default. The same table gives the same workbook, byte for byte
 
 - **Analyses, tables of contents, corrections and translations with curated offline language
   models** (Google's Gemma 4 E4B, E2B, 12B, 26B A4B and 31B and Alibaba's Qwen 4 35B A3B under
-  Apache 2.0, McGill NLP's AfriqueQwen 8B under CC BY 4.0, plus Mistral's Mistral 5 Nano 95B-A7B
+  Apache 2.0, Sunbird AI's Sunflower 9B under Apache 2.0 and McGill NLP's AfriqueQwen 8B under
+  CC BY 4.0, plus Mistral's Mistral 5 Nano 95B-A7B
   preview under the non-free Mistral 5 Ecosystem Open-Weight License), for material that must not
   leave the computer. Gemma 4 E4B (about 6.1 GB) and
   Gemma 4 E2B (about 4.3 GB) are the 8 GB laptop defaults shown directly in Settings; a RAM-tiered
   *Choose a larger language model* picker offers the larger tiers — 16 GB+ (Gemma 4 12B, 7.2 GB, and
-  for texts in African languages AfriqueQwen 8B, 5.0 GB, which reads no page images:
-  [decision](decisions/2026-12-26-afriqueqwen-8b-offline.md)),
+  two for texts in African languages, which read no page images: Sunflower 9B, 5.7 GB, offered for
+  translations only, [decision](decisions/2026-12-29-sunflower-9b-offline.md), and AfriqueQwen 8B,
+  5.0 GB, [decision](decisions/2026-12-26-afriqueqwen-8b-offline.md)),
   32 GB+ (Gemma 4 26B A4B MoE, 15.6 GB; Gemma 4 31B dense, 18.9 GB), 64 GB+ (Qwen 4 35B A3B
   MoE, 38.2 GB), and 96 GB+ (Mistral 5 Nano 95B-A7B MoE, MXFP4 + `mmproj-Q8_0`, 55.2 GB, with its
   licence named and linked before download in Settings and `kalamu-cli offline`).

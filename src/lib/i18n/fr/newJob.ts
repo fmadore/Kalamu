@@ -198,6 +198,8 @@ export const newJob: Messages['newJob'] = {
 		'Marquez d’une étoile les langues que vous utilisez le plus pour les trouver en premier.',
 	languagesNarrowed: (models: string) =>
 		`Seules les langues que ${models} prend en charge sont proposées.`,
+	languageNotOffered: (language: string, models: string, others: string) =>
+		`La langue « ${language} » ne fait pas partie de celles de ${models}. Choisissez plutôt ${others || 'un autre modèle'}.`,
 	languageUnsupported: (language: string, models: string) =>
 		`${models} ne prend pas en charge la langue « ${language} » : retirez-la ou choisissez un autre modèle.`,
 	languageOneOnly: (models: string) =>

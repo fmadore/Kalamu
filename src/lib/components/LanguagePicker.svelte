@@ -15,7 +15,8 @@
 		selected = $bindable(),
 		offered,
 		single = false,
-		unsupported = () => []
+		unsupported = () => [],
+		notOffered
 	}: {
 		selected: string[];
 		offered: LanguageInfo[];
@@ -23,6 +24,8 @@
 		single?: boolean;
 		/** The chosen models that cannot use a language, by name. */
 		unsupported?: (code: string) => string[];
+		/** What to say of a language that is searched for and not offered. */
+		notOffered?: (code: string) => string;
 	} = $props();
 
 	const m = messages();
@@ -43,6 +46,13 @@
 			name
 		)
 	);
+	/** Kalamu's other languages by that name, when none is offered: why, and what to choose. */
+	const elsewhere = $derived.by(() => {
+		if (!notOffered || !app.catalog || found.length > 0 || query.trim() === '') return [];
+		const codes = new Set([...offered.map((l) => l.code), ...selected]);
+		const others = app.catalog.languages.filter((l) => !codes.has(l.code));
+		return findLanguages(others, query, name).slice(0, 3);
+	});
 	const starred = $derived(found.filter((l) => favourites.includes(l.code)));
 	const others = $derived(found.filter((l) => !favourites.includes(l.code)));
 	/** Favourites not chosen yet, offered as one-click buttons beside the box. */
@@ -119,7 +129,10 @@
 		width="22rem"
 		onenter={takeFirst}
 	>
-		{#if found.length === 0}
+		{#each elsewhere as l (l.code)}
+			<p class="caption none">{notOffered?.(l.code)}</p>
+		{/each}
+		{#if found.length === 0 && elsewhere.length === 0}
 			<p class="muted caption none">{m.newJob.noLanguageFound}</p>
 		{/if}
 		{#if starred.length > 0}

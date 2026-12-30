@@ -45,6 +45,12 @@ export function modelsWithout(code: string, models: (ModelInfo | undefined)[]): 
 	);
 }
 
+/** The models of `offered` that name a language among theirs: what to choose for one the chosen
+ * models cannot use. A model said to read any language is not named, for it may not. */
+export function modelsNaming(code: string, offered: ModelInfo[]): string[] {
+	return names(offered.filter((m) => Array.isArray(m.languages) && m.languages.includes(code)));
+}
+
 /** The chosen models whose API takes fewer of the chosen languages than were chosen, by name. */
 export function modelsTakingOne(count: number, models: (ModelInfo | undefined)[]): string[] {
 	return names(

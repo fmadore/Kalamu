@@ -14,7 +14,8 @@ MOV, WebM, MKV, AVI, MPEG) and returns the text with speakers and timestamps. It
 music. The work is done online, or on your own computer with **Whisper**, **Cohere Transcribe 2**,
 **GigaAM** or, for the languages of West Africa, **Omnilingual ASR**; download **Speaker labelling** as
 well and all four can tell the speakers apart.
-[Working offline](offline.md#languages-of-the-speech-models) says which languages each one knows.
+[Working offline](offline.md#languages-of-the-speech-models) says which languages each one knows. Search in
+New job for one the chosen model does not know, and the models that do are named.
 
 In the review, the player follows the text: choose a line to hear it. Under **Speakers**, below the
 transcript, give each speaker their real name once, for the whole recording.

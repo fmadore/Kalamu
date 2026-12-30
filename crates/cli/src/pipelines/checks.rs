@@ -1,6 +1,6 @@
 //! What is typed, checked against the task and the models chosen before anything is made.
 
-use kalamu_catalog::ModelInfo;
+use kalamu_catalog::{Catalog, LanguageSupport, ModelInfo};
 use kalamu_core::{FieldKind, Task};
 use kalamu_prompts::Preset;
 
@@ -19,8 +19,11 @@ pub(super) fn once_or_each(given: usize, models: usize, flag: &str) -> Result<()
     Ok(())
 }
 
-/// The languages named, checked against what a model reads and whether it detects them.
+/// The languages named, checked against what a model reads and whether it detects them. For one
+/// it does not read, the task's models that name it among theirs are given, as New job does.
 pub(super) fn check_languages(
+    catalog: &Catalog,
+    task: Task,
     model: &ModelInfo,
     languages: &kalamu_core::LanguageChoice,
 ) -> Result<(), CliError> {
@@ -35,22 +38,30 @@ pub(super) fn check_languages(
             model.id
         )));
     }
-    if let kalamu_catalog::LanguageSupport::List(supported) = &model.languages
+    if let LanguageSupport::List(supported) = &model.languages
         && !languages.codes().is_empty()
     {
-        let bad: Vec<&str> = languages
-            .codes()
-            .iter()
-            .map(|c| c.as_str())
-            .filter(|code| !supported.iter().any(|s| s.as_str() == *code))
-            .collect();
+        let codes = languages.codes().iter();
+        let bad: Vec<_> = codes.filter(|code| !supported.contains(code)).collect();
         if (!model.detects_language && !bad.is_empty())
             || (model.detects_language && bad.len() == languages.codes().len())
         {
+            let names = |m: &&ModelInfo| match &m.languages {
+                LanguageSupport::List(list) => bad.iter().all(|code| list.contains(code)),
+                LanguageSupport::Any(_) => false,
+            };
+            let others = catalog.offered_for(task, &[]).into_iter().filter(names);
+            let others: Vec<&str> = others.map(|m| m.id.as_str()).collect();
+            let instead = if others.is_empty() {
+                "use the code of a language it reads (such as fr, en)".to_owned()
+            } else {
+                format!("choose a model that does ({})", others.join(", "))
+            };
+            let bad: Vec<&str> = bad.into_iter().map(|code| code.as_str()).collect();
+            let bad = bad.join(", ");
+            let model = &model.id;
             return Err(CliError::Usage(format!(
-                "{} does not read {}: use ISO 639-1 codes it supports (such as fr, en)",
-                model.id,
-                bad.join(", ")
+                "{model} does not read {bad}: {instead}"
             )));
         }
     }
@@ -199,4 +210,35 @@ pub(super) fn check_task_options(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use kalamu_core::{LanguageChoice, LanguageCode, ProviderId};
+
+    use super::*;
+
+    #[test]
+    fn a_language_a_model_does_not_read_names_the_models_that_do() {
+        let catalog = Catalog::bundled();
+        let refused = |provider: &str, model: &str, code: &str| {
+            let model = catalog.model(&ProviderId::new(provider), model).unwrap();
+            let language = LanguageChoice::Explicit(vec![LanguageCode::new(code)]);
+            let checked = check_languages(&catalog, Task::AudioTranscription, model, &language);
+            checked.err().map(|e| e.to_string())
+        };
+        let whisper = refused("whisper", "whisper-large-v3-turbo", "dyu").unwrap();
+        assert!(
+            whisper.contains("does not read dyu: choose a model that does (omnilingual-asr-1b)"),
+            "{whisper}"
+        );
+        let unknown = refused("whisper", "whisper-large-v3-turbo", "tlh").unwrap();
+        assert!(
+            unknown.contains("use the code of a language it reads"),
+            "{unknown}"
+        );
+        assert_eq!(refused("omnilingual", "omnilingual-asr-1b", "dyu"), None);
+        assert_eq!(refused("whisper", "whisper-large-v3-turbo", "fr"), None);
+    }
 }

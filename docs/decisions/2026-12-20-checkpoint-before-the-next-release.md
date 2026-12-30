@@ -162,5 +162,15 @@ ten, or of one for a start and for the review opened.
 | The review opened on its first page | 0.6 s |
 | The next page | 146 ms |
 
-A running job does not hold the screens up. Windows, macOS and a launch with offline models
-installed are still to time.
+A running job does not hold the screens up. Windows and macOS are still to time.
+
+On 29 December, with Sunflower 9B and Omnilingual ASR 1B installed (6.7 GB, both checked before), an
+optimised test build on the same system, two runs:
+
+| | |
+| --- | --- |
+| Start, with the job and no model | 1.4 to 1.6 s |
+| Start, with the job and the models | 1.6 s |
+| *Settings › Offline models* opened | 0.14 s |
+
+Installed models do not hold the start up.

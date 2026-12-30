@@ -145,7 +145,7 @@ pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline
         models.push(first);
     }
     for model in &models {
-        check_languages(model, &languages)?;
+        check_languages(&catalog, task, model, &languages)?;
     }
     let questions = super::questions::asked(&shell.data, asked, task)?;
     let schemas: Vec<&AnalysisSchema> = prompts.iter().filter_map(|p| p.schema.as_ref()).collect();

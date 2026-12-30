@@ -111,6 +111,12 @@ fn serve(mut stream: TcpStream, role: &str, key: &str, seen: &Path) {
             &String::from_utf8(body.clone()).unwrap(),
         );
         embedding(role)
+    } else if first.starts_with("POST /v1/chat/completions") {
+        append(
+            &seen.join("requests"),
+            &String::from_utf8(body.clone()).unwrap(),
+        );
+        (200, chat(&serde_json::from_slice(&body).unwrap()))
     } else {
         append(
             &seen.join("requests"),
@@ -160,6 +166,26 @@ fn embedding(role: &str) -> (u16, Value) {
     let mut vector = vec![0.0; numbers];
     (vector[0], vector[1]) = (3.0, 4.0);
     (200, json!([{ "index": 0, "embedding": [vector] }]))
+}
+
+/// A language model's answer (`llm/`): the last document of the conversation in capitals, its
+/// paragraphs run together, and nothing at all for `(silence)`. Its counts are the whole
+/// conversation's, as llama.cpp's are: a hundred tokens for each thing asked and ten for each
+/// answer.
+fn chat(request: &Value) -> Value {
+    let messages = request["messages"].as_array().unwrap();
+    let asked = messages.last().unwrap()["content"].as_str().unwrap();
+    let text = asked.split_once(">\n").unwrap().1;
+    let text = text.split_once("\n</document>").unwrap().0;
+    let said = match text {
+        "(silence)" => String::new(),
+        text => text.replace("\n\n", " ").to_uppercase(),
+    };
+    let turns = messages.len() / 2;
+    json!({
+        "choices": [{ "finish_reason": "stop", "message": { "role": "assistant", "content": said } }],
+        "usage": { "prompt_tokens": 100 * turns + 10 * (turns - 1), "completion_tokens": 10 },
+    })
 }
 
 /// Answers to each question, as llama.cpp's server writes them for an `lfm3-d1` model.

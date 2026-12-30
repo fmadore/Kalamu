@@ -305,10 +305,11 @@ async fn a_translated_transcript_is_written_as_subtitles_with_the_times_of_its_l
     );
     assert_eq!(t.run(job.id).await, JobStatus::Completed);
 
-    // One passage, its lines numbered: neither times nor speakers reach the model.
+    // One passage, its lines numbered: neither times nor speakers reach the model, only that
+    // another person speaks.
     let sent = t.translator.sent();
     assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0].0, "[1] Bonjour.\n[2] Merci.");
+    assert_eq!(sent[0].0, "[1] Bonjour.\n\n[2] Merci.");
     assert!(sent[0].1.ends_with(aligned::REQUEST), "{}", sent[0].1);
 
     let srt = t.read("youtube-dQw4w9WgXcQ.translated.en.srt");

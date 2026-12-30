@@ -3,11 +3,12 @@
 //!
 //! When a transcript's text is frozen for a later job, its timed lines are kept with it, on the
 //! recording's clock, if every part read has its times ([`lines_of`]). A translation of that
-//! text sends each passage of lines as numbered units, `[12] what was said`, one per line: never
-//! a time or a speaker, which the model has no business rewriting. The model answers with the
-//! same numbers, each with its line translated, in one field of entries ([`schema`]); the
-//! answer is taken only when it gives back every number sent, once, and no other ([`read`]).
-//! Times and speakers are then copied from the lines by number, so a cue can never move.
+//! text sends each passage of lines as numbered units, `[12] what was said`, one per line, with
+//! a blank line where another person speaks ([`units`]): never a time or a speaker, which the
+//! model has no business rewriting. The model answers with the same numbers, each with its line
+//! translated, in one field of entries ([`schema`]); the answer is taken only when it gives back
+//! every number sent, once, and no other ([`read`]). Times and speakers are then copied from the
+//! lines by number, so a cue can never move.
 //!
 //! The translation's text is its lines, one paragraph each ([`text`]). A correction keeps the
 //! times when it keeps one paragraph per line ([`as_corrected`]); one that joins or splits
@@ -15,6 +16,7 @@
 
 use std::ops::Range;
 
+use crate::timed::{PAUSE_MS, ends_sentence};
 use crate::{AnalysisSchema, ExportPart, Field, FieldAnswer, FieldKind, PieceRef, Segment, Task};
 
 /// The field that holds the translated lines.
@@ -144,14 +146,25 @@ pub fn passages(lines: &[Segment]) -> Vec<Range<usize>> {
 }
 
 /// A passage as the model reads it: each line after its number (counted from 1 over the whole
-/// transcript), one per line, with neither time nor speaker.
+/// transcript), one per line, with neither time nor speaker, and a blank line where another
+/// person speaks. Some speech models write no full stop: a pause then says where a thing said
+/// ends, and has its blank line too.
 pub fn units(lines: &[Segment], range: Range<usize>) -> String {
-    lines[range.clone()]
-        .iter()
-        .zip(range)
-        .map(|(line, i)| format!("[{}] {}", i + 1, line.text))
-        .collect::<Vec<_>>()
-        .join("\n")
+    let passage = &lines[range.clone()];
+    let stops = passage.iter().any(|line| ends_sentence(&line.text));
+    let apart = |line: &Segment, next: &Segment| {
+        let pause = next.start_ms.saturating_sub(line.end_ms);
+        line.speaker != next.speaker || (!stops && pause >= PAUSE_MS)
+    };
+    let mut out = String::new();
+    for (i, line) in range.clone().zip(passage) {
+        if i > range.start {
+            let apart = apart(&lines[i - 1], line);
+            out.push_str(if apart { "\n\n" } else { "\n" });
+        }
+        out.push_str(&format!("[{}] {}", i + 1, line.text));
+    }
+    out
 }
 
 /// A passage as the review shows it beside its translation: each line with its time and

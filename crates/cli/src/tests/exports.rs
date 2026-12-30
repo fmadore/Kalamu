@@ -512,7 +512,9 @@ fn a_table_of_contents_items_are_made_changed_and_exported() {
         Code::Usage
     );
     let back = units()[2].unit.id.to_string();
-    ok(&shell, &["units", id, "delete", &back[..8]]);
+    // `id:`, for the start of an id may be figures alone, which are a number.
+    let back = format!("id:{}", &back[..8]);
+    ok(&shell, &["units", id, "delete", &back]);
     assert_eq!(units().len(), 2);
     assert_eq!(
         code(&shell, &["units", id, "join", "2"]),

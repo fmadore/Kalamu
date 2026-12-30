@@ -30,6 +30,14 @@ good_for?: string,
  */
 licence?: ModelLicence, tasks: Array<Task>, 
 /**
+ * The only tasks it is offered for, when it should not be given all that `tasks` stands
+ * for: a correction, a translation and a table of contents are made of analyses
+ * ([`Task::request_task`]), and a model trained to translate does only one of the four well.
+ * Empty, every one of them. Written here and not in `tasks`, where a release that does not
+ * know one of the names would refuse the whole list. Older builds ignore the field.
+ */
+only_for?: Array<Task>, 
+/**
  * MIME types the model reads, for any of its tasks.
  */
 inputs: Array<string>, 

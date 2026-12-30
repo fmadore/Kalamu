@@ -847,6 +847,12 @@
       },
       {
         "provider": "local-llm",
+        "model": "sunflower-9b",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "local-llm",
         "model": "gemma-4-26b",
         "recommended": false,
         "provider_default": false

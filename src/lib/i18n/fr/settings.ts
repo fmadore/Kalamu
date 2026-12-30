@@ -235,13 +235,13 @@ export const settings: Messages['settings'] = {
 		},
 		language: {
 			title: 'Analyses avec des modèles de langue',
-			hint: 'Modèles de langue sélectionnés (Gemma 4 et Qwen 4 sous Apache 2.0, AfriqueQwen 8B sous CC BY 4.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées (AfriqueQwen 8B ne lit que des textes) ; pour analyser un PDF, extrayez d’abord son texte.',
+			hint: 'Modèles de langue sélectionnés (Gemma 4, Qwen 4 et Sunflower 9B sous Apache 2.0, AfriqueQwen 8B sous CC BY 4.0, plus Mistral 5 Nano sous la Mistral 5 Ecosystem Open-Weight License), pour les analyses, les tables des matières, les corrections et les traductions. Le modèle reste chargé en mémoire pendant un traitement, puis se décharge une fois inactif. Même les plus grands modèles restent en dessous des meilleurs modèles en ligne : vérifiez un échantillon. Ils lisent des textes d’environ 11 000 mots au plus et des pages photographiées (Sunflower 9B et AfriqueQwen 8B ne lisent que des textes) ; pour analyser un PDF, extrayez d’abord son texte.',
 			noEngine:
 				'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
 			cpu: (missing: string) =>
 				`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
 			keywords:
-				'llm modèle de langue analyse table des matières correction traduction langues africaines gemma qwen afriqueqwen mistral nemochonk ia locale'
+				'llm modèle de langue analyse table des matières correction traduction langues africaines gemma qwen sunflower sunbird afriqueqwen mistral nemochonk ia locale'
 		},
 		decision: {
 			title: 'Décisions rapides',

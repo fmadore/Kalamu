@@ -24,7 +24,7 @@ With an offline model, nothing is sent and nothing is paid. There is no key and 
 | Chinese, Japanese or Korean pages, and formulas | **GLM-OCR** | An online model |
 | Handwritten German, printed Arabic or Urdu, old Hebrew print | A model made for [that one script](#models-for-one-script) | An online model |
 | Analyses, tables of contents, corrections, translations | **Gemma 4 E4B**, on an ordinary laptop | A larger Gemma 4, Qwen 4 or Mistral 5 Nano, if you have the memory |
-| Translations from African languages | **Gemma 4 E4B** | **AfriqueQwen 8B**, above all from [Yoruba and Zulu](#texts-in-african-languages) |
+| Translations from and into African languages | **Sunflower 9B**, on a computer with 16 GB of memory ([which languages](#texts-in-african-languages)) | An online model |
 | Sorting by closed questions | **d1-2B** ([Quick decisions](#quick-decisions-on-this-computer)) | **Nemotron 3.5 Decision 8B**, for texts |
 | The [search by meaning](search.md#search-by-meaning-and-the-map) | **EmbeddingGemma 2** | – |
 
@@ -103,14 +103,28 @@ give no searchable PDF, ALTO or PAGE XML.
 
 ## Texts in African languages
 
-**AfriqueQwen 8B** is McGill NLP's model for twenty African languages: Afrikaans, Amharic, Hausa, Igbo, Kinyarwanda, Malagasy, Nyanja, Oromo, Shona, Somali, Southern Sotho, Swahili, Tigrinya, Tswana, Xhosa, Yoruba, Zulu, and the Arabic of Morocco, Tunisia and Egypt. It is a download of 5.0 GB, for a computer with 16 GB of memory, and is listed under **Choose a larger language model**.
+**Sunflower 9B** is Sunbird AI's model for translating between English and 67 African languages; it writes French too. New job offers it for **Translate a text** only. It is a download of 5.7 GB, for a computer with 16 GB of memory, and is listed under **Choose a larger language model**.
 
-Kalamu tried it on eighteen short stories in eight of these languages, put back into English. It translated thirteen, and most of them better than Gemma 4 E4B or 12B, above all from Yoruba and Zulu. Five, in Hausa, Igbo and Kinyarwanda, came back empty or untranslated. An empty page fails, and [an untranslated one says so](review.md#what-can-go-wrong-and-how-kalamu-tells-you).
+| Sunbird AI finds it | In |
+| --- | --- |
+| Good | Acholi, Afrikaans, Amharic, Chichewa, Ewe, Hausa, Igbo, Kikuyu, Kinyarwanda, Kirundi, Lingala, Luganda, Luo, Lusoga, Malagasy, Ndebele, Nigerian Pidgin, Oromo, Rukiga, Runyankole, Runyoro, Shona, Somali, Sotho, Swahili, Tswana, Xhosa, Yoruba, Zulu |
+| Fair | Akan (Twi), Bambara, Bari, Bemba, Kabyle, Wolof, and fourteen languages of Uganda, such as Ateso, Lango and Lugbara |
+| Weak | Berber, Dagaare, Dagbani, Dinka, Fula, Kanuri, and twelve others, such as Alur, Kalenjin and Luhya |
 
-- **Name the language of your texts.** Four of those five were then translated. In **Prompts**, press **Duplicate** on *Translation for research*, and write this in place of the copy's **Request sent with each page**, with your own languages: *The text above is in Hausa. Translate it from Hausa into English, completely, without summarising or leaving out any part, following the instructions given.* Choose the copy in New job.
-- **It reads texts only.** [Extract the text](extract-text.md) of your scans first, with **Soma-1X Lite** for example.
-- **It was not taught to follow instructions**, as the other models were. For a summary or a list of names, prefer a Gemma 4.
-- **Compare it with a Gemma 4** on two or three of your own texts ([Compare models](review.md#compare-models)) before you choose. From Amharic, the Gemma 4 models were better.
+It was not taught Mooré, Dioula or Fon. For those, use an online model.
+
+Kalamu tried it on 26 short stories in thirteen of these languages, put back into English. Every one came closer to the original than with Gemma 4 E4B, which runs on a smaller computer.
+
+- **Good English proves nothing.** From Bambara, Wolof, Fula, Ewe, Twi and Yoruba, Gemma 4 E4B often wrote a fluent text that tells another story. Sunflower 9B told the right story each time, with some details wrong or left out: in a day's news in Bambara, 31 people hurt became 31 missing. Have someone who knows the language check a sample.
+- **Into an African language, check the numbers first.** In a story put into Yoruba, 22 and 23 became 33 and 34.
+- **It only translates.** To summarise texts or list the names in them, translate them first, then analyse the translations with a Gemma 4. A [workflow](workflows.md) does one after the other.
+- **It reads texts only.** First [extract the text](extract-text.md) of your scans, with **Soma-1X Lite** for example, or [transcribe](transcribe.md) your recordings, with **Omnilingual ASR 1B**. On two recordings of sentences read aloud, in Hausa and in Swahili, the English then told what 20 of the 24 sentences said, with some names and a number wrong.
+- **In a transcript, it translates whole sentences**, or what is said between two pauses when there are no full stops. Kalamu shares them out over their lines, which keep their times. A word may stand a line too early or too late.
+- **Where a text stops in the middle of a sentence, it may guess the rest.** Kalamu tells it that the text stops there, and most often that is enough. Check the last sentence of such a page.
+
+**For Tigrinya, try AfriqueQwen 8B**, McGill NLP's model (5.0 GB, for a computer with 16 GB of memory), beside Gemma 4 E4B: Sunflower 9B does not know this language. Of two short stories, it told one better than Gemma 4 E4B, and left two sentences out of the other. It can also return a text empty or untranslated. An empty page fails, and [an untranslated one says so](review.md#what-can-go-wrong-and-how-kalamu-tells-you).
+
+**For the Arabic of Morocco, Tunisia or Egypt, take Gemma 4 E4B.** It translated six short stories out of six, as well as AfriqueQwen 8B and on a smaller computer.
 
 ## Download a model
 

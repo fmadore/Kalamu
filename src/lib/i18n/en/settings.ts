@@ -70,13 +70,13 @@ const engines: Record<EngineName, EngineText> = {
 	},
 	language: {
 		title: 'Analyses with language models',
-		hint: 'Curated language models (Gemma 4 and Qwen 4 under Apache 2.0, AfriqueQwen 8B under CC BY 4.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages (AfriqueQwen 8B reads texts only); to analyse a PDF, extract its text first.',
+		hint: 'Curated language models (Gemma 4, Qwen 4 and Sunflower 9B under Apache 2.0, AfriqueQwen 8B under CC BY 4.0, plus Mistral 5 Nano under the Mistral 5 Ecosystem Open-Weight License), for analyses, tables of contents, corrections and translations. The model stays loaded in memory while a job runs, then unloads when idle. Even the larger tiers are weaker than top cloud models, so check a sample of what they write. They read texts of up to about 11,000 words and photographed pages (Sunflower 9B and AfriqueQwen 8B read texts only); to analyse a PDF, extract its text first.',
 		noEngine:
 			'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
 		cpu: (missing: string) =>
 			`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
 		keywords:
-			'llm language model analysis table of contents correction translation african languages gemma qwen afriqueqwen mistral nemochonk local ai'
+			'llm language model analysis table of contents correction translation african languages gemma qwen sunflower sunbird afriqueqwen mistral nemochonk local ai'
 	},
 	decision: {
 		title: 'Quick decisions',

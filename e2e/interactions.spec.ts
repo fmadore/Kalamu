@@ -235,6 +235,28 @@ test('a Tesseract language not downloaded is offered at once in Settings', async
 	await expect(asked).toBeInViewport();
 });
 
+test('a language the chosen model does not know names the models that do', async ({ page }) => {
+	await openView(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
+	await main
+		.getByRole('combobox', { name: 'Provider' })
+		.first()
+		.selectOption({ label: 'Whisper (on this computer)' });
+	await main.getByRole('radio', { name: 'Choose languages' }).check();
+	const box = main.getByRole('searchbox', { name: 'Type to find a language' });
+	const list = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
+	await box.fill('wolof');
+	await expect(list).toHaveText(
+		'Wolof is not one of the languages of Whisper Large v3 Turbo. Choose Omnilingual ASR 1B for it.'
+	);
+	// Nothing is taken with Enter; a name that is no language's is said as before.
+	await page.keyboard.press('Enter');
+	await expect(main.getByRole('button', { name: 'Remove Wolof' })).toHaveCount(0);
+	await box.fill('qwerty');
+	await expect(list).toHaveText('No language by that name.');
+});
+
 test('New job lists models by tier across providers, and remembers it', async ({ page }) => {
 	await openView(page, 'new');
 	const main = page.getByRole('main');

@@ -24,7 +24,7 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
         .iter()
         .filter(|m| m.is_offered() && task.is_none_or(|t| m.does(t)))
     {
-        let tasks: Vec<&str> = model.tasks.iter().map(|t| t.as_str()).collect();
+        let tasks: Vec<&str> = model.listed_tasks().iter().map(|t| t.as_str()).collect();
         // The levels `pipelines new --reasoning` takes, the one a job of the task starts at
         // marked with a star when a task is named.
         let suggested = task.and_then(|t| model.reasoning.as_ref()?.suggested(t));
@@ -63,7 +63,7 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
                 "provider": model.provider,
                 "id": model.id,
                 "name": model.name,
-                "tasks": model.tasks,
+                "tasks": model.listed_tasks(),
                 "status": model.status,
                 "good_for": model.good_for,
                 "licence": model.licence,
