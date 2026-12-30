@@ -32,6 +32,8 @@ Kalamu keeps the computer awake while a job runs. A job in the cheaper mode does
 - **Lines are missing in the middle.** That is the model's mistake. Read the page with a second model and [compare](review.md#compare-models), or take a stronger one for those pages.
 - **Two pages are in one picture.** Let New job split them, so that each page is read by itself.
 - **`[tbl-0.html](tbl-0.html)` stands where the page has a table.** Up to version 2.2.0, Kalamu lost the tables that Mistral OCR read. Read the document again in a new job, with the same model and settings: only the pages without their tables are paid for again.
+- **What someone says is missing from a transcript made on this computer.** Up to version 2.3.0, a voice recorded very quietly could be taken for silence. Transcribe the recording again in a new job, with the same model and settings: only the parts with ten seconds or more without a word are heard again.
+- **A transcript by Gemini Transcribe 1 has one time for several minutes.** Up to version 2.3.0, it did when speakers were not labelled. A new job with the same settings gives a time to every sentence or so, and those parts are paid for again.
 
 ## An offline model is slow, or runs out of memory
 

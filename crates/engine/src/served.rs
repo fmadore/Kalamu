@@ -1,6 +1,7 @@
 //! What the cache serves a piece: the answer stored for its set-up, unless that answer is
-//! another model's, was cut off short or lost its tables. Three rules, one walk over the keys a
-//! piece's answers may be kept under, all made from the set-up's key (its root):
+//! another model's, was cut off short or lacks what an earlier version of Kalamu left out of it.
+//! One walk over the keys a piece's answers may be kept under, all made from the set-up's key
+//! (its root):
 //!
 //! - **Another model under the same name** (#372, [`kalamu_core::identity`]): an answer whose
 //!   record names a digest other than the one the model's provider gave at the job's start is
@@ -10,14 +11,17 @@
 //! - **An answer cut off short** (#413, [`kalamu_core::cut_off`]): an answer cut off at a smaller
 //!   longest answer than its model would be asked for now is not served; the piece is read again
 //!   and kept under the key followed by `+` and that longest answer ([`CacheKey::longer`]).
-//! - **An answer that lost its tables** ([`kalamu_core::tables_apart`]): an answer that holds
-//!   only the place of a table, as Kalamu kept them up to version 2.2.0, is not served; the piece is
-//!   read again and kept under a key of its own ([`CacheKey::with_tables`]).
+//! - **An answer an earlier version kept without a part of it**: one that holds only the place
+//!   of a table, as Kalamu kept them up to version 2.2.0 ([`kalamu_core::tables_apart`]), or that
+//!   its provider says it would give more of now ([`kalamu_core::Provider::gives_more_now`]: a
+//!   recording too quiet for the voices in it to be found, up to version 2.3.0), is not served;
+//!   the piece is read again, once, and kept under a key of its own ([`CacheKey::with_tables`],
+//!   [`CacheKey::renewed`]).
 //!
 //! The first answer for a piece always stays under the root, so the jobs that hold it keep it as
 //! it was; each answer read again is kept beside it. One that came in a project file is kept
 //! under its root and the mark of its project ([`crate::brought`]), looked for only by a job
-//! that may take it, by the same three rules. The same for every provider: the digest is
+//! that may take it, by the same rules. The same for every provider: the digest is
 //! what a provider says of its model ([`kalamu_core::Provider::identity`]) and the limit what its
 //! requests record, never a provider's name.
 
@@ -46,12 +50,23 @@ impl Engine {
         let now = || self.longest_answer_now(task, provider, model, reasoning);
         let serves = |r: &StoredResult| r.made_by(digest) && (retired || r.serves(now()));
         let root = CacheKey(key.root().to_string());
+        // Where an answer that lacks a part is read again.
+        let renewed = |r: &StoredResult| {
+            if retired {
+                None
+            } else if r.lacks_a_table() {
+                Some(root.with_tables())
+            } else {
+                let provider = self.provider(provider).ok()?;
+                provider.gives_more_now(r).then(|| root.renewed())
+            }
+        };
         // A piece already read again keeps that answer while it would still be served, even
         // once the first answer is gone from the cache.
         if key.0 != root.0
             && let Some(again) = self.store.cached_result(key)?
             && serves(&again)
-            && (retired || !again.lacks_a_table())
+            && renewed(&again).is_none()
         {
             return Ok((key.clone(), Some(again)));
         }
@@ -78,8 +93,7 @@ impl Engine {
             if !first.made_by(digest) {
                 continue;
             }
-            if first.lacks_a_table() && !retired {
-                let again = root.with_tables();
+            if let Some(again) = renewed(&first) {
                 let whole = self.store.cached_result(&again)?;
                 return Ok((again, whole));
             }

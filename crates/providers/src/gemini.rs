@@ -52,8 +52,8 @@ use std::time::Duration;
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, ProcessOutput, ProcessRequest,
-    Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, UploadLog, Usage,
-    YOUTUBE_LINK,
+    Provider, ProviderError, ProviderId, RequestSetting, StoredResult, Task, Tuning, UploadLog,
+    Usage, YOUTUBE_LINK,
 };
 use reqwest::Client;
 use serde_json::{Value, json};
@@ -340,6 +340,10 @@ impl Provider for Gemini {
             return transcribe::settings(request.options);
         }
         settings(&request.input.mime, request.tuning)
+    }
+
+    fn gives_more_now(&self, earlier: &StoredResult) -> bool {
+        transcribe::has_one_time_for_minutes(earlier)
     }
 
     async fn process(

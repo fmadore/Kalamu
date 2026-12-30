@@ -11,7 +11,7 @@ mod wordless;
 
 pub use left::{TimesLost, as_left, lines_left};
 pub use turns::{MAX_PAUSE_MS, MAX_TURN_MS, join_turns};
-pub use wordless::{WORDLESS_MS, Wordless, wordless};
+pub use wordless::{WORDLESS_MS, Wordless, wordless, wordless_for};
 
 use crate::Segment;
 

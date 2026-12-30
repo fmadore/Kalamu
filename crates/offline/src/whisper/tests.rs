@@ -184,6 +184,7 @@ fn the_settings_sent_say_whether_voice_detection_was_on() {
     let on = sent(&whisper);
     assert!(on.contains(&RequestSetting::new("vad", true)));
     assert!(on.contains(&RequestSetting::new("vad_model", "ggml-silero-v5.1.2")));
+    assert!(on.contains(&RequestSetting::new("vad_raises_quiet", true)));
     // A pipeline's record, the same on every PC, leaves it out.
     let fixed = whisper.request_settings(
         Task::AudioTranscription,

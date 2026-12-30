@@ -15,9 +15,10 @@ estimate: Estimate,
  */
 cached_pieces: number, 
 /**
- * Pieces of the earlier set-ups on those documents that the cache does not hold (not
- * read, failed, or cleared since): read again and paid when the comparison runs, or, for
- * a model its provider no longer serves, left unread with a message saying why.
+ * Pieces of the earlier set-ups on those documents that the cache does not serve (not
+ * read, failed, cleared since, or without something that would be read now): read again and
+ * paid when the comparison runs, or, for a model its provider no longer serves, left as they
+ * are, unread with a message saying why when there is no answer.
  */
 read_again_pieces: number, 
 /**

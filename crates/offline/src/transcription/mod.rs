@@ -20,9 +20,10 @@ pub(crate) mod window;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kalamu_core::timed::{join_turns, wordless_for};
 use kalamu_core::{
     CutReason, LanguageChoice, PCM_16K_MONO, ProcessOutput, Provider, ProviderError,
-    RequestSetting, Segment, StopSignal, Task, Usage, timed::join_turns,
+    RequestSetting, Segment, StopSignal, StoredResult, Task, Usage,
 };
 
 use crate::diarize::Diarizer;
@@ -100,17 +101,42 @@ pub(crate) fn ensure_cpu() -> Result<(), ProviderError> {
     }
 }
 
+/// What provenance records of the voice-activity model: whether only the speech was decoded.
+const VAD: &str = "vad";
+/// And that the quiet passages were made louder for it ([`vad`]), which versions up to 2.3.0 did
+/// not do nor say.
+const QUIET_RAISED: &str = "vad_raises_quiet";
+
 /// What provenance records of the voice-activity model: whether only the speech was decoded,
-/// and with which model.
+/// with which model and how it was heard.
 pub(crate) fn voice_detection(on: bool) -> Vec<RequestSetting> {
-    let mut settings = vec![RequestSetting::new("vad", on)];
+    let mut settings = vec![RequestSetting::new(VAD, on)];
     if on {
         settings.push(RequestSetting::new(
             "vad_model",
             models::VAD.file.trim_end_matches(".bin"),
         ));
+        settings.push(RequestSetting::new(QUIET_RAISED, true));
     }
     settings
+}
+
+/// The least a transcript of an earlier version says nothing for to be made again: longer than
+/// people who talk together stop.
+const UNHEARD_MS: u64 = 10_000;
+
+/// Whether `earlier` may lack words that are heard now: only what the voice-activity model found
+/// was decoded, before the quiet passages were made louder for it, and there is no word in it, or
+/// none for a while.
+pub(crate) fn may_lack_words(earlier: &StoredResult) -> bool {
+    if !earlier.sent_with(VAD, true) || earlier.sent_with(QUIET_RAISED, true) {
+        return false;
+    }
+    let lines = &earlier.output.segments;
+    let length_ms = Duration::try_from_secs_f64(earlier.output.usage.audio_seconds)
+        .ok()
+        .and_then(|length| u64::try_from(length.as_millis()).ok());
+    lines.is_empty() || !wordless_for(UNHEARD_MS, lines, length_ms).is_empty()
 }
 
 /// What the engines read: 16 kHz mono audio, for a transcription only.
@@ -253,5 +279,67 @@ mod tests {
         assert_eq!(out.text, "Bonjour.");
         assert!((out.usage.audio_seconds - 2.0).abs() < f64::EPSILON);
         assert_eq!(out.model_version.as_deref(), Some("ggml-base"));
+    }
+
+    /// A transcript of `seconds` of recording with a line of three seconds at each of `at`, its
+    /// voices looked for as `settings` record it.
+    fn heard(at: &[u64], seconds: usize, settings: Vec<RequestSetting>) -> StoredResult {
+        let lines = at.iter().map(|&start| Segment {
+            start_ms: start * 1_000,
+            end_ms: start * 1_000 + 3_000,
+            speaker: None,
+            text: "Nous sommes arrivés à Kayes.".into(),
+            cue: None,
+        });
+        let samples = seconds * SAMPLE_RATE;
+        StoredResult {
+            cache_key: "k".into(),
+            provider: kalamu_core::ProviderId::new("whisper"),
+            model: "whisper-base".into(),
+            output: output(lines.collect(), None, samples, "ggml-base".into()),
+            request: settings,
+            cost_usd: None,
+            duration_ms: 0,
+            created_at: kalamu_core::Timestamp(0),
+            read_on: None,
+        }
+    }
+
+    /// What versions up to 2.3.0 recorded.
+    fn before() -> Vec<RequestSetting> {
+        let mut settings = voice_detection(true);
+        settings.retain(|s| s.name != QUIET_RAISED);
+        assert_eq!(settings.len(), 2, "{settings:?}");
+        settings
+    }
+
+    #[test]
+    fn a_transcript_with_a_silence_heard_before_quiet_voices_were_may_lack_words() {
+        // Someone too far from the microphone answered from the ninth second to the thirtieth.
+        assert!(may_lack_words(&heard(&[0, 3, 6, 30], 33, before())));
+        // Nothing at all was heard, or nothing at the end.
+        assert!(may_lack_words(&heard(&[], 33, before())));
+        assert!(may_lack_words(&heard(&[0, 3, 6], 33, before())));
+        // Every pause is one people make.
+        assert!(!may_lack_words(&heard(&[0, 9, 18, 27], 33, before())));
+        // Quiet voices were heard already, or the whole recording was read.
+        assert!(!may_lack_words(&heard(&[0], 33, voice_detection(true))));
+        assert!(!may_lack_words(&heard(&[0], 33, voice_detection(false))));
+        assert!(!may_lack_words(&heard(&[0], 33, Vec::new())));
+    }
+
+    /// Heard again by a model that is there to hear it, never downloaded for that.
+    #[test]
+    fn an_engine_gives_more_only_while_it_has_the_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = models::find("whisper-base").unwrap();
+        let manager = ModelManager::new(dir.path().to_owned(), &models::WHISPER);
+        let whisper = crate::Whisper::new(manager);
+        let old = heard(&[], 33, before());
+        assert!(!whisper.gives_more_now(&old));
+        let file = std::fs::File::create(dir.path().join(base.file)).unwrap();
+        file.set_len(base.bytes).unwrap();
+        assert!(whisper.gives_more_now(&old));
+        assert!(!whisper.gives_more_now(&heard(&[], 33, voice_detection(true))));
     }
 }

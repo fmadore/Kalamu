@@ -8,10 +8,10 @@
 //! `languageCodes` none of them deprecated, in the API's description of 2 December 2026
 //! (`languageHints`, `languageAuto` and `adaptationPhrases` are, and are not sent).
 
-use kalamu_core::timed::join_turns;
+use kalamu_core::timed::{MAX_TURN_MS, join_turns};
 use kalamu_core::{
     LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
-    RequestSetting, Segment, SetupOptions, Tuning,
+    RequestSetting, Segment, SetupOptions, StoredResult, Tuning,
 };
 use serde_json::{Value, json};
 
@@ -330,19 +330,40 @@ fn config(options: &SetupOptions) -> Value {
     })
 }
 
-/// The settings a speech-to-text request carries, decided as `transcription_config` decides.
+const DIARIZATION: &str = "generationConfig.audioTranscriptionConfig.diarization";
+const WORD_TIMES: &str = "generationConfig.audioTranscriptionConfig.wordTimestamp";
+/// Recorded with them, though Google is not sent it: what one voice says on end is cut into lines
+/// by the times of its words (#687), which versions up to 2.3.0 did not do nor say.
+const LINES_BY_WORDS: &str = "lines_by_word_times";
+
+/// The settings a speech-to-text request carries, decided as [`config`] decides, and how its
+/// answer's lines are made.
 pub(super) fn settings(options: &SetupOptions) -> Vec<RequestSetting> {
     let config = config(options);
-    ["diarization", "wordTimestamp"]
-        .into_iter()
-        .map(|name| {
-            RequestSetting::new(
-                &format!("generationConfig.audioTranscriptionConfig.{name}"),
-                config[name].as_bool().unwrap_or(false),
-            )
-        })
-        .chain([RequestSetting::new("store", false)])
-        .collect()
+    let asked = |name: &str| config[name].as_bool().unwrap_or(false);
+    let mut settings = vec![
+        RequestSetting::new(DIARIZATION, asked("diarization")),
+        RequestSetting::new(WORD_TIMES, asked("wordTimestamp")),
+        RequestSetting::new("store", false),
+    ];
+    if asked("wordTimestamp") {
+        settings.push(RequestSetting::new(LINES_BY_WORDS, true));
+    }
+    settings
+}
+
+/// Whether `earlier`, a transcript without speakers, keeps minutes of speech as one line with one
+/// time, as versions up to 2.3.0 did, the times of its words being lost.
+pub(super) fn has_one_time_for_minutes(earlier: &StoredResult) -> bool {
+    let lasts = |line: &Segment| line.end_ms.saturating_sub(line.start_ms);
+    earlier.sent_with(WORD_TIMES, true)
+        && earlier.sent_with(DIARIZATION, false)
+        && !earlier.sent_with(LINES_BY_WORDS, true)
+        && earlier
+            .output
+            .segments
+            .iter()
+            .any(|l| lasts(l) > MAX_TURN_MS)
 }
 
 /// A speaker as the transcript names them. The live API labels speakers `spk:0`, `spk:1`…,
@@ -557,6 +578,45 @@ mod tests {
             })
         );
         assert!(out.warnings.is_empty(), "{:?}", out.warnings);
+    }
+
+    /// #687 again: what was kept as one line has no times but its own, so it is asked again.
+    #[test]
+    fn minutes_kept_as_one_line_are_given_more_times_now() {
+        let kept = |minutes: u64, diarize: bool, said: fn(&RequestSetting) -> bool| StoredResult {
+            cache_key: "k".into(),
+            provider: kalamu_core::ProviderId::new("gemini"),
+            model: "gemini-transcribe-1".into(),
+            output: ProcessOutput {
+                segments: vec![Segment {
+                    start_ms: 0,
+                    end_ms: minutes * 60_000,
+                    speaker: None,
+                    text: "Mun gode wa Allah.".into(),
+                    cue: None,
+                }],
+                ..ProcessOutput::default()
+            },
+            request: settings(&SetupOptions {
+                diarize,
+                timestamps: true,
+                ..SetupOptions::default()
+            })
+            .into_iter()
+            .filter(said)
+            .collect(),
+            cost_usd: None,
+            duration_ms: 0,
+            created_at: kalamu_core::Timestamp(0),
+            read_on: None,
+        };
+        let before = |s: &RequestSetting| s.name != LINES_BY_WORDS;
+        assert!(has_one_time_for_minutes(&kept(7, false, before)));
+        // A few seconds are one line today as well, and so is what a speaker said on end.
+        assert!(!has_one_time_for_minutes(&kept(0, false, before)));
+        assert!(!has_one_time_for_minutes(&kept(7, true, before)));
+        // Given now, it was cut already.
+        assert!(!has_one_time_for_minutes(&kept(7, false, |_| true)));
     }
 
     #[test]

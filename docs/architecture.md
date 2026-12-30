@@ -37,7 +37,10 @@ entry true in the pull request that changes its crate.
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - A transcript's timed lines (`timed`): read from a text that writes its times, joined at a cut, and as a
   correction leaves them (`timed/left.rs`), the researcher's words laid back on a model's lines
-  (`timed/laid.rs`), and where they say nothing for a minute or more (`timed/wordless.rs`).
+  (`timed/laid.rs`), what one voice says on end joined into a turn (`timed/turns.rs`), and where they say
+  nothing for a minute or more (`timed/wordless.rs`).
+- Lines sent to a model under a number and read back by it (`numbered`), and small rules on words: a text on
+  one line, each of a list once (`words`).
 - A subtitle file read as such lines (`captions`): cut into its subtitles (`captions/file.rs`), their times, words
   and voices read, the names written among the words found (`captions/names.rs`), what the researcher is told
   (`captions/told.rs`), the parts and the corrected paragraphs that keep a subtitle's times
@@ -210,8 +213,9 @@ entry true in the pull request that changes its crate.
 - What the two Chat Completions speakers (Mistral's chat, `own`) share, written once
   (`chat_completions.rs`).
 - What every provider's requests share (`http/`: the client, sending and streaming, with
-  `errors.rs` for what a failure means), diarised segments joined into turns (`turns.rs`), and what
-  one voice says on end cut into lines by the times of its words (`turns/lines.rs`).
+  `errors.rs` for what a failure means), a diarizing model's times and speakers read alike and its answer
+  checked (`turns.rs`), and what one voice says on end cut into lines by the times of its words
+  (`turns/lines.rs`).
 - A YouTube video's title, asked of YouTube's oEmbed (`youtube.rs`).
 - A quick decision asked of Google's Decisions API, its answer read as probabilities alone
   (`gemini/decide.rs`), and of a server of the researcher's own through System One
@@ -265,8 +269,9 @@ entry true in the pull request that changes its crate.
 
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
-- The word search's index and the vector index, each a file of its own. The vectors of passages
-  (`vectors.rs`) and those of pages and recordings (`vectors/media.rs`) are a table each.
+- The word search's index and the vector index, each a file of its own, opened and replaced only when
+  it cannot be read (`index_file.rs`). The vectors of passages (`vectors.rs`) and those of pages and
+  recordings (`vectors/media.rs`) are a table each.
 - A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
   its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
   its own (`readable.rs`), what it may bring in (`foreign.rs`), what its paths, names and
@@ -441,7 +446,8 @@ entry true in the pull request that changes its crate.
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
 - What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
-  that lost its tables (`served.rs`).
+  that lost its tables, or one its provider says it would give more of now (`Provider::gives_more_now`),
+  each then read again beside the first (`served.rs`).
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
   one that no job's record lists as it now is (`output/there.rs`).
@@ -638,14 +644,14 @@ Beside the crates, two helper programs live under `helpers/` (neither is a libra
 depends on one internal crate alone, `speech-protocol`):
 
 - `helpers/whisper-vulkan`: whisper.cpp built with Vulkan, shipped next to the app on Windows
-  and Linux like llama.cpp's programs and started by `offline` (`speech_helper.rs`). It speaks to
+  and Linux like llama.cpp's programs and started by `offline` (`speech_helper/`). It speaks to
   it through the `speech-protocol` crate and includes `offline`'s `whisper/engine.rs` by path, so
   both decode the same way.
   It needs LunarG's Vulkan SDK, so `--workspace` commands exclude it where there is none
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)).
 - `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2 and GigaAM, CPU-only),
   shipped next to the app on every system and started by `offline` (`transcribe_cpp/mod.rs`,
-  `speech_helper.rs`). It
+  `speech_helper/`). It
   uses the `speech-protocol` crate, as `whisper-vulkan` does, so both helpers speak one protocol
   without linking two ggml libraries into one process
   ([decision](decisions/2026-12-14-cohere-transcribe-2.md)).
@@ -698,8 +704,8 @@ uses Tauri, and it knows neither shell
   send its text (withdrawn for every project when a server's address changes or it is
   removed), and each preparation run with its cost, so the cost outlives the vectors.
 - **`SourceDocuments`**: the project documents a job's source is, for the files written from its
-  results, and the projects kept on this computer (`kept_here`), asked before work that would
-  leave it. It writes one thing, the tie of a run's step to its project's documents (`tie`), as
+  results, the projects kept on this computer (`kept_here`) and a project's documents with their
+  links (`material`), both asked before work that would leave it. It writes one thing, the tie of a run's step to its project's documents (`tie`), as
   the engine makes the step's job. `projects` implements it and the shell hands it over, so the
   engine never organises a project.
 - **`Consents`**: read only, whether the researcher agreed to send their files to a provider,

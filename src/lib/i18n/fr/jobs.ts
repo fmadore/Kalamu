@@ -312,12 +312,12 @@ export const jobs: Messages['jobs'] = {
 				: `${models} ne sont plus proposés par leurs fournisseurs : leurs résultats viennent seulement de ce que Kalamu a conservé.`,
 		readAgain: (n: number, amount: string) =>
 			n === 1
-				? `${amount} déjà lue n’est plus conservée : elle sera lue de nouveau avec le modèle précédent et payée, en plus du prix ci-dessus.`
-				: `${amount} déjà lues ne sont plus conservées : elles seront lues de nouveau avec le modèle précédent et payées, en plus du prix ci-dessus.`,
+				? `${amount} déjà lue n’est plus conservée, ou il lui manque quelque chose : elle sera lue de nouveau avec le modèle précédent, au prix de ce modèle, en plus du prix ci-dessus.`
+				: `${amount} déjà lues ne sont plus conservées, ou il leur manque quelque chose : elles seront lues de nouveau avec le modèle précédent, au prix de ce modèle, en plus du prix ci-dessus.`,
 		readAgainRetired: (n: number, amount: string) =>
 			n === 1
-				? `${amount} déjà lue n’est plus conservée : un modèle encore proposé la lit de nouveau, payée en plus du prix ci-dessus, et un modèle qui ne l’est plus la laisse non lue.`
-				: `${amount} déjà lues ne sont plus conservées : un modèle encore proposé les lit de nouveau, payées en plus du prix ci-dessus, et un modèle qui ne l’est plus les laisse non lues.`,
+				? `${amount} déjà lue n’est plus conservée, ou il lui manque quelque chose : un modèle encore proposé la lit de nouveau, à son propre prix, en plus du prix ci-dessus, et un modèle qui ne l’est plus la laisse telle quelle.`
+				: `${amount} déjà lues ne sont plus conservées, ou il leur manque quelque chose : un modèle encore proposé les lit de nouveau, à son propre prix, en plus du prix ci-dessus, et un modèle qui ne l’est plus les laisse telles quelles.`,
 		pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
 		parts: (n: number) => (n === 1 ? '1 partie' : `${n} parties`),
 		documents: (n: number) => (n === 1 ? '1 document' : `${n} documents`),

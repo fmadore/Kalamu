@@ -1,19 +1,26 @@
-//! An answer that holds only the place of a table (`[tbl-0.html](tbl-0.html)`, as Kalamu kept
-//! Mistral OCR's up to version 2.2.0): another job reads that page again, and only that one.
+//! An answer an earlier version kept without a part of it: one that holds only the place of a
+//! table (`[tbl-0.html](tbl-0.html)`, as Kalamu kept Mistral OCR's up to version 2.2.0), or one its
+//! provider says it would give more of now. Another job reads that page again, and only that one.
 
 use std::sync::atomic::AtomicBool;
 
 use kalamu_catalog::Catalog;
+use kalamu_core::StoredResult;
 
 use super::*;
 
+const MODEL: &str = "mistral-ocr-4-1";
 const PLACE: &str = "Les écoles :\n\n[tbl-0.html](tbl-0.html)";
 const TABLE: &str = "Les écoles :\n\n<table><tr><td>Kayes</td><td>12</td></tr></table>";
+const WORDS: &str = "Bamako, 12 juin 1958.";
+const ALL_WORDS: &str = "Bamako, 12 juin 1958. Très urgent.";
 
-/// Reads a page's words; page 2 holds a table, given back once `whole`.
+/// Reads a page's words; page 2 holds a table, given back once `whole`. Page 1 has faint words,
+/// read once `sharper`, when it says that it gives more than before.
 struct Ocr {
     calls: AtomicUsize,
     whole: AtomicBool,
+    sharper: AtomicBool,
 }
 
 #[async_trait]
@@ -24,6 +31,10 @@ impl Provider for Ocr {
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
         &["application/pdf"]
+    }
+
+    fn gives_more_now(&self, earlier: &StoredResult) -> bool {
+        self.sharper.load(Ordering::SeqCst) && earlier.output.text == WORDS
     }
 
     async fn process(
@@ -40,7 +51,8 @@ impl Provider for Ocr {
                     PLACE
                 }
             }
-            _ => "Bamako, 12 juin 1958.",
+            _ if self.sharper.load(Ordering::SeqCst) => ALL_WORDS,
+            _ => WORDS,
         };
         Ok(ProcessOutput {
             text: text.into(),
@@ -53,7 +65,7 @@ impl Provider for Ocr {
     }
 
     async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
-        Ok(vec!["mistral-ocr-4-1".into()])
+        Ok(vec![MODEL.into()])
     }
 }
 
@@ -70,6 +82,7 @@ fn bench() -> Bench {
     let ocr = Arc::new(Ocr {
         calls: AtomicUsize::new(0),
         whole: AtomicBool::new(false),
+        sharper: AtomicBool::new(false),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = test_engine(
@@ -104,7 +117,7 @@ impl Bench {
             setups: vec![SetupRequest {
                 question_set: None,
                 provider: ProviderId::new("mistral"),
-                model: "mistral-ocr-4-1".into(),
+                model: MODEL.into(),
                 preset_id: None,
                 label: None,
                 options: Default::default(),
@@ -126,14 +139,23 @@ impl Bench {
         job
     }
 
-    /// What the job holds of its second page.
-    fn second(&self, job: &Job) -> String {
+    /// What the job holds of its page `index`, counted from 0.
+    fn page(&self, job: &Job, index: u32) -> String {
         let pieces = self.store.pieces(job.id).unwrap_or_default();
-        let second = pieces.iter().find(|p| p.index == 1);
-        second
-            .and_then(|p| self.store.finished_result(p).ok().flatten())
+        let page = pieces.iter().find(|p| p.index == index);
+        page.and_then(|p| self.store.finished_result(p).ok().flatten())
             .map(|r| r.output.text)
             .unwrap_or_default()
+    }
+
+    fn second(&self, job: &Job) -> String {
+        self.page(job, 1)
+    }
+
+    /// The pages an estimate of the rest of `job` counts as read already.
+    fn read_already(&self, job: &Job) -> u32 {
+        let rest = self.engine.rest_estimate(job.id, job.setups[0].id);
+        rest.unwrap_or_else(|e| panic!("{e}")).cached_pages
     }
 }
 
@@ -142,12 +164,7 @@ async fn a_page_whose_table_was_lost_is_read_again_for_another_job() {
     let b = bench();
     let first = b.read().await;
     assert_eq!((b.calls(), b.second(&first).as_str()), (2, PLACE));
-    let to_pay = |b: &Bench| {
-        let rest = b.engine.rest_estimate(first.id, first.setups[0].id);
-        rest.map(|r| r.cached_pages)
-            .unwrap_or_else(|e| panic!("{e}"))
-    };
-    assert_eq!(to_pay(&b), 1, "the page with a table is counted as paid");
+    assert_eq!(b.read_already(&first), 1, "the page with a table is to pay");
 
     b.ocr.whole.store(true, Ordering::SeqCst);
     let second = b.read().await;
@@ -159,7 +176,34 @@ async fn a_page_whose_table_was_lost_is_read_again_for_another_job() {
     let third = b.read().await;
     assert_eq!(b.calls(), 3, "read again once");
     assert_eq!(b.second(&third), TABLE);
-    assert_eq!(to_pay(&b), 2);
+    assert_eq!(b.read_already(&first), 2);
+}
+
+/// Its provider says which of its answers it would give more of now; nothing is asked again of a
+/// model no longer served, whose earlier answers are all there is.
+#[tokio::test]
+async fn an_answer_its_provider_gives_more_of_now_is_asked_again_once() {
+    let b = bench();
+    b.ocr.whole.store(true, Ordering::SeqCst);
+    let first = b.read().await;
+    assert_eq!((b.calls(), b.page(&first, 0).as_str()), (2, WORDS));
+    assert_eq!(b.read_already(&first), 2);
+
+    b.ocr.sharper.store(true, Ordering::SeqCst);
+    assert_eq!(b.read_already(&first), 1);
+    let mut catalog = Catalog::bundled();
+    let model = catalog.models.iter_mut().find(|m| m.id == MODEL);
+    model.unwrap_or_else(|| panic!("no {MODEL}")).retired = true;
+    b.engine.set_catalog(catalog);
+    assert_eq!(b.read_already(&first), 2, "no longer served");
+    b.engine.set_catalog(Catalog::bundled());
+
+    let second = b.read().await;
+    assert_eq!((b.calls(), b.page(&second, 0).as_str()), (3, ALL_WORDS));
+    assert_eq!(b.page(&first, 0), WORDS, "the first job keeps its own");
+    let third = b.read().await;
+    assert_eq!((b.calls(), b.page(&third, 0).as_str()), (3, ALL_WORDS));
+    assert_eq!(b.read_already(&first), 2);
 }
 
 /// Were the place of a table left there once more, the page would not be paid for at each job.

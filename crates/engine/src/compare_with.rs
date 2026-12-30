@@ -59,9 +59,10 @@ pub struct CompareEstimate {
     pub estimate: Estimate,
     /// Pieces the earlier set-ups read on those documents whose answers the cache still holds.
     pub cached_pieces: u32,
-    /// Pieces of the earlier set-ups on those documents that the cache does not hold (not
-    /// read, failed, or cleared since): read again and paid when the comparison runs, or, for
-    /// a model its provider no longer serves, left unread with a message saying why.
+    /// Pieces of the earlier set-ups on those documents that the cache does not serve (not
+    /// read, failed, cleared since, or without something that would be read now): read again and
+    /// paid when the comparison runs, or, for a model its provider no longer serves, left as they
+    /// are, unread with a message saying why when there is no answer.
     pub read_again_pieces: u32,
     /// The earlier set-ups' models their provider no longer serves, by name: their results
     /// come from the cache alone.
@@ -143,7 +144,8 @@ impl Engine {
             if !sources.iter().any(|s| s.id == piece.source_id) {
                 continue;
             }
-            // A piece cut off at a smaller longest answer than asked for now is read again.
+            // One cut off at a smaller longest answer than asked for now, or that lacks something
+            // it would be given now, is read again.
             let setup = earlier.setups.iter().find(|s| s.id == piece.setup_id);
             let held = match (&piece.cache_key, setup) {
                 (Some(key), Some(setup)) if piece.status.is_finished() => self.would_serve(

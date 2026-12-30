@@ -86,7 +86,7 @@ Months later, a newer model may read your documents better. Find out on the page
 2. Kalamu proposes a model the job has not used; choose another if you prefer. To test the same model with another prompt or more thinking, choose it again and open **Other settings**.
 3. With several documents, keep **Only the documents you corrected or reviewed**, or take **Every document**. Then press **Start**.
 
-Only the new model is sent anything, and only it is paid for. The earlier readings come from what Kalamu kept, even if their model is no longer offered. If some were cleared from the disk, the dialog says how many pages would be read and paid for again.
+Only the new model is sent anything, and only it is paid for. The earlier readings come from what Kalamu kept, even if their model is no longer offered. If some were cleared from the disk, or [lack something an earlier version lost](help.md#the-text-is-cut-off-or-lines-are-missing), the dialog says how many pages would be read again, at that model's price.
 
 The scores are measured against your corrections as they stood on the day you started, and the page says so. Correcting more afterwards does not change them.
 

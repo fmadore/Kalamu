@@ -453,6 +453,16 @@ pub struct StoredResult {
     pub read_on: Option<crate::ReadOn>,
 }
 
+impl StoredResult {
+    /// Whether its record says that the request carried `name` as `value`.
+    pub fn sent_with(&self, name: &str, value: bool) -> bool {
+        let value = value.to_string();
+        self.request
+            .iter()
+            .any(|s| s.name == name && s.value == value)
+    }
+}
+
 /// A call the provider billed though nothing could be kept from it: an analysis answer that
 /// broke its fields and was asked for again, or pages read together whose marks could not be
 /// used. Recorded so the cost shown is the cost charged.

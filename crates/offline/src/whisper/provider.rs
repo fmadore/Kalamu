@@ -7,7 +7,7 @@ use std::time::Instant;
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, LanguageChoice, LanguageCode, ProcessOutput, ProcessRequest, Provider, ProviderError,
-    ProviderId, RequestSetting, SetupOptions, Task, Tuning,
+    ProviderId, RequestSetting, SetupOptions, StoredResult, Task, Tuning,
 };
 
 use crate::diarize;
@@ -16,7 +16,7 @@ use crate::speech_helper as helper;
 use crate::transcription::audio::{WINDOW, to_float};
 use crate::transcription::{
     SAMPLE_RATE, accepted_inputs, diarizer_ready, ensure_cpu, ensure_pcm, finished, labelled,
-    output, voice_detection,
+    may_lack_words, output, voice_detection,
 };
 
 use super::engine::{BEAM_SIZE, MAX_LINE_CHARS};
@@ -111,6 +111,15 @@ impl Provider for Whisper {
             }
         }
         settings
+    }
+
+    /// A transcript made before quiet passages were heard, when its model is still there to
+    /// hear them.
+    fn gives_more_now(&self, earlier: &StoredResult) -> bool {
+        may_lack_words(earlier)
+            && self
+                .check_ready(&earlier.model, &LanguageChoice::default())
+                .is_ok()
     }
 
     async fn process(

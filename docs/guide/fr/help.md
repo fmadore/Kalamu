@@ -28,12 +28,14 @@ Ouvrez le traitement. Chaque page en échec dit pourquoi. Le plus souvent, la co
 
 Kalamu garde l’ordinateur éveillé pendant un traitement. En mode moins cher, ce n’est pas nécessaire : le fournisseur fait le travail, et Kalamu récupère les réponses plus tard.
 
-## Le texte est coupé, ou des lignes manquent
+## Le texte est coupé, ou des lignes manquent {#texte-coupe}
 
 - **La page est signalée comme tronquée.** La réponse a atteint la longueur maximale que le modèle peut écrire. Envoyez moins de pages à la fois.
 - **Des lignes manquent au milieu.** C’est une erreur du modèle. Faites lire la page par un second modèle et [comparez](review.md#comparer-des-modeles), ou prenez-en un plus puissant pour ces pages.
 - **Deux pages sont sur une seule image.** Laissez Nouveau traitement les scinder, pour que chaque page soit lue séparément.
 - **`[tbl-0.html](tbl-0.html)` se trouve là où la page a un tableau.** Jusqu’à la version 2.2.0, Kalamu perdait les tableaux lus par Mistral OCR. Faites lire de nouveau le document dans un nouveau traitement, avec le même modèle et les mêmes réglages : seules les pages privées de leurs tableaux sont payées une seconde fois.
+- **Ce que dit quelqu’un manque dans une transcription faite sur cet ordinateur.** Jusqu’à la version 2.3.0, une voix enregistrée très bas pouvait passer pour un silence. Transcrivez de nouveau l’enregistrement dans un nouveau traitement, avec le même modèle et les mêmes réglages : seules les parties où dix secondes ou plus sont sans un mot sont réécoutées.
+- **Une transcription de Gemini Transcribe 1 n’a qu’une heure pour plusieurs minutes.** C’était le cas jusqu’à la version 2.3.0 quand les locuteurs n’étaient pas identifiés. Un nouveau traitement avec les mêmes réglages donne une heure à chaque phrase ou presque, et ces parties sont payées une seconde fois.
 
 ## Un modèle hors ligne est lent, ou manque de mémoire
 

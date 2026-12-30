@@ -41,6 +41,11 @@ impl Wordless {
 /// that lasts `length_ms`, when that is known: before the first line, between two, and after the
 /// last. None for a transcript with no line, which is told of as empty.
 pub fn wordless(lines: &[Segment], length_ms: Option<u64>) -> Vec<Wordless> {
+    wordless_for(WORDLESS_MS, lines, length_ms)
+}
+
+/// As [`wordless`], for stretches of `least_ms` or more.
+pub fn wordless_for(least_ms: u64, lines: &[Segment], length_ms: Option<u64>) -> Vec<Wordless> {
     let mut lines: Vec<&Segment> = lines.iter().filter(|l| !l.text.trim().is_empty()).collect();
     if lines.iter().all(|l| l.start_ms == 0 && l.end_ms == 0) {
         return Vec::new();
@@ -51,7 +56,7 @@ pub fn wordless(lines: &[Segment], length_ms: Option<u64>) -> Vec<Wordless> {
     let mut out = Vec::new();
     let mut said_until = 0;
     let mut told = |from_ms: u64, to_ms: u64| {
-        if to_ms.saturating_sub(from_ms) >= WORDLESS_MS {
+        if to_ms.saturating_sub(from_ms) >= least_ms {
             out.push(Wordless { from_ms, to_ms });
         }
     };

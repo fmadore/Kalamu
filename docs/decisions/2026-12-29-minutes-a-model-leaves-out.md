@@ -48,6 +48,7 @@ time; and nothing that looks at what a transcript does not say.
   listens. How loud the recording is there would tell most of the time, and could be measured when the piece is
   prepared, if the note turns out to stand above many transcripts for nothing.
 - Transcripts already made keep their one line and one time: the times of their words were not kept. A new job
-  on the recording gives them.
+  on the recording gives them: a longer one is cut otherwise, and a shorter one's earlier answer is not served
+  from the cache any more ([decision](2026-12-30-architecture-checkpoint.md)).
 - The lines were tried on answers written as Google writes them, not on the recording of #687: that run is the
   maintainer's.

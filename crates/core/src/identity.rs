@@ -169,6 +169,13 @@ impl CacheKey {
         Self(format!("{}{IDENTIFIED}{digest}", self.root()))
     }
 
+    /// The key of an answer asked for again because the one under this key, given by an earlier
+    /// version of Kalamu, lacks something its provider gives now
+    /// ([`crate::Provider::gives_more_now`]).
+    pub fn renewed(&self) -> Self {
+        self.identified("renewed")
+    }
+
     /// The key as the set-up gives it, without a digest ([`CacheKey::identified`]), a longest
     /// answer ([`CacheKey::longer`]) or the project file it came in ([`CacheKey::brought`]).
     pub fn root(&self) -> &str {
