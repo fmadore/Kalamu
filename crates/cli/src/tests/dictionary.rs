@@ -468,9 +468,9 @@ async fn the_same_names_in_two_fields_are_two_proposals_with_a_reference_each() 
     assert_eq!((proposals.len(), dismissed), (2, vec!["authors"]));
 }
 
-/// A long field of a project kept on this computer can be asked of a model on it, in as many
-/// requests as that model needs to read it: the job was refused, as a text too long. It waits
-/// here for its model, which this folder does not hold.
+/// A long field of a project kept on this computer can be asked of a model on it, few rows in each
+/// request, as such a model compares them best. The job waits here for its model, which this
+/// folder does not hold.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_long_field_is_asked_of_a_model_on_this_computer_in_several_requests() {
     let s = Set::new();
@@ -490,7 +490,7 @@ async fn a_long_field_is_asked_of_a_model_on_this_computer_in_several_requests()
     let propose = ["dictionary", "letters", "propose", "--model", "gemma-4-e4b"];
     assert_eq!(code(&shell, &propose), Code::Error);
     let requests = dict(&shell).proposals(p).unwrap().requests;
-    assert_eq!((requests[0].groups, requests[0].answered), (6, 0));
+    assert_eq!((requests[0].groups, requests[0].answered), (21, 0));
     assert_eq!(s.calls() + s.here.calls.load(Ordering::SeqCst), 0);
 }
 

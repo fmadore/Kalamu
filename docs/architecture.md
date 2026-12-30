@@ -332,6 +332,8 @@ entry true in the pull request that changes its crate.
 
 - A project's dictionary: the names its analyses listed, gathered through the corrected answers,
   and the researcher's entries, merges and pairs kept apart.
+- The names that may be one though written otherwise (`alike.rs`, by the sounds of `alike/keys.rs`):
+  shown to the researcher as possibly the same, and sent to a model together (`requests.rs`).
 - The replacements of a pseudonymised copy, applied to a text it is given, the copy never
   stored; a word of a name it still holds, replaced too.
 - The entries' translations and the glossary they make (`translations.rs`).

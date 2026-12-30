@@ -1,5 +1,6 @@
 //! The keys of a form ([`keys`]): its words in a sound tolerant of transliteration, each long
-//! word also with a vowel left open, initials taken alike where transliterations exchange them.
+//! word also with a vowel left open, initials taken alike where transliterations exchange them;
+//! and those of a name of several words taken whole ([`spoken`]).
 
 use std::collections::BTreeSet;
 
@@ -66,7 +67,7 @@ pub(crate) fn words(form: &str) -> Vec<String> {
 /// A folded word as it sounds, tolerant of transliteration: `ou`, `u`, `w` and `o` alike;
 /// `e`, `i`, `y` and `ai`, `ei` alike; `sh`, `ch`, `sch` and `tch` alike; `dj` and `j`;
 /// `kh` and `h`, the `h` itself left out; doubled letters as one; a final `e` silent and a final
-/// `d` as `t`. Letters of other scripts are kept as they are.
+/// `d` as `t`. Letters of other scripts are kept as they are, and so are figures (`2001`, `2011`).
 pub(crate) fn sound(word: &str) -> String {
     let mut chars: Vec<char> = word.chars().collect();
     if chars.len() > 2 && chars.last() == Some(&'e') {
@@ -123,7 +124,7 @@ pub(crate) fn sound(word: &str) -> String {
     }
     let mut key = String::with_capacity(out.len());
     for c in out.chars() {
-        if !key.ends_with(c) {
+        if !key.ends_with(c) || c.is_ascii_digit() {
             key.push(c);
         }
     }
@@ -136,29 +137,71 @@ pub(crate) fn sound(word: &str) -> String {
 
 /// The keys of one form: none when it holds no word of a name.
 pub(crate) fn keys(form: &str) -> BTreeSet<String> {
-    let words = words(&shortened(form));
     let mut out = BTreeSet::new();
-    push_keys(&words, &mut out);
+    for words in spellings(form) {
+        let name = Name::of(&words);
+        name.whole(&mut out);
+        name.by_word(&mut out);
+    }
+    out
+}
+
+/// What a name of several words sounds like, to be told possibly the same as another.
+pub(crate) struct Spoken {
+    /// The keys of the whole name ([`keys`]), without its figures.
+    pub keys: BTreeSet<String>,
+    /// Its figures as written: no transliteration changes a date or a number.
+    pub figures: String,
+}
+
+/// `form` as it sounds when it holds two words at least, titles, particles, initials and figures
+/// left out of the count. None for any other: two towns, or two people of one surname, sound
+/// alike too often.
+pub(crate) fn spoken(form: &str) -> Option<Spoken> {
+    let (mut rest, mut figures) = (String::with_capacity(form.len()), Vec::new());
+    for part in form.split_inclusive(|c: char| !c.is_alphanumeric()) {
+        let word = part.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let is_figure = !word.is_empty() && word.chars().all(|c| c.is_ascii_digit());
+        if is_figure {
+            figures.push(word);
+            rest.push_str(&part[word.len()..]);
+        } else {
+            rest.push_str(part);
+        }
+    }
+    let mut keys = BTreeSet::new();
+    for words in spellings(&rest) {
+        let name = Name::of(&words);
+        if name.full.len() < 2 {
+            return None;
+        }
+        name.whole(&mut keys);
+    }
+    Some(Spoken {
+        keys,
+        figures: figures.join(" "),
+    })
+}
+
+/// The words of a form, and again with the letters transliterations of Arabic write in two ways.
+fn spellings(form: &str) -> Vec<Vec<String>> {
+    let words = words(&shortened(form));
+    let mut out = Vec::new();
     // `kh` is written `k` as often as `h` (`Mokhtar`, `Moctar`): both are tried.
     if words.iter().any(|w| w.contains("kh")) {
-        let k: Vec<String> = words.iter().map(|w| w.replace("kh", "k")).collect();
-        push_keys(&k, &mut out);
+        out.push(words.iter().map(|w| w.replace("kh", "k")).collect());
     }
     // Arabic `th` is written `s` in French and West African spellings (`Othman`, `Ousmane`),
     // never at the start of a word, where `Thierno` keeps it.
-    if words
-        .iter()
-        .any(|w| w.get(1..).is_some_and(|r| r.contains("th")))
-    {
-        let s: Vec<String> = words
-            .iter()
-            .map(|w| match w.char_indices().nth(1) {
-                Some((at, _)) => format!("{}{}", &w[..at], w[at..].replace("th", "s")),
-                None => w.clone(),
-            })
-            .collect();
-        push_keys(&s, &mut out);
+    let inside = |w: &String| w.get(1..).is_some_and(|r| r.contains("th"));
+    if words.iter().any(inside) {
+        let s = words.iter().map(|w| match w.char_indices().nth(1) {
+            Some((at, _)) => format!("{}{}", &w[..at], w[at..].replace("th", "s")),
+            None => w.clone(),
+        });
+        out.push(s.collect());
     }
+    out.push(words);
     out
 }
 
@@ -237,105 +280,130 @@ pub(crate) fn loose(sound: &str) -> Vec<String> {
     out
 }
 
-fn push_keys(words: &[String], out: &mut BTreeSet<String>) {
-    let mut full: Vec<(char, String)> = Vec::new();
-    let mut initials: Vec<char> = Vec::new();
-    let mut spoken: Vec<&str> = Vec::new();
-    for word in words {
-        let mut letters = word.chars();
-        let (Some(first), rest) = (letters.next(), letters.next()) else {
-            continue;
+/// The words of a name, by what they say of it.
+struct Name<'a> {
+    /// The words of two letters or more that are neither titles nor particles: each one's
+    /// [`initial`] and [`sound`].
+    full: Vec<(char, String)>,
+    /// Its initials, sorted.
+    initials: Vec<char>,
+    /// The words read one after the other: all but the titles and the initials.
+    read: Vec<&'a str>,
+}
+
+impl<'a> Name<'a> {
+    fn of(words: &'a [String]) -> Self {
+        let mut name = Self {
+            full: Vec::new(),
+            initials: Vec::new(),
+            read: Vec::new(),
         };
-        if rest.is_none() {
-            if first.is_alphabetic() {
-                initials.push(initial(first));
-            }
-        } else if !TITLES.contains(&word.as_str()) {
-            spoken.push(word);
-            if !PARTICLES.contains(&word.as_str()) {
-                full.push((initial(first), sound(word)));
-            }
-        }
-    }
-    if full.is_empty() {
-        return;
-    }
-    initials.sort_unstable();
-    // The whole name in any order, initials included; and again with a vowel of each long
-    // word left open, at most one a word (`Bakary Coulibaly`, `Boukary Kouloubali`).
-    let initials_: Vec<String> = initials.iter().map(char::to_string).collect();
-    let choices: Vec<Vec<String>> = full
-        .iter()
-        .map(|(_, s)| std::iter::once(s.clone()).chain(loose(s)).collect())
-        .collect();
-    let combinations = choices
-        .iter()
-        .try_fold(1usize, |n, c| n.checked_mul(c.len()))
-        .filter(|&n| n <= BAGS);
-    // Past `BAGS` bags, one word at a time.
-    let picks: Vec<Vec<usize>> = match combinations {
-        Some(n) => (0..n)
-            .map(|mut k| {
-                choices
-                    .iter()
-                    .map(|c| {
-                        let pick = k % c.len();
-                        k /= c.len();
-                        pick
-                    })
-                    .collect()
-            })
-            .collect(),
-        None => {
-            let mut picks = vec![vec![0; choices.len()]];
-            for (i, c) in choices.iter().enumerate() {
-                for pick in 1..c.len() {
-                    let mut one = vec![0; choices.len()];
-                    one[i] = pick;
-                    picks.push(one);
+        for word in words {
+            let mut letters = word.chars();
+            let (Some(first), rest) = (letters.next(), letters.next()) else {
+                continue;
+            };
+            if rest.is_none() {
+                if first.is_alphabetic() {
+                    name.initials.push(initial(first));
+                }
+            } else if !TITLES.contains(&word.as_str()) {
+                name.read.push(word);
+                if !PARTICLES.contains(&word.as_str()) {
+                    name.full.push((initial(first), sound(word)));
                 }
             }
-            picks
         }
-    };
-    for picks in picks {
-        let mut bag: Vec<&str> = picks
-            .iter()
-            .zip(&choices)
-            .map(|(&p, c)| c[p].as_str())
-            .chain(initials_.iter().map(String::as_str))
-            .collect();
-        bag.sort_unstable();
-        bag.dedup();
-        out.insert(format!("b:{}", bag.join(" ")));
+        name.initials.sort_unstable();
+        name
     }
-    // Written as one word or several, particles included (`Abd el Kader`, `Abdelkader`); no
-    // vowel left open, which could be a short word's (`Aminata Sow`, `Aminata Sy`).
-    if spoken.len() > 1 && initials.is_empty() {
-        out.insert(format!("b:{}", sound(&spoken.concat())));
-    }
-    for (i, (_, word)) in full.iter().enumerate() {
-        let mut others: Vec<char> = full
+
+    /// The whole name in any order, initials included; and again with a vowel of each long word
+    /// left open, at most one a word (`Bakary Coulibaly`, `Boukary Kouloubali`).
+    fn whole(&self, out: &mut BTreeSet<String>) {
+        if self.full.is_empty() {
+            return;
+        }
+        let initials: Vec<String> = self.initials.iter().map(char::to_string).collect();
+        let choices: Vec<Vec<String>> = self
+            .full
             .iter()
-            .enumerate()
-            .filter(|&(j, _)| j != i)
-            .map(|(_, (first, _))| *first)
+            .map(|(_, s)| std::iter::once(s.clone()).chain(loose(s)).collect())
             .collect();
-        // A word and the initials of the other words: `f:` from a name written in full, `i:`
-        // from one written with initials, which is what meets it; the word also with a vowel
-        // left open.
-        let kind = if initials.is_empty() { "f" } else { "i" };
-        others.extend(&initials);
-        if !others.is_empty() {
-            others.sort_unstable();
-            let others: String = others.into_iter().collect();
-            out.insert(format!("{kind}:{word}|{others}"));
-            for open in loose(word) {
-                out.insert(format!("{kind}:{open}|{others}"));
+        let combinations = choices
+            .iter()
+            .try_fold(1usize, |n, c| n.checked_mul(c.len()))
+            .filter(|&n| n <= BAGS);
+        // Past `BAGS` bags, one word at a time.
+        let picks: Vec<Vec<usize>> = match combinations {
+            Some(n) => (0..n)
+                .map(|mut k| {
+                    choices
+                        .iter()
+                        .map(|c| {
+                            let pick = k % c.len();
+                            k /= c.len();
+                            pick
+                        })
+                        .collect()
+                })
+                .collect(),
+            None => {
+                let mut picks = vec![vec![0; choices.len()]];
+                for (i, c) in choices.iter().enumerate() {
+                    for pick in 1..c.len() {
+                        let mut one = vec![0; choices.len()];
+                        one[i] = pick;
+                        picks.push(one);
+                    }
+                }
+                picks
             }
+        };
+        for picks in picks {
+            let mut bag: Vec<&str> = picks
+                .iter()
+                .zip(&choices)
+                .map(|(&p, c)| c[p].as_str())
+                .chain(initials.iter().map(String::as_str))
+                .collect();
+            bag.sort_unstable();
+            bag.dedup();
+            out.insert(format!("b:{}", bag.join(" ")));
         }
-        if !word.chars().all(|c| c.is_ascii_digit()) {
-            out.insert(format!("w:{word}"));
+        // Written as one word or several, particles included (`Abd el Kader`, `Abdelkader`); no
+        // vowel left open, which could be a short word's (`Aminata Sow`, `Aminata Sy`).
+        if self.read.len() > 1 && self.initials.is_empty() {
+            out.insert(format!("b:{}", sound(&self.read.concat())));
+        }
+    }
+
+    /// Each word with the initials of the others, and alone.
+    fn by_word(&self, out: &mut BTreeSet<String>) {
+        for (i, (_, word)) in self.full.iter().enumerate() {
+            let mut others: Vec<char> = self
+                .full
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != i)
+                .map(|(_, (first, _))| *first)
+                .collect();
+            // A word and the initials of the other words: `f:` from a name written in full, `i:`
+            // from one written with initials, which is what meets it; the word also with a vowel
+            // left open.
+            let kind = if self.initials.is_empty() { "f" } else { "i" };
+            others.extend(&self.initials);
+            if !others.is_empty() {
+                others.sort_unstable();
+                let others: String = others.into_iter().collect();
+                out.insert(format!("{kind}:{word}|{others}"));
+                for open in loose(word) {
+                    out.insert(format!("{kind}:{open}|{others}"));
+                }
+            }
+            if !word.chars().all(|c| c.is_ascii_digit()) {
+                out.insert(format!("w:{word}"));
+            }
         }
     }
 }

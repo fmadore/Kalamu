@@ -1797,7 +1797,10 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   by its opposite. A form no entry holds is its own, not yet reviewed.
 - **Look-alikes are pointed out, never merged.** Forms that read the same once capitals,
   accents, punctuation and word order are set aside are shown as possibly the same, as
-  iwac-ai-pipelines folds names before matching them; the same spelling is not taken as
+  iwac-ai-pipelines folds names before matching them; so are names of two words or more that
+  sound alike in another transliteration (`Aboubacar Cissé` and `Aboubakar Cissé`), by the keys
+  of the whole name described below, their figures compared as written
+  ([decision](decisions/2026-12-30-names-that-sound-alike.md)). The same spelling is not taken as
   evidence that two mentions are one person, and pairs kept apart are not offered again.
 - **Documents, not mentions.** A list answer says that a document names someone, not where, so
   the dictionary counts documents, and how many of the results that read them listed the form:
@@ -1814,7 +1817,8 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   model has one. Each row goes as a reference (`R1`) with its label, its other spellings, the
   titles of up to three documents naming it, and the pairs kept apart. The whole field goes in
   one request up to about 100,000 tokens of input (two to three thousand rows), or what the model
-  chosen reads when that is less: a model on this computer takes a few hundred rows at a time. A
+  chosen reads when that is less; one that reads 33,000 tokens or fewer, as those on this computer
+  do, is asked about some eighty rows at a time, as it finds next to nothing in a longer list. A
   larger field is cut into requests of that size in alphabetical order (accents and capitals set
   aside), each sharing a tenth of its rows with the next. The alphabet then sets apart rows that may be one name (`Ouédraogo, Moussa` and
   `Moussa Ouédraogo`, a name and its initials, two transliterations), so those are sent again

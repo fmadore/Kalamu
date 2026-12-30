@@ -3,7 +3,8 @@
 //! `Ouédraogo, Moussa`, nor `Cheikh Ibrahima Sanou` `Shaykh Ibrahima Sanou`. Here each row gets
 //! cheap keys from its forms, and the rows sharing a key that few rows hold are sent again
 //! together, in extra groups the model reads like the others. A key is only a reason to look:
-//! nothing here says two rows are one.
+//! nothing here says two rows are one. The keys of a whole name also tell the researcher which
+//! rows are possibly the same ([`spoken`]), with nothing sent.
 //!
 //! The keys: the name's words in any order ([`keys::sound`] keys, so transliterations meet); the
 //! name written as one word or several (`Abdoulaziz`, `Abdoul Aziz`); each word with the
@@ -18,7 +19,7 @@ use std::ops::Range;
 
 mod keys;
 
-pub(crate) use keys::keys;
+pub(crate) use keys::{keys, spoken};
 #[cfg(test)]
 pub(crate) use keys::{loose, sound, words};
 

@@ -40,7 +40,7 @@ export const dictionary: Messages['dictionary'] = {
 		'Aucune de ses formes n’est plus relevée par les analyses : un traitement a été supprimé, ou ses réponses corrigées. L’entrée est conservée.',
 	similar: 'Peut-être identique à',
 	similarHint:
-		'Graphies semblables une fois écartés les majuscules, les accents, la ponctuation et l’ordre des mots. Vous seul décidez s’il s’agit d’une même entrée.',
+		'Graphies semblables une fois écartés les majuscules, les accents, la ponctuation et l’ordre des mots ou, pour un nom de plusieurs mots, prononciation semblable. Vous seul décidez s’il s’agit d’une même entrée.',
 	selectSimilar: 'Les sélectionner ensemble',
 	apart: 'Distincte de',
 	withdraw: (label: string) => `Ne plus garder distincte de ${label}`,
@@ -87,7 +87,7 @@ export const dictionary: Messages['dictionary'] = {
 		plan: (field: string, rows: number, groups: number) =>
 			groups === 1
 				? `Les ${rows} lignes de ${field} sont envoyées en une seule requête, avec leurs graphies, les titres de trois documents au plus qui nomment chacune, et les paires que vous avez gardées distinctes.`
-				: `Les ${rows} lignes de ${field} sont trop nombreuses pour une seule requête à ce modèle : elles sont envoyées en ${groups} requêtes. D’abord par ordre alphabétique sans tenir compte des accents, autant à la fois qu’il peut en lire, chaque requête partageant un dixième de ses lignes avec la suivante. Ensuite, pour que les noms éloignés dans l’alphabet soient aussi comparés, les lignes qui partagent un mot ou des initiales, ou qui se prononcent de la même façon, comme « Ouédraogo, Moussa » et « Moussa Ouédraogo ». Chaque ligne part avec ses graphies, les titres de trois documents au plus qui la nomment, et les paires que vous avez gardées distinctes.`,
+				: `Les ${rows} lignes de ${field} sont trop nombreuses pour une seule requête à ce modèle : elles sont envoyées en ${groups} requêtes. D’abord par ordre alphabétique sans tenir compte des accents, autant à la fois qu’il en lit bien, chaque requête partageant un dixième de ses lignes avec la suivante. Ensuite, pour que les noms éloignés dans l’alphabet soient aussi comparés, les lignes qui partagent un mot ou des initiales, ou qui se prononcent de la même façon, comme « Ouédraogo, Moussa » et « Moussa Ouédraogo ». Chaque ligne part avec ses graphies, les titres de trois documents au plus qui la nomment, et les paires que vous avez gardées distinctes.`,
 		prompt: 'Voir ou modifier le prompt',
 		sends: (provider: string) =>
 			`Envoyé à ${provider} avec votre clé, sous la forme d’un traitement d’analyse à part : son coût et ses réponses figurent dans Traitements. Rien n’est fusionné avant que vous l’acceptiez.`,

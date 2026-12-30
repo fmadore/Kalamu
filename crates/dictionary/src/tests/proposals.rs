@@ -148,14 +148,17 @@ fn every_row_is_in_a_group_and_neighbours_share_one() {
 }
 
 /// A model that reads less than a company's service is sent as much as it reads, with room left
-/// for its instructions: one on this computer was refused any field longer than that.
+/// for its instructions; one that reads little, as on this computer, is asked about few rows at a
+/// time, which it compares far better.
 #[test]
 fn a_request_holds_what_its_model_reads_and_never_more_than_a_field_needs() {
     for (reads, holds) in [
         (None, INPUT_TOKENS),
         (Some(1_048_576), INPUT_TOKENS),
         (Some(256_000), INPUT_TOKENS),
-        (Some(16_500), 7_750),
+        (Some(64_000), 31_500),
+        (Some(32_768), 1_700),
+        (Some(16_500), 1_700),
         (Some(4_096), 1_548),
         (Some(1_200), 500),
         (Some(0), 500),

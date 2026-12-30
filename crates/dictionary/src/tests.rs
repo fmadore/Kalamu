@@ -483,6 +483,63 @@ fn variants_are_merged_relabelled_split_and_kept_apart() {
     assert!(f.view().rows.iter().all(|r| r.entry != Some(country.id)));
 }
 
+/// Names of several words that sound alike are possibly the same, whatever the transliteration;
+/// what often sounds alike and is not is left alone.
+#[test]
+fn names_that_sound_alike_are_possibly_the_same() {
+    let f = fixture();
+    let docs = [f.document("a")];
+    let people = [
+        "Aboubacar Cissé",
+        "Cissé, Aboubakar",
+        "Ahmadou Bamba (1853-1927)",
+        "Cheikh Amadou Bamba",
+        "Amadou Bamba (1990)",
+        // One surname under two titles, one initial for two forenames, two sisters.
+        "Imam Traoré",
+        "El Hadj Traoré",
+        "Traoré",
+        "I. Sanou",
+        "E. Sanou",
+        "Aminata Sow",
+        "Aminata Sy",
+    ];
+    // Towns of one word: Kouba is in Algiers.
+    let places = ["Cuba", "Kouba", "Bobo-Dioulasso", "Bobo Diulasso"];
+    f.analysis(&docs, &[&[(&people, &places)]]);
+    let view = f.view();
+    let alike = |namespace: &str, label: &str| -> Vec<String> {
+        let keys = &row(&view, namespace, label).similar;
+        keys.iter()
+            .map(|k| k.trim_start_matches("form:").to_string())
+            .collect()
+    };
+    assert_eq!(alike("people", "Aboubacar Cissé"), ["Cissé, Aboubakar"]);
+    // A date goes with the name written without one, and not with another date.
+    for dated in ["Ahmadou Bamba (1853-1927)", "Amadou Bamba (1990)"] {
+        assert_eq!(alike("people", dated), ["Cheikh Amadou Bamba"], "{dated}");
+    }
+    assert_eq!(alike("people", "Cheikh Amadou Bamba").len(), 2);
+    for alone in &people[5..] {
+        assert!(alike("people", alone).is_empty(), "{alone}");
+    }
+    for alone in ["Cuba", "Kouba"] {
+        assert!(alike("places", alone).is_empty(), "{alone}");
+    }
+    assert_eq!(alike("places", "Bobo-Dioulasso"), ["Bobo Diulasso"]);
+
+    // Two people for the researcher are no longer offered as one.
+    let kept = [form("Aboubacar Cissé"), form("Cissé, Aboubakar")];
+    f.dictionary
+        .keep_apart(f.project, "people", &kept[0], &kept[1])
+        .unwrap();
+    assert!(
+        row(&f.view(), "people", "Aboubacar Cissé")
+            .similar
+            .is_empty()
+    );
+}
+
 #[test]
 fn decisions_survive_a_restart_and_entries_without_evidence_are_marked() {
     let dir = tempfile::tempdir().unwrap();
