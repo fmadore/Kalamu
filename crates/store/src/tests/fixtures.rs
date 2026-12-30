@@ -3,8 +3,9 @@
 //! answers, its correction and, from 1.1.0, its project read back whole; and, from the release
 //! that first wrote each, a failed piece's reason, a speaker's role, a memo, a name left as
 //! written (1.15.0), a set-up's page sent with its text (1.16.0), a quick decision's
-//! questions, answers and memo (2.0.0), and a document's reference, a name's translations and what
-//! a job, an answer and a batch keep besides (2.3.0).
+//! questions, answers and memo (2.0.0), a document's reference, a name's translations and what a
+//! job, an answer and a batch keep besides (2.3.0), and a literature review's records (2.4.0,
+//! [`since_2_4`]).
 
 use kalamu_core::{
     CacheKey, DictionaryStore, MemoTarget, PieceStatus, Probabilities, ProjectArchive,
@@ -13,11 +14,14 @@ use kalamu_core::{
 
 use super::*;
 
+mod since_2_4;
+
 /// The releases that changed the schema or what a stored record holds. A release that changes
 /// either adds its fixture (`fixtures/make.sh <tag>`) and its version here.
 const FIXTURES: &[&str] = &[
     "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0",
     "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "2.0.0", "2.3.0",
+    "2.4.0",
 ];
 
 /// The first release with projects.
@@ -31,6 +35,9 @@ const WITH_PAGE_FROM: &str = "1.16.0";
 const DECISIONS_FROM: &str = "2.0.0";
 /// The first release with references, names' translations, glossaries and the way a text is read.
 const REFERENCES_FROM: &str = "2.3.0";
+/// The first release that hands a selection on, with imported transcripts, answers with their
+/// passages and passages found reused: its fixtures hold two jobs and a document more.
+const SELECTIONS_FROM: &str = "2.4.0";
 
 fn fixture(version: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -47,6 +54,29 @@ fn copied(version: &str) -> Result<(tempfile::TempDir, std::path::PathBuf), Stor
     Ok((dir, path))
 }
 
+/// The job every fixture has, the letters read.
+fn letters(store: &SqliteStore) -> Result<kalamu_core::JobSummary, StoreError> {
+    let listed = store.list_jobs()?;
+    let letters = listed.into_iter().find(|j| j.name == "Letters");
+    letters.ok_or(StoreError::NotFound)
+}
+
+/// Gives the fixtures' letter a fingerprint: it has none, and every file of a researcher's has.
+fn with_a_fingerprint(store: &SqliteStore) -> Result<(), StoreError> {
+    let sha256 = kalamu_core::fingerprint::sha256_hex(b"a letter");
+    for (table, column, at) in [
+        ("jobs", "data", "$.sources[0].sha256"),
+        ("documents", "source", "$.sha256"),
+    ] {
+        let given = format!(
+            "UPDATE {table} SET {column} = json_set({column}, '{at}', ?1)
+             WHERE json_extract({column}, '{at}') = 'abc'"
+        );
+        store.conn().execute(&given, [&sha256]).map_err(db)?;
+    }
+    Ok(())
+}
+
 #[test]
 fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError> {
     for &version in FIXTURES {
@@ -60,10 +90,10 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
 
         // The job, whole, with its two pages read.
         assert_eq!(store.unreadable_jobs()?, vec![], "{version}");
-        let listed = store.list_jobs()?;
-        assert_eq!(listed.len(), 1, "{version}");
-        let summary = &listed[0];
-        assert_eq!(summary.name, "Letters", "{version}");
+        let selections = !version_before(version, SELECTIONS_FROM);
+        let others = 2 * usize::from(selections);
+        assert_eq!(store.list_jobs()?.len(), 1 + others, "{version}");
+        let summary = letters(&store)?;
         assert_eq!(summary.status, JobStatus::Completed, "{version}");
         let records = !version_before(version, RECORDS_FROM);
         let decisions = !version_before(version, DECISIONS_FROM);
@@ -80,6 +110,11 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         let job = store.job(summary.id)?;
         assert_eq!(job.sources[0].file_name, "letter.pdf", "{version}");
         assert_eq!(job.setups[0].model, "gemini-3.8-flash", "{version}");
+        assert_eq!(
+            job.sources[0].chosen_pages.is_empty(),
+            !selections,
+            "{version}"
+        );
         let pieces = store.pieces(job.id)?;
         assert_eq!(pieces.len(), 2 + failed, "{version}");
         assert_eq!(
@@ -214,7 +249,7 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         let project = &projects[0];
         assert_eq!(project.name, "Mission archives", "{version}");
         let documents = store.documents(project.id)?;
-        assert_eq!(documents.len(), 1, "{version}");
+        assert_eq!(documents.len(), 1 + usize::from(selections), "{version}");
         assert_eq!(documents[0].title, "Letter of 1915", "{version}");
         assert_eq!(documents[0].tags, vec!["Letters".to_string()], "{version}");
         assert_eq!(
@@ -248,11 +283,8 @@ fn every_release_s_database_is_migrated_and_read_back() -> Result<(), StoreError
         );
         assert_eq!(store.members(project.id)?.len(), 1, "{version}");
         let links = store.links(project.id)?;
-        assert_eq!(
-            links.iter().map(|l| l.job_id).collect::<Vec<_>>(),
-            vec![job.id],
-            "{version}"
-        );
+        assert_eq!(links.len(), 1 + others, "{version}");
+        assert_eq!(links[0].job_id, job.id, "{version}");
         let preferred = store.preferred(project.id)?;
         assert_eq!(preferred.len(), 1, "{version}");
         assert_eq!(preferred[0].task, Task::TextExtraction, "{version}");
@@ -329,20 +361,8 @@ fn every_release_s_project_is_saved_and_opened() -> Result<(), ProjectFileError>
         }
         let (dir, path) = copied(version)?;
         let store = SqliteStore::open(&path)?;
-        // The fixtures' letter has no real fingerprint; every file of a researcher's has.
-        let sha256 = kalamu_core::fingerprint::sha256_hex(b"a letter");
-        for (table, column, at) in [
-            ("jobs", "data", "$.sources[0].sha256"),
-            ("documents", "source", "$.sha256"),
-        ] {
-            store
-                .conn()
-                .execute(
-                    &format!("UPDATE {table} SET {column} = json_set({column}, '{at}', ?1)"),
-                    [&sha256],
-                )
-                .map_err(db)?;
-        }
+        with_a_fingerprint(&store)?;
+        let selections = usize::from(!version_before(version, SELECTIONS_FROM));
         let project = store.projects()?[0].id;
         let places = |name: &str| project_file::places(dir.path(), name);
         let file = dir.path().join("Mission archives.kalamu");
@@ -351,14 +371,14 @@ fn every_release_s_project_is_saved_and_opened() -> Result<(), ProjectFileError>
         let there = SqliteStore::in_memory()?;
         let opened = there.open_project_file(&file, &places("there"), &|_| {})?;
         assert_eq!(
-            (opened.documents, opened.jobs),
-            (1, 1),
-            "{version}: the letter and its job"
+            (opened.documents as usize, opened.jobs as usize),
+            (1 + selections, 1 + 2 * selections),
+            "{version}: the letter and its job, and what was made of them"
         );
         let job = there.job(there.links(opened.project_id)?[0].job_id)?;
         assert_eq!(
             there.pieces(job.id)?.len(),
-            store.pieces(store.list_jobs()?[0].id)?.len(),
+            store.pieces(letters(&store)?.id)?.len(),
             "{version}"
         );
         assert_eq!(there.corrections(job.id)?.len(), 1, "{version}");
@@ -394,10 +414,7 @@ fn every_release_s_project_is_saved_and_opened() -> Result<(), ProjectFileError>
 #[test]
 fn a_migrated_database_takes_new_work() -> Result<(), StoreError> {
     let (_dir, path) = copied(FIXTURES[0])?;
-    let old = {
-        let store = SqliteStore::open(&path)?;
-        store.list_jobs()?[0].id
-    };
+    let old = { letters(&SqliteStore::open(&path)?)?.id };
     let store = SqliteStore::open(&path)?;
     let added = job();
     store.create_job(&added)?;

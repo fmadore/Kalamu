@@ -11,7 +11,7 @@
 # one test writes `jobs-<version>.sqlite` here. The store builds without the Whisper or
 # Tesseract environment. The scratch folder is deleted afterwards; set KALAMU_FIXTURE_WORK to
 # keep it elsewhere; outside the repository `rust-toolchain.toml` no longer applies there, so
-# name the toolchain too (`RUSTUP_TOOLCHAIN=1.100.1`).
+# name the toolchain too (`RUSTUP_TOOLCHAIN=1.101.0`).
 #
 # A fixture is added for each release that changed the schema (`src/migrations.rs`) or what a
 # stored record holds (the types in `crates/core` the store writes as JSON). Patch releases
@@ -53,6 +53,8 @@ for tag in "$@"; do
         || drop="$drop -e /DECISIONS-BEGIN/,/DECISIONS-END/d"
     [ -f "$src/crates/core/src/reference.rs" ] \
         || drop="$drop -e /RECORDS-2.3-BEGIN/,/RECORDS-2.3-END/d"
+    [ -f "$src/crates/core/src/handoff.rs" ] \
+        || drop="$drop -e /RECORDS-2.4-BEGIN/,/RECORDS-2.4-END/d"
     if [ -f "$src/crates/store/src/tests/projects.rs" ]; then
         test=tests::projects::write_fixture
         into="$src/crates/store/src/tests/projects.rs"

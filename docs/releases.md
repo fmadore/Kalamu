@@ -10,6 +10,64 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 2.4.0
+
+Not published yet, but already described in the [guide](guide/index.md) · [Full notes](release-2.4.0.md)
+
+Follows a literature review from the screening to the bibliography: answers with the passages that show
+them, a comparison table, and the works a publication cites, ready for Zotero. Finds articles reprinted
+across a project, takes in transcripts you already have, and works offline on recordings and texts in
+African languages.
+
+### If you used 2.3.0
+
+- **Documents kept on this computer:** when such a document was in another project too, that one could
+  send its text to a model online. It is now refused.
+- **Transcripts you corrected** lost their times and their speakers in the files. Export them again.
+- **Recordings made too low**, transcribed offline, can lack sentences, and **long recordings read by
+  Gemini Transcribe 1** can lack minutes. Transcribe them again, with the same model.
+- **PDFs corrected or translated from their own text**, those in Arabic above all: the text was often
+  misread. Look at those jobs, and start again where it is wrong.
+- **The ceiling of a job** (*Stop at (USD)*) could be lost before it started. A job still under way shows
+  its own on its page.
+
+### What is new
+
+- **Answers with the passages that show them**, in your own analyses. Each quotation is looked for in the
+  text, and an answer that no passage supports is set apart.
+- **Reviewed selection:** the documents you kept go on to a saved pipeline, with a record of what was read.
+- **Comparison table:** a project's documents and their answers side by side, each one leading back to the
+  author's words.
+- **Extract bibliographic references:** the works a publication cites, checked beside their page, then
+  written for Zotero, EndNote or LaTeX.
+- **Reused passages:** the reprints, abridgements and communiqués of a project, side by side.
+- **Models:** which one made fewer errors on the pages you corrected, and what a page cost.
+- **What is new in a project's folders** is said when you open it, and added if you wish.
+- **Transcripts you already have:** SRT and WebVTT files are read with their times, and with their
+  recording if you have it.
+- **African languages on your computer:** Omnilingual ASR 1B writes a draft of recordings in Swahili, Hausa,
+  Wolof, Yoruba and many others. Sunflower 9B translates between English and 67 African languages.
+- **Translations looked at beside their original:** paragraphs left out, numbers changed, terms of your
+  glossary set aside.
+- **LibreOffice files** (`.odt`), and a warning for pages that lie on their side.
+- **Sort and decide** by several questions at once, and **names that sound alike** in the dictionary.
+- **In a terminal**, `kalamu-cli run` takes a list of files and puts them in a project in one command.
+
+### Fixed
+
+- **A PDF's own text** has its words apart, and Arabic and Hebrew in their order.
+- **Minutes without a word** in a transcript are pointed out, so that you can listen to them.
+- **The error rates of transcripts** no longer count the times and the speakers' names as errors, and go
+  down.
+- **A page read again** leaves the files of the job's other documents alone.
+- **A synthesis, a brief or an answer** asked for twice is paid for once, and can be stopped.
+- **Large jobs and projects** wait less: a project of 3,000 articles is saved to a file in about 1 second
+  instead of 35. Speaker labels take half the time.
+
+### When you update
+
+- **A project file saved by 2.4.0** is not opened by 2.3.0. Update both computers before you share one.
+
 ## 2.3.0
 
 27 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.3.0)
