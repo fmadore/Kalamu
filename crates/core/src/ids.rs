@@ -89,6 +89,10 @@ uuid_id!(
     /// A reviewed selection of a project's documents handed on to a job, as it was approved.
     HandoffId
 );
+uuid_id!(
+    /// What the researcher said of a passage two documents share.
+    ReuseDecisionId
+);
 
 /// A provider's stable identifier, as used in the model catalogue (`gemini`, `openai`, …).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]

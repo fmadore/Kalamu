@@ -21,7 +21,8 @@
 		kind,
 		missing,
 		onopen,
-		onall
+		onall,
+		onreused
 	}: {
 		results: DocumentResult[];
 		/** What the document is. */
@@ -31,6 +32,8 @@
 		onopen: (result: DocumentResult) => void;
 		/** Brings the list of every result into view. */
 		onall: () => void;
+		/** Finds the passages its text shares with the other documents; none without a text. */
+		onreused?: () => void;
 	} = $props();
 
 	const m = messages();
@@ -134,6 +137,11 @@
 			{:else if reading.kind === 'unreviewable'}
 				<button type="button" class="btn ghost sm" onclick={onall}>
 					{m.projects.document.seeResults(results.length)}
+				</button>
+			{/if}
+			{#if onreused}
+				<button type="button" class="btn ghost sm" onclick={onreused}>
+					{m.reuse.ofDocument}
 				</button>
 			{/if}
 		</div>

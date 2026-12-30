@@ -26,6 +26,7 @@ pub mod meaning;
 mod passages;
 mod query;
 mod quotations;
+mod reuse;
 mod terms;
 mod texts;
 mod words;
@@ -43,6 +44,11 @@ pub use meaning::{
 
 pub use quotations::{
     CheckedQuotation, NoteRef, PageCheck, QuotationReport, QuotedPassage, Stretch, Verdict,
+};
+pub use reuse::{
+    DecidedReuse, LEAST, MAX_REUSED, ReadDocument, ReuseKind, ReuseMark, ReusePlace, ReuseReport,
+    ReuseRequest, ReuseSaid, ReuseSource, ReuseStretch, ReusedPassage, USUAL_LEAST,
+    decisions_table, reuse_pages,
 };
 pub use texts::{NamedDocument, TextCoverage, TextScope};
 
@@ -249,6 +255,20 @@ pub enum SearchError {
     /// A concordance asked for nothing but stars or punctuation.
     #[error("A concordance needs a word")]
     NoWord,
+    /// A date to search from or to that is none.
+    #[error("“{0}” is not a date that can be read")]
+    Date(String),
+    /// The document asked about was read more than once, and no reading is preferred.
+    #[error("This document was read more than once: choose its preferred reading first")]
+    Undecided,
+    #[error("This document has no text yet")]
+    NoText,
+    /// The words chosen no longer stand in the document's text.
+    #[error("This passage is not in the document's text as it is now")]
+    PassageGone,
+    /// Fewer words were asked about than two passages must share.
+    #[error("This passage has {words} words, and {least} at least are looked for")]
+    PassageShort { words: u32, least: u32 },
     /// A newer search began before this one ended.
     #[error("Search stopped")]
     Stopped,
@@ -272,6 +292,11 @@ impl SearchError {
             Self::NotFound => "project.not_found",
             Self::TooShort => "search.too_short",
             Self::NoWord => "search.no_word",
+            Self::Date(_) => "search.date",
+            Self::Undecided => "reuse.undecided",
+            Self::NoText => "reuse.no_text",
+            Self::PassageGone => "reuse.passage_gone",
+            Self::PassageShort { .. } => "reuse.passage_short",
             Self::Stopped => "search.stopped",
             Self::NoVectors | Self::WrongLength => "meaning.unavailable",
             Self::Store(StoreError::Full) => kalamu_core::disk::FULL_CODE,

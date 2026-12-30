@@ -16,8 +16,8 @@ use ts_rs::TS;
 use crate::new_files::{FolderFile, ProjectFolder};
 use crate::{
     CollectionId, DocumentId, DocumentReference, Handoff, HandoffId, HandoffSummary, JobId,
-    KeptAside, Memo, MemoId, ProjectId, SampleSpec, SetupId, SourceFile, SourceId, StoreError,
-    Task, Timestamp,
+    KeptAside, Memo, MemoId, ProjectId, ReuseDecision, ReuseDecisionId, SampleSpec, SetupId,
+    SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -486,6 +486,13 @@ pub trait ProjectStore: Send + Sync {
     fn handoff(&self, id: HandoffId) -> Result<Handoff, StoreError>;
     /// The selection a job was made from, if it was made from one.
     fn handoff_of_job(&self, job: JobId) -> Result<Option<HandoffSummary>, StoreError>;
+
+    /// What the researcher said of the passages a project's documents share, in the order
+    /// decided.
+    fn reuse_decisions(&self, project: ProjectId) -> Result<Vec<ReuseDecision>, StoreError>;
+    /// Writes a decision, over the one of the same id.
+    fn put_reuse_decision(&self, decision: &ReuseDecision) -> Result<(), StoreError>;
+    fn delete_reuse_decision(&self, id: ReuseDecisionId) -> Result<(), StoreError>;
 
     /// Analytic memos belonging to a project, newest updated first.
     fn memos(&self, project: ProjectId) -> Result<Vec<Memo>, StoreError> {

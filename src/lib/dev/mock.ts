@@ -51,6 +51,7 @@ import { screeningLength } from './mockScreening.js';
 import { passageCommand } from './mockPassages.js';
 import { regionCommand } from './mockDrawn.js';
 import { regionReadingCommand } from './mockRegionReadings.js';
+import { reuseCommand } from './mockReuse.js';
 import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { translationCommand } from './mockTranslated.js';
@@ -318,6 +319,8 @@ export function installMock(): void {
 		if (modelled !== undefined) return modelled;
 		const read = readingCommand(cmd, a);
 		if (read !== undefined) return read;
+		const reused = reuseCommand(cmd, a);
+		if (reused !== undefined) return reused;
 		const meant = meaningCommand(cmd, a, collectionsOf);
 		if (meant !== undefined) return meant;
 		const preset = presetCommand(cmd, a);

@@ -53,7 +53,7 @@ seront envoyées, ou qu’elles restent sur cet ordinateur.
 pour n’en fixer aucun. Cliquez ensuite sur **Lancer**. La première fois que vous utilisez un fournisseur,
 Kalamu demande si vos fichiers peuvent lui être envoyés.
 
-Vous pouvez quitter Nouveau traitement avant de lancer, pour ajouter une clé par exemple : vos fichiers, vos
+Vous pouvez quitter Nouveau traitement avant de lancer, pour ajouter une clé par exemple : vos fichiers, vos
 choix et le plafond sont là à votre retour. **Recommencer** vide le formulaire.
 
 Le traitement apparaît dans la barre latérale, sous *En cours*. Continuez à travailler, lancez-en un autre

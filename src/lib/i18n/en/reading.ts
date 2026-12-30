@@ -7,6 +7,7 @@ const documents = (n: number) => (n === 1 ? '1 document' : `${n} documents`);
 export const coverage = {
 	read: (read: number, of: number) => `Read the text of ${read} of ${documents(of)}.`,
 	withoutText: (n: number) => `${documents(n)} with no text yet.`,
+	undated: (n: number) => `${documents(n)} left out: no date could be read there.`,
 	undecided: (n: number) =>
 		n === 1
 			? '1 document left out: it has several readings and none preferred. Choose one in the document to include it.'
@@ -39,6 +40,10 @@ export const concordance = {
 	},
 	text: 'Text read',
 	ownText: 'The documents’ own words',
+	from: 'Dated from',
+	to: 'to',
+	anyDate: 'any date',
+	dateHint: 'A year, a month and a year, or a day: 1985, March 1985, 12 March 1985',
 	reading: 'Reading the texts…',
 	total: (n: number, of: number, words: string) =>
 		`${n === 1 ? '1 occurrence' : `${n} occurrences`} in ${documents(of)}, among ${words} words`,

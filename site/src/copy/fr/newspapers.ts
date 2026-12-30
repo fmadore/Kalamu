@@ -150,11 +150,11 @@ export const newspapers: typeof en = french({
 		points: [
 			[
 				'Chercher dans toute la collection',
-				`Par mots, avec les mots qui les entourent, ou par le sens. <a href="${page('home', 'fr')}#corpus">Un exemple</a>`
+				`Par mots, avec les mots qui les entourent et leur fréquence année par année, ou par le sens. <a href="${page('home', 'fr')}#corpus">Un exemple</a>`
 			],
 			[
-				'Au fil du temps',
-				'La fréquence d’un mot pour 10 000 mots, année par année, d’après les dates de vos numéros.'
+				'Articles repris',
+				'L’article ou le communiqué paru dans plusieurs journaux, mis côte à côte avec ce que chacun a changé.'
 			],
 			[
 				'Personnes et lieux',

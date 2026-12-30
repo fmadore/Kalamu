@@ -18,6 +18,7 @@ import type { Settings } from './bindings/Settings.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { StepState } from './bindings/StepState.js';
+import type { Task } from './bindings/Task.js';
 import type { GlossaryTarget } from './glossary.js';
 import type { Example } from './workflows.js';
 import type { QueueFilter } from './queue.js';
@@ -57,6 +58,15 @@ export interface ReviewFind {
 	entry?: number | null;
 }
 
+/** What a project's search for reused passages opens with (#672): a document, and one passage
+ * of it alone when some of its words were selected in its review. */
+export interface ReuseAsk {
+	documentId: string;
+	passage?: string;
+	/** The text the words are in, when it is not the document's own: a translation. */
+	task?: Task | null;
+}
+
 export type View =
 	| {
 			name: 'new';
@@ -84,6 +94,8 @@ export type View =
 			 * that asks the same, and the documents alone it is to read. */
 			pipelineId?: string;
 			documents?: string[];
+			/** What the search opens on: the passages a document shares with the others. */
+			reuse?: ReuseAsk;
 	  }
 	| { name: 'jobs'; jobId?: string }
 	/** Every job in a table, found, filtered and sorted. */

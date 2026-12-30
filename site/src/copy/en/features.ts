@@ -284,6 +284,11 @@ const parts: FeaturePart[] = [
 				guide('search', 'check-your-quotations')
 			],
 			[
+				'Reused passages',
+				'A reprint, an abridgement or a communiqué several papers printed, set side by side with what each one changed.',
+				guide('search', 'reprints-and-reused-passages')
+			],
+			[
 				'Timeline',
 				'The years where your documents are many and those where they are few, for the whole project or for a word.',
 				guide('projects', 'the-timeline')

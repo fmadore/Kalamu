@@ -51,6 +51,8 @@ Kalamu asks before it drops a correction you have not saved, whether you turn th
 Sometimes a few lines are badly read and the rest is good. Select them, choose **Correct with a model…**, then a model and a prompt. Only the passage and a little of the text around it are sent, and you see the cost first. The answer is
 shown against your selection: accept it, edit it, or discard it.
 
+The words you select can also be looked for in the other documents of the project, to see whether another newspaper printed them: press **Find elsewhere** ([Reprints and reused passages](search.md#reprints-and-reused-passages)).
+
 ## Compare models
 
 The quickest way to find mistakes is to have two models read the same pages, and look where they disagree. Where two separate readings match, they are usually right. Where they differ, at least one is wrong.

@@ -782,6 +782,7 @@ mod region_readings;
 mod regions;
 pub mod relocate;
 mod results;
+mod reuse_decisions;
 mod runs;
 mod search;
 mod snapshots;

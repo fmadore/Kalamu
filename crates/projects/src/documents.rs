@@ -245,11 +245,11 @@ impl Projects {
     }
 
     /// Makes two documents one, when the researcher decides they are the same item: `from`'s
-    /// links, collections, tags and memos move to `into`, which keeps its own title, preferred
-    /// results, description (taking `from`'s for each part it leaves empty) and bibliography
-    /// reference (taking `from`'s when it has none), and `from` is removed, last, so a merge
-    /// stopped part-way is finished by asking again. Nothing is read again, and `from`'s file is
-    /// not new in its folder.
+    /// links, collections, tags, memos and what was said of the passages it shares with others
+    /// move to `into`, which keeps its own title, preferred results, description (taking `from`'s
+    /// for each part it leaves empty) and bibliography reference (taking `from`'s when it has
+    /// none), and `from` is removed, last, so a merge stopped part-way is finished by asking
+    /// again. Nothing is read again, and `from`'s file is not new in its folder.
     pub fn merge_documents(
         &self,
         project: ProjectId,
@@ -312,6 +312,23 @@ impl Projects {
                     ..memo
                 })?;
             }
+        }
+        for mut decision in self.store.reuse_decisions(project)? {
+            let sides = [
+                &mut decision.own.document_id,
+                &mut decision.other.document_id,
+            ];
+            let between = sides.iter().all(|id| **id == from || **id == into);
+            // What the two shared is one document's own text now: it goes with `from`.
+            if between || sides.iter().all(|id| **id != from) {
+                continue;
+            }
+            for id in sides {
+                if *id == from {
+                    *id = into;
+                }
+            }
+            self.store.put_reuse_decision(&decision)?;
         }
         self.store.delete_document(from)?;
         self.touch(project)

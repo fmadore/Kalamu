@@ -264,6 +264,7 @@
 						handoffId={app.view.handoffId}
 						pipelineId={app.view.pipelineId}
 						documents={app.view.documents}
+						reuse={app.view.reuse}
 					/>
 				{:else if app.view.name === 'workflows'}
 					<WorkflowsView

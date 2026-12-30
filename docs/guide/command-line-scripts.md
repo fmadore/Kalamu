@@ -173,6 +173,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
 | `projects concordance`, `quotation`, `check-draft`, `timeline` | `concordance_line`, `concordance_done`, `quotation_checked`, `quotations_done`, `timeline`, `written` |
+| `projects reuse` | `reuse_passage`, `reuse_done`, `reuse_decided`, `reuse_decision`, `reuse_decisions_done`, `written` |
 | `projects matrix`, `models` | `matrix`, `matrix_document`, `model_scores`, `written` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |

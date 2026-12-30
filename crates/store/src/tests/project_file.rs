@@ -29,6 +29,7 @@ mod prepared;
 mod reasons;
 mod reference;
 mod relinked;
+mod reused;
 mod statuses;
 
 /// A secret placed everywhere the store could hold one outside the project: none of it may

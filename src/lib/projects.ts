@@ -4,6 +4,7 @@
 import type { DocumentRow } from './bindings/DocumentRow.js';
 import type { Task } from './bindings/Task.js';
 import { readerOrder } from './i18n/index.js';
+import { TEXT_TASKS } from './profiles.js';
 import { folded } from './search.js';
 
 export type DocumentSort = 'title' | 'added' | 'run';
@@ -67,6 +68,10 @@ export function readDocumentTableView(stored: unknown): DocumentTableView | null
 /** Whether a document is a subtitle file, imported as the transcript it holds (#674): a model
  *  works on that text, never on the file. */
 export const isTranscript = (row: DocumentRow): boolean => row.document.source.kind === 'captions';
+
+/** Whether a job was asked for the document's text, so that there may be one to compare. */
+export const hasText = (row: DocumentRow): boolean =>
+	row.tasks.some((b) => b.results > 0 && TEXT_TASKS.includes(b.task));
 
 /** The task New job opens on for a selection: transcription when every document it can be given is
  *  a recording, otherwise text extraction (the researcher can change it there). */

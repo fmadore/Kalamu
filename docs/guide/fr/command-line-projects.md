@@ -12,8 +12,8 @@ ici apparaît dans l’application, et inversement ([Projets](projects.md)). Ce 
 [la ligne de commande](command-line.md) dit une fois pour toutes vaut ici : comment se désignent
 projets et documents, le consentement, un projet gardé sur cet ordinateur, les coûts.
 
-Ranger, chercher par les mots, relever un mot en contexte, vérifier des citations, la chronologie,
-décrire, le dictionnaire et les pseudonymes n’appellent jamais de modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
+Ranger, chercher par les mots, relever un mot en contexte, vérifier des citations, chercher des passages
+repris, la chronologie, décrire, le dictionnaire et les pseudonymes n’appellent jamais de modèle : rien n’est envoyé et rien ne coûte. Seules la recherche par le sens, une synthèse ou une
 note de préparation entre entretiens, les regroupements proposés du dictionnaire, un tri, une
 configuration lancée sur les documents gardés, une comparaison et l’analyse d’une copie pseudonymisée
 envoient quelque chose, et chacune dit quoi et à qui là où elle est décrite plus bas.
@@ -65,9 +65,9 @@ kalamu-cli projects decide entretiens keep "Entretien 3"    # Gardé, ou set-asi
 - `delete-documents` retire des documents du projet ; leurs traitements, résultats et fichiers
   restent.
 - `decide <PROJECT> keep|set-aside|clear <DOCUMENTS…>` fait ce que font **Garder** et **Écarter**
-  sur la page du projet : une seule étiquette de décision sur chaque document, *Gardé* ou *Écarté*
+  sur la page du projet : une seule étiquette de décision sur chaque document, *Gardé* ou *Écarté*
   dans la langue d’interface de `settings` (*Kept* ou *Set aside* en anglais), quelle que soit la
-  langue d’une décision précédente ; `clear` la retire. Les fichiers d’une décision rapide se
+  langue d’une décision précédente ; `clear` la retire. Les fichiers d’une décision rapide se
   décident en nombre avec [`decide`](command-line-jobs.md#garder-et-ecarter).
 - `collections <PROJECT>` liste les collections ; `new`, `rename`, `delete` (ses documents restent
   dans le projet), `add` et `remove` (ils restent dans le projet) les changent.
@@ -290,9 +290,11 @@ kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --exp
 
 - `--near`, `--any-accent`, `--case` et `--old-spelling` sont les **Options** de l’écran. `--order`
   vaut `document`, `before` (le mot qui précède), `after` (le mot qui suit) ou `found` (le mot
-  trouvé). `--limit` (100 par défaut) est le nombre de lignes listées ; toutes les occurrences sont
+  trouvé). `--limit` (100 par défaut) est le nombre de lignes listées ; toutes les occurrences sont
   comptées.
-- `--collection`, `--tag`, `--task` et `--review` disent quels textes sont lus.
+- `--collection`, `--tag`, `--from`, `--to`, `--task` et `--review` disent quels textes sont lus. Les
+  deux dates s’écrivent comme dans une description (`1957`, `"mars 1957"`, `1957-03-12`) ; un document
+  sans date lisible est alors laissé de côté, et compté.
 - `--export` écrit toutes les lignes, et `--export-counts` les fréquences par document, chacun dans un
   classeur accompagné d’un CSV. Avec `--json`, la dernière ligne donne aussi les fréquences par année
   et par décennie et les mots souvent à côté.
@@ -310,7 +312,30 @@ kalamu-cli projects check-draft entretiens chapitre-2.docx --export citations-ch
 ```
 
 `--export` écrit un classeur, un CSV et un rapport Word. Le code de sortie est 0 quels que soient les
-verdicts : un script les lit dans `--json`.
+verdicts : un script les lit dans `--json`.
+
+### Les passages repris (`projects reuse`) {#passages-repris}
+
+`projects reuse` liste les passages qu’un document partage avec les autres, comme **Passages repris**
+([Articles et passages repris](search.md#passages-repris)), et garde ce que vous dites de chacun. Rien
+n’est envoyé.
+
+```bash
+kalamu-cli projects reuse presse find "Bulletin 12"
+kalamu-cli projects reuse presse find "Bulletin 12" --from 1957 --to 1960 --export bulletin-12.xlsx
+kalamu-cli projects reuse presse find "Bulletin 12" --passage "la délégation a quitté Kankan vendredi matin"
+kalamu-cli projects reuse presse decide "Bulletin 12" 4f0c2a91b7de likely-reuse --note "même communiqué"
+kalamu-cli projects reuse presse decisions --export decisions.xlsx
+```
+
+- `find` liste 20 passages (`--limit`) et les compte tous, chacun avec les mots qui diffèrent et le code
+  que prend `decide`. `--least` correspond à **Mots en commun au minimum**, 8 au moins. Les options de la
+  concordance disent quels documents sont lus.
+- `decide` prend les options données à `find`, ce code, et `likely-reuse` (**Reprise probable**),
+  `boilerplate` (**Formule**), `unrelated` (**Sans rapport**), `undecided` (**Non tranché**) ou `clear`,
+  qui retire ce qui avait été dit.
+- `decisions` liste tout ce que vous avez dit, et ce qui l’a été d’un texte changé depuis.
+- `--export` écrit un classeur accompagné d’un CSV.
 
 ### La chronologie (`projects timeline`) {#chronologie}
 
@@ -489,7 +514,7 @@ kalamu-cli projects references entretiens forget "Entretien 3"                  
   liste JSON des documents et des éléments écrits, rien d’autre), pour que `unfill` puisse le
   reprendre. Chaque document rempli garde aussi sa référence entière, avec sa clé de citation, que
   `projects export` écrit alors dans une colonne `citation_key`.
-- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
+- `unfill` fait ce que fait **Revenir en arrière**, à tout moment ensuite : il retire ce que ce
   remplissage a écrit, sauf ce que vous avez changé depuis.
 - `forget` retire la référence gardée d’un document, sans toucher à sa description.
 
@@ -533,7 +558,7 @@ kalamu-cli projects dictionary entretiens export "Dictionnaire entretiens.json"
   détails. `glossary` écrit celles d’une langue sous la forme que lit `run --glossary`
   ([Un traitement sans configuration](command-line-jobs.md#sans-configuration)), ou les affiche
   sans `--out`.
-- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
+- `export` fait ce que fait **Exporter** : les entrées en JSON, avec chaque graphie et son entrée
   dans un classeur et un CSV à côté. Les remplacements n’y sont pas.
 
 ### Les regroupements proposés (`dictionary propose`) {#regroupements-proposes}

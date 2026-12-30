@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use kalamu_core::dated::{ReadDate, read_date};
+use kalamu_core::dated::{Day, ReadDate, read_date};
 use kalamu_core::{
     CollectionId, DescriptionField, Document, DocumentId, Job, JobId, Passage, Pick, ProjectId,
     SetupId, SourceDescription, SourceId, TEXT_TASKS, Task, TiedResults,
@@ -23,9 +23,28 @@ use crate::{ReviewFilter, Search, SearchError};
 pub struct TextScope {
     pub collection: Option<CollectionId>,
     pub tag: Option<String>,
+    /// Only the documents dated from this date and to this one, each as a researcher writes it
+    /// (`1985`, `mars 1985`). A document dated less closely is read when it may be of those days.
+    pub from: Option<String>,
+    pub to: Option<String>,
     /// The text of this task (a translation, say) rather than the document's own words.
     pub task: Option<Task>,
     pub review: ReviewFilter,
+}
+
+impl TextScope {
+    /// The days chosen, from the first of `from` to the last of `to`.
+    fn days(&self) -> Result<(Option<Day>, Option<Day>), SearchError> {
+        let read = |written: &Option<String>| match written.as_deref().map(str::trim) {
+            None | Some("") => Ok(None),
+            Some(text) => match read_date(text) {
+                ReadDate::Read(date) => Ok(Some(date)),
+                _ => Err(SearchError::Date(text.to_string())),
+            },
+        };
+        let (from, to) = (read(&self.from)?, read(&self.to)?);
+        Ok((from.map(|d| d.from), to.map(|d| d.to)))
+    }
 }
 
 /// A document named.
@@ -40,8 +59,10 @@ pub struct NamedDocument {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TextCoverage {
-    /// Documents in the collection or tag chosen, or the whole project.
+    /// Documents in the collection, the tag and the dates chosen, or the whole project.
     pub documents: u32,
+    /// Documents left out because no date can be read for them, where dates were chosen.
+    pub undated: u32,
     /// Documents whose text was read.
     pub read: u32,
     /// Documents with no text yet.
@@ -85,16 +106,22 @@ impl Texts {
 
     /// A document's date as its description gives it, or its project's.
     pub fn date_text(&self, document: usize) -> Option<&str> {
-        let own = &self.documents[document].source_description;
-        own.get(&DescriptionField::Date)
-            .or_else(|| self.defaults.get(&DescriptionField::Date))
-            .map(String::as_str)
+        written_date(&self.documents[document], &self.defaults)
     }
 
     pub fn date(&self, document: usize) -> ReadDate {
         self.date_text(document)
             .map_or(ReadDate::Undated, read_date)
     }
+}
+
+pub(crate) fn written_date<'a>(
+    document: &'a Document,
+    defaults: &'a SourceDescription,
+) -> Option<&'a str> {
+    let own = document.source_description.get(&DescriptionField::Date);
+    own.or_else(|| defaults.get(&DescriptionField::Date))
+        .map(String::as_str)
 }
 
 impl Search {
@@ -108,7 +135,36 @@ impl Search {
         progress: &dyn Fn(u32, u32),
     ) -> Result<Texts, SearchError> {
         self.check_project(project)?;
+        let (from, to) = scope.days()?;
         let mut documents = self.documents_in(project, scope.collection, scope.tag.as_deref())?;
+        let mut undated = 0;
+        if from.is_some() || to.is_some() {
+            let defaults = self.projects.project(project)?.source_defaults;
+            documents.retain(|d| match written_date(d, &defaults).map(read_date) {
+                Some(ReadDate::Read(date)) => {
+                    from.is_none_or(|from| date.to >= from) && to.is_none_or(|to| date.from <= to)
+                }
+                _ => {
+                    undated += 1;
+                    false
+                }
+            });
+        }
+        let mut texts = self.texts_of(project, documents, scope.task, stop, progress)?;
+        texts.review = scope.review;
+        texts.coverage.undated = undated;
+        Ok(texts)
+    }
+
+    /// The texts of these documents, whatever the review says of them.
+    pub(crate) fn texts_of(
+        &self,
+        project: ProjectId,
+        mut documents: Vec<Document>,
+        task: Option<Task>,
+        stop: &dyn Fn() -> bool,
+        progress: &dyn Fn(u32, u32),
+    ) -> Result<Texts, SearchError> {
         documents.sort_by_cached_key(|d| (title_key(&d.title), d.id));
         let ids: HashSet<DocumentId> = documents.iter().map(|d| d.id).collect();
         let tied = TiedResults::read(
@@ -118,7 +174,7 @@ impl Search {
             |id| self.jobs.job(id),
         )
         .map_err(SearchError::Jobs)?;
-        let asked = scope.task.map(|t| [t]);
+        let asked = task.map(|t| [t]);
         let tasks: &[Task] = asked.as_ref().map_or(&TEXT_TASKS[..], |t| &t[..]);
 
         // Every reading a document could be read in is brought up to date, since which one it
@@ -187,7 +243,7 @@ impl Search {
             of,
             jobs,
             coverage,
-            review: scope.review,
+            review: ReviewFilter::Any,
         })
     }
 }

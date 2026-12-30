@@ -838,6 +838,28 @@ which reading each row is of.
 [Export descriptions](guide/describe-sources.md#export-the-descriptions) writes them, their answers taken from
 the readings the table shows: a JSON file, an Excel workbook and a CSV.
 
+## Reused passages
+
+Written by **Export the list…** and **Export the decisions…** in a project's *Reused passages*, and by
+`kalamu-cli projects reuse … find --export` and `decisions --export`: an Excel workbook and a CSV beside it,
+one row per pair of passages ([decision](decisions/2026-12-30-reprints-and-reused-passages.md)). The list has
+the passages found, 500 at most; the decisions, every one of the project.
+
+| Column | What it holds |
+| --- | --- |
+| `document`, `document_id`, `date`, `citation_key` | The document asked about: its title, its own identifier, its date as its description writes it, its key in your bibliography |
+| `place` | The page or part the passage stands on, or the first and the last; in a recording, when it is said |
+| `from_character`, `to_character` | Where it begins in the text of the first page and ends in that of the last, in Unicode code points from 0, the end not counted |
+| `text` | Its words there, as the text read has them |
+| `other_document` to `other_text` | The same for the other document |
+| `words_shared`, `words_near` | Words the same in both, and those a letter or two apart |
+| `percent_of_document`, `percent_of_other` | Of a hundred words of each document, how many this passage has that are the same in both; of the words asked about, when only some were. Empty in the decisions |
+| `also_in` | How many other documents have most of these words too. Empty in the decisions |
+| `decision`, `decided_on`, `note` | `likely reuse`, `boilerplate`, `unrelated` or `undecided`, the day it was made (UTC), and your note; empty while nothing was said |
+| `text_changed_since` | `yes` when one of the two texts no longer reads as it did when the decision was made |
+
+Which document comes first in a row says only which one was asked about, never which text came first.
+
 ## Spending ledger and pseudonym exports
 
 - **Spending ledger** (**Settings › Spending › Export as spreadsheet…**): writes one Excel workbook
@@ -916,6 +938,8 @@ Kalamu had), holding one project's rows only, and three tables of its own.
 - `review_samples`, `review_kept` and `review_set_aside`: the samples drawn, the items kept
   aside with their notes, the results set aside.
 - `handoffs`: the selections of its documents given to a saved pipeline, each with its job.
+- `reuse_decisions`: what the researcher said of the passages its documents share, each with both
+  wordings as they were then.
 - `dictionary_entries`, `dictionary_apart`, `dictionary_requests` and `dictionary_dismissed`:
   the dictionary's entries, pairs kept apart, proposal requests and proposals turned down.
 - `page_preparations`: how each page of the photographs its documents and jobs name was

@@ -8,6 +8,10 @@ const occurrences = (n: number) => (n < 2 ? `${n} occurrence` : `${n} occurrence
 export const coverage: Messages['coverage'] = {
 	read: (read, of) => `Texte de ${read} sur ${documents(of)} lu.`,
 	withoutText: (n) => `${documents(n)} sans texte pour l’instant.`,
+	undated: (n): string =>
+		n < 2
+			? `${n} document laissé de côté : aucune date n’a pu y être lue.`
+			: `${n} documents laissés de côté : aucune date n’a pu y être lue.`,
 	undecided: (n) =>
 		n < 2
 			? `${n} document laissé de côté : il a plusieurs lectures et aucune retenue. Choisissez-en une dans le document pour l’inclure.`
@@ -41,6 +45,10 @@ export const concordance: Messages['concordance'] = {
 	},
 	text: 'Texte lu',
 	ownText: 'Les mots mêmes des documents',
+	from: 'Datés de',
+	to: 'à',
+	anyDate: 'toute date',
+	dateHint: 'Une année, un mois et une année, ou un jour : 1985, mars 1985, 12 mars 1985',
 	reading: 'Lecture des textes…',
 	total: (n, of, words) => `${occurrences(n)} dans ${documents(of)}, parmi ${words} mots`,
 	none: 'Ce mot ne figure pas dans le texte lu.',

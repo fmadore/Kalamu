@@ -4,9 +4,10 @@
 //! deleted; their documents added, renamed, merged and deleted; what is new in their folders;
 //! jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review
-//! list exported; its documents compared by what its analyses answered of them; the models that
-//! read them compared by their errors; a saved pipeline run on the documents kept. Organising never calls a model; the search, the search by meaning
-//! and the themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
+//! list exported; its documents compared by what its analyses answered of them; the passages they
+//! share; the models that read them compared by their errors; a saved pipeline run on the
+//! documents kept. Organising never calls a model; the search, the search by meaning and the
+//! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
 mod args;
 pub(crate) mod chosen;
@@ -24,6 +25,7 @@ pub(crate) mod profiles;
 mod pseudonyms;
 pub(crate) mod qda;
 mod reading;
+mod reuse;
 mod screen;
 mod search;
 pub(crate) mod selection;
@@ -214,6 +216,7 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Concordance(asked) => reading::concordance(c, *asked, out),
         Action::Quotation(asked) => reading::quotation(c, asked, out),
         Action::CheckDraft(asked) => reading::check_draft(c, asked, out),
+        Action::Reuse { project, action } => reuse::dispatch(c, &project, action, out),
         Action::Timeline(asked) => reading::timeline(c, asked, out),
         Action::Models(asked) => models::models(c, asked, out),
         Action::PrepareSearch { project } => search::prepare(c, &project, out),

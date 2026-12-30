@@ -320,6 +320,15 @@ pub(super) enum Action {
     Quotation(reading::QuotationArgs),
     /// Check every quotation of a draft (Word, LibreOffice) against a project's documents.
     CheckDraft(reading::DraftArgs),
+    /// The passages a document shares with the project's others: an article reprinted or
+    /// shortened, a communiqué, a formula; what you said of each, and the list written. Nothing
+    /// is sent.
+    Reuse {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        #[command(subcommand)]
+        action: reuse::ReuseAction,
+    },
     /// Count a project's documents by year or decade, from the dates of their descriptions.
     Timeline(reading::TimelineArgs),
     /// Say which model, prompt and options read a project's documents with the fewest errors,

@@ -23,6 +23,7 @@
 	import Download from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import FilePlus from '@lucide/svelte/icons/file-plus';
+	import FileSearch from '@lucide/svelte/icons/file-search';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Flag from '@lucide/svelte/icons/flag';
 	import Folder from '@lucide/svelte/icons/folder';
@@ -110,6 +111,7 @@
 		plus: Plus,
 		replay: RotateCcw,
 		search: Search,
+		elsewhere: FileSearch,
 		'turn-left': RotateCcwSquare,
 		'turn-right': RotateCwSquare,
 		star: Star,

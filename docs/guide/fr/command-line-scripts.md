@@ -80,8 +80,8 @@ comme `run` ; `compare diff` écrit une ligne avec les différences :
 
 Un PDF interrogeable, de l’ALTO ou du PAGE XML demandés ne sont écrits qu’à partir d’un modèle qui dit
 où se trouve son texte sur la page. `not_written` nomme les autres sous `setups` ou, pour une
-correction, les fichiers dont le texte est arrivé sans sa place sous `files` ; sans l’un ni l’autre, le
-traitement n’a aucun de ces formats. `status` donne la même chose dans sa propre ligne :
+correction, les fichiers dont le texte est arrivé sans sa place sous `files` ; sans l’un ni l’autre, le
+traitement n’a aucun de ces formats. `status` donne la même chose dans sa propre ligne :
 
 ```json
 {"event":"not_written","formats":["alto"],"setups":["Gemini Helium"],"files":[]}
@@ -176,6 +176,7 @@ commande qui échoue.
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
 | `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
 | `projects concordance`, `quotation`, `check-draft`, `timeline` | `concordance_line`, `concordance_done`, `quotation_checked`, `quotations_done`, `timeline`, `written` |
+| `projects reuse` | `reuse_passage`, `reuse_done`, `reuse_decided`, `reuse_decision`, `reuse_decisions_done`, `written` |
 | `projects matrix`, `models` | `matrix`, `matrix_document`, `model_scores`, `written` |
 | `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
 | `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
@@ -211,7 +212,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Kalamu vous attend : une exécution de chaîne, dont vous vérifiez une étape avant `runs approve` ; ou une sélection qui a changé depuis le code donné à `projects continue --approve`, montrée de nouveau avec son nouveau code. |
-| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. Un `watch` finit toujours ainsi, ou de lui-même avec le code de ce qui l’a arrêté. |
+| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé ; rien n’est enregistré d’un serveur recherché ou essayé. Un `watch` finit toujours ainsi, ou de lui-même avec le code de ce qui l’a arrêté. |
 
 ## Exemples {#exemples}
 

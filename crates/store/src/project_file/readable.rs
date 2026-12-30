@@ -237,6 +237,10 @@ const SAID_TWICE: &[(&str, &str, &str)] = &[
     ("handoffs", "id", "$.id"),
     ("handoffs", "project_id", "$.project_id"),
     ("handoffs", "job_id", "$.job_id"),
+    ("reuse_decisions", "id", "$.id"),
+    ("reuse_decisions", "project_id", "$.project_id"),
+    ("reuse_decisions", "own_id", "$.own.document_id"),
+    ("reuse_decisions", "other_id", "$.other.document_id"),
     ("snapshots", "id", "$.id"),
     ("snapshots", "job_id", "$.job_id"),
     ("units", "id", "$.id"),
@@ -325,6 +329,7 @@ fn project(store: &SqliteStore) -> Result<ProjectId, StoreError> {
     store.links(id)?;
     store.preferred(id)?;
     store.memos(id)?;
+    store.reuse_decisions(id)?;
     for listed in store.handoffs(id)? {
         if store.handoff(listed.id)?.summary() != listed {
             return Err(corrupt("a selection handed on is listed as another"));

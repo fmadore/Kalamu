@@ -236,6 +236,19 @@ const SCENES = {
 			await button(main, m.dictionary.proposals.forget).waitFor();
 		}
 	},
+	'guide/reused-passages': {
+		at: 'view=search&docs=8',
+		window: [1280, 935],
+		// A bulletin and the newspaper that printed it, and what was said of it.
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await button(main, m.meaning.kinds.reuse).click();
+			await main.getByRole('searchbox', { name: m.reuse.document }).fill('bulletin');
+			await page.keyboard.press('Enter');
+			await button(main, m.reuse.verdicts.likely_reuse).click();
+			await page.evaluate(() => document.activeElement?.blur());
+		}
+	},
 	'guide/map': {
 		at: 'view=map&docs=12&meaning=ready',
 		async arrange(page, m) {

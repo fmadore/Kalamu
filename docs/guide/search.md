@@ -1,19 +1,20 @@
 ---
 title: Search a project and check quotations
 nav: Search and quotations
-lede: Find a word with its context, a passage by its meaning, or the source of every quotation in your draft.
-description: Full-text search of your documents, words in context, search by meaning with a map, answers with their passages, and the quotations of your draft checked.
+lede: Find a word with its context, an article printed twice, a passage by its meaning, or the source of every quotation in your draft.
+description: Search your documents' text by words or by meaning, see words in context and reused passages, get answers with their passages, and check your draft's quotations.
 ---
 
 [Français](fr/search.md)
 
-**Search**, in a project's side panel, reads the text as you corrected it. It has four ways of asking.
+**Search**, in a project's side panel, reads the text as you corrected it. It has five ways of asking.
 
 | Choose | To | Sends something? |
 | --- | --- | --- |
 | **Words** | Find the passages that hold your words | Never |
 | **Words in context** | See every place a word stands, line by line, and count it | Never |
 | **Quotations** | Check that what you quote is what the source says | Never |
+| **Reused passages** | See what a document shares with the others: a reprint, an abridgement, a communiqué several papers printed | Never |
 | **Meaning** | Find the passages that speak of your subject in other words | Only if you choose an online model |
 
 Every search says what it read and what it did not (documents not read yet, pages that failed), so that an empty result is never taken for proof
@@ -38,7 +39,7 @@ when does *laïcité* appear?
 
 1. Type the word and press **List**. `*` stands for any letters (`imam*` finds *imams* and *imamat*), and `OR` in capitals between two words finds either.
 2. Open **Options** to **Ignore accents**, to **Tell capitals apart**, or to look for **Words near each other**. **Early print spellings** takes *u* and *v*, *i* and
-   *j*, *ſ* and *s* as one letter, and joins the words cut at the end of a line.
+   *j*, *ſ* and *s* as one letter, and joins the words cut at the end of a line. **Dated from** reads only the documents of the years you give.
 3. Click a line to read it on its page.
 
 Here accents count, because *ou* and *où* are two words, and only whole words are listed.
@@ -75,6 +76,23 @@ slip may be yours, or the model's. If your note gives a page number, Kalamu comp
 
 **Export the list and a report…** writes a workbook, a CSV and a Word report to work from. A quotation you translated yourself is not in the original: choose the translation under **Text read** to check it
 against one made in Kalamu.
+
+## Reprints and reused passages
+
+One newspaper printed the same communiqué as another, or shortened its article. **Reused passages** takes one document and shows what it shares with the others, word for word or nearly.
+
+![A paragraph of a bulletin beside the newspaper that printed it, with the words that differ marked in both, and the buttons to say what it is](images/en/reused-passages.png)
+*One text, printed twice: the words that differ are marked in both.*
+
+1. Choose **Reused passages**, then the document. The menu of a document has **Find its reused passages** too. For one paragraph only, select its words in the review and press **Find elsewhere**.
+2. Read each passage beside its twin. The words that differ are marked in both texts, and ▵ stands where the other has words this one lacks. **Open in the review** leads to the page of either.
+3. Say what it is: **Likely reuse**, **Boilerplate**, **Unrelated** or **Undecided**, with a note if you like. What you called boilerplate comes last in the searches that follow.
+
+**Options** keeps to a collection, a tag or some years, and sets the **Fewest words in common**. Kalamu asks for 25: with fewer, most of what it finds is titles, formulas and names of institutions.
+
+**Export the list…** writes what was found. **Export the decisions…**, shown while no document is chosen, writes all you said. Each line has both documents with their dates, citation keys and pages, both wordings, and your decision.
+
+> **Kalamu never says who took from whom.** The oldest copy in your project may not be the first that was printed, and two papers may have used a third. When you correct one of the two texts after deciding, the passage says so: look at it again.
 
 ## Search by meaning, and the map
 

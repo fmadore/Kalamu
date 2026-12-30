@@ -37,7 +37,13 @@
 	import { forgetBrief } from '#lib/interviewBrief.svelte.js';
 	import { countNewFiles, stopCounting } from '#lib/newFiles.svelte.js';
 	import { forget, go, guardDraft, leaveThen, returnTo, settle } from '#lib/nav.svelte.js';
-	import { app, refreshProjects, takeDrops, type ProjectPane } from '#lib/state.svelte.js';
+	import {
+		app,
+		refreshProjects,
+		takeDrops,
+		type ProjectPane,
+		type ReuseAsk
+	} from '#lib/state.svelte.js';
 	import { Subtitles } from '#lib/subtitles.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
@@ -56,7 +62,8 @@
 		selection = [],
 		handoffId,
 		pipelineId,
-		documents
+		documents,
+		reuse
 	}: {
 		projectId: string;
 		collectionId?: string;
@@ -69,6 +76,8 @@
 		/** The pipeline the reviewed selection opens with, and the documents alone it takes. */
 		pipelineId?: string;
 		documents?: string[];
+		/** A document whose reused passages the search opens on. */
+		reuse?: ReuseAsk;
 	} = $props();
 	const m = messages();
 
@@ -130,8 +139,8 @@
 		leaveThen(() => {
 			pane = to;
 			keepFor(PANE_KEY, projectId, to, 100);
-			// What the reviewed selection was opened with was for that once.
-			const once = { pipelineId: undefined, documents: undefined };
+			// What the reviewed selection or the search was opened with was for that once.
+			const once = { pipelineId: undefined, documents: undefined, reuse: undefined };
 			if (app.view.name === 'projects') settle({ ...app.view, ...once, pane: to });
 		});
 	}
@@ -426,6 +435,8 @@
 					<h2 class="sr-only">{m.search.title}</h2>
 					<ProjectSearch
 						{projectId}
+						documents={view.documents}
+						{reuse}
 						collections={view.collections}
 						tags={view.tags}
 						ontimeline={() => showPane('timeline')}

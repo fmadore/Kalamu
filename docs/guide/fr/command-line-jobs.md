@@ -286,22 +286,22 @@ kalamu-cli run -p Lettres --sample 3 --spread scans
 
 ### Les décisions rapides (`--questions`, `--questions-file`) {#decisions-rapides}
 
-Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
-*De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
+Une décision rapide pose des questions fermées à chaque fichier (*Cette page est-elle manuscrite ?*,
+*De quel type de document s’agit-il ?*, *Est-elle lisible ?*) et garde, pour chaque image ou page,
 la probabilité de chaque réponse plutôt qu’un texte. Elle passe par **Gemini Decision 2** de Google,
 avec une clé Gemini (images, pages de PDF, textes, enregistrements audio en morceaux de 20 minutes
-au plus, fichiers vidéo jusqu’à 50 Mo en entier, et liens YouTube publics) ; ou, avec `--model
+au plus, fichiers vidéo jusqu’à 50 Mo en entier, et liens YouTube publics) ; ou, avec `--model
 d1-2b`, par **d1-2B** de Liquid AI sur cet ordinateur (textes et images), `--model d1-omni-2b`
 par **d1-Omni-2B** (qui ajoute les enregistrements audio en morceaux de 4 minutes au plus — fiable
 sur les événements sonores et la langue parlée, moins sûr sur de longs passages parlés) ou
 `--model nemotron-3.5-decision-8b` par **Nemotron 3.5 Decision 8B** de NVIDIA (texte seul, dès
 16 Go, licence ouverte permissive OpenMDW-1.1), une fois
-que `kalamu-cli offline download d1-2b`, `d1-omni-2b` ou `nemotron-3.5-decision-8b` l’a téléchargé : rien n’est envoyé ni payé,
+que `kalamu-cli offline download d1-2b`, `d1-omni-2b` ou `nemotron-3.5-decision-8b` l’a téléchargé : rien n’est envoyé ni payé,
 et `--resolution` ne s’applique pas à eux
-([Travailler hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur)) ; ou par un modèle de
+([Travailler hors ligne](offline.md#decisions-rapides-sur-cet-ordinateur)) ; ou par un modèle de
 décision d’un serveur à vous qui a réussi son essai
 ([Décision rapide](quick-decision.md#sur-un-serveur-a-vous)), nommé avec `--model
-<SERVER-ID>/<MODEL>` comme `kalamu-cli servers` et `models` l’affichent : rien à payer, pas de
+<SERVER-ID>/<MODEL>` comme `kalamu-cli servers` et `models` l’affichent : rien à payer, pas de
 `--resolution`, au plus 64 questions, et des images et pages de PDF seulement pour un modèle dont
 l’essai a lu l’image.
 
@@ -324,14 +324,14 @@ kalamu-cli run --task quick_decision --questions "Pages d’archives" --model ow
 
 - Chaque image et chaque page d’un PDF fait une requête, un texte une seule requête en entier. Une
   page de PDF est envoyée comme image seule, sans la couche de texte qu’elle peut contenir.
-- `--resolution <LEVEL>` : la finesse avec laquelle Gemini lit images et pages, `low` (basse),
-  `medium` (moyenne, par défaut) ou `high` (haute) ; un modèle de décision d’un serveur n’a pas ces
+- `--resolution <LEVEL>` : la finesse avec laquelle Gemini lit images et pages, `low` (basse),
+  `medium` (moyenne, par défaut) ou `high` (haute) ; un modèle de décision d’un serveur n’a pas ces
   niveaux. Plus elle est haute, mieux se lisent les petites
-  écritures, et plus cela coûte : l’estimation compte 280, 560 ou 1 120 jetons par page, plus les
-  questions envoyées avec chaque requête, à 0,10 $ le million de jetons ; les réponses ne sont pas
+  écritures, et plus cela coûte : l’estimation compte 280, 560 ou 1 120 jetons par page, plus les
+  questions envoyées avec chaque requête, à 0,10 $ le million de jetons ; les réponses ne sont pas
   facturées.
-- À la fin, la réponse de chaque fichier à chaque question s’affiche avec sa probabilité : pour un
-  oui ou non, la page la plus susceptible de dire oui ; pour un choix, l’option la plus probable ;
+- À la fin, la réponse de chaque fichier à chaque question s’affiche avec sa probabilité : pour un
+  oui ou non, la page la plus susceptible de dire oui ; pour un choix, l’option la plus probable ;
   pour une échelle, le niveau le plus probable et le niveau moyen. Avec `--json`, une ligne
   `decision` par fichier donne les réponses combinées et les probabilités de chaque page.
   `kalamu-cli text <JOB>` affiche de nouveau les mêmes lignes pour un traitement terminé (`--source` pour
@@ -340,7 +340,7 @@ kalamu-cli run --task quick_decision --questions "Pages d’archives" --model ow
   questions sous un autre nom relit les réponses déjà payées : le nom ne fait pas partie de ce que
   le cache compare.
 - Les résultats sont un tableau (`csv`, et `xlsx` pour Excel), une ligne par fichier avec une
-  colonne par réponse et par probabilité, et les probabilités de chaque page (`json`) ; les trois
+  colonne par réponse et par probabilité, et les probabilités de chaque page (`json`) ; les trois
   sont écrits sauf si `--format` en nomme certains.
 - `pipelines new` prend aussi `--questions`, `--questions-file`, `--question-set` et `--resolution` : les questions
   sont gardées dans la configuration, et `run -p` les pose de nouveau.
@@ -348,7 +348,7 @@ kalamu-cli run --task quick_decision --questions "Pages d’archives" --model ow
 ### Garder et écarter selon un seuil (`decide`) {#garder-et-ecarter}
 
 `decide <JOB>` fait ce que fait **Trier et décider** sur la page d’une décision rapide terminée
-([Décision rapide](quick-decision.md#trier-et-decider)) : les fichiers triés selon une question,
+([Décision rapide](quick-decision.md#trier-et-decider)) : les fichiers triés selon une question,
 gardés à partir d’un seuil, écartés en dessous d’un autre, les autres laissés à vérifier.
 
 ```bash
@@ -358,15 +358,15 @@ kalamu-cli decide 3f2a91c0 --question legible --keep-at 2.5 --set-aside-below 1.
 kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept > gardes.txt
 ```
 
-- `--question <KEY>` nomme la question par sa clé, telle que le jeu de questions l’écrit ;
+- `--question <KEY>` nomme la question par sa clé, telle que le jeu de questions l’écrit ;
   `--option <ID>` l’option d’un choix dont la probabilité compte. Pour un oui ou non, un fichier de
-  plusieurs pages compte par sa page qui a le plus de chances de dire oui ; pour une échelle, les
+  plusieurs pages compte par sa page qui a le plus de chances de dire oui ; pour une échelle, les
   seuils sont des niveaux moyens, de 1 au nombre de niveaux. Des seuils hors des bornes ou croisés
   sont refusés, avec le code de sortie 2.
-- Un fichier sans réponse, toutes ses pages refusées ou en échec, reste toujours à vérifier ; de
+- Un fichier sans réponse, toutes ses pages refusées ou en échec, reste toujours à vérifier ; de
   même pour un fichier dont une page n’a pas été lue, sauf si son oui atteint déjà `--keep-at`.
 - `--dry-run` affiche les trois nombres (*Kept: 812 · To check: 97 · Set aside: 3,104*) et ne pose
-  aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
+  aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
   décision que porte son document, puis une ligne `counts`.
 - `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
   pose aucune étiquette : passez les fichiers gardés à un autre `run`. Une fois qu’ils sont
@@ -377,9 +377,9 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
   option, seuils, nombres, date, modèle exact). Les fichiers du traitement doivent être des
   documents d’un projet (`run --project`, ou
-  [`projects link`](command-line-projects.md#traitements-lies)) ; sinon `decide` le dit, avec le
+  [`projects link`](command-line-projects.md#traitements-lies)) ; sinon `decide` le dit, avec le
   code de sortie 2. Une décision prise à la main reste telle quelle sauf avec
-  `--overwrite-by-hand` ; les fichiers à vérifier gardent la leur sauf avec `--clear-to-check`.
+  `--overwrite-by-hand` ; les fichiers à vérifier gardent la leur sauf avec `--clear-to-check`.
   Quand les réponses viennent de plus d’un modèle exact, une note le dit d’abord.
 - `--sample <FILES>` ajoute au mémo ce qu’un échantillon de ce nombre de fichiers, décidés à la
   main, dit des seuils (voir `calibrate` ci-dessous).
@@ -388,7 +388,7 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
 ### Vérifier les seuils sur un échantillon (`calibrate`) {#verifier-les-seuils}
 
 `calibrate <JOB> --question <KEY>` fait ce que fait **Vérifier les seuils sur un échantillon…**
-([Décision rapide](quick-decision.md#verifier-les-seuils-sur-un-echantillon)) : il tire les fichiers
+([Décision rapide](quick-decision.md#verifier-les-seuils-sur-un-echantillon)) : il tire les fichiers
 à décider, lit les décisions que vous avez prises à la main, et dit ce que chaque seuil classe bien.
 
 ```bash
@@ -398,13 +398,13 @@ kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
 kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
 ```
 
-- `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
+- `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
   affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne. Les réponses du modèle ne
   sont pas affichées avec eux.
 - `--most-wrong <PERCENT>` est la part de fichiers mal classés que les seuils proposés peuvent
-  laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
+  laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
   choix classent bien.
-- Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
+- Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
 
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
 
@@ -503,7 +503,7 @@ kalamu-cli retry 3f2a91c0
   `--allow-send` accepte ses fournisseurs pour cette exécution.
 - `retry <JOB>` fait ce que fait **Relancer les pages en échec** : les pages ou parties en échec sont remises
   en file et le traitement est suivi jusqu’à sa fin, avec les options et les refus de `resume`. Les
-  fichiers des documents auxquels elles appartiennent sont écrits à nouveau ; ceux des autres
+  fichiers des documents auxquels elles appartiennent sont écrits à nouveau ; ceux des autres
   documents restent tels quels. Un traitement sans page ni partie en échec est refusé (code `2`).
 
 Un traitement mis en pause par <kbd>Ctrl</kbd>+<kbd>C</kbd> (code `130`), à son plafond ou au-delà

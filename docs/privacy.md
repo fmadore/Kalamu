@@ -467,6 +467,8 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   of the files met there that it does not hold (never carried in a project file, and deleted with the
   project), the documents the user kept and gave to a saved pipeline, as they were then (titles, file names,
   fingerprints, decisions, the model's answers, what was read of each and the job made of them), what the
+  user said of the passages its documents share (the decision, the note, and the words of both documents
+  as they read then), what the
   user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
@@ -667,7 +669,7 @@ each page, its canvas and the image address it was fetched from.
 descriptions (archival and fieldwork) of the project's documents, the text the models read from
 them, the models' answers, the user's corrections, review marks, the passages of a translation they
 found right, speaker names and roles, analytic memos, tags, what they kept or set aside, the record of
-the documents given to a saved pipeline, the
+the documents given to a saved pipeline, what they said of the passages documents share, with both wordings, the
 project dictionary (without the replacements of its pseudonymised copies or the names left as written
 in them), what each request cost, and how its photographed pages were turned, cropped or split
 (each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
@@ -989,6 +991,9 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **30 December 2026 (reused passages)**: the passages a project's documents share are looked for on the
+  computer. What the user says of one, with their note and the words of both documents, is kept in the job
+  database and in project files. Nothing of this is sent.
 - **30 December 2026**: adds Sunflower 9B, an offline language model that translates from
   and into African languages, downloaded when the user asks from a pinned repository on Hugging Face
   (`Sunbird/Sunflower-Qwen3.5-9B-GGUF`) and verified by size and SHA-256. It reads texts on the computer,

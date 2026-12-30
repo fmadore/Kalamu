@@ -10,7 +10,7 @@ use kalamu_core::snapshot::SnapshotPageRegions;
 use kalamu_core::{
     DocumentUnit, DrawnRegion, OutputDestination, PassageAsk, PassageProposal, Preparation,
     PreparedPage, PromptSnapshot, ProposalRequest, ProposalStatus, ReadingTarget, RegionAsk,
-    RegionReading, SetupId, TextLine, TextRegion, TextWord,
+    RegionReading, ReuseVerdict, SetupId, TextLine, TextRegion, TextWord,
 };
 use rusqlite::types::Value;
 
@@ -19,6 +19,7 @@ use super::foreign::files;
 use super::reference::compared;
 use super::*;
 use crate::project_file::tables;
+use crate::tests::reuse_decisions::{decision, reused};
 
 /// Changes a file behind Kalamu's back, its keys unchecked.
 pub(super) fn edit(
@@ -52,6 +53,12 @@ pub(super) fn full() -> Result<Fixture, StoreError> {
     unit.title = "A letter".into();
     unit.pages = vec![PieceRef::page(1)];
     f.store.put_unit(&unit)?;
+    // A passage said of the letter's own text: the fixture's project has no other document.
+    let letter = &f.store.documents(f.project)?[0];
+    let same = || reused(letter, &f.job, "Mon très cher Père,");
+    let said = (same(), same());
+    f.store
+        .put_reuse_decision(&decision(f.project, said, ReuseVerdict::Undecided, 19))?;
     let id = || Snapshot::new_id();
     f.store.put_passage(
         &PassageProposal {
@@ -267,6 +274,7 @@ fn everything_reads(store: &SqliteStore) -> Result<(), StoreError> {
         store.links(id)?;
         store.preferred(id)?;
         store.memos(id)?;
+        store.reuse_decisions(id)?;
         for listed in store.handoffs(id)? {
             store.handoff(listed.id)?;
         }
@@ -535,6 +543,7 @@ fn whatever_a_record_s_field_holds_everything_still_reads() -> Result<(), Projec
         ("passages", "data"),
         ("drawn_regions", "data"),
         ("region_readings", "data"),
+        ("reuse_decisions", "data"),
         ("dictionary_requests", "data"),
         ("page_preparations", "data"),
     ] {

@@ -18,9 +18,9 @@ use kalamu_core::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-mod aligned;
+pub(crate) mod aligned;
 mod cited;
-mod draft;
+pub(crate) mod draft;
 mod table;
 
 pub use aligned::{Stretch, Verdict};

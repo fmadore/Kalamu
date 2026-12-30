@@ -29,6 +29,7 @@ pub(super) fn filter(table: &str) -> &'static str {
         "collections"
         | "documents"
         | "memos"
+        | "reuse_decisions"
         | "handoffs"
         | "review_samples"
         | "dictionary_entries"
@@ -105,6 +106,7 @@ pub(super) fn plan(
         ("frozen_references", "text"),
         ("units", "data"),
         ("memos", "target, title, body"),
+        ("reuse_decisions", "data"),
         ("handoffs", "summary, data"),
     ] {
         let sum = columns

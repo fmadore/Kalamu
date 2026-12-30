@@ -319,7 +319,7 @@ envoyé : le champ demande la clé. Quand vous modifiez un serveur enregistré 
 **Clé** laissée vide garde celle qui est enregistrée, tant que l’adresse ne change pas.
 
 Certains serveurs ne démarrent que si on les interroge, comme celui qu’un service en ligne met en
-veille tant que personne ne s’en sert. Kalamu attend un tel serveur jusqu’à trois minutes, et le dit ;
+veille tant que personne ne s’en sert. Kalamu attend un tel serveur jusqu’à trois minutes, et le dit ;
 **Arrêter** met fin à l’attente.
 
 ### 2. Ce que Kalamu a trouvé
@@ -389,7 +389,7 @@ ses propres **Plus de choix** :
   américains, si votre établissement facture. Laissés vides, le coût d’un traitement affiche
   « rien à payer, sur cet ordinateur » pour un serveur sur cet ordinateur, et
   « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
-  est toujours utilisé, sur cet ordinateur aussi : si un seul des deux est rempli, l’autre
+  est toujours utilisé, sur cet ordinateur aussi : si un seul des deux est rempli, l’autre
   compte pour zéro.
 
 Les **Plus de choix** d’un modèle de plongements ne contiennent que **Lit jusqu’à**, *en
@@ -809,7 +809,7 @@ fichiers peuvent y être envoyés.
 | Kalamu dit | Ce qu’il faut vérifier |
 | --- | --- |
 | *Rien ne répond à l’adresse* … | L’adresse, et qu’Ollama (ou le programme du serveur) tourne sur cet ordinateur : `ollama list` dans un terminal le dit. Pour un autre ordinateur, que la personne à qui il appartient a réglé `OLLAMA_HOST` et laissé passer Ollama par le pare-feu. Les deux sont dans [Avant de commencer](#avant-de-commencer). |
-| *Le serveur à l’adresse* … *est là, mais n’est pas prêt* | Il démarre, ou il a trop à faire : réessayez dans quelques minutes. |
+| *Le serveur à l’adresse* … *est là, mais n’est pas prêt* | Il démarre, ou il a trop à faire : réessayez dans quelques minutes. |
 | *Quelque chose répond à l’adresse* …*, mais ce n’est pas un serveur que Kalamu connaît* | L’adresse, auprès de la personne qui gère le serveur. |
 | *Le serveur à l’adresse* … *demande une clé.* | Cochez **Ce serveur demande une clé** et collez-la. |
 | *Le serveur à l’adresse* … *a refusé la clé.* | La clé, auprès de la personne qui gère le serveur. |

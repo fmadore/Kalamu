@@ -82,10 +82,10 @@ Quatre téléchargements sont faits pour un seul type de page. Chacun le lit mie
 
 | Pour | Téléchargement | Ce qu’ont montré les essais de Kalamu |
 | --- | --- | --- |
-| Les manuscrits en allemand, surtout du XIXe siècle, en Kurrent ou en écriture latine | **Historic German Handwriting 1B** | Sur deux pages de procès-verbaux suisses, 16 % et 31 % des caractères faux, contre 33 % et 45 % avec LightOnOCR-3 1B. Lisible, à corriger face à la page |
-| L’arabe imprimé, vocalisé ou non | **Nuqta OCR 0.8B** | 0,4 % des caractères faux sur une page nette, contre 3 % avec Tesseract, et 4 à 16 % sur trois pages plus difficiles, contre 32 à 77 %. Sur des manuscrits, il a sauté des lignes et inventé du texte |
-| L’ourdou imprimé moderne, en nastaliq | **Urdu Nastaliq OCR 2B** | 3 à 9 % des caractères faux sur des coupures de presse, contre 35 % avec Tesseract. Lent sur un processeur. Les livres anciens n’ont pas été mesurés |
-| Les imprimés hébreux anciens, en caractères carrés | **hébreu (imprimés anciens)**, une langue de Tesseract | 79 à 88 % des mots justes dans des livres rabbiniques de 1794 à 1935, contre 62 à 78 % avec **hébreu**. Gardez **hébreu** pour les pages récentes, et ajoutez **anglais** quand la page a des lettres latines |
+| Les manuscrits en allemand, surtout du XIXe siècle, en Kurrent ou en écriture latine | **Historic German Handwriting 1B** | Sur deux pages de procès-verbaux suisses, 16 % et 31 % des caractères faux, contre 33 % et 45 % avec LightOnOCR-3 1B. Lisible, à corriger face à la page |
+| L’arabe imprimé, vocalisé ou non | **Nuqta OCR 0.8B** | 0,4 % des caractères faux sur une page nette, contre 3 % avec Tesseract, et 4 à 16 % sur trois pages plus difficiles, contre 32 à 77 %. Sur des manuscrits, il a sauté des lignes et inventé du texte |
+| L’ourdou imprimé moderne, en nastaliq | **Urdu Nastaliq OCR 2B** | 3 à 9 % des caractères faux sur des coupures de presse, contre 35 % avec Tesseract. Lent sur un processeur. Les livres anciens n’ont pas été mesurés |
+| Les imprimés hébreux anciens, en caractères carrés | **hébreu (imprimés anciens)**, une langue de Tesseract | 79 à 88 % des mots justes dans des livres rabbiniques de 1794 à 1935, contre 62 à 78 % avec **hébreu**. Gardez **hébreu** pour les pages récentes, et ajoutez **anglais** quand la page a des lettres latines |
 
 Ce sont de petits échantillons, quelques pages chacun. Essayez d’abord les vôtres : **Nouveau traitement** peut lire les mêmes pages avec deux modèles ([Comparer des modèles](review.md#comparer-des-modeles)). Les trois premiers rendent le texte seul, sans sa place sur la
 page : ils ne donnent donc ni PDF interrogeable, ni ALTO, ni PAGE XML.

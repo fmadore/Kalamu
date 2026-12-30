@@ -249,7 +249,19 @@ impl From<kalamu_core::DictionaryError> for AppError {
 
 impl From<kalamu_search::SearchError> for AppError {
     fn from(e: kalamu_search::SearchError) -> Self {
-        Self::new(e.code(), e)
+        use kalamu_search::SearchError;
+        let code = e.code();
+        match e {
+            SearchError::Date(date) => Self::with(code, [("date", date)]),
+            SearchError::PassageShort { words, least } => Self::with(
+                code,
+                [("words", words.to_string()), ("least", least.to_string())],
+            ),
+            SearchError::Undecided | SearchError::NoText | SearchError::PassageGone => {
+                Self::with(code, [])
+            }
+            e => Self::new(code, e),
+        }
     }
 }
 
