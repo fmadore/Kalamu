@@ -1712,7 +1712,7 @@ analysed, compared. A **project** keeps it together
   tags, descriptions, preferred results), the jobs that read its documents, each kept to those
   documents, with the models' answers, the researcher's corrections and review marks, speakers'
   names, items, regions, what each call cost and the texts they froze, the review's decisions,
-  the dictionary, and the preparations of the photographs its documents and jobs name (#53),
+  what was said of reused passages, the dictionary, and the preparations of the photographs its documents and jobs name (#53),
   put back on opening where that computer has none for the same page, its own kept otherwise
   ([decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)). Never in it: API keys, settings, anything of another project, and the
   indexes, which are made again. The original files go in only when *Include the original files
@@ -1906,9 +1906,9 @@ document and opened where it stands
   the background, its progress shown, so that the first search need not wait; a search begun
   meanwhile takes over from where it got to.
 
-### Words in context, quotations and the timeline
+### Words in context, quotations, reused passages and the timeline
 
-Three ways to read a project's texts as a whole, on this computer and with no model
+Four ways to read a project's texts as a whole, on this computer and with no model
 ([decision](decisions/2026-12-23-reading-a-corpus.md)).
 
 - **One reading per document.** A count takes each document once: its preferred reading, or the
@@ -1929,6 +1929,19 @@ Three ways to read a project's texts as a whole, on this computer and with no mo
   words that differ and, where the draft cites a page, whether it agrees. Several documents that
   hold the same words are all named, and one that quotes them itself is said to. The draft is read,
   never written, never kept. The list and a Word report are exported.
+- **Reused passages** ([#672](https://github.com/fmadore/Kalamu/issues/672),
+  [decision](decisions/2026-12-30-reprints-and-reused-passages.md)): what a document, or words
+  selected in its review, shares with the project's other documents, 25 words or more unless asked
+  otherwise, over changed, misread, added and missing words and over page breaks. Each passage is
+  shown as both texts write it, side by side, what differs marked alike in the two, the words before
+  and after it muted, each side opening its review there. The tolerances are said above the list.
+  The researcher says what it is: likely reuse, boilerplate, unrelated or undecided, with a note.
+  Both wordings are kept with that decision, and once one of the texts reads otherwise there it is
+  said to have been made on another text. What was called boilerplate is listed last from then on.
+  Kalamu never says which text came first, nor who took from whom: dates are shown as recorded and
+  order nothing. The passages and the decisions are exported (XLSX with CSV).
+- **Dates** in the documents' descriptions narrow a concordance, a check of quotations and reused
+  passages; a document whose date cannot be read is then left out, and counted.
 - **The timeline** ([#482](https://github.com/fmadore/Kalamu/issues/482)): the documents by the date
   of their descriptions, by year or decade, up to five collections, tags or the
   documents of a search or a concordance compared. A date is read as written (day, month, year, decade, century, range; French
@@ -2572,8 +2585,9 @@ same engine, never a second way of doing the work:
   `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
   opened, originals found again, memos, the exports of descriptions, answers and the review
-  list, a project's search, its search by meaning with an answer written from the passages, and
-  its themes with a synthesis and the next interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
+  list, a project's search, words in context, quotations and reused passages, its search by meaning
+  with an answer written from the passages, and its themes with a synthesis and the next
+  interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
   `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects continue` (a pipeline given the documents kept, shown first and approved by a code) and `projects continued`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is

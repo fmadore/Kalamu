@@ -51,6 +51,8 @@ Kalamu demande avant d’abandonner une correction que vous n’avez pas enregis
 Parfois, quelques lignes sont mal lues et le reste est bon. Sélectionnez-les, choisissez **Corriger avec un modèle…**, puis un modèle et un prompt. Seuls le passage et un peu du texte qui l’entoure sont envoyés, et vous voyez d’abord le coût. La réponse est
 montrée face à votre sélection : acceptez-la, modifiez-la ou écartez-la.
 
+Les mots sélectionnés peuvent aussi être cherchés dans les autres documents du projet, pour voir si un autre journal les a imprimés : cliquez sur **Chercher ailleurs** ([Articles et passages repris](search.md#passages-repris)).
+
 ## Comparer des modèles {#comparer-des-modeles}
 
 Le moyen le plus rapide de trouver les erreurs est de faire lire les mêmes pages par deux modèles, et de regarder là où ils divergent. Quand deux lectures indépendantes concordent, elles sont en général justes. Quand elles diffèrent, l’une des deux au moins se trompe.

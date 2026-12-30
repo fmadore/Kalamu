@@ -12,8 +12,8 @@ shows in the app, and the other way round ([Projects](projects.md)). What
 [the command line](command-line.md) says once holds here: how projects and documents are named,
 consent, a project kept on this computer, and costs.
 
-Organising, searching by words, listing a word in context, checking quotations, the timeline,
-describing, the dictionary and pseudonyms never call a model: they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
+Organising, searching by words, listing a word in context, checking quotations, reused passages, the
+timeline, describing, the dictionary and pseudonyms never call a model: they send nothing and cost nothing. Only the search by meaning, a synthesis or a brief across
 interviews, the dictionary's proposed merges, a screening, a pipeline run on the documents kept, a
 comparison and a pseudonymised copy analysed send anything, and each says what and to whom where it
 is described below.
@@ -279,7 +279,9 @@ kalamu-cli projects concordance interviews laïcité --export laicite.xlsx --exp
 - `--near`, `--any-accent`, `--case` and `--old-spelling` are the screen's **Options**. `--order` is
   `document`, `before`, `after` or `found`. `--limit` (100 by default) is how many lines are listed;
   every occurrence is counted.
-- `--collection`, `--tag`, `--task` and `--review` say which texts are read.
+- `--collection`, `--tag`, `--from`, `--to`, `--task` and `--review` say which texts are read. The two
+  dates are written as in a description (`1957`, `"March 1957"`, `1957-03-12`); a document with none
+  that can be read is then left out, and counted.
 - `--export` writes every line, and `--export-counts` the counts by document, each as a workbook with
   a CSV beside it. With `--json`, the last line also carries the counts by year and by decade and the
   words often beside it.
@@ -298,6 +300,28 @@ kalamu-cli projects check-draft interviews chapter-2.docx --export chapter-2-quo
 
 `--export` writes a workbook, a CSV and a Word report. The exit code is 0 whatever the verdicts: a
 script reads them from `--json`.
+
+### Reused passages (`projects reuse`)
+
+`projects reuse` lists the passages a document shares with the others, as **Reused passages** does
+([Reprints and reused passages](search.md#reprints-and-reused-passages)), and keeps what you say of
+each. Nothing is sent.
+
+```bash
+kalamu-cli projects reuse press find "Bulletin 12"
+kalamu-cli projects reuse press find "Bulletin 12" --from 1957 --to 1960 --export bulletin-12.xlsx
+kalamu-cli projects reuse press find "Bulletin 12" --passage "the delegation left Kankan on Friday morning"
+kalamu-cli projects reuse press decide "Bulletin 12" 4f0c2a91b7de likely-reuse --note "same communiqué"
+kalamu-cli projects reuse press decisions --export decisions.xlsx
+```
+
+- `find` lists 20 passages (`--limit`) and counts them all, each with the words that differ and the
+  code `decide` takes. `--least` is **Fewest words in common**, 8 at the least. The options of the
+  concordance say which documents are read.
+- `decide` takes the options `find` was given, that code, and `likely-reuse`, `boilerplate`,
+  `unrelated`, `undecided` or `clear`, which takes back what was said.
+- `decisions` lists all you said, and what was said of a text that has changed since.
+- `--export` writes a workbook with a CSV beside it.
 
 ### The timeline (`projects timeline`)
 

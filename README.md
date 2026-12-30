@@ -117,8 +117,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   near one another, across your corrected text. Search runs locally, ignores accents and Arabic
   diacritics, and jumps straight to the matching passage in its source.
 - **Read a corpus as a whole**: list every occurrence of a word in its context with its frequency
-  over time, check the quotations of a Word or LibreOffice draft word for word against your sources, and
-  see where a collection is dense or has gaps on a timeline. All on your computer, without a model.
+  over time, check the quotations of a Word or LibreOffice draft word for word against your sources, set
+  the reprints of an article side by side with what each changed, and see where a collection is dense or
+  has gaps on a timeline. All on your computer, without a model.
 - **Compare documents side by side**: for a literature review or a set of interviews, one table with
   a row per document and its answers in columns. Each answer opens on the passages it rests on, and a
   question left unanswered is told from one never asked. The table and its passages export to Excel,

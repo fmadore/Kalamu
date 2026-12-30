@@ -1,19 +1,20 @@
 ---
 title: Chercher dans un projet et vérifier des citations
 nav: Recherche et citations
-lede: Retrouver un mot dans son contexte, un passage par son sens, ou la source de chaque citation de votre brouillon.
-description: Recherche dans le texte de vos documents, mots en contexte, recherche par le sens et sa carte, réponses avec leurs passages, citations vérifiées.
+lede: Retrouver un mot dans son contexte, un article paru deux fois, un passage par son sens, ou la source de chaque citation de votre brouillon.
+description: Recherche dans le texte de vos documents, mots en contexte, passages repris, recherche par le sens et sa carte, réponses avec leurs passages, citations vérifiées.
 ---
 
 [English](../search.md)
 
-**Recherche**, dans le panneau latéral d’un projet, lit le texte tel que vous l’avez corrigé. Il y a quatre façons de demander.
+**Recherche**, dans le panneau latéral d’un projet, lit le texte tel que vous l’avez corrigé. Il y a cinq façons de demander.
 
 | Choisissez | Pour | Quelque chose est envoyé ? |
 | --- | --- | --- |
 | **Mots** | Trouver les passages qui contiennent vos mots | Jamais |
 | **Mots en contexte** | Voir chaque endroit où figure un mot, ligne par ligne, et le compter | Jamais |
 | **Citations** | Vérifier que ce que vous citez est bien ce que dit la source | Jamais |
+| **Passages repris** | Voir ce qu’un document partage avec les autres : une reprise, un abrégé, un communiqué paru dans plusieurs journaux | Jamais |
 | **Sens** | Trouver les passages qui parlent de votre sujet avec d’autres mots | Seulement si vous choisissez un modèle en ligne |
 
 Chaque recherche dit ce qu’elle a lu et ce qu’elle n’a pas lu (documents pas encore lus, pages en échec), pour qu’un résultat vide ne passe jamais pour la preuve d’une absence.
@@ -36,7 +37,7 @@ Si la recherche vous semble en retard sur vos textes, dépliez **Comment Kalamu 
 
 1. Saisissez le mot et cliquez sur **Relever**. `*` remplace n’importe quelles lettres (`imam*` trouve *imams* et *imamat*), et `OU` en capitales entre deux mots trouve l’un ou l’autre.
 2. Ouvrez **Options** pour **Ignorer les accents**, **Distinguer les capitales** ou chercher des **Mots proches les uns des autres**. **Graphies des imprimés anciens** confond *u* et *v*, *i* et *j*, *ſ* et *s*, et
-   réunit les mots coupés en fin de ligne.
+   réunit les mots coupés en fin de ligne. **Datés de** ne lit que les documents des années que vous donnez.
 3. Cliquez sur une ligne pour la lire sur sa page.
 
 Ici les accents comptent, parce que *ou* et *où* sont deux mots, et seuls les mots entiers sont relevés.
@@ -72,6 +73,23 @@ peut être la vôtre, ou celle du modèle. Si votre note donne un numéro de pag
 
 **Exporter la liste et un rapport…** écrit un classeur, un CSV et un rapport Word pour travailler. Une citation que vous avez traduite vous-même n’est pas dans l’original : choisissez la traduction sous **Texte lu** pour la
 vérifier dans celle que Kalamu a faite.
+
+## Articles et passages repris {#passages-repris}
+
+Un journal a imprimé le même communiqué qu’un autre, ou abrégé son article. **Passages repris** part d’un document et montre ce qu’il partage avec les autres, mot pour mot ou presque.
+
+![Un paragraphe d’un bulletin à côté du journal qui l’a imprimé, avec les mots qui diffèrent marqués dans les deux, et les boutons pour dire ce que c’est](../images/fr/reused-passages.png)
+*Un même texte, imprimé deux fois : les mots qui diffèrent sont marqués dans les deux.*
+
+1. Choisissez **Passages repris**, puis le document. Le menu d’un document a aussi **Chercher ses passages repris**. Pour un seul paragraphe, sélectionnez ses mots dans la relecture et cliquez sur **Chercher ailleurs**.
+2. Lisez chaque passage à côté de son double. Les mots qui diffèrent sont marqués dans les deux textes, et ▵ signale un endroit où l’autre a des mots que celui-ci n’a pas. **Ouvrir en relecture** mène à la page de l’un ou de l’autre.
+3. Dites ce que c’est : **Reprise probable**, **Formule**, **Sans rapport** ou **Non tranché**, avec une note si vous le souhaitez. Ce que vous avez appelé formule vient en dernier dans les recherches suivantes.
+
+**Options** limite la recherche à une collection, une étiquette ou quelques années, et règle les **Mots en commun au minimum**. Kalamu en demande 25 : en dessous, il trouve surtout des titres, des formules et des noms d’institutions.
+
+**Exporter la liste…** écrit ce qui a été trouvé. **Exporter les décisions…**, affiché tant qu’aucun document n’est choisi, écrit tout ce que vous avez dit. Chaque ligne donne les deux documents avec leurs dates, leurs clés de citation et leurs pages, les deux textes et votre décision.
+
+> **Kalamu ne dit jamais qui a repris l’autre.** La plus ancienne copie de votre projet n’est pas forcément la première imprimée, et deux journaux ont pu puiser dans un troisième. Quand vous corrigez l’un des deux textes après avoir décidé, le passage le dit : regardez-le de nouveau.
 
 ## La recherche par le sens, et la carte {#la-recherche-par-le-sens-et-la-carte}
 

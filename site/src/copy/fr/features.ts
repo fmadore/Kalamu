@@ -274,6 +274,11 @@ const parts: FeaturePart[] = [
 				guide('search', 'vérifier-vos-citations')
 			],
 			[
+				'Passages repris',
+				'Une reprise, un abrégé ou un communiqué paru dans plusieurs journaux, mis côte à côte avec ce que chacun a changé.',
+				guide('search', 'passages-repris')
+			],
+			[
 				'Chronologie',
 				'Les années où vos documents sont nombreux et celles où ils sont rares, pour tout le projet ou pour un mot.',
 				guide('projects', 'la-chronologie')

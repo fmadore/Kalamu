@@ -279,7 +279,8 @@ entry true in the pull request that changes its crate.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
 - The selections given to a pipeline, each a record that outlives its job (`handoffs.rs`).
-- What the researcher found right in a translation (`accepted_doubts.rs`).
+- What the researcher found right in a translation (`accepted_doubts.rs`), and what they said of the
+  passages documents share, with both wordings (`reuse_decisions.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -333,6 +334,10 @@ entry true in the pull request that changes its crate.
   against a question's vector, documents' vectors, their neighbours and their map.
 - The texts read as a whole, each document once (`texts.rs`): a word in context with its counts
   (`concordance.rs`) and quotations found and graded word by word (`quotations.rs`).
+- The passages a document shares with the others (`reuse.rs`), which its text is read for one after
+  the other (`reuse/gather.rs`, `reading.rs`): runs of words both have, joined into passages
+  (`chain.rs`) and set side by side (`beside.rs`), what the researcher said of them held against the
+  texts as they are now (`decided.rs`), and both written as a table (`table.rs`).
 - Never calls a model or changes a result.
 
 ## `export`

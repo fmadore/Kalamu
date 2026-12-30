@@ -143,11 +143,11 @@ export const newspapers = {
 		points: [
 			[
 				'Search the whole run',
-				`By word, with the words around it, or by meaning. <a href="${page('home', 'en')}#corpus">An example</a>`
+				`By word, with the words around it and how often it occurs year by year, or by meaning. <a href="${page('home', 'en')}#corpus">An example</a>`
 			],
 			[
-				'Over time',
-				'How often a word occurs for every 10,000 words, year by year, from the dates of your issues.'
+				'Reprints',
+				'The article or the communiqué that several papers printed, set side by side with what each one changed.'
 			],
 			['People and places', 'Listed from every article, their spellings gathered into one entry.'],
 			[

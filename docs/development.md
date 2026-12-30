@@ -389,6 +389,8 @@ parameters open a given state:
 | `reading-slow` | A region read again answers after a minute rather than at once, to try Stop |
 | `view=prompts-analysis` | Opens Prompts on an analysis, with its field editor |
 | `view=projects`, `project`, `document` | Opens the list of projects, a sample project, or one of its documents |
+| `docs=8` | With `view=project` or `search`: the sample project has eight documents, four of them newspapers that share passages with its bulletin (Search, Reused passages) |
+| `reread` | With the reused passages: a text was read again since one of them was decided on |
 | `view=workflows`, `workflow`, `run` | Opens the workflows and their runs, a sample workflow, or its run waiting for a review |
 | `view=settings-general`, `settings-storage`, `settings-about` | Opens Settings on its General, Storage or About tab |
 | `release` | The model list names a release newer than this copy (the sidebar's line, About) |
