@@ -103,22 +103,22 @@ fn asked_here(held: &str, key: &CacheKey) -> bool {
     !is_brought(held) && root_of(held) == key.as_str()
 }
 
-/// Whether what brought a document's parts together under `setup`, all of them read, was made
-/// from the parts as they are now; a document read without a second step has nothing to make
-/// again. A step that came in a project file is left to the run that looks for it.
+/// Whether what brought a document's parts together under `setup`, all of them read and in
+/// order, was made from the parts as they are now; a document read without a second step has
+/// nothing to make again. A step that came in a project file is left to the run that looks for
+/// it.
 pub(crate) fn step_stands(
     job: &Job,
     source: &SourceFile,
     setup: &Setup,
-    pieces: &[&PieceState],
+    pieces: &[PieceState],
 ) -> bool {
-    let whole = |p: &&&PieceState| p.piece == PieceRef::Whole;
-    let (made, mut parts): (Vec<&PieceState>, Vec<_>) = pieces.iter().partition(whole);
+    let whole = |p: &&PieceState| p.piece == PieceRef::Whole;
+    let (made, parts): (Vec<&PieceState>, Vec<_>) = pieces.iter().partition(whole);
     let (Some(step), Some(made), false) = (setup.merge_step(), made.first(), parts.is_empty())
     else {
         return true;
     };
-    parts.sort_by_key(|p| p.index);
     let keys: Option<Vec<String>> = parts.iter().map(|p| p.cache_key.clone()).collect();
     let kind = match job.task {
         Task::Contents => CONTENTS,

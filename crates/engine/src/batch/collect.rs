@@ -79,9 +79,7 @@ impl Engine {
             }
             for mut batch in open {
                 let setup = job
-                    .setups
-                    .iter()
-                    .find(|s| s.id == batch.setup_id)
+                    .setup(batch.setup_id)
                     .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
                 let provider = self.provider(&setup.provider)?;
                 let api_key = self.api_key(setup)?;
@@ -158,9 +156,7 @@ impl Engine {
         spent: &Mutex<f64>,
     ) -> Result<BatchOutcome, EngineError> {
         let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == batch.setup_id)
+            .setup(batch.setup_id)
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let mut answers: HashMap<String, Result<ProcessOutput, ProviderError>> =
             answers.into_iter().collect();
@@ -174,6 +170,7 @@ impl Engine {
         let catalog = self.current_catalog();
         let model = catalog.model(&setup.provider, &setup.model);
         let waited = (Timestamp::now().0 - batch.submitted_at.0).max(0) as u64;
+        let sources = job.sources_by_id();
         let mut outcome = BatchOutcome::default();
         for item in &batch.items {
             let Some(mut state) = pieces.remove(&(item.source_id, item.index)) else {
@@ -185,10 +182,9 @@ impl Engine {
             // An analysis that left every field empty for a long text is refused as a single
             // call's is, its text measured by its source, as the input is long gone. So is a
             // correction or a translation that holds nothing, its text read again.
-            let words = job
-                .sources
-                .iter()
-                .find(|s| s.id == item.source_id && s.kind == InputKind::Text)
+            let source = sources.get(&item.source_id).copied();
+            let words = source
+                .filter(|s| s.kind == InputKind::Text)
                 .map(|s| self.facts.text_bytes(s) / kalamu_catalog::CHARS_PER_WORD);
             let answer = answers
                 .remove(&item.id)
@@ -199,10 +195,7 @@ impl Engine {
                 })
                 .and_then(|output| {
                     if job.task.rewrites_text() {
-                        let sent = || {
-                            let source = job.sources.iter().find(|s| s.id == item.source_id);
-                            self.text_before(job, source).of(&state.piece)
-                        };
+                        let sent = || self.text_before(job, source).of(&state.piece);
                         return kalamu_core::correction::refuse_empty(output, sent);
                     }
                     crate::check::refuse_empty_of(

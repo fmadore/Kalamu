@@ -37,9 +37,7 @@ pub async fn rest_of_sample(
     let sample = off_thread(move || {
         let sample = engine.job(job)?;
         let providers: Vec<ProviderId> = sample
-            .setups
-            .iter()
-            .find(|s| s.id == setup)
+            .setup(setup)
             .map(|chosen| {
                 std::iter::once(chosen.provider.clone())
                     .chain(chosen.merge.as_ref().map(|m| m.provider.clone()))

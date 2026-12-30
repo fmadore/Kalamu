@@ -260,9 +260,7 @@ impl Engine {
     ) -> Result<Outcome, EngineError> {
         // The set-up's options (speakers, timestamps), which the combining step shares.
         let options = job
-            .setups
-            .iter()
-            .find(|s| s.id == state.setup_id)
+            .setup(state.setup_id)
             .map(|s| s.options.clone())
             .unwrap_or_default();
         // An answer cut off at a smaller longest answer than the model is asked for now, or read

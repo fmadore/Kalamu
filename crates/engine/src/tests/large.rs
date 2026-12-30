@@ -205,12 +205,9 @@ fn ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.0
 }
 
-#[tokio::test]
-#[ignore = "a timing, not a check: run by hand before and after a change to exports"]
-async fn large_job() {
-    let count = sources_count();
-    let f = on_disk();
-    let built = Instant::now();
+/// A job of `count` one-page documents, all read by two set-ups, each answer the size of a real
+/// page's.
+fn read_by_two(f: &Fixture, count: usize) -> Job {
     let template = f.pdf("template.pdf", 1);
     let bytes = std::fs::read(&template.path).unwrap_or_default();
     let sources: Vec<SourceFile> = (0..count)
@@ -273,6 +270,16 @@ async fn large_job() {
     f.store
         .upsert_pieces(&pieces)
         .unwrap_or_else(|e| panic!("{e}"));
+    job
+}
+
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to exports"]
+async fn large_job() {
+    let count = sources_count();
+    let f = on_disk();
+    let built = Instant::now();
+    let job = read_by_two(&f, count);
     for (i, source) in job.sources.iter().enumerate().step_by(100) {
         f.store
             .put_correction(&Correction {
@@ -513,6 +520,61 @@ async fn large_job() {
         pruned.results,
         pruned.bytes
     );
+}
+
+/// The same job started again and compared with another model, as a researcher asks of a
+/// finished job: whom starting it would send to, what a comparison would cost, and the
+/// comparison made; then a job half read, whom starting it again would send to.
+#[tokio::test]
+#[ignore = "a timing, not a check: run by hand before and after a change to starts and comparisons"]
+async fn large_job_started_again_and_compared() {
+    let count = sources_count();
+    let f = on_disk();
+    f.priced();
+    let job = read_by_two(&f, count);
+    let timed = |what: &str, work: &mut dyn FnMut()| {
+        let start = Instant::now();
+        work();
+        eprintln!("{count} documents x 2 set-ups, {what}: {:.0} ms", ms(start));
+    };
+    timed("whom a start sends to", &mut || {
+        let ahead = f.engine.providers_ahead(job.id);
+        assert!(ahead.unwrap_or_else(|e| panic!("{e}")).is_empty());
+    });
+    let ask = super::compare_with::asked(&job, "priced-model", None);
+    timed("a comparison's estimate", &mut || {
+        let estimate = f.engine.compare_estimate(&ask);
+        let estimate = estimate.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(estimate.cached_pieces as usize, count * 2);
+    });
+    let half: Vec<SourceId> = job.sources.iter().step_by(2).map(|s| s.id).collect();
+    let on_half = super::compare_with::asked(&job, "priced-model", Some(half));
+    timed("the estimate on half of the documents", &mut || {
+        let estimate = f.engine.compare_estimate(&on_half);
+        let estimate = estimate.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(estimate.cached_pieces as usize, count.div_ceil(2) * 2);
+    });
+    timed("the comparison made", &mut || {
+        let made = f.engine.compare_job(ask.clone());
+        let made = made.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(made.setups.len(), 3);
+    });
+
+    // Its last document failed under the second set-up.
+    let last = job.sources.last().map(|s| s.id);
+    let mut pieces = f.store.pieces(job.id).unwrap_or_else(|e| panic!("{e}"));
+    pieces.retain(|p| Some(p.source_id) == last && p.setup_id == job.setups[1].id);
+    for piece in &mut pieces {
+        piece.status = kalamu_core::PieceStatus::Failed;
+        piece.cache_key = None;
+    }
+    f.store
+        .upsert_pieces(&pieces)
+        .unwrap_or_else(|e| panic!("{e}"));
+    timed("whom a start sends to, one page failed", &mut || {
+        let ahead = f.engine.providers_ahead(job.id);
+        assert_eq!(ahead.unwrap_or_else(|e| panic!("{e}")).len(), 1);
+    });
 }
 
 /// Corrections in a long document: each save only stores and marks, and every output of the

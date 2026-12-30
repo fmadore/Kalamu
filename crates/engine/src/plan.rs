@@ -15,11 +15,9 @@ use kalamu_media::OpenSource;
 use crate::aligned::Lines;
 use crate::failure::Failure;
 use crate::placed::PlacedPages;
+use crate::recorded::Recorded;
 use crate::served::AskedOf;
 use crate::{Engine, EngineError};
-
-/// The pieces a job has recorded, by set-up, source and index.
-pub(crate) type Existing = HashMap<(SetupId, SourceId, u32), PieceState>;
 
 /// A piece still to read for one set-up, recorded as pending, with the key its answer is
 /// stored under. The set-up is the run's one copy: a piece never copies its prompt or schema.
@@ -96,7 +94,7 @@ impl Engine {
         job: &Job,
         source: &SourceFile,
         opened: &Arc<OpenSource>,
-        existing: &Existing,
+        existing: &Recorded,
         lines: Option<&Lines>,
         placed: Option<&PlacedPages>,
     ) -> Result<Result<SourcePlan, Failure>, EngineError> {
@@ -137,7 +135,7 @@ impl Engine {
             let mut by_setup: HashMap<SetupId, Vec<PieceRef>> = HashMap::new();
             let mut by_length: HashMap<u64, Vec<PieceRef>> = HashMap::new();
             for setup in &job.setups {
-                let stored = stored_pieces_for(existing, setup.id, source);
+                let stored = gapless_segments(existing.of(setup.id, source.id), source);
                 if !stored.is_empty() {
                     let length = self.setup_piece_length(job.task, setup);
                     by_length.entry(length).or_insert_with(|| stored.clone());
@@ -215,7 +213,7 @@ impl Engine {
         job: &Job,
         source: &SourceFile,
         pieces: &[PieceRef],
-        existing: &Existing,
+        existing: &Recorded,
         lines: Option<&Lines>,
     ) -> Result<Vec<Work>, EngineError> {
         let plan = SourcePlan::Shared(pieces.to_vec());
@@ -235,7 +233,7 @@ impl Engine {
         setups: &[Arc<Setup>],
         source: &SourceFile,
         plan: &SourcePlan,
-        existing: &Existing,
+        existing: &Recorded,
         lines: Option<&Lines>,
         quotable: Option<&crate::cited::Quotable>,
         placed: Option<&PlacedPages>,
@@ -300,7 +298,7 @@ impl Engine {
             if crate::page_before::chained(setup, source) {
                 for (index, piece) in pieces.iter().enumerate() {
                     let index = index as u32;
-                    let state = match existing.get(&(setup.id, source.id, index)) {
+                    let state = match existing.at(setup.id, source.id, index) {
                         Some(s) => s.clone(),
                         None => {
                             let new = pending(job, setup, source, index, piece, None);
@@ -326,7 +324,7 @@ impl Engine {
                 // The combining step's key depends on the pages' results: it is worked out
                 // once they are read (`second_step`).
                 if (job.task == Task::Contents || in_parts) && *piece == PieceRef::Whole {
-                    if !existing.contains_key(&(setup.id, source.id, index)) {
+                    if existing.at(setup.id, source.id, index).is_none() {
                         rows.push(pending(job, setup, source, index, piece, None));
                     }
                     continue;
@@ -349,7 +347,7 @@ impl Engine {
                     &job.settings.languages,
                     &page_fixes,
                 );
-                let stored = existing.get(&(setup.id, source.id, index));
+                let stored = existing.at(setup.id, source.id, index);
                 // The answer to this very request that came in a project file, for the job it
                 // came with and one made from it ([`crate::brought`]).
                 let held = stored.and_then(|s| s.cache_key.as_deref());
@@ -411,7 +409,7 @@ impl Engine {
         &self,
         job: &Job,
         source: &SourceFile,
-        existing: &Existing,
+        existing: &Recorded,
         failure: &Failure,
     ) -> Result<(), EngineError> {
         self.emit(ProgressEvent::SourceFailed {
@@ -420,15 +418,10 @@ impl Engine {
             error: failure.sentence.clone(),
         });
         for setup in &job.setups {
-            let mut mine: Vec<PieceState> = existing
-                .values()
-                .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
-                .cloned()
-                .collect();
+            let mut mine = existing.of(setup.id, source.id).to_vec();
             if mine.is_empty() {
                 mine.push(pending(job, setup, source, 0, &PieceRef::Whole, None));
             }
-            mine.sort_by_key(|p| p.index);
             for mut state in mine {
                 // Pieces read are kept, and those a batch holds are collected.
                 if state.status.is_finished() || state.status == PieceStatus::Submitted {
@@ -503,43 +496,19 @@ fn pending(
     }
 }
 
-/// The audio segments already recorded for `setup` on `source`, in order; empty for
-/// documents, for a recording not started yet or never planned (its one piece is the whole file
-/// that failed, [`Engine::source_failed`]), and for a plan that does not run without a gap to
-/// the recording's end, which is planned again.
-fn stored_pieces_for(existing: &Existing, setup: SetupId, source: &SourceFile) -> Vec<PieceRef> {
-    if !matches!(
-        source.kind,
-        kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
-    ) {
-        return Vec::new();
-    }
-    let mine: Vec<&PieceState> = existing
-        .values()
-        .filter(|p| p.setup_id == setup && p.source_id == source.id)
-        .collect();
-    gapless_segments_of(mine, source)
-}
-
 /// The sources of a job with nothing left to read: each set-up has its pieces of theirs, which
 /// are recorded all together, every one is read, and none was made from another read again
 /// since. So what brought a text's parts together must be of those parts
 /// ([`crate::contents::step_stands`]), and pages each read with the page before are always gone
 /// through again ([`crate::page_before`]), as a recording whose segments leave a gap is planned
-/// again ([`stored_pieces_for`]).
-pub(crate) fn read_whole(job: &Job, pieces: &[PieceState]) -> HashSet<SourceId> {
-    let mut held: HashMap<(SourceId, SetupId), Vec<&PieceState>> = HashMap::new();
-    for piece in pieces {
-        let key = (piece.source_id, piece.setup_id);
-        held.entry(key).or_default().push(piece);
-    }
-    let segment = |p: &&PieceState| matches!(p.piece, PieceRef::Segment { .. });
+/// again ([`gapless_segments`]).
+pub(crate) fn read_whole(job: &Job, pieces: &Recorded) -> HashSet<SourceId> {
+    let segment = |p: &PieceState| matches!(p.piece, PieceRef::Segment { .. });
     let read = |source: &SourceFile, setup: &Setup| {
-        let Some(mine) = held.get(&(source.id, setup.id)) else {
-            return false;
-        };
-        mine.iter().all(|p| p.status.is_finished())
-            && (!mine.iter().any(segment) || !gapless_segments_of(mine.clone(), source).is_empty())
+        let mine = pieces.of(setup.id, source.id);
+        !mine.is_empty()
+            && mine.iter().all(|p| p.status.is_finished())
+            && (!mine.iter().any(segment) || !gapless_segments(mine, source).is_empty())
             && !crate::page_before::chained(setup, source)
             && crate::contents::step_stands(job, source, setup, mine)
     };
@@ -550,28 +519,19 @@ pub(crate) fn read_whole(job: &Job, pieces: &[PieceState]) -> HashSet<SourceId> 
         .collect()
 }
 
-/// Complete, gapless audio segments for `setup` on `source` among `pieces`.
-pub(crate) fn gapless_segments(
-    pieces: &[PieceState],
-    setup: SetupId,
-    source: &SourceFile,
-) -> Vec<PieceRef> {
+/// The segments of a recording among `own`, a set-up's pieces of it in order: empty for
+/// documents, for a recording not started yet or never planned (its one piece is the whole file
+/// that failed, [`Engine::source_failed`]), and for a plan that does not run without a gap to
+/// the recording's end, which is planned again.
+pub(crate) fn gapless_segments(own: &[PieceState], source: &SourceFile) -> Vec<PieceRef> {
     if !matches!(
         source.kind,
         kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
     ) {
         return Vec::new();
     }
-    let mine: Vec<&PieceState> = pieces
-        .iter()
-        .filter(|p| p.setup_id == setup && p.source_id == source.id)
-        .collect();
-    gapless_segments_of(mine, source)
-}
-
-fn gapless_segments_of(mut mine: Vec<&PieceState>, source: &SourceFile) -> Vec<PieceRef> {
-    mine.retain(|p| matches!(p.piece, PieceRef::Segment { .. }));
-    mine.sort_by_key(|p| p.index);
+    let segment = |p: &&PieceState| matches!(p.piece, PieceRef::Segment { .. });
+    let mine: Vec<&PieceState> = own.iter().filter(segment).collect();
     let gapless = mine.iter().enumerate().all(|(i, p)| p.index == i as u32);
     let to_the_end = match mine.last().map(|p| &p.piece) {
         Some(PieceRef::Segment { end_ms, .. }) => *end_ms >= source.duration_ms.unwrap_or(0),

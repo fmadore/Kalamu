@@ -218,6 +218,17 @@ fn held<'a>(references: impl IntoIterator<Item = &'a FrozenReference>) -> Vec<&'
     parts.map(|p| &p.piece).collect()
 }
 
+/// A job's frozen references by the document each is of, each document's in the order listed.
+pub(crate) fn by_source(
+    references: Vec<FrozenReference>,
+) -> HashMap<SourceId, Vec<FrozenReference>> {
+    let mut of: HashMap<SourceId, Vec<FrozenReference>> = HashMap::new();
+    for reference in references {
+        of.entry(reference.source_id).or_default().push(reference);
+    }
+    of
+}
+
 impl Engine {
     /// The documents of a finished job that have a reference, with how many of their pages
     /// are one: what a comparison made from it is scored on, offered as its first choice of
@@ -230,20 +241,18 @@ impl Engine {
         if !job.task.yields_text() {
             return Ok(Vec::new());
         }
-        let frozen = self.store.references(job_id)?;
+        let frozen = by_source(self.store.references(job_id)?);
         let mut out = Vec::new();
         for source in &job.sources {
-            let carried: Vec<&FrozenReference> =
-                frozen.iter().filter(|r| r.source_id == source.id).collect();
-            if !carried.is_empty() {
+            if let Some(carried) = frozen.get(&source.id) {
                 let parts = carried.iter().flat_map(|r| &r.snapshot.parts);
                 let (mut pages, mut corrected_pages) = parts.fold((0u32, 0u32), |(n, c), p| {
                     (n + 1, c + u32::from(p.corrected))
                 });
-                let mut missing = missing_of(carried.iter().copied());
+                let mut missing = missing_of(carried);
                 if !missing.is_empty() {
                     let pieces = self.scored_pieces(&job, source.id)?;
-                    let kept = held(carried.iter().copied());
+                    let kept = held(carried);
                     if let Some(since) = reviewed_cut(&job.setups, &pieces, &kept) {
                         pages += since.parts.len() as u32;
                         corrected_pages += since.corrected();
@@ -290,14 +299,9 @@ impl Engine {
             return Ok(ReferencePlan::default());
         }
         let mut out = ReferencePlan::default();
-        let frozen = self.store.references(earlier.id)?;
+        let mut frozen = by_source(self.store.references(earlier.id)?);
         for source in sources {
-            let mut carried: Vec<FrozenReference> = frozen
-                .iter()
-                .filter(|r| r.source_id == source.id)
-                .cloned()
-                .collect();
-            if !carried.is_empty() {
+            if let Some(mut carried) = frozen.remove(&source.id) {
                 // What the earlier comparison's own review has given since the reference was
                 // frozen, on the parts that one leaves out.
                 let since = if missing_of(&carried).is_empty() {

@@ -4,6 +4,9 @@
 //! document already has is never overwritten, and its title only while it is still the name
 //! Kalamu gave it. Knows nothing of where the values came from.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+
 use kalamu_core::{
     DescriptionField, Document, DocumentId, DocumentReference, ProjectError, ProjectId,
     SourceDescription, StoreError, cleaned,
@@ -182,17 +185,16 @@ impl Projects {
             .source_defaults;
         let mut out = Vec::new();
         let mut written: Vec<Document> = Vec::new();
+        // Where each document filled is among those written.
+        let mut at: HashMap<DocumentId, usize> = HashMap::new();
         for fill in fills {
             // A document filled twice is filled the second time from what the first wrote.
-            let mut document = match written.iter().position(|d| d.id == fill.document) {
-                Some(i) => written.remove(i),
+            let mut document = match at.get(&fill.document) {
+                Some(at) => written[*at].clone(),
                 None => self.document_in(project, fill.document)?,
             };
             let planned = plan(&document, &defaults, fill);
             if planned.changes == 0 {
-                if out.iter().any(|f: &Filled| f.document == document.id) {
-                    written.push(document);
-                }
                 continue;
             }
             let mut parts = SourceDescription::new();
@@ -219,7 +221,13 @@ impl Projects {
                 title: planned.title,
                 reference,
             });
-            written.push(document);
+            match at.entry(document.id) {
+                Entry::Occupied(at) => written[*at.get()] = document,
+                Entry::Vacant(new) => {
+                    new.insert(written.len());
+                    written.push(document);
+                }
+            }
         }
         if !out.is_empty() {
             // One transaction, as attaching jobs writes its documents.

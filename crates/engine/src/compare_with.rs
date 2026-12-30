@@ -11,16 +11,18 @@
 //! is paid. The earlier job's corrections are frozen as the comparison's reference
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
+use std::collections::HashSet;
+
 use kalamu_catalog::Catalog;
 use kalamu_core::{
-    CacheKey, InputKind, Job, JobId, PieceState, PieceStatus, ProviderId, Setup, SetupId,
-    SetupOptions, SetupRequest, SourceFile, SourceId, StoreError, Task, Timestamp,
+    InputKind, Job, JobId, PieceState, PieceStatus, ProviderId, Setup, SetupId, SetupOptions,
+    SetupRequest, SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::recorded::Recorded;
 use crate::rest::request_of;
-use crate::served::AskedOf;
 use crate::{Engine, EngineError, Estimate, EstimateRequest, NewJob};
 
 /// What a comparison made from finished work asks.
@@ -85,18 +87,13 @@ impl Engine {
         let sources: Vec<SourceFile> = match &request.sources {
             None => earlier.sources.clone(),
             Some(ids) => {
-                if ids
-                    .iter()
-                    .any(|id| !earlier.sources.iter().any(|s| s.id == *id))
-                {
+                let asked: HashSet<SourceId> = ids.iter().copied().collect();
+                let held: HashSet<SourceId> = earlier.sources.iter().map(|s| s.id).collect();
+                if !asked.is_subset(&held) {
                     return Err(EngineError::Store(StoreError::NotFound));
                 }
-                earlier
-                    .sources
-                    .iter()
-                    .filter(|s| ids.contains(&s.id))
-                    .cloned()
-                    .collect()
+                let of = |s: &&SourceFile| asked.contains(&s.id);
+                earlier.sources.iter().filter(of).cloned().collect()
             }
         };
         if sources.is_empty() || earlier.setups.is_empty() {
@@ -140,24 +137,15 @@ impl Engine {
         earlier: &Job,
         sources: &[SourceFile],
     ) -> Result<(u32, u32), EngineError> {
+        let read = Recorded::new(self.store.pieces(earlier.id)?);
         let (mut cached, mut again) = (0, 0);
-        for piece in self.store.pieces(earlier.id)? {
-            if !sources.iter().any(|s| s.id == piece.source_id) {
-                continue;
-            }
-            // One cut off at a smaller longest answer than asked for now, or that lacks something
-            // it would be given now, is read again.
-            let setup = earlier.setups.iter().find(|s| s.id == piece.setup_id);
-            let held = match (&piece.cache_key, setup) {
-                (Some(key), Some(setup)) if piece.status.is_finished() => {
-                    self.would_serve(AskedOf::setup(earlier.task, setup), &CacheKey(key.clone()))?
+        for setup in &earlier.setups {
+            for piece in sources.iter().flat_map(|s| read.of(setup.id, s.id)) {
+                if piece.status.is_finished() && self.holds(earlier.task, setup, piece)? {
+                    cached += 1;
+                } else {
+                    again += 1;
                 }
-                _ => false,
-            };
-            if held {
-                cached += 1;
-            } else {
-                again += 1;
             }
         }
         Ok((cached, again))
@@ -216,6 +204,82 @@ impl Engine {
         .ok_or(EngineError::EmptyJob)
     }
 
+    /// The earlier set-ups whose answers on all of `sources` the cache holds: nothing is sent for
+    /// them, not even when the server they were asked of has been removed since (#497).
+    fn held_whole(
+        &self,
+        earlier: &Job,
+        sources: &[SourceFile],
+        read: &Recorded,
+    ) -> HashSet<SetupId> {
+        let whole = |setup: &&Setup| {
+            let held = |p: &PieceState| {
+                p.status.is_finished() && self.holds(earlier.task, setup, p).unwrap_or(false)
+            };
+            sources.iter().all(|source| {
+                let own = read.of(setup.id, source.id);
+                !own.is_empty() && own.iter().all(held)
+            })
+        };
+        earlier.setups.iter().filter(whole).map(|s| s.id).collect()
+    }
+
+    /// Whom the comparison sends to: the new set-up's provider, and those of the earlier set-ups
+    /// that are read again, not being `held` whole. One whose server was removed cannot be, and
+    /// is refused before there is a job that could never start.
+    fn compared_by(
+        &self,
+        new: &ProviderId,
+        earlier: &Job,
+        held: &HashSet<SetupId>,
+    ) -> Result<Vec<ProviderId>, EngineError> {
+        let mut providers = vec![new.clone()];
+        for setup in earlier.setups.iter().filter(|s| !held.contains(&s.id)) {
+            let merged_by = setup.merge.as_ref().map(|m| &m.provider);
+            for provider in std::iter::once(&setup.provider).chain(merged_by) {
+                self.provider(provider)?;
+                if !providers.contains(provider) {
+                    providers.push(provider.clone());
+                }
+            }
+        }
+        Ok(providers)
+    }
+
+    /// The comparison's set-ups: the earlier job's as they were frozen, under ids of their own,
+    /// then the one asked for, which must be none of them and read as they do.
+    fn side_by_side(
+        &self,
+        catalog: &Catalog,
+        earlier: &Job,
+        asked: &SetupRequest,
+    ) -> Result<Vec<Setup>, EngineError> {
+        let mut added = self.freeze_new(catalog, earlier, asked)?;
+        if already_in(catalog, earlier, &added) {
+            return Err(EngineError::SameSetup(added.label.clone()));
+        }
+        let mut setups = earlier.setups.clone();
+        for setup in &mut setups {
+            setup.id = SetupId::new();
+        }
+        // Analyses read alike, as the fields frozen say: one row per entry page by page, or
+        // once per document.
+        if earlier.task == Task::Analysis {
+            let records = |s: &Setup| {
+                s.prompt
+                    .schema
+                    .as_ref()
+                    .is_some_and(kalamu_core::records::is_records)
+            };
+            if setups.iter().any(records) != records(&added) {
+                return Err(EngineError::MixedReading);
+            }
+        }
+        added.label = distinct(&added.label, &setups);
+        setups.push(added);
+        Ok(setups)
+    }
+
     /// A comparison, not started: the earlier job's documents chosen (all by default), its
     /// set-ups as frozen beside the new one, its settings, outputs and destination; and its
     /// corrections and reviewed pages on those documents frozen as the reference the
@@ -223,61 +287,19 @@ impl Engine {
     /// the new set-up is one of the earlier ones, and as New job refuses the new set-up.
     pub fn compare_job(&self, request: CompareRequest) -> Result<Job, EngineError> {
         let (earlier, sources) = self.compared_sources(&request)?;
-        let earlier_pieces = self.store.pieces(earlier.id)?;
-        // Check the new set-up's provider, plus any earlier set-up whose pieces on `sources` are
-        // not all held in the cache and will therefore be sent again when the comparison runs.
-        // Record which earlier set-ups are wholly cached so their pieces can be seeded directly as
-        // `Cached` (allowing comparisons to start even when that earlier server was later removed,
-        // #497) and refuse up front when an uncached earlier set-up names a removed server.
-        let mut providers = vec![request.provider.clone()];
-        let mut wholly_cached: Vec<bool> = Vec::with_capacity(earlier.setups.len());
-        for setup in &earlier.setups {
-            let mut uncached = false;
-            for source in &sources {
-                let source_pieces: Vec<&PieceState> = earlier_pieces
-                    .iter()
-                    .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
-                    .collect();
-                if source_pieces.is_empty()
-                    || source_pieces.iter().any(|piece| match &piece.cache_key {
-                        Some(key) if piece.status.is_finished() => !self
-                            .would_serve(
-                                AskedOf::setup(earlier.task, setup),
-                                &CacheKey(key.clone()),
-                            )
-                            .unwrap_or(false),
-                        _ => true,
-                    })
-                {
-                    uncached = true;
-                    break;
-                }
-            }
-            wholly_cached.push(!uncached);
-            if uncached {
-                // An uncached earlier set-up whose server was removed cannot be read again:
-                // refuse before inserting the job rather than leaving an unstartable job behind.
-                self.provider(&setup.provider)?;
-                if !providers.contains(&setup.provider) {
-                    providers.push(setup.provider.clone());
-                }
-                if let Some(merge) = &setup.merge {
-                    self.provider(&merge.provider)?;
-                    if !providers.contains(&merge.provider) {
-                        providers.push(merge.provider.clone());
-                    }
-                }
-            }
-        }
+        let read = Recorded::new(self.store.pieces(earlier.id)?);
+        let held = self.held_whole(&earlier, &sources, &read);
+        let providers = self.compared_by(&request.provider, &earlier, &held)?;
         let project = self.job_project(earlier.id)?;
         self.refuse_leaving(project, Some(earlier.id), &sources, &providers)?;
         // Consent to the model added, as the job is made; to the earlier set-ups whose pages
         // are not all in the cache, when it is started ([`Engine::check_consent_job`]).
         self.check_consent(std::slice::from_ref(&request.provider))?;
-        let read = earlier_pieces
-            .iter()
-            .any(|p| p.status.is_finished() && sources.iter().any(|s| s.id == p.source_id));
-        if !read {
+        let nothing_read = |source: &SourceFile| {
+            let mut own = earlier.setups.iter().flat_map(|s| read.of(s.id, source.id));
+            !own.any(|p| p.status.is_finished())
+        };
+        if sources.iter().all(nothing_read) {
             return Err(EngineError::NothingRead);
         }
         let asked = Self::new_setup(&earlier, &request);
@@ -295,34 +317,7 @@ impl Engine {
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;
         self.check_length(&catalog, &new)?;
-        let mut added = self.freeze_new(&catalog, &earlier, &asked)?;
-        if already_in(&catalog, &earlier, &added) {
-            return Err(EngineError::SameSetup(added.label.clone()));
-        }
-        let mut setups: Vec<Setup> = earlier
-            .setups
-            .iter()
-            .cloned()
-            .map(|mut s| {
-                s.id = SetupId::new();
-                s
-            })
-            .collect();
-        // Analyses read alike, as the fields frozen say: one row per entry page by page, or
-        // once per document.
-        if earlier.task == Task::Analysis {
-            let records = |s: &Setup| {
-                s.prompt
-                    .schema
-                    .as_ref()
-                    .is_some_and(kalamu_core::records::is_records)
-            };
-            if setups.iter().any(records) != records(&added) {
-                return Err(EngineError::MixedReading);
-            }
-        }
-        added.label = distinct(&added.label, &setups);
-        setups.push(added);
+        let setups = self.side_by_side(&catalog, &earlier, &asked)?;
         let mut output = earlier.output.clone();
         let requests: Vec<SetupRequest> =
             setups.iter().map(|s| request_of(earlier.task, s)).collect();
@@ -349,78 +344,17 @@ impl Engine {
             settings,
             output,
         )?;
-        // Seed every wholly-cached earlier set-up's pieces as `Pending` with their cached keys so
-        // starting the comparison knows nothing will be sent to that provider (even if its server
-        // was later removed, #497) while leaving scores empty until the comparison runs. For any
-        // uncached audio/video set-up, preserve its earlier segment layout so a new set-up with a
-        // different piece length does not re-cut and re-bill cached segments.
-        let mut seeded: Vec<PieceState> = Vec::new();
-        let now = Timestamp::now();
-        for ((old_setup, new_setup), cached_all) in earlier
-            .setups
-            .iter()
-            .zip(job.setups.iter())
-            .zip(wholly_cached.iter().copied())
-        {
-            for source in &sources {
-                if cached_all {
-                    let mut pieces: Vec<&PieceState> = earlier_pieces
-                        .iter()
-                        .filter(|p| p.setup_id == old_setup.id && p.source_id == source.id)
-                        .collect();
-                    pieces.sort_by_key(|p| p.index);
-                    for piece in pieces {
-                        seeded.push(PieceState {
-                            job_id: job.id,
-                            setup_id: new_setup.id,
-                            source_id: source.id,
-                            index: piece.index,
-                            piece: piece.piece.clone(),
-                            status: PieceStatus::Pending,
-                            cache_key: piece.cache_key.clone(),
-                            error: None,
-                            reason: None,
-                            attempts: 0,
-                            updated_at: now,
-                            alone: piece.alone,
-                        });
-                    }
-                } else if matches!(source.kind, InputKind::Audio | InputKind::Video) {
-                    for (index, piece) in
-                        crate::plan::gapless_segments(&earlier_pieces, old_setup.id, source)
-                            .into_iter()
-                            .enumerate()
-                    {
-                        seeded.push(PieceState {
-                            job_id: job.id,
-                            setup_id: new_setup.id,
-                            source_id: source.id,
-                            index: index as u32,
-                            piece,
-                            status: PieceStatus::Pending,
-                            cache_key: None,
-                            error: None,
-                            reason: None,
-                            attempts: 0,
-                            updated_at: now,
-                            alone: false,
-                        });
-                    }
-                }
-            }
-        }
-        if !seeded.is_empty()
-            && let Err(e) = self.store.upsert_pieces(&seeded)
-        {
+        let known = known_pieces(&job, &earlier, &read, &held);
+        let kept = if known.is_empty() {
+            Ok(())
+        } else {
+            self.store.upsert_pieces(&known).map_err(EngineError::from)
+        };
+        // A comparison without those pieces, or without the reference it was made with, is not
+        // kept.
+        if let Err(e) = kept.and_then(|()| self.keep_reference(job.id, &earlier, planned)) {
             if let Err(gone) = self.store.delete_job(job.id) {
-                tracing::warn!(job = %job.id, error = %gone, "a comparison left without its audio segments");
-            }
-            return Err(e.into());
-        }
-        // A comparison without the reference it was made with is not kept.
-        if let Err(e) = self.keep_reference(job.id, &earlier, planned) {
-            if let Err(gone) = self.store.delete_job(job.id) {
-                tracing::warn!(job = %job.id, error = %gone, "a comparison left without its reference");
+                tracing::warn!(job = %job.id, error = %gone, "a comparison left half made");
             }
             return Err(e);
         }
@@ -435,6 +369,52 @@ impl Engine {
         let _ = self.preset_estimate(job.id, earlier.settings.pace, &new_estimate);
         Ok(job)
     }
+}
+
+/// What is known of the comparison's pieces before it runs, waiting like any other. An earlier
+/// set-up `held` whole has all of its own with the keys of their answers, so that starting the
+/// comparison knows nothing will be sent for it, though its server may be gone (#497), and
+/// scores stay empty until it runs. A recording read again by another keeps the cuts it was
+/// read in: a new set-up whose pieces are of another length then neither moves them nor has
+/// what is already read paid again.
+fn known_pieces(
+    job: &Job,
+    earlier: &Job,
+    read: &Recorded,
+    held: &HashSet<SetupId>,
+) -> Vec<PieceState> {
+    let now = Timestamp::now();
+    let mut known = Vec::new();
+    for (old, new) in earlier.setups.iter().zip(&job.setups) {
+        for source in &job.sources {
+            let own = read.of(old.id, source.id);
+            let waiting = |index, piece, cache_key, alone| PieceState {
+                job_id: job.id,
+                setup_id: new.id,
+                source_id: source.id,
+                index,
+                piece,
+                status: PieceStatus::Pending,
+                cache_key,
+                error: None,
+                reason: None,
+                attempts: 0,
+                updated_at: now,
+                alone,
+            };
+            if held.contains(&old.id) {
+                let as_read = |p: &PieceState| {
+                    waiting(p.index, p.piece.clone(), p.cache_key.clone(), p.alone)
+                };
+                known.extend(own.iter().map(as_read));
+            } else if matches!(source.kind, InputKind::Audio | InputKind::Video) {
+                let cuts = crate::plan::gapless_segments(own, source);
+                let cut = |(index, piece)| waiting(index as u32, piece, None, false);
+                known.extend(cuts.into_iter().enumerate().map(cut));
+            }
+        }
+    }
+    known
 }
 
 /// Whether `added` is one of `earlier`'s set-ups, whichever id the catalogue gave their model

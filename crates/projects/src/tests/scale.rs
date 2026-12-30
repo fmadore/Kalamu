@@ -5,7 +5,7 @@
 use std::time::Instant;
 
 use super::*;
-use crate::MatrixAsk;
+use crate::{AttachChoice, MatrixAsk};
 
 /// The median of five runs of `work`, in milliseconds.
 fn median(mut work: impl FnMut()) -> f64 {
@@ -69,6 +69,72 @@ fn a_large_project_read() {
         println!(
             "{size} documents: the list {list:.1} ms, the project {view:.1} ms, \
              a document {document:.1} ms, a tag {tag:.1} ms"
+        );
+    }
+}
+
+/// The same project screened against a question: the job started in it tied to its documents,
+/// the project read with every document's answer, another job of the same files looked at before
+/// it is attached and then attached, and what each document is read in.
+#[test]
+#[ignore = "a timing, not a check: run by hand before and after a change to these reads"]
+fn a_large_project_screened() {
+    for size in [1_000, 5_000] {
+        let f = fixture();
+        let project = f.projects.create("Letters", "").unwrap().id;
+        let one = f.file("letter.txt", "one");
+        let sources: Vec<SourceFile> = (0..size)
+            .map(|n| SourceFile {
+                id: SourceId::new(),
+                kind: InputKind::Text,
+                sha256: kalamu_core::fingerprint::sha256_hex(n.to_string().as_bytes()),
+                path: format!("/archive/letters/letter-{n:05}.txt"),
+                file_name: format!("letter-{n:05}.txt"),
+                ..one.clone()
+            })
+            .collect();
+        let documents = f
+            .projects
+            .add_documents(project, sources.clone(), None)
+            .unwrap();
+        let elsewhere: Vec<SourceFile> = sources
+            .iter()
+            .map(|s| SourceFile {
+                id: SourceId::new(),
+                ..s.clone()
+            })
+            .collect();
+        let screened = f.screening(sources, &vec!["Relevant"; size]);
+        let other = f.job(Task::Analysis, elsewhere);
+
+        let once = |work: &mut dyn FnMut()| {
+            let started = Instant::now();
+            work();
+            started.elapsed().as_secs_f64() * 1000.0
+        };
+        let tied = once(&mut || drop(f.projects.link_job(project, screened.id, None).unwrap()));
+        let view = median(|| {
+            let view = f.projects.view(project).unwrap();
+            assert_eq!(view.choices[0].answers.len(), size);
+        });
+        let mut choices = Vec::new();
+        let plan = once(&mut || {
+            let plan = f.projects.attach_plan(project, other.id).unwrap();
+            choices.extend(plan.into_iter().map(|m| AttachChoice {
+                source_id: m.source_id,
+                document: m.proposed,
+            }));
+        });
+        assert!(choices.iter().all(|c| c.document.is_some()));
+        let attached = once(&mut || {
+            let made = f.projects.attach(project, other.id, &choices, None);
+            assert_eq!(made.unwrap(), documents);
+        });
+        let texts = median(|| drop(f.projects.document_texts(project, &documents).unwrap()));
+        println!(
+            "{size} documents: a job started there tied {tied:.0} ms, the project read \
+             {view:.0} ms, another job looked at {plan:.0} ms and attached {attached:.0} ms, \
+             what each is read in {texts:.0} ms"
         );
     }
 }

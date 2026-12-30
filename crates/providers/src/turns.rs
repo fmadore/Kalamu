@@ -1,6 +1,7 @@
 //! A diarizing model's segments read alike whatever the provider: its times in milliseconds,
 //! its speakers named `Speaker …`, and what it gives at once cut into lines (`lines`). Its clauses
-//! are joined into turns by `core`'s [`kalamu_core::timed::join_turns`], as the offline engines' are.
+//! are joined into turns by `core`'s [`kalamu_core::timed::join_turns`], as the offline engines'
+//! are.
 
 mod lines;
 

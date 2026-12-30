@@ -31,12 +31,6 @@ fn place_and_content(source: &SourceFile) -> (&str, &str) {
     (&source.path, &source.sha256)
 }
 
-/// The same file at the same place: the one case taken for the same document without asking.
-/// Equal bytes elsewhere may be another copy of another item, and are only pointed out.
-pub(crate) fn same_file(a: &SourceFile, b: &SourceFile) -> bool {
-    place_and_content(a) == place_and_content(b)
-}
-
 /// A new document of `project` made of a file, not written yet: of all its pages, whichever of
 /// them the job it comes from read.
 pub(crate) fn made_of(source: &SourceFile, project: ProjectId, now: Timestamp) -> Document {

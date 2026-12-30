@@ -4,10 +4,11 @@
 //! then freezes each result's text as it does for *Use this text*; this crate only chooses, and
 //! never chooses between two readings the researcher has not.
 
-use kalamu_core::{
-    DocumentId, InputKind, JobId, ProjectError, ProjectId, SourceId, TEXT_TASKS, TextOf,
-};
+use std::collections::HashMap;
 
+use kalamu_core::{
+    Document, DocumentId, InputKind, JobId, ProjectError, ProjectId, SourceId, TEXT_TASKS, TextOf,
+};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -30,14 +31,12 @@ impl Projects {
         ids: &[DocumentId],
     ) -> Result<Vec<DocumentText>, ProjectError> {
         self.store.project(project).map_err(missing)?;
-        let all = self.store.documents(project)?;
+        let documents = self.store.documents(project)?;
+        let all: HashMap<DocumentId, &Document> = documents.iter().map(|d| (d.id, d)).collect();
         let results = self.results_of(project, ids)?;
         ids.iter()
             .map(|id| {
-                let document = all
-                    .iter()
-                    .find(|d| d.id == *id)
-                    .ok_or(ProjectError::NotFound)?;
+                let document = all.get(id).ok_or(ProjectError::NotFound)?;
                 let mut text = TextOf::Nothing;
                 for task in TEXT_TASKS {
                     match results.text_result(*id, task) {

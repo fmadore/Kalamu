@@ -148,7 +148,7 @@ impl Engine {
         let _writing = lock(&self.writing);
         let running = self.is_running(job_id);
         let job = self.store.job(job_id)?;
-        let Some(source) = job.sources.iter().find(|s| s.id == source_id) else {
+        let Some(source) = job.source(source_id) else {
             return Ok(Vec::new());
         };
         let names = OutputNames::of_source(&job, source_id);

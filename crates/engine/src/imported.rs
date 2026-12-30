@@ -272,9 +272,7 @@ impl Engine {
     ) -> Result<Option<RecordingLook>, EngineError> {
         let found = self.store.job(job)?;
         let transcript = found
-            .sources
-            .iter()
-            .find(|s| s.id == source)
+            .source(source)
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         let Some(imported) = &transcript.imported else {
             return Err(EngineError::NotImported(transcript.file_name.clone()));

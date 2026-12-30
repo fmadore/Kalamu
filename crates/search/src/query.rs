@@ -35,12 +35,7 @@ fn field_labels(fields: &[Field], out: &mut HashMap<String, String>) {
 
 fn labels(job: &Job, setup: SetupId) -> HashMap<String, String> {
     let mut out = HashMap::new();
-    let Some(schema) = job
-        .setups
-        .iter()
-        .find(|s| s.id == setup)
-        .and_then(|s| s.prompt.schema.as_ref())
-    else {
+    let Some(schema) = job.setup(setup).and_then(|s| s.prompt.schema.as_ref()) else {
         return out;
     };
     if job.task == Task::Contents {
@@ -67,7 +62,7 @@ impl Ranked<'_> {
     /// The result as it is listed, with those of its matches that are.
     fn with(&self, hits: Vec<Hit>) -> ResultHits {
         let (r, job) = (self.result, self.job);
-        let setup = job.setups.iter().find(|s| s.id == r.setup_id);
+        let setup = job.setup(r.setup_id);
         ResultHits {
             job_id: r.job_id,
             job_name: job.name.clone(),

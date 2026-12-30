@@ -22,7 +22,7 @@ use crate::in_flight::{Costs, Reservation};
 use crate::output::{Found, OutputNames};
 use crate::piece::{Input, Outcome};
 use crate::placed::{NumberedPage, PlacedPages, WithPageCheck};
-use crate::plan::Existing;
+use crate::recorded::Recorded;
 use crate::{Control, Engine, EngineError};
 
 /// What every source of a run reads.
@@ -33,7 +33,7 @@ pub(super) struct Shared<'j> {
     pub(super) setups: &'j [Arc<Setup>],
     pub(super) control: &'j Mutex<Control>,
     pub(super) stop: &'j StopSignal,
-    pub(super) existing: &'j Existing,
+    pub(super) existing: &'j Recorded,
     /// Set-ups sent as batches.
     pub(super) batched: &'j HashSet<SetupId>,
     pub(super) spent: &'j Arc<Mutex<f64>>,

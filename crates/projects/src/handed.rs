@@ -396,7 +396,7 @@ impl Reviewed {
 
     fn reading(&self, result: &TiedResult) -> Option<InputFrom> {
         let job = self.of.tied.job(result.job_id)?;
-        let setup = job.setups.iter().find(|s| s.id == result.setup_id)?;
+        let setup = job.setup(result.setup_id)?;
         Some(InputFrom::Reading {
             job_id: job.id,
             setup_id: setup.id,

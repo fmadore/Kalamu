@@ -53,15 +53,11 @@ impl Engine {
     ) -> Result<ExportDocument, EngineError> {
         let (setup_id, source_id) = (rows.setup, rows.source);
         let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
+            .setup(setup_id)
             .cloned()
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .cloned()
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let states = &rows.states;

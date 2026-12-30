@@ -4,6 +4,7 @@
 //! `kalamu-references`', the rule for what a fill writes `kalamu-projects`'; this file puts them
 //! together. Nothing is sent anywhere, and the file's paths are not kept.
 
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
 
@@ -200,9 +201,11 @@ pub fn read(
 /// those of the documents in `only` when it is given (the app's ticks; every one the preview
 /// starts with ticked when not).
 pub fn fills(matches: &[ReferenceMatch], only: Option<&[DocumentId]>) -> Vec<Fill> {
+    let only: Option<HashSet<&DocumentId>> = only.map(|ids| ids.iter().collect());
+    let chosen = |id: &DocumentId| only.as_ref().is_none_or(|ids| ids.contains(id));
     matches
         .iter()
-        .filter(|m| m.fillable() && only.is_none_or(|ids| ids.contains(&m.document.id)))
+        .filter(|m| m.fillable() && chosen(&m.document.id))
         .map(|m| m.fill.clone())
         .collect()
 }

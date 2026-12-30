@@ -3,6 +3,8 @@
 //! outside Kalamu, each value with where it came from. Supplied by the researcher only: no
 //! model reads or writes it, and no result changes it.
 
+use std::collections::HashSet;
+
 use kalamu_core::provenance::{ProvenanceDescribed, ProvenanceDocument};
 use kalamu_core::reference::{Name, year_in};
 use kalamu_core::{
@@ -223,11 +225,12 @@ impl Projects {
         project: ProjectId,
         documents: Option<&[DocumentId]>,
     ) -> Result<Vec<(JobId, SourceId)>, ProjectError> {
+        let documents: Option<HashSet<&DocumentId>> = documents.map(|ids| ids.iter().collect());
         Ok(self
             .store
             .links(project)?
             .into_iter()
-            .filter(|l| documents.is_none_or(|ids| ids.contains(&l.document_id)))
+            .filter(|l| (documents.as_ref()).is_none_or(|ids| ids.contains(&l.document_id)))
             .map(|l| (l.job_id, l.source_id))
             .collect())
     }

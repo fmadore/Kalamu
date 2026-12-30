@@ -116,12 +116,7 @@ impl Gathered {
     }
 
     pub(crate) fn setup(&self, job: JobId, setup: SetupId) -> Option<&Setup> {
-        self.jobs
-            .get(&job)?
-            .job
-            .setups
-            .iter()
-            .find(|s| s.id == setup)
+        self.jobs.get(&job)?.job.setup(setup)
     }
 
     /// Whether a result holds anything read.

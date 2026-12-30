@@ -62,10 +62,10 @@ impl Engine {
         doc_title: Option<&str>,
         labels: &BTreeMap<(String, String), String>,
     ) -> Result<Exchanged, EngineError> {
-        let Some(setup) = job.setups.iter().find(|s| s.id == setup_id) else {
+        let Some(setup) = job.setup(setup_id) else {
             return Ok(Err(QdaLeftOutWhy::NoAnswer));
         };
-        let Some(source) = job.sources.iter().find(|s| s.id == source_id) else {
+        let Some(source) = job.source(source_id) else {
             return Ok(Err(QdaLeftOutWhy::NoAnswer));
         };
         let fields: &[Field] = setup
@@ -189,7 +189,7 @@ impl Engine {
                 source_id,
             } => {
                 let job = self.job_read(read, *job_id)?;
-                let Some(source) = job.sources.iter().find(|s| s.id == *source_id) else {
+                let Some(source) = job.source(*source_id) else {
                     return Ok(Err(QdaLeftOutWhy::NoText));
                 };
                 let about = format!(

@@ -60,6 +60,7 @@ mod project_call;
 mod qda;
 mod realign;
 mod record;
+mod recorded;
 mod recording;
 mod reference;
 mod references;

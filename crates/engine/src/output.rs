@@ -48,7 +48,7 @@ impl Engine {
         let mut failed = false;
         for setup in setups {
             let mine = self.store.source_pieces(job.id, setup.id, source_id)?;
-            let source = job.sources.iter().find(|s| s.id == source_id);
+            let source = job.source(source_id);
             if source.is_some_and(|source| found.leaves(job, names, source, setup, &mine))
                 && self.outdated(job.id, setup.id, source_id)?.is_none()
             {
@@ -209,15 +209,12 @@ impl Engine {
             return source.derived_from.as_ref().is_some_and(|d| d.placed);
         }
         let catalog = self.current_catalog();
-        job.setups
-            .iter()
-            .find(|s| s.id == setup_id)
-            .is_none_or(|s| {
-                s.options.page_blocks
-                    || catalog
-                        .model(&s.provider, &s.model)
-                        .is_none_or(|m| m.layout && !m.page_blocks)
-            })
+        job.setup(setup_id).is_none_or(|s| {
+            s.options.page_blocks
+                || catalog
+                    .model(&s.provider, &s.model)
+                    .is_none_or(|m| m.layout && !m.page_blocks)
+        })
     }
 
     /// The plain-text results a finished job wrote, for summarising them in a new job.

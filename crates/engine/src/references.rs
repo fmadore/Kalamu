@@ -165,8 +165,8 @@ impl Engine {
     ) -> Result<DocumentReferences, EngineError> {
         let job = self.store.job(job_id)?;
         let not_found = || EngineError::Store(StoreError::NotFound);
-        let setup = job.setups.iter().find(|s| s.id == setup_id);
-        let source = job.sources.iter().find(|s| s.id == source_id);
+        let setup = job.setup(setup_id);
+        let source = job.source(source_id);
         let (setup, source) = setup.zip(source).ok_or_else(not_found)?;
         let rows = Rows::of(self.store.as_ref(), job_id, setup_id, source_id)?;
         self.references_from(&job, setup, source, &rows)?
@@ -228,7 +228,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let refused = |e: ReferenceEditError| EngineError::Reference(e);
         let job = self.store.job(job_id)?;
-        let setup = job.setups.iter().find(|s| s.id == setup_id);
+        let setup = job.setup(setup_id);
         let schema = setup
             .and_then(|s| s.prompt.schema.as_ref())
             .ok_or(refused(ReferenceEditError::NotABibliography))?;

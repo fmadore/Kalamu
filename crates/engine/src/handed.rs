@@ -73,8 +73,8 @@ impl Engine {
             }
             let job = jobs.get(&job_id).and_then(Option::as_ref);
             let result = job.and_then(|job| {
-                job.setups.iter().find(|s| s.id == setup_id)?;
-                Some((job, job.sources.iter().find(|s| s.id == source_id)?))
+                job.setup(setup_id)?;
+                Some((job, job.source(source_id)?))
             });
             out.push(match result {
                 Some((job, source)) => self

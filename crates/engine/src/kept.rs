@@ -424,11 +424,11 @@ impl Engine {
         let found = self.store.job(job)?;
         let filtered: Vec<SourceFile> = match sources {
             None => found.sources,
-            Some(ids) => found
-                .sources
-                .into_iter()
-                .filter(|s| ids.contains(&s.id))
-                .collect(),
+            Some(ids) => {
+                let ids: HashSet<&SourceId> = ids.iter().collect();
+                let named = found.sources.into_iter();
+                named.filter(|s| ids.contains(&s.id)).collect()
+            }
         };
         let project = self.job_project(job)?;
         self.refuse_leaving(project, Some(job), &filtered, providers)

@@ -29,7 +29,8 @@
 
 use kalamu_core::cut_off::longest_answer;
 use kalamu_core::{
-    CacheKey, JobId, ProviderId, Setup, SetupOptions, Step, StoreError, StoredResult, Task,
+    CacheKey, JobId, PieceState, ProviderId, Setup, SetupOptions, Step, StoreError, StoredResult,
+    Task,
 };
 
 use crate::Engine;
@@ -215,6 +216,19 @@ impl Engine {
     /// an estimate, so any model's answer counts.
     pub(crate) fn would_serve(&self, of: AskedOf<'_>, key: &CacheKey) -> Result<bool, StoreError> {
         Ok(self.served(of, key, None)?.1.is_some())
+    }
+
+    /// Whether the cache would serve `setup` the answer a piece of `task` was read into.
+    pub(crate) fn holds(
+        &self,
+        task: Task,
+        setup: &Setup,
+        piece: &PieceState,
+    ) -> Result<bool, StoreError> {
+        match &piece.cache_key {
+            Some(key) => self.would_serve(AskedOf::setup(task, setup), &CacheKey(key.clone())),
+            None => Ok(false),
+        }
     }
 
     /// The longest answer such a request would ask for now, as its provider would record it;

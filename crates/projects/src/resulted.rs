@@ -4,7 +4,7 @@
 //! table (#675), an analysis is the one the table shows. Read from the job store with
 //! the researcher's corrections and speakers' names applied; nothing is read again.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_core::analysis::latest_labels;
 use kalamu_core::{
@@ -69,9 +69,7 @@ impl Chosen<'_> {
 
     fn model(&self) -> String {
         self.job
-            .setups
-            .iter()
-            .find(|s| s.id == self.setup_id)
+            .setup(self.setup_id)
             .map(|s| s.model.clone())
             .unwrap_or_default()
     }
@@ -227,6 +225,7 @@ impl Projects {
         project: ProjectId,
         documents: &[DocumentId],
     ) -> Result<Results, ProjectError> {
+        let documents: HashSet<DocumentId> = documents.iter().copied().collect();
         let tied = TiedResults::read(
             &self.store.links(project)?,
             &self.store.preferred(project)?,

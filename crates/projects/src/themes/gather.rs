@@ -105,7 +105,7 @@ impl Projects {
 
 /// The set-up of a job, when it asks for themes cited from the text.
 fn asks_for_themes(tied: &TiedResults, job: JobId, setup: SetupId) -> Option<&Setup> {
-    let setup = tied.job(job)?.setups.iter().find(|s| s.id == setup)?;
+    let setup = tied.job(job)?.setup(setup)?;
     let schema = setup.prompt.schema.as_ref()?;
     schema
         .fields

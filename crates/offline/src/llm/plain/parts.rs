@@ -195,9 +195,9 @@ pub(super) fn shortened(part: &str) -> String {
     out + space
 }
 
-/// The sentences of a transcript's lines as [`kalamu_core::aligned::units`] writes them, each with the lines
-/// it was said in. One ends with a line that ends a sentence, at a blank line, and with any line
-/// once it is [`LONG_SENTENCE`].
+/// The sentences of a transcript's lines as [`kalamu_core::aligned::units`] writes them, each
+/// with the lines it was said in. One ends with a line that ends a sentence, at a blank line, and
+/// with any line once it is [`LONG_SENTENCE`].
 fn sentences(text: &str) -> Vec<(Vec<Line>, String)> {
     let mut sentences: Vec<(Vec<Line>, String)> = Vec::new();
     let mut ended = true;

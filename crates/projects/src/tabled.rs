@@ -126,12 +126,7 @@ impl Projects {
     ) -> Result<Analysed, ProjectError> {
         let found = self.store.project(project).map_err(missing)?;
         let job = self.jobs.job(job_id).map_err(missing)?;
-        let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
-            .ok_or(ProjectError::NotFound)?
-            .clone();
+        let setup = job.setup(setup_id).ok_or(ProjectError::NotFound)?.clone();
         let links = self.store.links(project)?;
         let mut documents = self.store.documents(project)?;
         documents.sort_by_key(|d| (d.title.to_lowercase(), d.title.clone()));

@@ -1,7 +1,7 @@
 //! Aligning diarised speaker turns with timed ASR segments (a speech engine's lines or words), and
 //! numbering speakers in order of first appearance (`Speaker 1`, `Speaker 2`, …). Their clauses are
-//! joined into turns by `core` ([`kalamu_core::timed::join_turns`]), once the loops inside each one's
-//! words are folded (`transcription/`).
+//! joined into turns by `core` ([`kalamu_core::timed::join_turns`]), once the loops inside each
+//! one's words are folded (`transcription/`).
 
 use std::collections::HashMap;
 

@@ -225,9 +225,7 @@ async fn page_of(
     let (job, source) = off_thread(move || {
         let job = engine.job(job_id)?;
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .cloned()
             .ok_or_else(|| AppError::new(id::JOB_NOT_FOUND, source_id))?;
         if let Some(file) = missing(source.file_of(&kalamu_core::PieceRef::Whole)) {

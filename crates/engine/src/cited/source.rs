@@ -50,9 +50,7 @@ impl Engine {
     ) -> Result<CitedSource, EngineError> {
         let job = self.store.job(job_id)?;
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let quotable = self
             .quotable_text(source)

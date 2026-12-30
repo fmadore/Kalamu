@@ -38,9 +38,7 @@ impl Engine {
         let job = self.store.job(sample)?;
         crate::imported::read_by_a_model(&job)?;
         let found = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup)
+            .setup(setup)
             .cloned()
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         Ok((job, found))
@@ -50,7 +48,7 @@ impl Engine {
     /// job reading the rest takes from it.
     fn cached_pages(&self, sample: &Job, setup: SetupId) -> Result<u32, EngineError> {
         let mut cached = 0;
-        let Some(chosen) = sample.setups.iter().find(|s| s.id == setup) else {
+        let Some(chosen) = sample.setup(setup) else {
             return Ok(0);
         };
         // Pages spread through a document that is read each with the page before: the whole job

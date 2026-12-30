@@ -422,7 +422,9 @@ impl Projects {
             ..SortApplied::default()
         };
         let mut lines = String::new();
+        // Each document once, in the order it first changed.
         let mut changed: Vec<DocumentId> = Vec::new();
+        let mut among: HashSet<DocumentId> = HashSet::new();
         for file in files {
             let Some(document) = by_id.get_mut(&file.document) else {
                 return Err(ProjectError::Elsewhere("The document".into()));
@@ -467,7 +469,7 @@ impl Projects {
             {
                 touched |= document.tag(tag);
             }
-            if touched && !changed.contains(&document.id) {
+            if touched && among.insert(document.id) {
                 changed.push(document.id);
             }
             let _ = writeln!(lines, "{line}{name} (document {})", document.id);

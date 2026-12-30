@@ -242,7 +242,7 @@ impl Call for PieceCall<'_> {
                     analysis,
                     Some(input),
                     || {
-                        let source = job.sources.iter().find(|s| s.id == self.state.source_id);
+                        let source = job.source(self.state.source_id);
                         engine.text_before(job, source).of(&self.state.piece)
                     },
                     output,

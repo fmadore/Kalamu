@@ -292,7 +292,7 @@ impl Loaded {
     fn file_name(&self, link: &DocumentLink) -> &str {
         self.jobs
             .get(&link.job_id)
-            .and_then(|read| read.job.sources.iter().find(|s| s.id == link.source_id))
+            .and_then(|read| read.job.source(link.source_id))
             .map_or("", |source| source.file_name.as_str())
     }
 }

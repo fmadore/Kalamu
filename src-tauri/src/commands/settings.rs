@@ -68,8 +68,8 @@ pub async fn unused_results(state: State<'_, AppState>) -> CmdResult<UnusedResul
 }
 
 /// Deletes the stored answers no job holds, those of deleted jobs above all and those a project
-/// asked for outside a job, and gives their space back to the disk. Refused while a job runs: the database is held while it
-/// is compacted, which on a large one takes a while.
+/// asked for outside a job, and gives their space back to the disk. Refused while a job runs: the
+/// database is held while it is compacted, which on a large one takes a while.
 #[tauri::command]
 pub async fn clear_unused_results(state: State<'_, AppState>) -> CmdResult<PrunedResults> {
     if super::window::at_work(&state).any() {
