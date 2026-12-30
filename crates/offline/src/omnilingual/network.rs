@@ -1,19 +1,17 @@
-//! The model run by RTen, which is written in Rust: its file opened, and a passage of talk put
-//! through it on threads of its own.
+//! The model run by RTen: its file opened, and a passage of talk put through it on threads of its
+//! own.
 
 use std::path::Path;
-use std::sync::Arc;
 
-use rten::{Model, ModelOptions, OpRegistry, RunOptions, ThreadPool, op_types as op};
+use rten::op_types as op;
+use rten_tensor::NdTensorView;
 use rten_tensor::prelude::*;
-use rten_tensor::{NdTensor, NdTensorView};
 
-/// The runtime, for provenance: the version `Cargo.toml` asks for.
-pub(super) const RUNTIME: &str = "rten-0.28.0";
+use crate::onnx::{self, Threads};
 
 pub(super) struct Network {
-    model: Model,
-    threads: Arc<ThreadPool>,
+    network: onnx::Network,
+    threads: Threads,
 }
 
 /// The model's answer: for each fiftieth of a second, a score for every character it writes.
@@ -24,38 +22,37 @@ pub(super) struct Scores {
 }
 
 impl Network {
-    /// The model in the ONNX file at `path`, to run on `threads` threads. Only the operations it
-    /// is made of are kept in the app.
+    /// The model in the ONNX file at `path`, to run on `threads` threads.
     pub fn open(path: &Path, threads: usize) -> Result<Self, String> {
-        let operations = OpRegistry::with_ops(&[
-            &op::Add,
-            &op::Cast,
-            &op::Concat,
-            &op::Conv,
-            &op::Div,
-            &op::DynamicQuantizeLinear,
-            &op::Erf,
-            &op::MatMul,
-            &op::MatMulInteger,
-            &op::Mod,
-            &op::Mul,
-            &op::Pow,
-            &op::ReduceMean,
-            &op::Reshape,
-            &op::Shape,
-            &op::Slice,
-            &op::Softmax,
-            &op::Sqrt,
-            &op::Sub,
-            &op::Transpose,
-            &op::Unsqueeze,
-        ]);
-        let model = ModelOptions::with_ops(operations)
-            .load_file(path)
-            .map_err(|e| e.to_string())?;
+        let network = onnx::Network::open(
+            path,
+            &[
+                &op::Add,
+                &op::Cast,
+                &op::Concat,
+                &op::Conv,
+                &op::Div,
+                &op::DynamicQuantizeLinear,
+                &op::Erf,
+                &op::MatMul,
+                &op::MatMulInteger,
+                &op::Mod,
+                &op::Mul,
+                &op::Pow,
+                &op::ReduceMean,
+                &op::Reshape,
+                &op::Shape,
+                &op::Slice,
+                &op::Softmax,
+                &op::Sqrt,
+                &op::Sub,
+                &op::Transpose,
+                &op::Unsqueeze,
+            ],
+        )?;
         Ok(Self {
-            model,
-            threads: Arc::new(ThreadPool::with_num_threads(threads)),
+            network,
+            threads: Threads::new(threads),
         })
     }
 
@@ -63,15 +60,7 @@ impl Network {
     pub fn run(&self, samples: &[f32]) -> Result<Scores, String> {
         let input = normalised(samples);
         let input = NdTensorView::from_data([1, input.len()], input.as_slice());
-        let mut options = RunOptions::default();
-        options.thread_pool = Some(self.threads.clone());
-        let answer = self
-            .model
-            .run_one(input.into(), Some(options))
-            .map_err(|e| e.to_string())?;
-        let answer: NdTensor<f32, 3> = answer
-            .try_into()
-            .map_err(|_| "the model's answer is not a score for each character".to_string())?;
+        let answer = self.network.answer::<2, 3>(input, &self.threads)?;
         let [_, _, width] = answer.shape();
         Ok(Scores {
             values: answer.into_data(),

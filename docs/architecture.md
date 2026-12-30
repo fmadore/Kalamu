@@ -236,16 +236,18 @@ entry true in the pull request that changes its crate.
 - No engine imports from another. `SpeechEngine` is what the shells know of those beside Whisper.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.
-- Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
-  speech models), Tesseract, the OCR vision models (`vision/`), the small language models for
-  analyses, tables of contents, corrections and translations (`llm/`), each with its files and how each
-  model runs in `models.rs`, the embedding model for the search by
-  meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
-  `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
-  `llama-server` started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces
-  and ended when idle, with its model removed or with Kalamu, asked over plain HTTP in
-  `llama_server/http.rs`, reached through `llm/`'s provider), the last four through llama.cpp
-  run as a separate program, behind the same traits as cloud providers.
+- An ONNX network opened and run by RTen, for Omnilingual ASR and the speaker labels (`onnx.rs`).
+- Offline speaker diarisation in pure Rust (`diarize/`, shared by the speech models: its two networks
+  `network.rs`, the features of a voice `fbank.rs`, the same voices brought together `cluster.rs`, the
+  whole pass `pipeline.rs`, the lines given their speaker `align.rs`), Tesseract, the OCR vision models
+  (`vision/`), the small language models for analyses, tables of contents, corrections and translations
+  (`llm/`), each with its files and how each model runs in `models.rs`, the embedding model for the
+  search by meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
+  `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's `llama-server`
+  started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces and ended when idle,
+  with its model removed or with Kalamu, asked over plain HTTP in `llama_server/http.rs`, reached
+  through `llm/`'s provider), the last four through llama.cpp run as a separate program, behind the
+  same traits as cloud providers.
 - What a piece asks of a language model, and what its answers make (`llm/reading.rs`). A model that
   translates well and fills a form badly is asked for plain text, over the turns of one conversation
   (`llm/plain.rs`, [decision](decisions/2026-12-29-sunflower-9b-offline.md)), of a text's paragraphs

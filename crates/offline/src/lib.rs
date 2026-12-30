@@ -23,6 +23,7 @@ mod llama_server;
 mod llm;
 mod models;
 mod omnilingual;
+mod onnx;
 mod speech_helper;
 // Shared word for word with `helpers/whisper-vulkan` and `helpers/transcribe-helper`.
 #[allow(dead_code, reason = "the helpers' half of the shared file")]

@@ -22,8 +22,8 @@ coding rules are in [AGENTS.md](../AGENTS.md).
   on x64, both named in `.cargo/config.toml`): LLVM (`clang-cl`), CMake and Ninja (the Visual
   Studio Build Tools include the last two), with `CXXFLAGS=/EHsc`, `CMAKE_GENERATOR=Ninja` and
   `LIBCLANG_PATH=C:\Program Files\LLVM\bin`, plus `CC=clang-cl` and `CXX=clang-cl` on ARM64 (on
-  x64 `windows-x64.cmake` picks `clang-cl` for CMake alone so `tract-linalg` builds its x86_64
-  assembly kernels with MSVC's `cl.exe` and `ml64.exe`).
+  x64 `windows-x64.cmake` picks `clang-cl` for CMake alone, and the crates that compile their own C,
+  SQLite's among them, keep MSVC's `cl.exe`).
 - Only to build Whisper's Vulkan helper (`helpers/whisper-vulkan`, Windows and Linux releases):
   LunarG's [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), which sets `VULKAN_SDK` (on Linux,
   unpack its tarball, set `VULKAN_SDK` to its `x86_64` folder and put its `bin` on `PATH`, and

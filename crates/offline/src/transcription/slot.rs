@@ -1,6 +1,6 @@
-//! One transcription at a time, and the model kept in memory between pieces, as both speech
-//! engines keep them: a model released after [`IDLE_UNLOAD`] unused, when its file is deleted in
-//! Settings, and as the app exits.
+//! One transcription at a time, and the model kept in memory between pieces, as every speech
+//! engine and the speaker labels keep them: a model released after [`IDLE_UNLOAD`] unused, when
+//! its file is deleted in Settings, and as the app exits.
 
 use std::sync::{Arc, Mutex, MutexGuard, TryLockError, Weak};
 use std::time::{Duration, Instant};

@@ -30,7 +30,6 @@ thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
-tract-onnx.workspace = true
 ts-rs.workspace = true
 # Which letters go with which marks, for a model that is not told the language it hears.
 unicode-normalization.workspace = true

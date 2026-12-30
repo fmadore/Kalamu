@@ -150,7 +150,7 @@ jobs:
       # whisper.cpp, transcribe.cpp and Tesseract (crates/offline) build with clang-cl and Ninja,
       # as in Live Translation: MSVC's compiler lacks ggml's fast paths on ARM64. On Windows x64,
       # clang-cl is selected for CMake alone through `crates/offline/cmake/windows-x64.cmake` so
-      # `cc`-based crates (`tract-linalg`) stay on MSVC's cl.exe + ml64.exe; on ARM64 `CC`/`CXX`
+      # `cc`-based crates (SQLite's) stay on MSVC's cl.exe; on ARM64 `CC`/`CXX`
       # stay `clang-cl` for both. On macOS the image's Apple clang and CMake need no setting.
       - name: Configure native Whisper and Tesseract compiler
         if: runner.os == 'Windows'

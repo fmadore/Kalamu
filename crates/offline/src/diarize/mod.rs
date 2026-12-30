@@ -1,5 +1,5 @@
-//! Offline speaker diarisation shared by the speech models, in pure Rust
-//! (`tract-onnx` + `rustfft`): no Python, no native ONNX Runtime libraries to bundle, identical
+//! Offline speaker diarisation shared by the speech models, in pure Rust (RTen, through
+//! `onnx.rs`, and `rustfft`): no Python, no native ONNX Runtime libraries to bundle, identical
 //! across Windows (x64 and ARM64), macOS (Apple Silicon, standalone and App Store sandbox), and
 //! Linux (x86-64).
 //!
@@ -10,73 +10,55 @@
 //!   overlap, decoding 7 powerset classes (`silence`, 3 single speakers, 3 two-speaker overlaps).
 //! - **Speaker embeddings**: `wespeaker-voxceleb-resnet34-LM` (CC-BY-4.0, 26.53 MB), 256-dim
 //!   embeddings extracted from pure-Rust 80-bin Kaldi log-Mel filterbanks (`fbank.rs`), clustered
-//!   across the entire piece with average-linkage AHC (`cluster.rs`), and aligned to Whisper or
-//!   Cohere segments (`align.rs`).
+//!   across the entire piece with average-linkage AHC (`cluster.rs`), and aligned to the speech
+//!   model's segments (`align.rs`).
 //!
-//! See [decision](../../../../docs/decisions/2026-12-14-offline-speaker-diarisation.md).
+//! See the decisions of [14 December](../../../../docs/decisions/2026-12-14-offline-speaker-diarisation.md)
+//! and [30 December](../../../../docs/decisions/2026-12-30-speaker-labels-by-rten.md).
 mod align;
 mod cluster;
 mod fbank;
 mod models;
+mod network;
 mod pipeline;
 
-use std::io::Cursor;
-use std::sync::{Arc, Mutex, TryLockError, Weak};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use kalamu_core::{ProviderError, RequestSetting, Segment, StopSignal};
-use tract_onnx::prelude::{Framework, InferenceModelExt, IntoRunnable, TypedRunnableModel};
 
-use crate::host::{self, IDLE_UNLOAD, lock};
-use crate::models::{ModelManager, Release};
+use crate::models::ModelManager;
+use crate::transcription::{Loaded, Slot};
 
 pub(crate) use align::{MAX_PAUSE_MS, MAX_TURN_MS, join_turns};
-pub use models::{
-    DIARISATION, DIARISATION_MODELS, DIARISATION_PROVENANCE_MODEL, DIARISER_ID, SEGMENTATION_MODEL,
-};
+pub use models::{DIARISATION, DIARISATION_MODELS, DIARISATION_PROVENANCE_MODEL, DIARISER_ID};
+use network::Networks;
 use pipeline::diarize_samples;
 
-struct Loaded {
-    segmentation: Arc<TypedRunnableModel>,
-    embedding: Arc<TypedRunnableModel>,
-    last_used: Instant,
-}
-
-/// Shared offline speaker diariser used by [`crate::Whisper`] and [`crate::TranscribeCpp`].
+/// The speaker labels, shared by every offline speech engine.
 pub struct Diarizer {
-    inner: Arc<Inner>,
-}
-
-struct Inner {
     models: ModelManager,
-    loaded: Mutex<Option<Loaded>>,
-    /// One diarisation pass at a time so embedding worker threads do not oversubscribe the CPU.
-    turn: Mutex<()>,
-    janitor: Mutex<bool>,
+    /// The two networks kept in memory between pieces, one pass at a time.
+    slot: Arc<Slot<Networks>>,
 }
 
 impl Diarizer {
     pub fn new(models: ModelManager) -> Self {
-        let diarizer = Self {
-            inner: Arc::new(Inner {
-                models,
-                loaded: Mutex::new(None),
-                turn: Mutex::new(()),
-                janitor: Mutex::new(false),
-            }),
-        };
-        let releaser: Weak<dyn Release> = Arc::downgrade(&diarizer.inner) as _;
-        diarizer.inner.models.on_remove(releaser);
-        diarizer
+        let slot = Slot::new(
+            &models,
+            "releasing the idle offline diarisation models",
+            "releasing the deleted offline diarisation models",
+        );
+        Self { models, slot }
     }
 
     pub fn models(&self) -> &ModelManager {
-        &self.inner.models
+        &self.models
     }
 
     /// Whether both pinned ONNX files are installed on disk.
     pub fn is_installed(&self) -> bool {
-        self.inner.models.is_ready(&DIARISATION_MODELS[0])
+        self.models.is_ready(&DIARISATION_MODELS[0])
     }
 
     /// Checks that the speaker-labelling models are installed, returning
@@ -91,38 +73,7 @@ impl Diarizer {
 
     /// Releases cached models on app exit, waiting up to `limit` for an in-flight pass.
     pub fn release(&self, limit: Duration) -> bool {
-        let deadline = Instant::now() + limit;
-        let _turn = loop {
-            match self.inner.turn.try_lock() {
-                Ok(turn) => break turn,
-                Err(TryLockError::Poisoned(e)) => break e.into_inner(),
-                Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
-                    std::thread::sleep(Duration::from_millis(50));
-                }
-                Err(TryLockError::WouldBlock) => return false,
-            }
-        };
-        *lock(&self.inner.loaded) = None;
-        true
-    }
-
-    fn start_janitor(&self) {
-        if tokio::runtime::Handle::try_current().is_err() {
-            return;
-        }
-        host::sweep_idle(&self.inner, &self.inner.janitor, |inner| {
-            let Ok(_turn) = inner.turn.try_lock() else {
-                return;
-            };
-            let mut loaded = lock(&inner.loaded);
-            if loaded
-                .as_ref()
-                .is_some_and(|l| l.last_used.elapsed() > IDLE_UNLOAD)
-            {
-                tracing::info!("releasing the idle offline diarisation models");
-                *loaded = None;
-            }
-        });
+        self.slot.release(limit)
     }
 
     /// Runs speaker diarisation over 16 kHz mono `samples` and labels `segments`, whose lines the
@@ -138,53 +89,43 @@ impl Diarizer {
         if segments.is_empty() || samples.is_empty() {
             return Ok(segments);
         }
-        self.start_janitor();
-        let _turn = lock(&self.inner.turn);
+        self.slot.start_janitor();
+        let _turn = self.slot.turn();
         if stop.is_stopped() {
             return Err(ProviderError::Interrupted);
         }
-        let emb_model_file = &DIARISATION_MODELS[0];
-        let seg_model_file = &SEGMENTATION_MODEL;
-        let emb_lease = self.inner.models.lease(emb_model_file)?;
-        let seg_lease = self.inner.models.lease(seg_model_file)?;
-
-        let (seg_model, emb_model) = {
-            let mut loaded = lock(&self.inner.loaded);
-            if loaded.is_none() {
-                let seg_bytes = seg_lease.read_verified()?;
-                let emb_bytes = emb_lease.read_verified()?;
-                let started = Instant::now();
-                let segmentation = load_onnx(&seg_bytes, "segmentation")?;
-                let embedding = load_onnx(&emb_bytes, "speaker embedding")?;
-                tracing::info!(
-                    elapsed_ms = started.elapsed().as_millis(),
-                    "offline speaker diarisation models loaded"
-                );
-                *loaded = Some(Loaded {
-                    segmentation,
-                    embedding,
-                    last_used: Instant::now(),
-                });
-            }
-            let current = loaded.as_mut().ok_or_else(|| {
-                ProviderError::Other("Speaker diarisation models failed to stay loaded".into())
-            })?;
-            current.last_used = Instant::now();
-            (current.segmentation.clone(), current.embedding.clone())
-        };
-
-        let turns = diarize_samples(&seg_model, &emb_model, samples, expected_speakers, stop)?;
-        Ok(align::assign(segments, &turns))
+        let mut current = self.load()?;
+        let turns = diarize_samples(&current.engine, samples, expected_speakers, stop);
+        current.last_used = Instant::now();
+        self.slot.put(current);
+        Ok(align::assign(segments, &turns?))
     }
-}
 
-impl Release for Inner {
-    fn release(&self, _id: &'static str) {
-        let mut loaded = lock(&self.loaded);
-        if loaded.is_some() {
-            tracing::info!("releasing the deleted offline diarisation models");
-            *loaded = None;
+    /// The networks in memory: those kept, or read from their files, whose hashes are checked.
+    fn load(&self) -> Result<Loaded<Networks>, ProviderError> {
+        let failed = |e: String| {
+            ProviderError::Other(format!("Could not load the offline speaker models: {e}"))
+        };
+        let model = &DIARISATION_MODELS[0];
+        // Taken before the networks kept, the order `ModelManager::remove` relies on.
+        let leases = self.models.verified_leases(model)?;
+        if let Some(kept) = self.slot.take() {
+            return Ok(kept);
         }
+        let [voice, talk] = leases.as_slice() else {
+            return Err(failed("one of the two files is missing".into()));
+        };
+        let started = Instant::now();
+        let engine = Networks::open(talk.path(), voice.path()).map_err(failed)?;
+        tracing::info!(
+            elapsed_ms = started.elapsed().as_millis(),
+            "offline speaker diarisation models loaded"
+        );
+        Ok(Loaded {
+            engine,
+            model,
+            last_used: Instant::now(),
+        })
     }
 }
 
@@ -199,16 +140,6 @@ pub(crate) fn provenance_settings(expected_speakers: Option<u32>) -> Vec<Request
         out.push(RequestSetting::new("speakers", n));
     }
     out
-}
-
-fn load_onnx(bytes: &[u8], label: &str) -> Result<Arc<TypedRunnableModel>, ProviderError> {
-    let mut cursor = Cursor::new(bytes);
-    tract_onnx::onnx()
-        .model_for_read(&mut cursor)
-        .and_then(|m| m.into_typed())
-        .and_then(|m| m.into_optimized())
-        .and_then(|m| m.into_runnable())
-        .map_err(|e| ProviderError::Other(format!("Could not load the offline {label} model: {e}")))
 }
 
 #[cfg(test)]
@@ -228,7 +159,7 @@ mod tests {
             Err(ProviderError::NotInstalled(DIARISER_ID.to_owned()))
         );
         assert!(diarizer.release(Duration::ZERO));
-        let _turn = lock(&diarizer.inner.turn);
+        let _turn = diarizer.slot.turn();
         assert!(!diarizer.release(Duration::from_millis(20)));
     }
 
@@ -261,7 +192,8 @@ mod tests {
     async fn smoke() {
         let src_dir = PathBuf::from(std::env::var_os("DIARIZE_SMOKE_DIR").unwrap());
         let dir = tempfile::tempdir().unwrap();
-        for file in [&DIARISATION_MODELS[0], &SEGMENTATION_MODEL] {
+        let model = &DIARISATION_MODELS[0];
+        for file in std::iter::once(model).chain(model.pair) {
             let from = src_dir.join(file.file);
             let to = dir.path().join(file.file);
             std::fs::hard_link(&from, &to)

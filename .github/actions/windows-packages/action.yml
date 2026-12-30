@@ -70,7 +70,7 @@ runs:
       uses: ./.github/actions/clang-for-msvc
     # As in CI: whisper.cpp, transcribe.cpp and Tesseract build with clang-cl and Ninja. On x64
     # clang-cl is chosen for CMake alone through `crates/offline/cmake/windows-x64.cmake` so
-    # `cc`-based crates (`tract-linalg`) stay on MSVC's cl.exe + ml64.exe.
+    # `cc`-based crates (SQLite's) stay on MSVC's cl.exe.
     - name: Configure native Whisper compiler
       shell: pwsh
       run: |
