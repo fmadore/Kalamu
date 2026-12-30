@@ -20,17 +20,28 @@ fn not_proposed(e: NotProposed) -> AppError {
     }
 }
 
+/// What asking `setup`'s model for proposals would send it: the rows in as many requests as it
+/// takes to read them.
 #[tauri::command]
 pub async fn dictionary_plan(
     state: State<'_, AppState>,
     project: ProjectId,
     collection: Option<CollectionId>,
     namespace: String,
+    setup: SetupRequest,
 ) -> CmdResult<ProposalPlan> {
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        shared::plan(&dictionary, &engine, project, collection, &namespace).map_err(not_proposed)
+        shared::plan(
+            &dictionary,
+            &engine,
+            project,
+            collection,
+            &namespace,
+            &setup,
+        )
+        .map_err(not_proposed)
     })
     .await
 }

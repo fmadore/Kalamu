@@ -21,7 +21,8 @@ one to see every spelling, and where it was found.
 - **Merge them yourself.** Tick the spellings and choose **Merge into one entry**, under the label you prefer. The filter **Possible variants** shows names
   spelled alike once capitals, accents, punctuation and word order are set aside.
 - **Or ask a model.** **Ask a model to propose merges** sends the names, with a few document titles, and comes back with proposals marked **Certain**,
-  **Likely** or **Possible**. That is the model's own word, not a probability. Nothing is merged until you accept it, and an offline model can do it too.
+  **Likely** or **Possible**. That is the model's own word, not a probability. Nothing is merged until you accept it. An offline model can do it
+  too: it reads a long list in several requests, which takes longer.
 - **Say when two are different.** Two brothers may share a surname. **Keep apart** settles it, and the pair is not proposed again.
 
 Once gathered, the names serve elsewhere. Exports can give the answers of your analyses under your labels. A new transcription can be given them, with

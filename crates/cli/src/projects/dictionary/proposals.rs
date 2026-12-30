@@ -155,6 +155,7 @@ pub fn propose(ctx: &Ctx, d: &Opened, args: ProposeArgs, out: Out) -> Result<Cod
         d.project,
         collection,
         &namespace,
+        &setup,
     )
     .map_err(not_proposed)?;
     let estimate = shell.engine.estimate(&EstimateRequest {

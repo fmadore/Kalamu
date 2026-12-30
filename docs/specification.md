@@ -1785,10 +1785,10 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   is cached, resumed, costed and recorded in provenance as any job, in economy mode where the
   model has one. Each row goes as a reference (`R1`) with its label, its other spellings, the
   titles of up to three documents naming it, and the pairs kept apart. The whole field goes in
-  one request up to about 100,000 tokens of input (two to three thousand rows), which every
-  model offered for analyses reads. A larger field is cut into requests of that size in
-  alphabetical order (accents and capitals set aside), each sharing a tenth of its rows with the
-  next. The alphabet then sets apart rows that may be one name (`Ouédraogo, Moussa` and
+  one request up to about 100,000 tokens of input (two to three thousand rows), or what the model
+  chosen reads when that is less: a model on this computer takes a few hundred rows at a time. A
+  larger field is cut into requests of that size in alphabetical order (accents and capitals set
+  aside), each sharing a tenth of its rows with the next. The alphabet then sets apart rows that may be one name (`Ouédraogo, Moussa` and
   `Moussa Ouédraogo`, a name and its initials, two transliterations), so those are sent again
   together, in groups of their own: rows that share the whole name in any order, a name
   written as one word or several, a word with the initials of the others, or one word, each

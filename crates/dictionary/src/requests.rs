@@ -13,9 +13,13 @@ use kalamu_core::{
 
 use crate::{Dictionary, DictionaryRow, alike, folded};
 
-/// What one request may hold, in tokens of input: two to three thousand rows. Every model
-/// offered for analyses reads far more, which leaves room for the instructions and the answer.
+/// What one request may hold at most, in tokens of input: two to three thousand rows. The models
+/// of a company's service read far more, which leaves room for the instructions and the answer.
 pub const INPUT_TOKENS: usize = 100_000;
+/// What the instructions and the form of the answer take of what a model reads.
+const INSTRUCTION_TOKENS: usize = 1_000;
+/// The least one request is made to hold: a few rows compared with each other.
+const LEAST_TOKENS: usize = 500;
 /// Documents named for each row, as context.
 const TITLES: usize = 3;
 
@@ -35,10 +39,40 @@ pub struct PreparedGroup {
     pub rows: Vec<Vec<String>>,
 }
 
-/// Roughly what a line costs in tokens: a token taken as three characters, which errs on the
-/// long side for names in any script, and a few for its reference.
-fn tokens(line: &str) -> usize {
-    line.chars().count() / 3 + 4
+/// What one request may hold for a model that reads `reads` tokens at once (`None` when the
+/// catalogue does not say): [`INPUT_TOKENS`], or less for one that reads less, as those on this
+/// computer do. Half is left: names hold up to a fifth more tokens than [`tokens`] counts, the
+/// pairs kept apart go after the rows, and a model that reads little writes little, so its answer
+/// on rows that are mostly the same names has to fit too.
+pub(crate) fn budget(reads: Option<u32>) -> usize {
+    let Some(reads) = reads else {
+        return INPUT_TOKENS;
+    };
+    let room = (reads as usize).saturating_sub(INSTRUCTION_TOKENS) / 2;
+    room.clamp(LEAST_TOKENS, INPUT_TOKENS)
+}
+
+/// Roughly what a line costs in tokens, with a few for its reference: a token taken as three
+/// characters in the Latin, Greek, Cyrillic, Hebrew and Arabic scripts, and as one in any other
+/// (Ethiopic, N'Ko, Tifinagh, Chinese), which models cut nearly character by character. Measured
+/// on lists of names with the tokenizers of Gemma 4, Qwen 3.5 and Ministral 3: 2.4 to 2.9
+/// characters a token in the first, 0.7 to 1.7 in the others.
+pub(crate) fn tokens(line: &str) -> usize {
+    let thirds: usize = line.chars().map(|c| if wide(c) { 1 } else { 3 }).sum();
+    thirds / 3 + 4
+}
+
+/// Whether `c` is of a script whose names hold several characters a token, or a sign any script
+/// uses.
+fn wide(c: char) -> bool {
+    matches!(
+        c,
+        '\0'..='\u{06FF}'
+            | '\u{0750}'..='\u{077F}'
+            | '\u{08A0}'..='\u{08FF}'
+            | '\u{1E00}'..='\u{2BFF}'
+            | '\u{FB50}'..='\u{FEFF}'
+    )
 }
 
 /// Groups of consecutive rows, each within `budget` tokens: every row is in one at least, and
@@ -131,19 +165,21 @@ fn group_text(field: &str, rows: &[&DictionaryRow], lines: &[String]) -> String 
 }
 
 impl Dictionary {
-    /// One field's rows, in the project or a collection, as a model compares them: all in one
-    /// text when they fit in [`INPUT_TOKENS`], as they nearly always do; otherwise in groups in
-    /// alphabetical order with capitals and accents set aside, so variants that sort together
-    /// are compared, neighbouring groups sharing a tenth of their rows; and then the rows that
-    /// share words, initials or a sound though the alphabet set them apart, in groups of their
-    /// own.
+    /// One field's rows, in the project or a collection, as a model that reads `reads` tokens
+    /// at once compares them (`None` when the catalogue does not say how many): all in one text
+    /// when they fit in one request ([`budget`]), as they nearly always do for a company's
+    /// service; otherwise in groups in alphabetical order with capitals and accents set aside,
+    /// so variants that sort together are compared, neighbouring groups sharing a tenth of
+    /// their rows; and then the rows that share words, initials or a sound though the alphabet
+    /// set them apart, in groups of their own.
     pub fn prepare_proposals(
         &self,
         project: ProjectId,
         scope: Option<CollectionId>,
         namespace: &str,
+        reads: Option<u32>,
     ) -> Result<Prepared, DictionaryError> {
-        self.prepare_within(project, scope, namespace, INPUT_TOKENS)
+        self.prepare_within(project, scope, namespace, budget(reads))
     }
 
     /// [`Self::prepare_proposals`] with requests of `budget` tokens.

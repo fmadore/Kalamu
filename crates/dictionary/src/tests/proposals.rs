@@ -6,7 +6,7 @@ use kalamu_core::Entry;
 use kalamu_core::dictionary::proposal;
 
 use super::*;
-use crate::requests::windows;
+use crate::requests::{budget, tokens, windows};
 
 /// The people of three documents, with variants of two names.
 fn people(f: &Fixture) {
@@ -147,6 +147,58 @@ fn every_row_is_in_a_group_and_neighbours_share_one() {
     assert_eq!(windows(&[50, 5, 5], 10), vec![0..1, 1..3]);
 }
 
+/// A model that reads less than a company's service is sent as much as it reads, with room left
+/// for its instructions: one on this computer was refused any field longer than that.
+#[test]
+fn a_request_holds_what_its_model_reads_and_never_more_than_a_field_needs() {
+    for (reads, holds) in [
+        (None, INPUT_TOKENS),
+        (Some(1_048_576), INPUT_TOKENS),
+        (Some(256_000), INPUT_TOKENS),
+        (Some(16_500), 7_750),
+        (Some(4_096), 1_548),
+        (Some(1_200), 500),
+        (Some(0), 500),
+    ] {
+        assert_eq!(budget(reads), holds, "{reads:?}");
+    }
+    // Names of any script: counted as three characters a token where models cut words into
+    // pieces, and one by one where they do not.
+    assert_eq!(tokens("Moussa Ouédraogo"), 16 / 3 + 4);
+    assert_eq!(tokens("محمد التجاني"), 12 / 3 + 4);
+    assert_eq!(tokens("አበበ ገብረማርያም"), (3 * 10 + 1) / 3 + 4);
+    assert_eq!(tokens("ߡߎߛߊ"), 4 + 4);
+}
+
+/// The rows a model on this computer is sent fit in what it reads, however long the field.
+#[test]
+fn a_long_field_goes_to_a_small_model_in_requests_it_can_read() {
+    let f = fixture();
+    let letter = f.document("letter");
+    let names: Vec<String> = (0..900)
+        .map(|n| format!("Moussa Ouédraogo of quarter {n} in the town of Ouahigouya"))
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    f.analysis(std::slice::from_ref(&letter), &[&[(&names, &[])]]);
+    let prepare = |reads| {
+        let prepared = f
+            .dictionary
+            .prepare_proposals(f.project, None, "people", reads);
+        prepared.unwrap().groups
+    };
+    assert_eq!(prepare(Some(1_048_576)).len(), 1);
+    let groups = prepare(Some(16_500));
+    assert!(groups.len() > 1, "{}", groups.len());
+    // Four characters a token is the most the catalogue lets an analysis send.
+    let most = groups.iter().map(|g| g.text.chars().count()).max();
+    assert!(most.is_some_and(|most| most < 2 * 16_500), "{most:?}");
+    let sent: std::collections::BTreeSet<&String> = groups
+        .iter()
+        .flat_map(|g| g.rows.iter().flatten())
+        .collect();
+    assert_eq!(sent.len(), 900, "every row is in one");
+}
+
 #[test]
 fn the_rows_go_with_their_spellings_documents_and_the_pairs_kept_apart() {
     let f = fixture();
@@ -174,7 +226,7 @@ fn the_rows_go_with_their_spellings_documents_and_the_pairs_kept_apart() {
 
     let prepared = f
         .dictionary
-        .prepare_proposals(f.project, None, "people")
+        .prepare_proposals(f.project, None, "people", None)
         .unwrap();
     assert_eq!((prepared.label.as_str(), prepared.rows), ("People", 5));
     assert_eq!(prepared.groups.len(), 1);
@@ -200,7 +252,8 @@ fn the_rows_go_with_their_spellings_documents_and_the_pairs_kept_apart() {
 
     // Nothing to compare in a field with one row, or none.
     assert!(matches!(
-        f.dictionary.prepare_proposals(f.project, None, "places"),
+        f.dictionary
+            .prepare_proposals(f.project, None, "places", None),
         Err(DictionaryError::NothingToCompare)
     ));
 }
@@ -222,7 +275,7 @@ fn answers_are_checked_against_the_rows_and_nothing_is_applied_unasked() {
         .unwrap();
     let prepared = f
         .dictionary
-        .prepare_proposals(f.project, None, "people")
+        .prepare_proposals(f.project, None, "people", None)
         .unwrap();
     let r = |form: &str| reference(&prepared, form);
     let job = answered(
@@ -334,7 +387,7 @@ fn proposals_and_turned_down_ones_survive_a_restart() {
     people(&f);
     let prepared = f
         .dictionary
-        .prepare_proposals(f.project, None, "people")
+        .prepare_proposals(f.project, None, "people", None)
         .unwrap();
     let r = |form: &str| reference(&prepared, form);
     answered(
@@ -373,7 +426,7 @@ fn the_same_names_proposed_in_two_fields_are_offered_in_each() {
     for namespace in ["people", "places"] {
         let prepared = f
             .dictionary
-            .prepare_proposals(f.project, None, namespace)
+            .prepare_proposals(f.project, None, namespace, None)
             .unwrap();
         answered(&f, &prepared, &[(&["R1", "R2"], "Touba", "certain")]);
     }

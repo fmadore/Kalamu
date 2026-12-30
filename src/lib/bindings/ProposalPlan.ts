@@ -3,6 +3,6 @@ import type { SourceFile } from "./SourceFile";
 
 /**
  * What a request for proposals would send: the rows in one text, or in groups when they are
- * too many for one request, as the sources of a job, for its estimate.
+ * too many for one request to the model chosen, as the sources of a job, for its estimate.
  */
 export type ProposalPlan = { sources: Array<SourceFile>, rows: number, };

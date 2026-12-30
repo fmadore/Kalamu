@@ -55,6 +55,7 @@
 	const action = new Action({ after: () => load() });
 	let asking = $state(false);
 	let plan = $state<ProposalPlan | null>(null);
+	let planning = $state(false);
 	let provider = $state('');
 	let model = $state('');
 	let economy = $state(false);
@@ -127,26 +128,44 @@
 	async function ask() {
 		action.error = null;
 		try {
-			const [planned, found] = await Promise.all([
-				api.dictionaryPlan(projectId, scope || null, namespace),
-				api.taskChoices({
-					task: 'analysis',
-					sources: [],
-					needs: TEXT,
-					kept_here: keptHere,
-					used: []
-				})
-			]);
-			plan = planned;
+			const found = await api.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: TEXT,
+				kept_here: keptHere,
+				used: []
+			});
 			taskChoices = found;
 			if (!catalog) return;
 			const keyed = providers.find((pr) => hasKey(pr.id)) ?? providers[0];
 			provider = keyed?.id ?? '';
 			model = defaultForProvider(found, provider);
+			await planFor();
 			asking = true;
 		} catch (e) {
 			action.fail(e);
 		}
+	}
+
+	/** Raised by each plan asked for, so that of a model no longer chosen is dropped. */
+	let planTicket = 0;
+
+	/** The rows as they would go to the model chosen, in as many requests as it takes to read
+	 * them. */
+	async function planFor() {
+		const mine = ++planTicket;
+		planning = true;
+		try {
+			const found = await api.dictionaryPlan(projectId, scope || null, namespace, setup());
+			if (mine === planTicket) plan = found;
+		} finally {
+			if (mine === planTicket) planning = false;
+		}
+	}
+
+	function chooseModel(id: string) {
+		model = id;
+		planFor().catch((e) => action.fail(e));
 	}
 
 	function setup() {
@@ -267,7 +286,7 @@
 					<span>{m.newJob.provider}</span>
 					<select
 						bind:value={provider}
-						onchange={() => (model = defaultForProvider(taskChoices, provider))}
+						onchange={() => chooseModel(defaultForProvider(taskChoices, provider))}
 					>
 						{#each providers as pr (pr.id)}
 							<option value={pr.id}>{pr.name}</option>
@@ -276,7 +295,7 @@
 				</label>
 				<label class="labelled">
 					<span>{m.newJob.model}</span>
-					<select bind:value={model}>
+					<select bind:value={() => model, chooseModel}>
 						{#each models as md (md.id)}
 							<option value={md.id}>
 								{md.name}{toDownload(taskChoices, md.provider, md.id)
@@ -311,7 +330,7 @@
 			<div class="actions">
 				<button
 					class="btn primary sm"
-					disabled={starting || !model || !runsNow(taskChoices, provider, model)}
+					disabled={starting || planning || !model || !runsNow(taskChoices, provider, model)}
 					onclick={start}
 				>
 					{p.start}

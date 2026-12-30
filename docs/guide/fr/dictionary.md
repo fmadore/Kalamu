@@ -21,7 +21,8 @@ le nom. Ouvrez-en une pour voir toutes ses graphies, et où il a été trouvé.
 - **Fusionnez-les vous-même.** Cochez les graphies et choisissez **Fusionner en une entrée**, sous le libellé que vous préférez. Le filtre **Variantes possibles** montre les noms écrits de
   la même façon une fois écartés les majuscules, les accents, la ponctuation et l’ordre des mots.
 - **Ou demandez à un modèle.** **Demander à un modèle de proposer des regroupements** envoie les noms, avec quelques titres de documents, et revient avec des propositions marquées **Certain**,
-  **Probable** ou **Possible**. C’est le mot du modèle, pas une probabilité. Rien n’est fusionné avant que vous l’acceptiez, et un modèle hors ligne peut le faire aussi.
+  **Probable** ou **Possible**. C’est le mot du modèle, pas une probabilité. Rien n’est fusionné avant que vous l’acceptiez. Un modèle hors ligne peut le
+  faire aussi : il lit une longue liste en plusieurs requêtes, ce qui prend plus de temps.
 - **Dites quand ils sont deux.** Deux frères peuvent porter le même nom de famille. **Garder distinctes** règle la question, et la paire n’est plus proposée.
 
 Une fois réunis, les noms servent ailleurs. Les exports peuvent donner les réponses de vos analyses sous vos libellés. Une nouvelle transcription peut les recevoir, avec
