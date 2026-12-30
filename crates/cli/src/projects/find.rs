@@ -68,17 +68,16 @@ pub(super) fn one<'a, T>(
     }
 }
 
+/// Every project, archived ones included.
+fn projects(ctx: &Ctx) -> Result<Vec<Project>, CliError> {
+    let all = ctx.projects.list().map_err(refused)?;
+    Ok(all.into_iter().map(|s| s.project).collect())
+}
+
 /// The project `asked` names, archived ones included.
 pub fn project(ctx: &Ctx, asked: &str) -> Result<Project, CliError> {
-    let all: Vec<Project> = ctx
-        .projects
-        .list()
-        .map_err(refused)?
-        .into_iter()
-        .map(|s| s.project)
-        .collect();
     one(
-        &all,
+        &projects(ctx)?,
         asked,
         "project",
         "kalamu-cli projects list --archived",
@@ -88,13 +87,25 @@ pub fn project(ctx: &Ctx, asked: &str) -> Result<Project, CliError> {
     .cloned()
 }
 
+/// The project of that name (any case), if there is one: a name to make a project of is never
+/// taken for the start of another's id.
+pub fn project_named(ctx: &Ctx, name: &str) -> Result<Option<Project>, CliError> {
+    let wanted = name.trim().to_lowercase();
+    let all = projects(ctx)?;
+    if !wanted.is_empty() && !all.iter().any(|p| p.name.to_lowercase() == wanted) {
+        return Ok(None);
+    }
+    project(ctx, name).map(Some)
+}
+
 /// The project `asked` names, as its page shows it.
 pub fn view(ctx: &Ctx, asked: &str) -> Result<ProjectView, CliError> {
     let project = project(ctx, asked)?;
     ctx.projects.view(project.id).map_err(refused)
 }
 
-/// The document of `view` that `asked` names: its title or its file's name, or its id.
+/// The document of `view` that `asked` names: its title, its file's name, with its extension or
+/// without, or its id.
 pub fn document(view: &ProjectView, asked: &str) -> Result<DocumentId, CliError> {
     let listed = format!("kalamu-cli projects show \"{}\"", view.project.name);
     one(
@@ -106,6 +117,7 @@ pub fn document(view: &ProjectView, asked: &str) -> Result<DocumentId, CliError>
             vec![
                 d.document.title.clone(),
                 d.document.source.file_name.clone(),
+                kalamu_projects::file_title(&d.document.source),
             ]
         },
         |d| d.document.id.to_string(),

@@ -1,11 +1,13 @@
 //! The rules of a calibration, values in and values out: which files make the sample, how many of
 //! those decided by hand a threshold gets right, and the thresholds suggested.
 //!
-//! The sample is drawn evenly along the files' order by value, so each file is as likely to be in
-//! it as any other: what is counted on it says what to expect of all the job's files, and both
+//! The sample is drawn evenly along the files' order in the sort, so each file is as likely to be
+//! in it as any other: what is counted on it says what to expect of all the job's files, and both
 //! ends and the middle are there. It is the same each time it is drawn, so nothing is stored.
 
-use kalamu_core::decision::{Judged, Measured, Suggested, ThresholdStep};
+use kalamu_core::decision::{Group, Judged, Measured, Suggested, ThresholdStep};
+
+use super::sort_rule::group_at;
 
 /// A sample's file: what it is measured by, and whether the researcher kept it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -65,23 +67,25 @@ fn below(files: &[Decided], at: f64) -> Judged {
     )
 }
 
-/// The sample's decided files at two thresholds.
-pub(super) fn measure(
-    files: &[Decided],
-    sampled: usize,
-    keep_at: f64,
-    set_aside_below: f64,
-) -> Measured {
-    let kept = above(files, keep_at);
-    let set_aside = below(files, set_aside_below);
-    let decided = files.len() as u32;
+/// The sample's decided files, each where the sort put it and whether the researcher kept it.
+pub(super) fn measure(files: &[(Group, bool)], sampled: usize) -> Measured {
+    let count = |group, keep| files.iter().filter(|f| **f == (group, keep)).count();
     Measured {
-        decided,
+        decided: files.len() as u32,
         sampled: sampled as u32,
-        kept,
-        set_aside,
-        check: decided - kept.right - kept.wrong - set_aside.right - set_aside.wrong,
+        kept: judged(count(Group::Kept, true), count(Group::Kept, false)),
+        set_aside: judged(count(Group::SetAside, false), count(Group::SetAside, true)),
+        check: (count(Group::Check, true) + count(Group::Check, false)) as u32,
     }
+}
+
+/// [`measure`] at two thresholds of one question.
+fn measure_at(files: &[Decided], sampled: usize, keep_at: f64, set_aside_below: f64) -> Measured {
+    let placed: Vec<_> = files
+        .iter()
+        .map(|f| (group_at(f.value, keep_at, set_aside_below), f.keep))
+        .collect();
+    measure(&placed, sampled)
 }
 
 /// Even thresholds from `low` to `high`, `per_unit` of them for each whole number.
@@ -161,7 +165,7 @@ pub(super) fn suggest(
     Some(Suggested {
         keep_at: grid[high],
         set_aside_below: grid[low],
-        measured: measure(files, sampled, grid[high], grid[low]),
+        measured: measure_at(files, sampled, grid[high], grid[low]),
     })
 }
 
@@ -204,7 +208,7 @@ mod tests {
             (0.29, true),
             (0.1, false),
         ]);
-        let m = measure(&f, 8, 0.8, 0.3);
+        let m = measure_at(&f, 8, 0.8, 0.3);
         assert_eq!((m.decided, m.sampled, m.check), (6, 8, 2));
         // A file exactly at a threshold is at or above it.
         assert_eq!((m.kept.right, m.kept.wrong), (1, 1));

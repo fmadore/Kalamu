@@ -15,8 +15,9 @@ which downloads the model list, and the workflow runs at its end.
 
 `models` lists the models Kalamu offers for new work, from its model list and from the servers you
 added in **Settings › Ollama and other servers**, with each model's provider id, its model id, the
-tasks it does and the **Thinking** levels it takes (`reasoning: low medium high`). Under an offline model, a line
-says what it is good for.
+tasks it does and the **Thinking** levels it takes (`reasoning: low medium high`), or for a decision
+model that reads pictures more or less finely, what `--resolution` takes (`resolution: low medium*
+high`). Under an offline model, a line says what it is good for.
 
 ```bash
 kalamu-cli models --task text_extraction
@@ -24,8 +25,8 @@ kalamu-cli models --refresh
 ```
 
 - `--task <TASK>`: only the models of one task: `text_extraction`, `audio_transcription`,
-  `analysis`, `contents`, `text_correction` or `translation` (`text-extraction` with hyphens is
-  accepted too). A star then marks the level a job of that task starts at.
+  `analysis`, `contents`, `text_correction`, `translation` or `quick_decision` (`text-extraction` with
+  hyphens is accepted too). A star then marks the level a job of that task starts at.
 - `--refresh` first does what **Check for an updated model list** does in **Settings › General**:
   it downloads the model list from Kalamu's repository on GitHub, checks it, and keeps it when it is
   newer than the one in use, for the app too. Nothing of yours is sent. A list that fails Kalamu's

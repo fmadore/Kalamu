@@ -32,6 +32,6 @@ pub use run::{RunArgs, TextOf, UnitsOf, run};
 #[cfg(test)]
 pub use run::{RunAsked, run_with};
 pub(crate) use sources::{
-    frozen, frozen_units, inspect, inspect_new, lost_its_name, say_not_read, say_subtitles,
-    say_warning,
+    all_there, frozen, frozen_units, inspect, inspect_new, lost_its_name, say_not_read,
+    say_subtitles, say_warning,
 };

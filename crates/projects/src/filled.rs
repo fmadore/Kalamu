@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::Projects;
-use crate::documents::default_title;
+use crate::titles::still_default;
 
 /// What to fill in one document: description parts, and a title for it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -117,11 +117,7 @@ fn plan(document: &Document, defaults: &SourceDescription, fill: &Fill) -> Plann
         .title
         .as_deref()
         .map(kalamu_core::one_line)
-        .filter(|after| {
-            !after.is_empty()
-                && *after != document.title
-                && document.title == default_title(&document.source)
-        })
+        .filter(|after| !after.is_empty() && *after != document.title && still_default(document))
         .map(|after| TitleChange {
             before: document.title.clone(),
             after,

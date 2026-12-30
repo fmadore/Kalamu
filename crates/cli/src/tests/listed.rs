@@ -1,0 +1,343 @@
+//! Files named in a list (`--files-from`), and files read for a project in one command
+//! (`--project` with files, `--make-project`): the job tied to the project, its documents titled
+//! as the list says or by a readable name, and nothing made when the work is refused.
+
+use kalamu_projects::Projects;
+use serde_json::Value;
+
+use super::*;
+use crate::projects::chosen::{FromProject, Goes};
+
+/// The data folder of [`Folder`], and a folder of press articles, named as their addresses are.
+struct Desk {
+    folder: Folder,
+    shell: Shell,
+}
+
+const DJIBO: &str = "burkina-faso-une-attaque-a-djibo.pdf";
+const IMAMS: &str = "2024-05-12-niger-les-imams-appellent-au-calme.pdf";
+
+impl Desk {
+    fn new() -> Self {
+        let folder = Folder::new();
+        folder.agree_in_settings();
+        let shell = folder.shell();
+        let desk = Self { folder, shell };
+        std::fs::create_dir_all(desk.path("press")).unwrap();
+        for (pages, name) in [(1, DJIBO), (2, IMAMS), (3, "other.pdf")] {
+            let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+            std::fs::write(desk.path("press").join(name), pdf).unwrap();
+        }
+        desk
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.folder.dir.path().join(name)
+    }
+
+    fn article(&self, name: &str) -> String {
+        self.path("press").join(name).display().to_string()
+    }
+
+    /// A list of so many lines, in a file of that name.
+    fn list(&self, name: &str, lines: &[String]) -> String {
+        std::fs::write(self.path(name), lines.join("\r\n")).unwrap();
+        self.path(name).display().to_string()
+    }
+
+    async fn run(&mut self, words: &[&str]) -> (Result<Code, CliError>, Vec<Value>) {
+        let cli = command_line(words).unwrap_or_else(|e| panic!("{words:?}: {e}"));
+        printed(crate::dispatch_with_shell(
+            &mut self.shell,
+            cli.command,
+            false,
+            OUT,
+        ))
+        .await
+    }
+
+    async fn done(&mut self, words: &[&str]) -> Vec<Value> {
+        let (ended, lines) = self.run(words).await;
+        assert_eq!(ended.unwrap(), Code::Done, "{words:?}");
+        lines
+    }
+
+    fn projects(&self) -> Projects {
+        Projects::new(self.shell.store.clone(), self.shell.store.clone())
+    }
+
+    /// The projects' names, and the only one's documents: their titles and their files.
+    fn kept(&self) -> (Vec<String>, Vec<(String, String)>) {
+        let all = self.projects().list().unwrap();
+        let documents = match all.as_slice() {
+            [one] => self
+                .projects()
+                .project_documents(one.project.id)
+                .unwrap()
+                .into_iter()
+                .map(|d| (d.title, d.source.file_name))
+                .collect(),
+            _ => Vec::new(),
+        };
+        (all.into_iter().map(|s| s.project.name).collect(), documents)
+    }
+}
+
+fn event<'a>(lines: &'a [Value], event: &str) -> &'a Value {
+    let found = lines.iter().find(|line| line["event"] == event);
+    found.unwrap_or_else(|| panic!("no {event}: {lines:?}"))
+}
+
+fn documents(titles: &[(&str, &str)]) -> Vec<(String, String)> {
+    let owned = |(title, file): &(&str, &str)| (title.to_string(), file.to_string());
+    titles.iter().map(owned).collect()
+}
+
+/// One command where three were needed: the project made, the job tied to it, its documents
+/// titled; the same command again finds the project and its documents.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_of_files_is_read_for_a_project_made_on_the_way() {
+    let mut d = Desk::new();
+    let list = d.list(
+        "new-articles.txt",
+        &[
+            format!("{}\tUne attaque à Djibo", d.article(DJIBO)),
+            String::new(),
+            format!("\"{}\"", d.article(IMAMS)),
+        ],
+    );
+    let results = d.folder.results().display().to_string();
+    let run = [
+        "run",
+        "-p",
+        "letters",
+        "--files-from",
+        &list,
+        "--project",
+        "Press",
+        "--make-project",
+        "--collection",
+        "May 2024",
+        "--out",
+        &results,
+    ];
+
+    // Only looked at, nothing is made.
+    let mut dry = run.to_vec();
+    dry.push("--dry-run");
+    let lines = d.done(&dry).await;
+    assert!(lines.iter().all(|l| l["event"] != "project"), "{lines:?}");
+    assert_eq!(d.kept(), (Vec::new(), Vec::new()));
+
+    let lines = d.done(&run).await;
+    assert_eq!(event(&lines, "project")["project"]["name"], "Press");
+    assert_eq!(event(&lines, "job_created")["files"], 2);
+    let tied = event(&lines, "tied");
+    assert_eq!(tied["documents"].as_array().unwrap().len(), 2);
+    assert!(tied["collection"].is_string());
+    let titled = event(&lines, "titled")["documents"].as_array().unwrap();
+    assert_eq!(titled.len(), 1);
+    assert_eq!(titled[0]["title"], "Une attaque à Djibo");
+    let kept = documents(&[
+        ("Une attaque à Djibo", DJIBO),
+        ("2024-05-12 Niger les imams appellent au calme", IMAMS),
+    ]);
+    assert_eq!(d.kept(), (vec!["Press".into()], kept.clone()));
+    // Said in the results already written as well.
+    assert!(read_all(&d.folder.results()).contains("Une attaque à Djibo"));
+
+    let lines = d.done(&run).await;
+    assert!(lines.iter().all(|l| l["event"] != "project"), "{lines:?}");
+    assert_eq!(d.kept(), (vec!["Press".into()], kept));
+
+    // A collection of a project already there is made as well.
+    let mut other = run;
+    other[9] = "June 2024";
+    d.done(&other).await;
+    let project = d.projects().list().unwrap()[0].project.id;
+    let view = d.projects().view(project).unwrap();
+    let names: Vec<_> = view
+        .collections
+        .iter()
+        .map(|c| &c.collection.name)
+        .collect();
+    assert_eq!(names, ["June 2024", "May 2024"]);
+}
+
+/// A project misspelt is not made, and neither is one whose work is refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_is_made_only_when_asked_and_only_for_work_that_starts() {
+    let mut d = Desk::new();
+    let article = d.article(DJIBO);
+    let (ended, _) = d
+        .run(&["run", "-p", "letters", &article, "--project", "Press"])
+        .await;
+    let refused = ended.unwrap_err();
+    assert_eq!(refused.code(), Code::NotFound);
+    assert!(refused.to_string().contains("--make-project"), "{refused}");
+
+    // No consent: refused before the project is made.
+    std::fs::write(d.folder.data().join("settings.json"), "{}").unwrap();
+    d.shell = d.folder.shell();
+    let make = [
+        "run",
+        "-p",
+        "letters",
+        &article,
+        "--project",
+        "Press",
+        "--make-project",
+    ];
+    let (ended, _) = d.run(&make).await;
+    assert_eq!(ended.unwrap_err().code(), Code::Consent);
+    assert_eq!(d.kept().0, Vec::<String>::new());
+    assert_eq!(d.folder.calls(), 0);
+
+    // Refused once it is made: it goes, while one that was there stays.
+    let asked = FromProject {
+        project: Some("Press".into()),
+        make_project: true,
+        ..FromProject::default()
+    };
+    let place = |d: &Desk| {
+        Goes::to(&d.shell, &asked)
+            .unwrap()
+            .made(&d.shell, OUT)
+            .unwrap()
+    };
+    let made = place(&d);
+    assert_eq!(d.kept().0, ["Press"]);
+    let there = place(&d);
+    there.take_back(&d.shell);
+    assert_eq!(d.kept().0, ["Press"]);
+    made.take_back(&d.shell);
+    assert_eq!(d.kept().0, Vec::<String>::new());
+
+    // It reads the files named: with none, there is nothing to make it of.
+    let (ended, _) = d
+        .run(&[
+            "run",
+            "-p",
+            "letters",
+            "--project",
+            "Press",
+            "--make-project",
+        ])
+        .await;
+    assert_eq!(ended.unwrap_err().code(), Code::Usage);
+}
+
+/// A project kept on this computer is given no file for work that would send it: refused before
+/// anything is added.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_kept_here_takes_no_file_for_work_that_leaves() {
+    let mut d = Desk::new();
+    d.done(&["projects", "new", "Press"]).await;
+    d.done(&["projects", "keep", "press"]).await;
+    let article = d.article(DJIBO);
+    for more in [None, Some("--dry-run")] {
+        let mut run = vec!["run", "-p", "letters", &article, "--project", "press"];
+        run.extend(more);
+        let (ended, _) = d.run(&run).await;
+        assert_eq!(ended.unwrap_err().code(), Code::KeptHere, "{run:?}");
+    }
+    assert_eq!(d.kept(), (vec!["Press".into()], Vec::new()));
+    assert!(d.shell.engine.jobs().unwrap().is_empty());
+    assert_eq!(d.folder.calls(), 0);
+}
+
+/// Every file of a list that is not there is named at once, and nothing is read.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_files_of_a_list_that_are_gone_are_named_together() {
+    let mut d = Desk::new();
+    let gone: Vec<String> = (1..=12)
+        .map(|n| d.article(&format!("gone-{n:02}.pdf")))
+        .collect();
+    let mut lines = vec![d.article(DJIBO)];
+    lines.extend(gone);
+    let list = d.list("list.txt", &lines);
+    for command in [
+        vec!["run", "-p", "letters", "--files-from", &list],
+        vec!["projects", "add", "press", "--files-from", &list],
+        vec!["transcripts", "check", "--files-from", &list],
+    ] {
+        if command[0] == "projects" {
+            d.done(&["projects", "new", "Press"]).await;
+        }
+        let (ended, _) = d.run(&command).await;
+        let refused = ended.unwrap_err();
+        assert_eq!(refused.code(), Code::NotFound, "{command:?}");
+        let said = refused.to_string();
+        assert!(said.starts_with("12 files cannot be found:"), "{said}");
+        assert!(
+            said.contains("gone-01.pdf") && said.contains("gone-10.pdf"),
+            "{said}"
+        );
+        assert!(
+            !said.contains("gone-11.pdf") && said.ends_with("and 2 more"),
+            "{said}"
+        );
+    }
+    assert_eq!(d.kept(), (vec!["Press".into()], Vec::new()));
+}
+
+/// Added to a project, the documents take the list's titles; one the researcher named keeps its
+/// name. A job made without a pipeline is named after the list.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_names_a_project_s_documents_and_the_job_that_reads_them() {
+    let mut d = Desk::new();
+    d.done(&["projects", "new", "Press"]).await;
+    let list = d.list(
+        "kept in May.txt",
+        &[
+            format!("{}\tA first title", d.article(DJIBO)),
+            format!("{}\tAn imams' call", d.article(IMAMS)),
+        ],
+    );
+    let other = d.article("other.pdf");
+    let add = ["projects", "add", "press", &other, "--files-from", &list];
+    let lines = d.done(&add).await;
+    assert_eq!(
+        event(&lines, "titled")["documents"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    // Named by its file, its extension left out, whatever it is called now.
+    let stem = DJIBO.trim_end_matches(".pdf");
+    let rename = ["projects", "rename-document", "press", stem, "My own title"];
+    d.done(&rename).await;
+    let list = d.list(
+        "kept in May.txt",
+        &[
+            format!("{}\tAnother title", d.article(DJIBO)),
+            d.article(IMAMS),
+        ],
+    );
+    let lines = d
+        .done(&["projects", "add", "press", "--files-from", &list])
+        .await;
+    assert_eq!(event(&lines, "titled")["documents"], serde_json::json!([]));
+    let kept = documents(&[
+        ("other", "other.pdf"),
+        ("My own title", DJIBO),
+        ("An imams' call", IMAMS),
+    ]);
+    assert_eq!(d.kept().1, kept);
+
+    let results = d.folder.results().display().to_string();
+    let run = [
+        "run",
+        "--task",
+        "text-extraction",
+        "--model",
+        MODEL,
+        "--files-from",
+        &list,
+        "--out",
+        &results,
+    ];
+    let lines = d.done(&run).await;
+    assert_eq!(event(&lines, "job_created")["name"], "kept in May");
+}

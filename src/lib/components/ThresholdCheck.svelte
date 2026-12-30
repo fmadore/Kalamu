@@ -1,9 +1,9 @@
 <script lang="ts">
 	// *Check the thresholds on a sample*, in *Sort and decide*: a few files drawn evenly from the
 	// lowest answer to the highest, shown without what the model answered, for the researcher to
-	// keep or set aside; then how many of them the thresholds get right, the two thresholds that
-	// would leave the fewest to check, and the same count at every threshold. Which files, every
-	// count and the suggestion are Rust's (`decision_calibration`).
+	// keep or set aside; then how many of them the thresholds get right and, for a sort by one
+	// question, the two thresholds that would leave the fewest to check and the same count at every
+	// threshold. Which files, every count and the suggestion are Rust's (`decision_calibration`).
 	import DecisionCard from './DecisionCard.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import type { Calibration } from '#lib/bindings/Calibration.js';
@@ -48,11 +48,16 @@
 
 	/** What the view was sorted by. */
 	const asked = $derived<SortAsked>({
-		question: view.sort.question.key,
-		...(view.sort.option ? { option: view.sort.option } : {}),
-		keep_at: view.sort.keep_at,
-		set_aside_below: view.sort.set_aside_below
+		criteria: view.sort.criteria.map((by) => ({
+			question: by.question.key,
+			...(by.option ? { option: by.option } : {}),
+			keep_at: by.keep_at,
+			set_aside_below: by.set_aside_below
+		})),
+		together: view.sort.together
 	});
+	/** The only question, whose thresholds can be named and suggested. */
+	const only = $derived(view.sort.criteria.length === 1 ? view.sort.criteria[0] : null);
 
 	// The view is read again after every decision and every threshold moved: so is this.
 	$effect(() => {
@@ -73,8 +78,7 @@
 		return () => (current = false);
 	});
 
-	const question = $derived(view.sort.question);
-	const at = (value: number) => thresholdText(value, question, tag);
+	const at = (value: number) => (only ? thresholdText(value, only.question, tag) : '');
 	const places = $derived.by(() => {
 		const byId = new Map(view.sort.files.map((f, i) => [f.source_id, i]));
 		return (found?.files ?? []).flatMap((id) => byId.get(id) ?? []);
@@ -105,12 +109,14 @@
 				{#each [25, 50, 100, 200] as n (n)}<option value={n}>{t.files(n)}</option>{/each}
 			</select>
 		</label>
-		<label class="field">
-			<span>{t.mostWrong}</span>
-			<select value={mostWrong} onchange={(e) => (mostWrong = Number(e.currentTarget.value))}>
-				{#each [0, 2, 5, 10] as n (n)}<option value={n}>{percent.format(n / 100)}</option>{/each}
-			</select>
-		</label>
+		{#if only}
+			<label class="field">
+				<span>{t.mostWrong}</span>
+				<select value={mostWrong} onchange={(e) => (mostWrong = Number(e.currentTarget.value))}>
+					{#each [0, 2, 5, 10] as n (n)}<option value={n}>{percent.format(n / 100)}</option>{/each}
+				</select>
+			</label>
+		{/if}
 	</div>
 
 	{#if found}
@@ -123,9 +129,9 @@
 		</p>
 		{#if found.measured.decided > 0}
 			<dl class="found">
-				<dt>{t.keptAt(at(view.sort.keep_at))}</dt>
+				<dt>{only ? t.keptAt(at(only.keep_at)) : m.decisions.groups.kept}</dt>
 				<dd>{side(found.measured.kept)}</dd>
-				<dt>{t.setAsideAt(at(view.sort.set_aside_below))}</dt>
+				<dt>{only ? t.setAsideAt(at(only.set_aside_below)) : m.decisions.groups.set_aside}</dt>
 				<dd>{side(found.measured.set_aside)}</dd>
 				<dt>{t.between}</dt>
 				<dd>{t.files(found.measured.check)}</dd>
@@ -146,35 +152,37 @@
 					</button>
 				</div>
 			{:else}
-				<p class="help">{t.noneSuggested}</p>
+				<p class="help">{only ? t.noneSuggested : t.oneAtATime}</p>
 			{/if}
-			<details>
-				<summary>{t.table}</summary>
-				<div class="scroll">
-					<table>
-						<thead>
-							<tr>
-								<th scope="col">{t.threshold}</th>
-								<th scope="col">{t.aboveRight}</th>
-								<th scope="col">{t.aboveWrong}</th>
-								<th scope="col">{t.belowRight}</th>
-								<th scope="col">{t.belowWrong}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each found.steps as step (step.at)}
+			{#if only}
+				<details>
+					<summary>{t.table}</summary>
+					<div class="scroll">
+						<table>
+							<thead>
 								<tr>
-									<th scope="row">{at(step.at)}</th>
-									<td>{step.above.right}</td>
-									<td>{step.above.wrong}</td>
-									<td>{step.below.right}</td>
-									<td>{step.below.wrong}</td>
+									<th scope="col">{t.threshold}</th>
+									<th scope="col">{t.aboveRight}</th>
+									<th scope="col">{t.aboveWrong}</th>
+									<th scope="col">{t.belowRight}</th>
+									<th scope="col">{t.belowWrong}</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</details>
+							</thead>
+							<tbody>
+								{#each found.steps as step (step.at)}
+									<tr>
+										<th scope="row">{at(step.at)}</th>
+										<td>{step.above.right}</td>
+										<td>{step.above.wrong}</td>
+										<td>{step.below.right}</td>
+										<td>{step.below.wrong}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</details>
+			{/if}
 		{/if}
 
 		<ul class="grid" bind:this={grid} aria-label={t.list}>
@@ -184,8 +192,7 @@
 					{jobId}
 					file={view.sort.files[place]}
 					decided={view.decisions[place]}
-					{question}
-					option={asked.option ?? null}
+					sortedBy={view.sort.criteria}
 					questions={[]}
 					row={undefined}
 					{busy}

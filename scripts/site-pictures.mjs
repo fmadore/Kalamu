@@ -59,6 +59,15 @@ async function priced(page, m) {
 	await Promise.all([estimate.waitFor(), looked]);
 }
 
+/** *Sort and decide*, from its title down. */
+async function sortedPages(page, m) {
+	const main = page.getByRole('main');
+	await main.getByRole('radio', { name: m.decisions.looks.sort.label }).check();
+	const title = main.getByRole('heading', { name: m.decisions.sortTitle, exact: true });
+	await main.getByRole('list', { name: m.decisions.files }).waitFor();
+	await title.evaluate((heading) => heading.scrollIntoView({ block: 'start' }));
+}
+
 /** Each scene: how it is reached (the preview's address, then what is clicked) and, for the
  *  website's, the window's size and the part of it that is shown. `m` is the catalog of the
  *  interface's words, so that a label renamed there is found here too. */
@@ -122,6 +131,36 @@ const SCENES = {
 		async arrange(page, m) {
 			await button(page.getByRole('main'), m.newJob.addFiles).click();
 			await priced(page, m);
+		}
+	},
+	'guide/quick-decision-questions': {
+		at: 'view=prompts',
+		async arrange(page, m) {
+			const main = page.getByRole('main');
+			await main.getByRole('tab', { name: m.questions.tab }).click();
+			await main.getByRole('list').getByRole('button').first().click();
+			await main.getByLabel(m.questions.name, { exact: true }).waitFor();
+		}
+	},
+	'guide/quick-decision-table': {
+		at: 'view=jobs-decision',
+		async arrange(page, m) {
+			const looks = page.getByRole('radiogroup', { name: m.decisions.lookTitle });
+			await looks.evaluate((choice) => choice.scrollIntoView({ block: 'start' }));
+		}
+	},
+	'guide/quick-decision-sort': {
+		at: 'view=jobs-decision&decisionProject',
+		window: [1280, 800],
+		arrange: sortedPages
+	},
+	'guide/quick-decision-several': {
+		at: 'view=jobs-decision&decisionProject',
+		window: [1280, 960],
+		async arrange(page, m) {
+			await sortedPages(page, m);
+			await button(page.getByRole('main'), m.decisions.anotherQuestion).click();
+			await page.getByRole('main').getByText(m.decisions.valueNumbered(2, '')).first().waitFor();
 		}
 	},
 	'guide/empty-project': {

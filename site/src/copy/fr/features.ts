@@ -207,7 +207,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Décision rapide',
-				'Une question fermée, comme <i>Cette page est-elle manuscrite ?</i>, posée à des milliers de fichiers. Chaque réponse vient avec la certitude du modèle, de quoi garder ou écarter beaucoup de fichiers d’un coup.',
+				'Des questions fermées, comme <i>Cette page est-elle manuscrite ?</i>, posées à des milliers de fichiers. Chaque réponse vient avec la certitude du modèle, de quoi garder ou écarter beaucoup de fichiers d’un coup, selon une ou plusieurs questions.',
 				guide('quick-decision')
 			]
 		]

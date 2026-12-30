@@ -29,6 +29,11 @@ mieux](review.md#modeles-d-un-projet). Il s’[enregistre dans un seul fichier](
 - **Ajouter un traitement existant** fait entrer un travail déjà payé. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur
   le projet, ou en cocher plusieurs dans **Tous les traitements** et choisir **Ajouter à un projet…**.
 
+Un document porte le nom de son fichier. Un fichier enregistré depuis un site porte souvent le nom
+de son adresse, comme `burkina-faso-une-attaque-a-djibo.pdf` : son document s’appelle alors *Burkina
+faso une attaque a djibo*. **Renommer**, à côté du titre sur la page du document, lui donne le titre
+que vous voulez.
+
 ### Ajouter ce qui est nouveau
 
 Le dossier que vous avez ajouté continue souvent de grandir : les photographies de la visite suivante, les prochains enregistrements. Quand vous

@@ -44,14 +44,24 @@ Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on the standa
 
 ### More examples
 
-`run --project` says each document left out and the job tied; `run --library` says the volume, the
-fetch's progress and the pages kept:
+`run --project` says each document left out, the job tied and the titles a list gave; `run
+--library` says the volume, the fetch's progress and the pages kept:
 
 ```json
 {"event":"left_out","document":"Interview 9","why":"missing"}
 {"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"titled","project":"…","documents":[{"document":"…","title":"An attack at Djibo"}]}
 {"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
 {"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`decide --dry-run` writes a `file` line for each file, then the `counts`. When the files are sorted
+by several questions, `answers` holds what each question said, `group` where all of them put the
+file, and `criteria` each question with its thresholds and its own counts:
+
+```json
+{"event":"file","group":"check","file":"article-012.txt","path":"…/press/article-012.txt","source":"…","answers":[{"question":"in_five_countries","option":null,"value":0.94,"group":"kept","why":null},{"question":"pilgrimage","option":null,"value":0.52,"group":"check","why":"uncertain"}],"why":"uncertain","decision":null,"by_hand":false}
+{"event":"counts","kept":212,"check":97,"set_aside":491,"together":"every","criteria":[{"question":"in_five_countries","option":null,"keep_at":0.7,"set_aside_below":0.3,"kept":388,"check":41,"set_aside":371},{"question":"pilgrimage","option":null,"keep_at":0.7,"set_aside_below":0.3,"kept":240,"check":133,"set_aside":427}]}
 ```
 
 With `--turn` or `--split-double-pages`, `pages_prepared` says for each file by how many degrees its pages
@@ -139,12 +149,12 @@ a job, `written` from every command that writes a file, and `error` from any com
 
 | Command | Events |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `pages_chosen` with `--pages` or `--bibliography-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, `decision` for a quick decision, and `waiting_for_connection` with `--wait-for-connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `titled`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, plus `project` and `collection` with `--make-project`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` with `--library`, `pages_prepared` with `--turn` or `--split-double-pages`, `pages_chosen` with `--pages` or `--bibliography-pages`, `already_in_job`, `own_result`, `not_read`, `nothing_new` with `--only-new`, `decision` for a quick decision, and `waiting_for_connection` with `--wait-for-connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, and those of `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
-| `decide` | `models_mixed`, `file`, `counts`, `applied` |
-| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
+| `decide` | `models_mixed`, `file`, `counts`, `applied`, `written` |
+| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `written` |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
@@ -160,14 +170,14 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
-| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `paired` |
+| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `titled`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `questions` | `question_set`, `question_set_saved`, `question_set_deleted`, `question_sets_exported`, `question_set_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
-| `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `warning`, `not_read` |
+| `runs` | `run`, `project`, `collection`, `left_out`, `pages_prepared`, `run_started`, `titled`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
+| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `titled`, `warning`, `not_read` |
 | `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like`; with `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
@@ -245,6 +255,24 @@ for box in boxes/*/; do
   esac
 done
 ```
+
+### Thousands of articles screened, the kept ones read {#screen-then-read}
+
+A list of new articles, one a line, is screened by a quick decision for a project, sorted by two of its
+questions, and those kept are read by a pipeline. Nothing is copied by hand but the job's id:
+
+```bash
+kalamu-cli run --task quick_decision --questions "Press" --files-from new-articles.txt \
+    --project press --make-project --collection "December" --out screening
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage \
+    --keep-at 0.7 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage \
+    --keep-at 0.7 --set-aside-below 0.3 --list kept --out kept.txt
+kalamu-cli run -p "Full analysis" --files-from kept.txt --project press
+```
+
+In PowerShell, end a line that goes on with a backtick (`` ` ``) instead of `\`. The first `decide`
+tags the documents and writes the memo; the second only lists.
 
 ### A folder watched from the start of your session
 

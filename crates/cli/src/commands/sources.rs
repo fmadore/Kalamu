@@ -211,14 +211,9 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
     let mut found: Vec<String> = links.map(str::to_string).collect();
     // Resolve relative paths to absolute before storing in SQLite so `resume` from another
     // working directory, `BesideSources`, and the desktop app always find the files.
-    let mut named = Vec::new();
-    for path in files {
-        let path = crate::kept_path(path)?;
-        if !Path::new(&path).exists() {
-            return Err(CliError::NotFound(format!("{path} cannot be found")));
-        }
-        named.push(path);
-    }
+    let named = files.into_iter().map(|path| crate::kept_path(path));
+    let named: Vec<String> = named.collect::<Result<_, _>>()?;
+    all_there(&named)?;
     let given: HashSet<String> = named.iter().cloned().collect();
     let expanded = kalamu_media::expand(named, Some(task));
     if let Some(path) = expanded.paths.iter().find(|p| lost_its_name(p)) {
@@ -233,6 +228,32 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
     }
     found.extend(expanded.paths);
     Ok(found)
+}
+
+/// Refuses files named that are not there, all of them at once: a list may name hundreds.
+pub(crate) fn all_there(named: &[String]) -> Result<(), CliError> {
+    /// How many are named.
+    const NAMED: usize = 10;
+    let gone: Vec<&str> = named
+        .iter()
+        .map(String::as_str)
+        .filter(|path| !Path::new(path).exists())
+        .collect();
+    match gone.as_slice() {
+        [] => Ok(()),
+        [one] => Err(CliError::NotFound(format!("{one} cannot be found"))),
+        many => {
+            let named = many[..many.len().min(NAMED)].join("\n  ");
+            let more = match many.len().saturating_sub(NAMED) {
+                0 => String::new(),
+                n => format!("\n  and {n} more"),
+            };
+            Err(CliError::NotFound(format!(
+                "{} files cannot be found:\n  {named}{more}",
+                many.len()
+            )))
+        }
+    }
 }
 
 /// Each file or link [`found`] gave, links first, with what New job reads of it, its `pages`

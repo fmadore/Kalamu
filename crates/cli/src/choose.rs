@@ -72,7 +72,7 @@ pub fn model<'a>(catalog: &'a Catalog, asked: &str) -> Result<&'a ModelInfo, Cli
     let asked = asked.trim();
     let bare = |name: &str| -> Vec<&ModelInfo> {
         let mut found: Vec<&ModelInfo> = Vec::new();
-        for provider in catalog.models.iter().map(|m| &m.provider) {
+        for provider in catalog.all_models().map(|m| &m.provider) {
             if let Some(m) = catalog.model(provider, name)
                 && !found
                     .iter()
@@ -307,6 +307,19 @@ mod tests {
         let found = model(&with_slash, "Qwen/Qwen2.5-VL-72B-Instruct").unwrap();
         assert_eq!(found.provider.as_str(), "own-test");
         assert_eq!(found.id, "Qwen/Qwen2.5-VL-72B-Instruct");
+    }
+
+    /// A decision model alone on its server is found by its id, as a job model is.
+    #[test]
+    fn a_server_with_nothing_but_a_decision_model_has_it_found() {
+        let mut catalog = Catalog::newest(None);
+        let mut decides = catalog.decision_models[0].clone();
+        decides.0.provider = kalamu_core::ProviderId::new("own-decides");
+        decides.0.id = "sorts-things".into();
+        catalog.decision_models.push(decides);
+        let found = model(&catalog, "sorts-things").unwrap();
+        assert_eq!(found.provider.as_str(), "own-decides");
+        assert!(found.does(Task::QuickDecision));
     }
 
     #[test]

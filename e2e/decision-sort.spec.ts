@@ -1,9 +1,9 @@
 // *Sort and decide* (#494) on a quick decision's job page, against the sample data
 // (`?decision`: three files asked three questions; `&decisionProject` makes them documents of
 // the project *Box 1932*; `&decisionModels` gives the answers from two exact models). The table
-// stays the first way to look; the other sorts the files by one question, splits them at two
-// thresholds moved by the keyboard, filters the files to check, takes Keep or Set aside by hand,
-// and applies the rest after a confirmation, a decision given by hand left unless asked.
+// stays the first way to look; the other sorts the files by one question or several, splits them
+// at two thresholds moved by the keyboard, filters the files to check, takes Keep or Set aside by
+// hand, and applies the rest after a confirmation, a decision given by hand left unless asked.
 
 import { expect, test, type Page } from '@playwright/test';
 import { openView } from './helpers.js';
@@ -148,11 +148,77 @@ test('a decision given by hand is kept by Apply unless asked, after a confirmati
 	await expect(letter.locator('.now')).toHaveText('Kept');
 	const applied = await page.evaluate(() => window.__kalamuDecisionsApplied);
 	expect(applied?.overwrite).toBe(true);
-	expect(applied?.asked).toMatchObject({
-		question: 'handwritten',
-		keep_at: 0.7,
-		set_aside_below: 0.3
+	expect(applied?.asked).toEqual({
+		criteria: [{ question: 'handwritten', option: 'yes', keep_at: 0.7, set_aside_below: 0.3 }],
+		together: 'every'
 	});
+});
+
+test('several questions sort the files together: when every one keeps a file, or when one does', async ({
+	page
+}) => {
+	await sortView(page, '&decisionProject');
+	const more = page.getByRole('button', { name: 'Sort by another question too' });
+	await more.click();
+	// Each question in a box of its own, the one added ready to be changed.
+	const first = page.getByRole('group', { name: 'Question 1' });
+	const second = page.getByRole('group', { name: 'Question 2' });
+	await expect(second.getByLabel('Sort by')).toBeFocused();
+	await expect(second.getByLabel('Sort by')).toHaveValue('kind');
+	await expect(second.getByLabel('Option')).toHaveValue('letter');
+	await expect(first).toContainText('Kept: 2 · To check: 0 · Set aside: 1');
+	await expect(second).toContainText('Kept: 1 · To check: 1 · Set aside: 1');
+	// The register is handwritten, but a page of it was refused, and it may be no letter.
+	await expect(counts(page)).toHaveText('Kept: 1 · To check: 1 · Set aside: 1');
+	await expect(cards(page).locator('.name')).toHaveText([
+		'letter-04.jpg',
+		'register-1932.pdf',
+		'circular-12.jpg'
+	]);
+	await expect(cards(page).first()).toContainText('1. Yes: 0.97');
+	await expect(cards(page).first()).toContainText('2. letter: 0.93');
+	await expect(cards(page).nth(1)).toContainText('Some pages not read');
+
+	// One is enough.
+	await page
+		.getByLabel('Keep a file when')
+		.selectOption({ label: 'at least one question keeps it' });
+	await expect(counts(page)).toHaveText('Kept: 2 · To check: 0 · Set aside: 1');
+
+	// A question already there is not offered again; the first by its no.
+	await expect(second.getByRole('option', { name: 'Is this page handwritten?' })).toBeDisabled();
+	await first.getByLabel('Answer').selectOption({ label: 'No' });
+	await expect(first).toContainText('Kept: 1 · To check: 0 · Set aside: 2');
+	await expect(cards(page).filter({ hasText: 'circular-12.jpg' })).toContainText('1. No: 0.96');
+
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	await page.getByRole('button', { name: 'Apply', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => window.__kalamuDecisionsApplied?.asked))
+		.toEqual({
+			criteria: [
+				{ question: 'handwritten', option: 'no', keep_at: 0.7, set_aside_below: 0.3 },
+				{ question: 'kind', option: 'letter', keep_at: 0.7, set_aside_below: 0.3 }
+			],
+			together: 'any'
+		});
+
+	// Every question of the set, and a choice's other options: then there is no more to add.
+	await more.click();
+	await expect(page.getByRole('group', { name: 'Question 3' })).toContainText('mean levels');
+	await more.click();
+	await more.click();
+	await expect(more).toHaveCount(0);
+	await expect(page.getByRole('group', { name: 'Question 5' }).getByLabel('Sort by')).toBeFocused();
+	for (const n of [5, 4, 3, 1]) {
+		await page.getByRole('button', { name: `Remove question ${n}` }).click();
+		await expect(more).toBeFocused();
+	}
+	// The one left is sorted by alone, at its own thresholds.
+	await expect(page.getByLabel('Sort by')).toHaveValue('kind');
+	await expect(page.getByRole('group', { name: 'Thresholds' })).toBeVisible();
+	await expect(cards(page).first()).toContainText('letter: 0.93');
+	await expect(cards(page).first()).not.toContainText('1.');
 });
 
 test('a changed threshold cannot apply the previous preview', async ({ page }) => {
@@ -219,4 +285,22 @@ test('the thresholds are checked on a sample decided without seeing the model’
 	await expect.poll(() => page.evaluate(() => window.__kalamuDecisionsApplied?.sample)).toBe(50);
 	await page.getByRole('button', { name: 'Back to every file' }).click();
 	await expect(cards(page)).toHaveCount(3);
+});
+
+test('several questions are checked together on the sample, and none is suggested', async ({
+	page
+}) => {
+	await sortView(page, '&decisionProject');
+	await page.getByRole('button', { name: 'Sort by another question too' }).click();
+	await page.getByRole('button', { name: 'Check the thresholds on a sample…' }).click();
+	const sample = page.getByRole('list', { name: 'Files of the sample' }).locator('> li');
+	await expect(sample.locator('.name')).toHaveText(['circular-12.jpg', 'letter-04.jpg']);
+	await expect(page.getByLabel('Accept at most this share wrong')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Keep letter-04.jpg' }).click();
+	await expect(page.getByText('1 of 2 decided', { exact: false })).toBeVisible();
+	await page.getByRole('button', { name: 'Set aside circular-12.jpg' }).click();
+	await expect(page.getByText('None of 1 wrong', { exact: false })).toHaveCount(2);
+	await expect(page.getByText('sort by one question at a time', { exact: false })).toBeVisible();
+	await expect(page.getByText('Every threshold', { exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Use these thresholds' })).toHaveCount(0);
 });

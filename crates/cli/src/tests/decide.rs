@@ -7,17 +7,18 @@ use std::path::PathBuf;
 
 use std::sync::Arc;
 
-use kalamu_core::decision::{Decision, Group, Probabilities, QuestionKind, SortAsked};
+use kalamu_core::decision::{Criterion, Decision, Group, Probabilities, QuestionKind};
 use kalamu_core::{
     ApiKey, JobId, PieceRef, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
     Task, Usage,
 };
 use kalamu_projects::{Decide, Projects, TagDecision, decision_of};
+use serde_json::json;
 
 use super::decisions::QUESTIONS;
-use super::{Folder, OUT, command_line};
+use super::{Folder, OUT, command_line, printed};
 use crate::commands::{self, RunAsked};
-use crate::decide::{self, DecideArgs};
+use crate::decide::{self, DecideArgs, Questions};
 use crate::exit::{CliError, Code};
 use crate::keys::CliKeys;
 use crate::shell::{Shell, Wiring};
@@ -108,7 +109,7 @@ impl Provider for Varied {
 
 /// Three pictures and the harness's PDF, the questions, and a finished job over them.
 struct Sorted {
-    _f: Folder,
+    f: Folder,
     shell: Shell,
     job: JobId,
 }
@@ -150,7 +151,7 @@ impl Sorted {
         let code = commands::run(&shell, asked, OUT).await.unwrap();
         assert_eq!(code, Code::Unfinished);
         let job = shell.engine.jobs().unwrap().remove(0).id;
-        Self { _f: f, shell, job }
+        Self { f, shell, job }
     }
 
     fn projects(&self) -> Projects {
@@ -165,7 +166,7 @@ impl Sorted {
         set_aside_below: f64,
         keep_at: f64,
     ) -> Vec<(String, Group)> {
-        let sort = SortAsked {
+        let sort = Criterion {
             question: question.into(),
             option: option.map(str::to_string),
             keep_at,
@@ -176,23 +177,26 @@ impl Sorted {
             &self.projects(),
             self.job,
             None,
-            &sort,
+            &sort.into(),
             &decided::words("en"),
         )
         .unwrap_or_else(|e| panic!("{e:?}"));
         view.sort
             .files
             .iter()
-            .map(|f| (f.file_name.clone(), f.placed.group))
+            .map(|f| (f.file_name.clone(), f.group))
             .collect()
     }
 
     fn asked(&self, question: &str, set_aside_below: f64, keep_at: f64) -> DecideArgs {
         DecideArgs {
             job: self.job.to_string()[..8].to_string(),
-            question: question.into(),
-            keep_at,
-            set_aside_below,
+            by: Questions {
+                question: vec![question.into()],
+                ..Questions::default()
+            },
+            keep_at: vec![keep_at],
+            set_aside_below: vec![set_aside_below],
             ..DecideArgs::default()
         }
     }
@@ -436,7 +440,7 @@ async fn a_sample_decided_by_hand_checks_the_thresholds_and_is_recorded() {
     assert_eq!(calibrate(&[]).unwrap_err().code(), Code::Usage);
     let project = s.in_project();
     let found = |size: u32| {
-        let sort = SortAsked {
+        let sort = Criterion {
             question: "handwritten".into(),
             option: None,
             keep_at: 0.8,
@@ -447,7 +451,7 @@ async fn a_sample_decided_by_hand_checks_the_thresholds_and_is_recorded() {
             &s.projects(),
             s.job,
             None,
-            &sort,
+            &sort.into(),
             &decided::words("en"),
         )
         .unwrap_or_else(|e| panic!("{e:?}"));
@@ -498,4 +502,244 @@ async fn a_sample_decided_by_hand_checks_the_thresholds_and_is_recorded() {
     );
     // The decisions given by hand are still there, and count again.
     assert_eq!(found(50).measured.decided, 3);
+}
+
+/// One group's files, and those a sample leaves to decide, written to a list another command
+/// reads with `--files-from`.
+#[tokio::test(flavor = "multi_thread")]
+async fn files_are_written_to_a_list_another_command_reads() {
+    let s = Sorted::new().await;
+    s.in_project();
+    let job = s.job.to_string();
+    let to = |name: &str| s.f.dir.path().join(name).display().to_string();
+    let written = async |args: &[&str]| {
+        let (ended, lines) = printed(async { typed(&s.shell, args) }).await;
+        assert_eq!(ended.unwrap(), Code::Done, "{args:?}");
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0]["event"], "written");
+        lines[0]["files"].as_u64().unwrap()
+    };
+    let asked = |command, more: &[&'static str]| {
+        let mut args = vec![command, "--question", "handwritten"];
+        args.extend(more);
+        args
+    };
+    let kept = to("kept.txt");
+    let at = ["--keep-at", "0.5", "--set-aside-below", "0.3"];
+    let mut decide = asked("decide", &at);
+    decide.extend(["--list", "kept", "--out", &kept, &job]);
+    assert_eq!(written(&decide).await, 2);
+    let sample = to("to-decide.txt");
+    let mut calibrate = asked("calibrate", &["--to-decide"]);
+    calibrate.extend(["--out", &sample, &job]);
+    assert_eq!(written(&calibrate).await, 3);
+
+    typed(&s.shell, &["projects", "new", "Kept"]).unwrap();
+    let (ended, lines) = printed(async {
+        typed(
+            &s.shell,
+            &["projects", "add", "kept", "--files-from", &kept],
+        )
+    })
+    .await;
+    assert_eq!(ended.unwrap(), Code::Done);
+    let added: Vec<_> = lines
+        .iter()
+        .filter(|l| l["event"] == "document")
+        .map(|l| l["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(added, ["high.png", "middle.png"], "{lines:?}");
+}
+
+/// Two questions in one sort: a file is kept when both keep it, or, with `--any`, when either
+/// does; each has its thresholds, and a yes or no can be sorted by its no.
+#[tokio::test(flavor = "multi_thread")]
+async fn several_questions_sort_the_files_together() {
+    let s = Sorted::new().await;
+    let job = s.job.to_string();
+    let lines = async |more: &[&str]| {
+        let mut args = vec!["decide", &job[..8]];
+        args.extend(more);
+        let (ended, lines) = printed(async { typed(&s.shell, &args) }).await;
+        assert_eq!(ended.unwrap(), Code::Done, "{args:?}");
+        lines
+    };
+    let groups = |lines: &[serde_json::Value]| -> Vec<(String, String)> {
+        let files = lines.iter().filter(|l| l["event"] == "file");
+        let said = |l: &serde_json::Value, of: &str| l[of].as_str().unwrap().to_string();
+        files.map(|l| (said(l, "file"), said(l, "group"))).collect()
+    };
+    let named = |given: &[(&str, &str)]| -> Vec<(String, String)> {
+        given
+            .iter()
+            .map(|(f, g)| (f.to_string(), g.to_string()))
+            .collect()
+    };
+    // `middle.png` is a letter for one, and half handwritten.
+    let both = [
+        "--question",
+        "handwritten",
+        "--question",
+        "kind=letter",
+        "--set-aside-below",
+        "0.3",
+        "--dry-run",
+        "--keep-at",
+        "0.8",
+        "--keep-at",
+        "0.5",
+    ];
+    let every = lines(&both).await;
+    assert_eq!(
+        groups(&every),
+        named(&[
+            ("high.png", "kept"),
+            ("middle.png", "check"),
+            ("letter.pdf", "set_aside"),
+            ("refused.png", "check"),
+        ])
+    );
+    let middle = every.iter().find(|l| l["file"] == "middle.png").unwrap();
+    assert_eq!(middle["why"], "uncertain");
+    assert!(middle.get("value").is_none(), "one value for each question");
+    let answers = middle["answers"].as_array().unwrap();
+    assert_eq!(answers[0]["group"], "check");
+    assert_eq!(answers[1]["question"], "kind");
+    assert_eq!(answers[1]["option"], "letter");
+    assert_eq!(
+        (&answers[1]["value"], &answers[1]["group"]),
+        (&0.5.into(), &"kept".into())
+    );
+    let counts = every.last().unwrap();
+    assert_eq!((&counts["kept"], &counts["check"]), (&1.into(), &2.into()));
+    assert_eq!(counts["together"], "every");
+    assert_eq!(counts["criteria"][1]["keep_at"], 0.5);
+    assert_eq!(counts["criteria"][1]["kept"], 2);
+    assert!(counts.get("keep_at").is_none());
+
+    // The yes of a yes or no is what is measured when nothing is named.
+    let mut either = both.to_vec();
+    either[1] = "handwritten=yes";
+    either.push("--any");
+    let any = lines(&either).await;
+    assert_eq!(any.last().unwrap()["kept"], 2);
+    assert_eq!(any.last().unwrap()["together"], "any");
+    assert_eq!(any.last().unwrap()["criteria"][0]["option"], json!(null));
+
+    // Not handwritten, and barely legible.
+    let printed = lines(&[
+        "--question",
+        "handwritten=no",
+        "--question",
+        "legible",
+        "--keep-at",
+        "0.8",
+        "--keep-at",
+        "1",
+        "--set-aside-below",
+        "0.5",
+        "--set-aside-below",
+        "1",
+        "--list",
+        "kept",
+    ])
+    .await;
+    assert_eq!(groups(&printed), named(&[("letter.pdf", "kept")]));
+
+    // Given to the documents, and recorded question by question.
+    let project = s.in_project();
+    lines(
+        &both
+            .iter()
+            .copied()
+            .filter(|a| *a != "--dry-run")
+            .collect::<Vec<_>>(),
+    )
+    .await;
+    let given = s.decisions(project);
+    let of = |name: &str| given.iter().find(|(n, _)| n == name).unwrap().1;
+    assert_eq!(of("high.png"), Some(TagDecision::Keep));
+    assert_eq!(of("middle.png"), None);
+    assert_eq!(of("letter.pdf"), Some(TagDecision::SetAside));
+    let memo = s.projects().memos(project, None).unwrap().remove(0);
+    assert!(
+        memo.title.starts_with("Quick decision (2 questions): "),
+        "{}",
+        memo.title
+    );
+    assert!(
+        memo.body.contains("Option measured: letter"),
+        "{}",
+        memo.body
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn several_questions_are_refused_with_what_to_type_instead() {
+    let s = Sorted::new().await;
+    let job = s.job.to_string();
+    let refused = |more: &[&str]| {
+        let mut args = vec!["decide", &job[..8]];
+        args.extend(more);
+        let refused = typed(&s.shell, &args).unwrap_err();
+        assert_eq!(refused.code(), Code::Usage, "{args:?}: {refused}");
+        refused.to_string()
+    };
+    let two = ["--question", "handwritten", "--question", "kind=letter"];
+    let at = |keep: &[&str]| {
+        let mut args = two.to_vec();
+        args.extend(["--set-aside-below", "0.3"]);
+        for keep in keep {
+            args.extend(["--keep-at", keep]);
+        }
+        args.iter().map(|a| a.to_string()).collect::<Vec<_>>()
+    };
+    let said = |args: Vec<String>| refused(&args.iter().map(String::as_str).collect::<Vec<_>>());
+    let three = said(at(&["0.8", "0.7", "0.6"]));
+    assert!(
+        three.contains("--keep-at is given 3 times for 2 questions"),
+        "{three}"
+    );
+    let mut option = at(&["0.8"]);
+    option.extend(["--option".into(), "letter".into()]);
+    assert!(said(option).contains("--question KEY=OPTION"));
+    let twice = refused(&[
+        "--question",
+        "handwritten",
+        "--question",
+        "handwritten=yes",
+        "--keep-at",
+        "0.8",
+        "--set-aside-below",
+        "0.3",
+    ]);
+    assert!(twice.contains("twice"), "{twice}");
+
+    // A sample needs thresholds to check when there are several questions, then says what they
+    // get right together, without suggesting any.
+    let mut calibrate = vec!["calibrate", &job[..8]];
+    calibrate.extend(two);
+    let none = typed(&s.shell, &calibrate).unwrap_err();
+    assert!(
+        none.to_string().contains("one question at a time"),
+        "{none}"
+    );
+    s.in_project();
+    for (decision, files) in [("keep", "high"), ("set-aside", "letter")] {
+        typed(
+            &s.shell,
+            &["projects", "decide", "box 1932", decision, files],
+        )
+        .unwrap();
+    }
+    calibrate.extend(["--keep-at", "0.8", "--set-aside-below", "0.3"]);
+    let (ended, lines) = printed(async { typed(&s.shell, &calibrate) }).await;
+    assert_eq!(ended.unwrap(), Code::Done);
+    let events: Vec<_> = lines.iter().map(|l| l["event"].as_str().unwrap()).collect();
+    assert!(!events.contains(&"threshold_step") && !events.contains(&"thresholds_suggested"));
+    let measured = lines.last().unwrap();
+    assert_eq!(measured["event"], "thresholds_measured");
+    assert_eq!(measured["measured"]["kept"]["right"], 1);
+    assert_eq!(measured["measured"]["set_aside"]["right"], 1);
+    assert_eq!(measured["criteria"].as_array().unwrap().len(), 2);
 }

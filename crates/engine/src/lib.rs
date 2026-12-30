@@ -115,8 +115,8 @@ pub use cross_interview::{
     ThemeSynthesisRequest, ThemeSynthesisResult,
 };
 pub use decisions::{
-    Calibration, DecisionSort, DecisionTable, SetupDecisions, SortedFile, SourceDecisions,
-    exact_model,
+    Calibration, DecisionSort, DecisionTable, SetupDecisions, SortedBy, SortedFile,
+    SourceDecisions, exact_model,
 };
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};

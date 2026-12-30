@@ -2,7 +2,7 @@
 //! back in the project's view, and given to many when a quick decision is applied, which
 //! records how and never overwrites a decision given by hand unless asked.
 
-use kalamu_core::decision::{Group, GroupCounts};
+use kalamu_core::decision::{Group, GroupCounts, Together};
 use kalamu_core::{DocumentId, JobId, MemoTarget};
 
 use super::*;
@@ -17,12 +17,15 @@ fn record(job_id: JobId) -> SortRecord {
         job_id,
         job_name: "Box 1932".into(),
         question_set: "Archive pages".into(),
-        question_key: "handwritten".into(),
-        question_text: "Is this page handwritten?".into(),
-        option: None,
-        levels: None,
-        keep_at: 0.8,
-        set_aside_below: 0.3,
+        by: vec![RecordedQuestion {
+            key: "handwritten".into(),
+            text: "Is this page handwritten?".into(),
+            option: None,
+            levels: None,
+            keep_at: 0.8,
+            set_aside_below: 0.3,
+        }],
+        together: Together::Every,
         counts: GroupCounts {
             kept: 1,
             check: 2,
@@ -286,4 +289,67 @@ fn an_applied_decision_confirmed_by_hand_is_a_decision_by_hand() {
     let applied = apply([Group::SetAside, Group::Kept]);
     assert_eq!((applied.left_by_hand, applied.kept), (1, 1));
     assert_eq!(by_hand().into_iter().collect::<Vec<_>>(), docs[..1]);
+}
+
+/// Several questions: each with what it measured and its thresholds, and what they said together.
+#[test]
+fn a_record_of_several_questions_says_each_and_how_they_were_taken_together() {
+    let f = fixture();
+    let p = f.projects.create("Archives", "").unwrap().id;
+    let docs = f
+        .projects
+        .add_documents(p, vec![f.file("a.pdf", "a")], None)
+        .unwrap();
+    let mut both = record(JobId::new());
+    both.by.push(RecordedQuestion {
+        key: "sport".into(),
+        text: "Is this page about sport?".into(),
+        option: Some("no".into()),
+        levels: None,
+        keep_at: 0.6,
+        set_aside_below: 0.5,
+    });
+    both.by.push(RecordedQuestion {
+        key: "legible".into(),
+        text: "How legible is this page?".into(),
+        option: None,
+        levels: Some(3),
+        keep_at: 2.0,
+        set_aside_below: 1.5,
+    });
+    let apply = |record: &SortRecord| {
+        f.projects
+            .apply_sort(p, record, &placed(&docs, &[Group::Kept]), &words(true))
+            .unwrap();
+        f.projects.memos(p, None).unwrap()
+    };
+    let memos = apply(&both);
+    assert_eq!(
+        memos[0].title,
+        "Quick decision (3 questions): Is this page handwritten?"
+    );
+    let said = "Sorted by 3 questions together: kept when every one keeps a file, set aside as \
+                soon as one sets it aside\n\
+                1. Is this page handwritten? (handwritten)\n   \
+                Measured by: the probability of yes (for a file of several pages, its page most \
+                likely to say yes)\n   \
+                Kept at or above: 0.80\n   \
+                Set aside below: 0.30\n\
+                2. Is this page about sport? (sport)\n   \
+                Option measured: no\n   \
+                Measured by: the probability of no (for a file of several pages, that no page \
+                says yes)\n   \
+                Kept at or above: 0.60\n   \
+                Set aside below: 0.50\n\
+                3. How legible is this page? (legible)\n   \
+                Measured by: the mean level\n   \
+                Kept at or above: level 2.0 of 3\n   \
+                Set aside below: level 1.5 of 3\n\
+                Every file of the job";
+    assert!(memos[0].body.contains(said), "{}", memos[0].body);
+
+    both.together = Together::Any;
+    let any = apply(&both);
+    let said = "kept as soon as one keeps a file, set aside when every one sets it aside";
+    assert!(any.iter().any(|memo| memo.body.contains(said)));
 }

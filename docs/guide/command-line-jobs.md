@@ -26,7 +26,11 @@ kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
 - `--pipeline-file <FILE>`: run straight from an exported pipeline JSON file (as `pipelines export`
   writes) without adding it to your saved pipelines library.
 - `--like <JOB>`: read the files as this job read its own ([below](#like-an-earlier-job)).
-- `--name <NAME>`: the job's name; by default the pipeline's, or with `--like` its first file's or its folder's.
+- `--files-from <LIST>`: read the files listed in a text file too ([below](#files-from-a-list)).
+- `--project <PROJECT>`: tie the job to a project, whose documents the files become
+  ([below](#files-for-a-project)). Without files, read [the project's own documents](#a-projects-documents---project).
+- `--name <NAME>`: the job's name; by default the pipeline's, or with `--like` its first file's, its
+  folder's or its list's.
 - `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says
   (beside the files read, or the pipeline's own folder).
 - `--ceiling <USD>`: the most the job may spend, in US dollars, above zero; **Stop a job at (USD)**
@@ -47,8 +51,8 @@ the ceiling holds for the whole job. Each model's files are named after its labe
 Give files, folders, or both. A folder is read as **New job** reads one dropped on it: walked eight
 levels deep, each folder's files in order (`page-2` before `page-10`), without macOS's `._`
 metadata files. A file or folder that gives the task nothing to read is set aside and named, and the
-job goes on with the rest; when nothing is left, nothing is made (exit `2`). A path that does not
-exist (exit `8`) or a file that cannot be read stops `run` before any job is made.
+job goes on with the rest; when nothing is left, nothing is made (exit `2`). Paths that do not
+exist, named together (exit `8`), or a file that cannot be read stop `run` before any job is made.
 
 To read a folder or list of images as one naturally ordered multi-page document (as **Read as one
 document** in **New job**), pass `--as-one-document` (with optional `--document-name <NAME>` and
@@ -71,6 +75,31 @@ kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 # bash or zsh on macOS and Linux
 kalamu-cli run -p Letters --out results scans/*.pdf
 ```
+
+### Files listed in a file (`--files-from`) {#files-from-a-list}
+
+Windows takes about 32,000 characters in one command, which a few hundred files fill. Write longer
+choices in a text file, one file a line, and give the list with `--files-from`, alone or beside
+other files:
+
+```bash
+kalamu-cli run --task quick_decision --questions "Press" --files-from new-articles.txt
+kalamu-cli projects add press --files-from new-articles.txt
+```
+
+- A line is a file, a folder or a YouTube link, as you would type it. One that is not a whole path
+  is looked for from the folder you are in. Blank lines, and quotation marks around a line, are
+  passed over.
+- A tab after a file, then a title, names its document when the files go to a project
+  ([below](#files-for-a-project)). A spreadsheet of two columns saved as *Text (Tab delimited)* is
+  such a list.
+- `-` reads the list from the standard input, as another command prints it.
+- The list may be in UTF-8, in UTF-16 as Windows PowerShell writes it, or in Windows-1252 as Excel does.
+- A job made without a pipeline is named after the list.
+
+`projects add`, `runs start`, `transcripts check` and `transcripts import` take `--files-from` too.
+[`decide --list`](#keeping-and-setting-aside-at-a-threshold-decide) writes such a list of the files
+a quick decision keeps.
 
 ### Sideways images and double pages (`--turn`, `--split-double-pages`) {#sideways-and-double-pages}
 
@@ -216,8 +245,31 @@ kalamu-cli run -p Letters --project interviews --document "Interview 3" --docume
 
 Each document is read from its original, where it was added. A document whose file is no longer
 there ([`projects find-originals`](command-line-projects.md#a-project-as-one-file) looks for it)
-and a YouTube video (run it by its link) are left out and named. `--project` takes the place of
-files, `--text-of` and `--library`.
+and a YouTube video (run it by its link) are left out and named. `--project` cannot be given with
+`--text-of` or `--library`.
+
+### Files for a project (`--project` with files) {#files-for-a-project}
+
+Name files and a project, and one command does what took three: the files become documents of the
+project, and the job is tied to them.
+
+```bash
+kalamu-cli run -p Letters --project "Box 12" --make-project scans
+kalamu-cli run -p Letters --project press --collection "December" --files-from new-articles.txt
+```
+
+- `--make-project`: make the project when none has that name, and the collection named by
+  `--collection` too. Without it a name that is not found is refused (exit `8`), so that a slip of the
+  keyboard makes no second project.
+- A file that is already a document of the project is not added again: the job is tied to that document.
+- A document is called after its file. When the name was made from a web address, as in
+  `burkina-faso-une-attaque-a-djibo.pdf`, its words become the title: *Burkina faso une attaque a
+  djibo*. To choose the titles yourself, write them in [the list](#files-from-a-list). A title you
+  gave in Kalamu is never replaced.
+- Nothing is made when the job is not: with `--dry-run`, without your consent, or for a project kept
+  on this computer when the job would send its files (exit `5`).
+
+`runs start` takes the same options.
 
 ### A volume from a digital library (`library`, `--library`)
 
@@ -317,27 +369,30 @@ kalamu-cli run --task quick_decision --questions "Archive pages" --model own-1a2
 ### Keeping and setting aside at a threshold (`decide`)
 
 `decide <JOB>` is **Sort and decide** on a finished quick decision's page
-([Quick decision](quick-decision.md#sorting-and-deciding)): the files sorted by one question, kept
-at or above one threshold, set aside below another, the rest left to check.
+([Quick decision](quick-decision.md#sorting-and-deciding)): the files sorted by one question or
+several, kept at or above one threshold, set aside below another, the rest left to check.
 
 ```bash
 kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3 --dry-run
-kalamu-cli decide 3f2a91c0 --question kind --option letter --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question kind=letter --keep-at 0.8 --set-aside-below 0.3
 kalamu-cli decide 3f2a91c0 --question legible --keep-at 2.5 --set-aside-below 1.5 --list check
-kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept > kept.txt
+kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.8 --list kept --out kept.txt
 ```
 
-- `--question <KEY>` names the question by its key, as the question set writes it; `--option <ID>`
-  the option of a choice whose probability counts. For a yes or no, a file of several pages is
+- `--question <KEY>` names the question by its key, as the question set writes it. `--question
+  KEY=OPTION` measures one option of a choice, by its probability; `--question KEY=no` the *no* of a
+  yes or no, to keep the files the answer excludes. For a yes or no, a file of several pages is
   measured by its page most likely to say yes; for a scale, the thresholds are mean levels, from 1
   to the number of levels. Thresholds out of range or crossed are refused, with exit code 2.
+- [Several questions](#several-questions-at-once) sort the files together.
 - A file with no answer, every page refused or failed, is always left to check; so is a file with a
   page not read, unless its yes already reaches `--keep-at`.
 - `--dry-run` prints the three counts (*Kept: 812 · To check: 97 · Set aside: 3,104*) and tags
   nothing; with `--json`, a `file` line for each file with its value, its group and the decision
   its document carries, then a `counts` line.
 - `--list kept`, `check` or `set-aside` prints one group's files, one path a line, and tags
-  nothing: pipe the kept files into another `run`. Once they are tagged,
+  nothing. `--out <FILE>` writes them to a file, which `run --files-from` reads
+  ([an example](command-line-scripts.md#screen-then-read)). Once they are tagged,
   [`projects continue`](command-line-projects.md#continue) gives them to a pipeline and records what
   went on.
 - Without them, the kept files' documents are tagged *Kept* and the set-aside ones *Set aside*, in
@@ -352,6 +407,24 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   the thresholds (see `calibrate` below).
 - Nothing is sent and nothing is spent.
 
+### Several questions at once {#several-questions-at-once}
+
+Repeat `--question` to sort by several, as **Sort by another question too** does: here the articles
+set in one of five countries that also speak of a pilgrimage.
+
+```bash
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage --keep-at 0.7 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question kind=letter --question kind=telegram --any --keep-at 0.7 --set-aside-below 0.3
+```
+
+- A file is kept when every question keeps it, and set aside as soon as one sets it aside. With
+  `--any`, it is kept as soon as one keeps it, and set aside when every one does. Otherwise it is
+  left to check.
+- Give each threshold once for all the questions, or once for each in their order:
+  `--keep-at 0.7 --keep-at 2.5`.
+- The counts are said for each question alone, then for all of them. The memo and `--json` hold them
+  too, each question with its thresholds.
+
 ### Checking the thresholds on a sample (`calibrate`)
 
 `calibrate <JOB> --question <KEY>` is **Check the thresholds on a sample…**
@@ -359,7 +432,7 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
 decide, reads the decisions you gave them by hand, and says what each threshold gets right.
 
 ```bash
-kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide > decide-these.txt
+kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide --out decide-these.txt
 kalamu-cli projects decide letters keep "Letter 12"                       # then each of the others
 kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
 kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
@@ -369,6 +442,8 @@ kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-b
   you have not decided yet, one path a line. The model's answers are not shown with them.
 - `--most-wrong <PERCENT>` is the share of wrong files the suggested thresholds may leave (5 by
   default); `--keep-at` with `--set-aside-below` says what two thresholds of yours get right.
+- With [several questions](#several-questions-at-once), give your thresholds: the sample says what
+  they get right together. To have thresholds suggested, name one question at a time.
 - It tags nothing, sends nothing and costs nothing; `decide` applies the thresholds.
 
 ### A finished job's text (`--text-of`)

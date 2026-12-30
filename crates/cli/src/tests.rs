@@ -44,6 +44,7 @@ mod ipc;
 mod job_commands;
 mod keys;
 mod library;
+mod listed;
 mod matrix;
 mod new_files;
 mod new_job;

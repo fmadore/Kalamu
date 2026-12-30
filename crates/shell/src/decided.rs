@@ -10,7 +10,9 @@
 use kalamu_core::decision::{CalibrationAsked, QuestionKind, SortAsked};
 use kalamu_core::{DocumentId, JobId, ProjectError, ProjectId, SetupId, SourceId};
 use kalamu_engine::{Calibration, DecisionSort, Engine, EngineError};
-use kalamu_projects::{DecisionWords, FilePlaced, Projects, SortApplied, SortRecord, TagDecision};
+use kalamu_projects::{
+    DecisionWords, FilePlaced, Projects, RecordedQuestion, SortApplied, SortRecord, TagDecision,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -258,15 +260,22 @@ pub fn apply(
         job_id: job,
         job_name: name,
         question_set: sort.question_set.clone(),
-        question_key: sort.question.key.clone(),
-        question_text: sort.question.instructions.clone(),
-        option: sort.option.clone(),
-        levels: match &sort.question.kind {
-            QuestionKind::Scale { levels } => Some(levels.len()),
-            _ => None,
-        },
-        keep_at: sort.keep_at,
-        set_aside_below: sort.set_aside_below,
+        by: sort
+            .criteria
+            .iter()
+            .map(|by| RecordedQuestion {
+                key: by.question.key.clone(),
+                text: by.question.instructions.clone(),
+                option: by.option.clone(),
+                levels: match &by.question.kind {
+                    QuestionKind::Scale { levels } => Some(levels.len()),
+                    _ => None,
+                },
+                keep_at: by.keep_at,
+                set_aside_below: by.set_aside_below,
+            })
+            .collect(),
+        together: sort.together,
         counts: sort.counts,
         models: sort.models.clone(),
         overwrite_by_hand: choices.overwrite_by_hand,
@@ -286,7 +295,7 @@ pub fn apply(
                     .map(|d| FilePlaced {
                         document: *d,
                         file_name: file.file_name.clone(),
-                        group: file.placed.group,
+                        group: file.group,
                     })
             })
             .collect();

@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import type { Group } from './bindings/Group.js';
 import type { Question } from './bindings/Question.js';
 import type { SortedFile } from './bindings/SortedFile.js';
 import {
+	answersOf,
 	count,
 	firstLine,
+	freeAnswer,
 	moved,
+	nextQuestion,
 	roundTo,
 	shownPlaces,
+	sortAsked,
+	startedAgain,
 	startingThresholds,
+	startQuestion,
 	thresholdRange,
 	thresholdText,
-	valueText
+	valueText,
+	type SortQuestion
 } from './decisionSort.js';
 import { en } from './i18n/en/index.js';
 import type { Messages } from './i18n/index.js';
@@ -39,13 +47,14 @@ const scale: Question = {
 	kind: { type: 'scale', levels: ['Illegible', 'Hard to read', 'Easy to read'] }
 };
 
-function file(value: number | null, group: SortedFile['placed']['group']): SortedFile {
+function file(value: number | null, group: Group): SortedFile {
 	return {
 		source_id: `s-${value}`,
 		file_name: 'letter-04.jpg',
 		path: 'letter-04.jpg',
 		kind: 'image',
-		placed: { value, group },
+		group,
+		by: [{ value, group }],
 		piece: 0,
 		complete: true
 	};
@@ -76,12 +85,81 @@ describe('the thresholds', () => {
 	});
 });
 
+describe('the questions sorted by', () => {
+	const questions = [yesNo, choice, scale];
+	const by = (question: Question, others: SortQuestion[], id: number): SortQuestion => {
+		const started = startQuestion(question, others, id);
+		if (!started) throw new Error(`nothing of ${question.key} left`);
+		return started;
+	};
+
+	it('are measured by an option, by a yes or a no, or by a scale’s level', () => {
+		expect(answersOf(choice)).toEqual(['letter', 'report']);
+		expect(answersOf(yesNo)).toEqual(['yes', 'no']);
+		expect(answersOf(scale)).toEqual([]);
+		expect(by(yesNo, [], 1)).toEqual({
+			id: 1,
+			key: 'handwritten',
+			answer: 'yes',
+			lower: 0.3,
+			upper: 0.7
+		});
+		expect(by(scale, [], 1).answer).toBeNull();
+	});
+
+	it('are never the same answer twice', () => {
+		const letter = by(choice, [], 1);
+		expect(letter.answer).toBe('letter');
+		expect(freeAnswer(choice, [letter])).toBe('report');
+		const both = [letter, by(choice, [letter], 2)];
+		expect(freeAnswer(choice, both)).toBeUndefined();
+		expect(startQuestion(choice, both, 3)).toBeUndefined();
+		// The no of a yes or no already asked would only undo it.
+		expect(freeAnswer(yesNo, [by(yesNo, [], 1)])).toBeUndefined();
+		expect(freeAnswer(scale, [by(scale, [], 1)])).toBeUndefined();
+	});
+
+	it('are added in the set’s order, a choice’s other options last', () => {
+		const held: SortQuestion[] = [];
+		const added: string[] = [];
+		for (let next = nextQuestion(questions, held); next; next = nextQuestion(questions, held)) {
+			held.push(by(next, held, held.length));
+			added.push(`${next.key}=${held.at(-1)?.answer ?? ''}`);
+		}
+		expect(added).toEqual(['handwritten=yes', 'kind=letter', 'legible=', 'kind=report']);
+	});
+
+	it('are asked of Rust with their answers and thresholds', () => {
+		const no = { ...by(yesNo, [], 1), answer: 'no', lower: 0.2, upper: 0.9 };
+		expect(sortAsked([no, by(scale, [no], 2)], 'any')).toEqual({
+			criteria: [
+				{ question: 'handwritten', option: 'no', keep_at: 0.9, set_aside_below: 0.2 },
+				{ question: 'legible', keep_at: 2.4, set_aside_below: 1.6 }
+			],
+			together: 'any'
+		});
+	});
+
+	it('start again from their thresholds for another model’s answers', () => {
+		const held = [
+			{ ...by(choice, [], 1), answer: 'report', lower: 0.1, upper: 0.2 },
+			by(scale, [], 2)
+		];
+		expect(startedAgain([yesNo, choice], held)).toEqual([
+			{ id: 1, key: 'kind', answer: 'report', lower: 0.3, upper: 0.7 }
+		]);
+		expect(startedAgain([yesNo], held).map((h) => h.key)).toEqual(['handwritten']);
+		expect(startedAgain([], held)).toEqual([]);
+	});
+});
+
 describe('a file’s card', () => {
 	it('says what its number measures', () => {
-		expect(valueText(file(0.93, 'kept'), yesNo, null, m)).toBe('Yes: 0.93');
-		expect(valueText(file(0.4, 'check'), choice, 'letter', m)).toBe('letter: 0.40');
-		expect(valueText(file(2.4, 'check'), scale, null, m)).toBe('Mean level 2.4');
-		expect(valueText(file(null, 'check'), yesNo, null, m)).toBe('No answer');
+		expect(valueText(0.93, { question: yesNo }, m)).toBe('Yes: 0.93');
+		expect(valueText(0.93, { question: yesNo, option: 'no' }, m)).toBe('No: 0.93');
+		expect(valueText(0.4, { question: choice, option: 'letter' }, m)).toBe('letter: 0.40');
+		expect(valueText(2.4, { question: scale }, m)).toBe('Mean level 2.4');
+		expect(valueText(null, { question: yesNo }, m)).toBe('No answer');
 	});
 
 	it('is shown by the filter of its group', () => {

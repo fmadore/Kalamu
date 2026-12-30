@@ -45,14 +45,24 @@ Donnez `RUST_LOG=warn` (ou `RUST_LOG=info`) pour afficher plus de diagnostics su
 
 ### D’autres exemples {#autres-exemples}
 
-`run --project` dit chaque document laissé de côté et le traitement lié ; `run --library` dit le
-volume, l’avancement du téléchargement et les pages gardées :
+`run --project` dit chaque document laissé de côté, le traitement lié et les titres que donne une
+liste ; `run --library` dit le volume, l’avancement du téléchargement et les pages gardées :
 
 ```json
 {"event":"left_out","document":"Entretien 9","why":"missing"}
 {"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"titled","project":"…","documents":[{"document":"…","title":"Une attaque à Djibo"}]}
 {"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
 {"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`decide --dry-run` écrit une ligne `file` par fichier, puis les nombres (`counts`). Quand plusieurs
+questions trient les fichiers, `answers` porte ce que chacune a dit, `group` où toutes ensemble
+placent le fichier, et `criteria` chaque question avec ses seuils et ses propres nombres :
+
+```json
+{"event":"file","group":"check","file":"article-012.txt","path":"…/presse/article-012.txt","source":"…","answers":[{"question":"in_five_countries","option":null,"value":0.94,"group":"kept","why":null},{"question":"pilgrimage","option":null,"value":0.52,"group":"check","why":"uncertain"}],"why":"uncertain","decision":null,"by_hand":false}
+{"event":"counts","kept":212,"check":97,"set_aside":491,"together":"every","criteria":[{"question":"in_five_countries","option":null,"keep_at":0.7,"set_aside_below":0.3,"kept":388,"check":41,"set_aside":371},{"question":"pilgrimage","option":null,"keep_at":0.7,"set_aside_below":0.3,"kept":240,"check":133,"set_aside":427}]}
 ```
 
 Avec `--turn` ou `--split-double-pages`, `pages_prepared` dit pour chaque fichier de combien de degrés ses
@@ -142,12 +152,12 @@ commande qui échoue.
 
 | Commande | Événements |
 | --- | --- |
-| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--pages` ou `--bibliography-pages`, `pages_chosen`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, pour une décision rapide, `decision`, et avec `--wait-for-connection`, `waiting_for_connection` |
+| `run` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `titled`, `estimate`, `job_created`, `progress`, `job_finished`, `not_written`, puis avec `--make-project`, `project` et `collection`, avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread`, avec `--turn` ou `--split-double-pages`, `pages_prepared`, avec `--pages` ou `--bibliography-pages`, `pages_chosen`, avec `--only-new`, `already_in_job`, `own_result`, `not_read`, `nothing_new`, pour une décision rapide, `decision`, et avec `--wait-for-connection`, `waiting_for_connection` |
 | `watch` | `watching`, `folder_gone`, `folder_back`, `waiting_for_kalamu`, `watch_ended`, et ceux de `run --only-new --wait-for-connection` |
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, avec `--wait-for-connection`, `waiting_for_connection`, ainsi que `step_started` et `run_ended` pour l’exécution d’une chaîne |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
-| `decide` | `models_mixed`, `file`, `counts`, `applied` |
-| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested` |
+| `decide` | `models_mixed`, `file`, `counts`, `applied`, `written` |
+| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `written` |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |
@@ -163,14 +173,14 @@ commande qui échoue.
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
-| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `paired` |
+| `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `titled`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
 | `questions` | `question_set`, `question_set_saved`, `question_set_deleted`, `question_sets_exported`, `question_set_imported` |
 | `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
-| `runs` | `run`, `pages_prepared`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
-| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `warning`, `not_read` |
+| `runs` | `run`, `project`, `collection`, `left_out`, `pages_prepared`, `run_started`, `titled`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
+| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `decided`, `titled`, `warning`, `not_read` |
 | `projects new-files` | `project_folder`, `new_file`, `nothing_new`, `read_like` ; avec `add`, `document`, `not_read`, `warning` |
 | `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
 | `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `left_out`, `written` |
@@ -249,6 +259,25 @@ for carton in cartons/*/; do
   esac
 done
 ```
+
+### Des milliers d’articles triés, puis ceux gardés lus {#trier-puis-lire}
+
+Une liste de nouveaux articles, un par ligne, est triée par une décision rapide pour un projet,
+selon deux de ses questions, puis ceux qui sont gardés sont lus par une configuration. Rien n’est
+recopié à la main, sauf l’identifiant du traitement :
+
+```bash
+kalamu-cli run --task quick_decision --questions "Presse" --files-from nouveaux-articles.txt \
+    --project presse --make-project --collection "Décembre" --out tri
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage \
+    --keep-at 0.7 --set-aside-below 0.3
+kalamu-cli decide 3f2a91c0 --question in_five_countries --question pilgrimage \
+    --keep-at 0.7 --set-aside-below 0.3 --list kept --out gardes.txt
+kalamu-cli run -p "Analyse complète" --files-from gardes.txt --project presse
+```
+
+En PowerShell, finissez une ligne qui continue par un accent grave (`` ` ``) au lieu de `\`. Le premier
+`decide` étiquette les documents et écrit le mémo ; le second ne fait que lister.
 
 ### Un dossier surveillé dès l’ouverture de la session {#surveille-des-louverture}
 

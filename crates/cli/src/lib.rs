@@ -24,6 +24,7 @@ pub mod ipc;
 mod jobs;
 mod keys;
 mod library;
+mod listed;
 mod offline;
 mod ollama;
 mod output;
@@ -161,10 +162,11 @@ enum Command {
         #[arg(long)]
         replace: bool,
     },
-    /// List the models Kalamu offers, your servers' among them, with their reasoning levels.
+    /// List the models Kalamu offers, your servers' among them, with their reasoning levels, or
+    /// the resolutions a decision model reads pages at.
     Models {
-        /// Only those for this task (text_extraction, audio_transcription, analysis…); the
-        /// level a job of it starts at is starred.
+        /// Only those for this task (text_extraction, audio_transcription, analysis,
+        /// quick_decision…); the level a job of it starts at is starred.
         #[arg(long)]
         task: Option<String>,
         /// Check Kalamu's repository for an updated model list first, and keep it when newer.
@@ -455,7 +457,12 @@ fn side_effects(command: &Command) -> ipc::Changed {
             Command::Transcripts(asked) => asked.changes_jobs(),
             _ => false,
         },
-        projects: matches!(command, Command::Projects(asked) if asked.changes_list()),
+        projects: match command {
+            Command::Projects(asked) => asked.changes_list(),
+            Command::Run(asked) => asked.makes_project(),
+            Command::Runs(asked) => asked.makes_project(),
+            _ => false,
+        },
     }
 }
 

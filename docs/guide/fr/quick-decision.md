@@ -64,19 +64,42 @@ Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en éch
 
 ## Trier et décider {#trier-et-decider}
 
-**Trier et décider**, au-dessus des réponses, trie les fichiers selon une question, pour en garder ou en écarter beaucoup d’un coup. Les fichiers doivent être des documents d’un projet : sinon, utilisez **Ajouter un traitement existant** sur la page du projet.
+**Trier et décider**, au-dessus des réponses, trie les fichiers selon une ou plusieurs questions,
+pour en garder ou en écarter beaucoup d’un coup. Les fichiers doivent être des documents d’un
+projet : sinon, utilisez **Ajouter un traitement existant** sur la page du projet.
 
 ![Vue Trier et décider avec les curseurs Garder à partir de et Écarter en dessous de, les comptes en direct et les cartes classées par probabilité](../images/fr/quick-decision-sort.png)
 *Deux seuils répartissent les fichiers. Les comptes suivent quand vous les déplacez.*
 
-1. Choisissez la question sous **Trier selon**.
+1. Choisissez la question sous **Trier selon**. À côté, **Option** nomme l’option que vous cherchez,
+   et **Réponse** dit si vous gardez le *oui* ou le *non*.
 2. Réglez les deux **Seuils**. Un fichier est gardé **Garder à partir de** l’un, et écarté **Écarter en dessous de** l’autre. Entre les deux, il vous reste à vérifier.
 3. Sous **Afficher**, choisissez **Seulement à vérifier**, et décidez vous-même de ceux-là avec **Garder** ou **Écarter**.
 4. Cliquez sur **Appliquer…**. Les fichiers reçoivent les étiquettes *Gardé* et *Écarté*, comme lors d’un [tri des documents](projects.md#lesquels-parlent-de-ma-question).
 
-Ce que vous avez décidé à la main n’est jamais remplacé, sauf si vous le demandez. Appliquer de nouveau avec d’autres seuils met les étiquettes à jour. Chaque fois, Kalamu ajoute au projet un mémo avec la question, les seuils, les nombres, la date et le modèle, pour votre section de méthode.
+Ce que vous avez décidé à la main n’est jamais remplacé, sauf si vous le demandez. Appliquer de
+nouveau avec d’autres seuils met les étiquettes à jour. Chaque fois, Kalamu ajoute au projet un mémo
+avec les questions, leurs seuils, les nombres, la date et le modèle, pour votre section de méthode.
 
 Vous pouvez ensuite [confier les documents gardés à une configuration enregistrée](projects.md#continuer-avec-ce-que-vous-avez-garde), en gardant la trace de ce qui a continué : le lien sous les seuils y mène. Trier n’envoie rien et ne coûte rien.
+
+### Trier selon plusieurs questions {#trier-selon-plusieurs-questions}
+
+Une seule réponse suffit rarement : vous voulez les lettres, mais seulement celles écrites à la
+main. **Trier aussi selon une autre question** ajoute une question avec ses propres seuils.
+
+![Deux questions côte à côte, chacune avec son option et ses deux seuils, puis le choix Garder un fichier quand et les cartes qui montrent les deux réponses](../images/fr/quick-decision-several.png)
+*Sous chaque question, ce qu’elle dit seule. Sur chaque carte, les deux réponses et où elles placent
+le fichier ensemble.*
+
+**Garder un fichier quand** dit comment elles se combinent :
+
+- **toutes les questions le gardent** : le fichier doit les passer toutes. Il est écarté dès qu’une
+  question l’écarte.
+- **au moins une question le garde** : une seule suffit. Il n’est écarté que si toutes les questions
+  l’écartent.
+
+Ce qui n’est ni gardé ni écarté vous reste à vérifier. **Retirer** enlève une question.
 
 ### Vérifier les seuils sur un échantillon {#verifier-les-seuils-sur-un-echantillon}
 
@@ -86,6 +109,9 @@ Vous pouvez ensuite [confier les documents gardés à une configuration enregist
 2. Regardez chacun, et décidez avec **Garder** ou **Écarter**. La réponse du modèle est cachée, pour qu’elle ne vous influence pas.
 3. Lisez combien les seuils en classent mal, et jusqu’où cette part peut aller parmi tous vos fichiers. Un petit échantillon dit peu de chose : aucune erreur sur 10 en laisse encore possible plus d’une sur quatre.
 4. Sous **Part d’erreurs acceptée, au plus**, réglez ce que vous pouvez accepter. Kalamu nomme les deux seuils qui vous laissent le moins de fichiers à vérifier. **Utiliser ces seuils** les règle.
+
+Avec plusieurs questions, l’échantillon dit combien de fichiers vos seuils classent bien ensemble,
+mais aucun n’est proposé. Trouvez-les d’abord une question à la fois.
 
 Un seuil vaut pour le jeu de questions et le modèle avec lesquels vous l’avez essayé. Une autre boîte, une autre question ou une version plus récente du modèle peuvent en demander un autre.
 
@@ -99,4 +125,4 @@ Un modèle de décision sur votre propre serveur peut répondre aussi, une fois 
 - **Rien à payer**, sauf si vous avez donné un prix au modèle.
 - **Un projet gardé sur cet ordinateur** n’accepte qu’un serveur sur cet ordinateur.
 
-En ligne de commande, `kalamu-cli questions` crée et partage des jeux de questions : voyez [Les jeux de questions](command-line-pipelines.md#jeux-de-questions).
+En ligne de commande, `kalamu-cli questions` crée et partage des [jeux de questions](command-line-pipelines.md#jeux-de-questions), et `kalamu-cli decide` [trie et décide](command-line-jobs.md#garder-et-ecarter) comme le fait cette page.

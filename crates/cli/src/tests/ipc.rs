@@ -1208,6 +1208,42 @@ fn terminal(cwd: &Path, piped: &str) -> ipc::Terminal {
     }
 }
 
+/// A command handed to the app of `f`'s data folder from there, with `piped` on its standard
+/// input.
+async fn piped_to(f: &Folder, args: &[&str], piped: &str) -> Result<u8, CliError> {
+    let endpoint = ipc::read_endpoint(&f.data()).unwrap();
+    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
+        .await
+        .unwrap();
+    ipc::run_client_over_stream(
+        stream,
+        endpoint.token,
+        args.iter().map(|a| (*a).to_string()).collect(),
+        terminal(f.dir.path(), piped),
+    )
+    .await
+}
+
+/// A list of files piped to a command (`--files-from -`) reaches it while Kalamu is open, each
+/// looked for where the command was typed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_of_files_is_piped_to_the_open_app() {
+    let (f, _server, engine, _host) = start_live_with_host(Duration::ZERO).await;
+    for (pages, name) in [(1, "été.pdf"), (2, "hiver.pdf")] {
+        let pdf = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(f.dir.path().join(name), pdf).unwrap();
+    }
+    let run = ["run", "-p", "letters", "--out", "out", "--files-from", "-"];
+    let ended = piped_to(&f, &run, "été.pdf\n\nhiver.pdf\n").await;
+    assert_eq!(ended.unwrap(), 0);
+    let job = engine.jobs().unwrap().remove(0);
+    assert_eq!((job.source_count, job.pieces_finished), (2, 3));
+
+    let nothing = piped_to(&f, &run, "\n").await;
+    assert_eq!(nothing.unwrap(), Code::Usage.number());
+    assert_eq!(engine.jobs().unwrap().len(), 1);
+}
+
 /// A key piped to `servers` while Kalamu is open reaches the command that reads it, asked for
 /// when it is read: with `--asks-key`, and when a server's new address asks for its key again,
 /// which nothing in the arguments says.
@@ -1216,19 +1252,7 @@ async fn a_server_s_key_is_piped_to_the_open_app() {
     let (f, _server, _engine, host) = start_live_with_host(Duration::ZERO).await;
     let mock = super::servers::ollama(true).await;
     let elsewhere = super::servers::ollama(true).await;
-    let handed = async |args: &[&str], key: &str| {
-        let endpoint = ipc::read_endpoint(&f.data()).unwrap();
-        let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, endpoint.port))
-            .await
-            .unwrap();
-        ipc::run_client_over_stream(
-            stream,
-            endpoint.token,
-            args.iter().map(|a| (*a).to_string()).collect(),
-            terminal(f.dir.path(), key),
-        )
-        .await
-    };
+    let handed = async |args: &[&str], key: &str| piped_to(&f, args, key).await;
     let add = ["servers", "add", &mock.uri(), "--name", "Atelier"].map(String::from);
     let mut add: Vec<&str> = add.iter().map(String::as_str).collect();
     add.push("--asks-key");

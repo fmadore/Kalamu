@@ -64,19 +64,42 @@ The figure is the model's own estimate, not a certainty. A page that failed, or 
 
 ## Sorting and deciding
 
-**Sort and decide**, above the answers, sorts the files by one question so that you can keep or set aside many of them at once. The files must be documents of a project: if they are not, use **Add an existing job** on the project's page.
+**Sort and decide**, above the answers, sorts the files by one question or several, so that you can
+keep or set aside many of them at once. The files must be documents of a project: if they are not,
+use **Add an existing job** on the project's page.
 
 ![Sort and decide view with Keep at or above and Set aside below sliders, live counts and cards sorted by probability](images/en/quick-decision-sort.png)
 *Two thresholds share the files out. The counts follow as you move them.*
 
-1. Choose the question under **Sort by**.
+1. Choose the question under **Sort by**. Beside it, **Option** names the option you look for, and
+   **Answer** whether you keep the *yes* or the *no*.
 2. Set the two **Thresholds**. From **Keep at or above** upwards a file is kept. Under **Set aside below** it is set aside. Between the two, it is left for you to check.
 3. Under **Show**, choose **To check only**, and decide those yourself with **Keep** or **Set aside**.
 4. Press **Apply…**. The files get the tags *Kept* and *Set aside*, as in a [screening](projects.md#which-of-these-speak-of-my-question).
 
-What you decided by hand is never replaced, unless you ask for it. Applying again with other thresholds updates the tags. Each time, Kalamu adds a memo to the project with the question, the thresholds, the counts, the date and the model, for your methods section.
+What you decided by hand is never replaced, unless you ask for it. Applying again with other
+thresholds updates the tags. Each time, Kalamu adds a memo to the project with the questions, their
+thresholds, the counts, the date and the model, for your methods section.
 
 You can then [give the kept documents to a saved pipeline](projects.md#continue-with-what-you-kept), with a record of what went on: the link under the thresholds takes you there. Sorting sends nothing and costs nothing.
+
+### Sorting by several questions
+
+One answer is often not enough: you want the letters, but only those written by hand. **Sort by
+another question too** adds a question with its own thresholds.
+
+![Two questions side by side, each with its option and its two thresholds, then the choice Keep a file when and the cards showing both answers](images/en/quick-decision-several.png)
+*Under each question, what it says alone. On each card, both answers and where they leave the file
+together.*
+
+**Keep a file when** says how they go together:
+
+- **every question keeps it**: the file must pass them all. It is set aside as soon as one question
+  sets it aside.
+- **at least one question keeps it**: one is enough. It is set aside only when every question sets
+  it aside.
+
+What is neither kept nor set aside is left for you to check. **Remove** takes a question away.
 
 ### Checking the thresholds on a sample
 
@@ -86,6 +109,9 @@ How sure must the model be before you trust it? **Check the thresholds on a samp
 2. Look at each, and decide with **Keep** or **Set aside**. The model's answer is hidden, so that it does not sway you.
 3. Read how many the thresholds get wrong, and how high that share may be among all your files. A small sample says little: no mistake in 10 still allows more than one in four.
 4. Under **Accept at most this share wrong**, set what you can live with. Kalamu names the two thresholds that leave you the fewest files to check. **Use these thresholds** sets them.
+
+With several questions, the sample says how many files your thresholds get right together, but none
+are suggested. Find them one question at a time first.
 
 A threshold holds for the question set and the model you tried it with. Another box, another question or a newer version of the model may need another.
 
@@ -99,4 +125,4 @@ A decision model on your own server can answer too, once it is added in **Settin
 - **Nothing to pay**, unless you gave the model a price.
 - **A project kept on this computer** accepts only a server on this computer.
 
-On the command line, `kalamu-cli questions` makes and shares question sets: see [Question sets](command-line-pipelines.md#question-sets-questions).
+On the command line, `kalamu-cli questions` makes and shares [question sets](command-line-pipelines.md#question-sets-questions), and `kalamu-cli decide` [sorts and decides](command-line-jobs.md#keeping-and-setting-aside-at-a-threshold-decide) as this page does.

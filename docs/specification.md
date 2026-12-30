@@ -526,23 +526,28 @@ kept on this computer are those of every job.
 **Its answers sort the files** ([decision](decisions/2026-12-17-quick-decision-sort.md)). Beside
 the table, *Sort and decide* lays a job's files out as thumbnails ordered by one question's
 answer: a yes or no by its probability of yes (for a file of several pages, the page most likely
-to say yes), a choice by the probability of one option the researcher picks, a scale by its mean
-level. Two thresholds put each file in one of three groups: kept at or above the upper one, set
-aside below the lower one, and between them to check by hand, with the count of each group
-following the thresholds as they move. A file with no answer is always to check, and so is one
-with pages not yet read unless what was read already keeps it. The researcher can decide any
-file themself, then **Apply**: after a confirmation that gives the counts, the kept and set-aside
-files that are documents of a project receive the *Kept* and *Set aside* tags a screening uses,
-so *Filtered by an answer*, the exports and a follow-up job on the kept files work as after a
-screening. A decision given by hand is not overwritten by a later application unless asked. Each
-application writes a memo on the job: the question, the option, the thresholds, the counts, the
-date, the model and the documents decided, for a methods section. A threshold belongs to the
-question set and the model as they stood; answers from more than one exact model in a job are
-said so before applying. Applying sends nothing, so a project kept on this computer can be
+to say yes) or, when what is wanted is the no, of no, a choice by the probability of one
+option the researcher picks, a scale by its mean level. Two thresholds put each file in
+one of three groups: kept at or above the upper one, set aside below the lower one, and
+between them to check by hand, with the count of each group following the thresholds as
+they move. Several questions sort the files together, each with its own thresholds and
+its own counts ([decision](decisions/2026-12-30-screening-from-a-script.md)):
+a file is kept when every question keeps it and set aside as soon as one does, or, as the
+researcher chooses, kept as soon as one keeps it and set aside when every one does; the rest is
+to check. A file with no answer is always to check, and so is one with pages not yet read unless
+what was read already keeps it. The researcher can decide any file themself, then **Apply**:
+after a confirmation that gives the counts, the kept and set-aside files that are documents of a
+project receive the *Kept* and *Set aside* tags a screening uses, so *Filtered by an answer*,
+the exports and a follow-up job on the kept files work as after a screening. A decision given by
+hand is not overwritten by a later application unless asked. Each application writes a memo on
+the job: each question, its option and its thresholds, how they go together, the counts, the
+date, the model and the documents decided, for a methods section. A threshold
+belongs to the question set and the model as they stood; answers from more than one exact model in a
+job are said so before applying. Applying sends nothing, so a project kept on this computer can be
 sorted. A job whose files are in no project shows the groups and their counts and says to add
 the job to a project first. The rule is written once, in `core` and `projects`, and
 `kalamu-cli decide` applies it with the same thresholds, `--dry-run` for the counts alone and
-`--list` for one group's files.
+`--list` for one group's files, written with `--out` for another command to read.
 
 The thresholds are checked on a sample the researcher decides
 ([decision](decisions/2026-12-23-finishing-shipped-features.md)): fifty files, or as many as they choose, taken at even steps along
@@ -551,7 +556,9 @@ file is. Kalamu then says how many each threshold gets right, how high the share
 be among all the files (the upper end of Wilson's 95 % interval, never the plain share of a small
 sample), and which two thresholds leave the fewest files to check within the share of wrong ones
 accepted. The sample is the same each time, so nothing more is stored than the decisions; a memo
-written on applying records what it showed. `kalamu-cli calibrate` says the same.
+written on applying records what it showed. Of several questions it says what their thresholds get
+right together, and suggests none: they are found one question at a time. `kalamu-cli calibrate`
+says the same.
 
 **On a server of the researcher's own**
 ([decision](decisions/2026-12-17-quick-decision-own-server.md)). A quick decision also runs on
@@ -1475,7 +1482,9 @@ analysed, compared. A **project** keeps it together
 
 - **Documents, not files.** A document is a research item: its original, referenced where it
   lies on the PC (never moved or changed, and copied only when a project file that holds it is
-  opened), its title, and every result read from it. The same file at the same place is added once,
+  opened), its title, and every result read from it. It is called after its file until it is
+  named; a file name made of a web page's address (small letters joined by hyphens, four words or
+  more) is given as those words. The same file at the same place is added once,
   and a folder's files all together or not at all; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes; merged, the one kept takes the other's results, collections, tags and
@@ -2600,7 +2609,8 @@ same engine, never a second way of doing the work:
   app's list, and the app's in its own.
 - **Commands:** `run --pipeline <name> <files…>` (a saved pipeline, by name or id, with
   `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
-  read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
+  read set aside and named; `--files-from <list>` for files listed in a text file, one a line, which
+  a command line could not hold; `--dry-run` for the warnings and the estimate with nothing made or
   sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
   freezes it; `--like <job>` for an earlier job's set-up in place of a pipeline; `--only-new` for what the
   pipeline, or that set-up, has not read yet; `--turn`, `--split-double-pages`
@@ -2614,8 +2624,13 @@ same engine, never a second way of doing the work:
   (the works its publications cite: listed, those to check alone, corrected, checked, left out, joined or split,
   and written as one file), `transcripts check|import|pair` (subtitle files looked at, imported as finished
   jobs, and paired with their recordings), `models` (with the
-  reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
-  `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
+  reasoning levels each takes, and the resolutions of a decision model; `--refresh` checks for an
+  updated model list), `pipelines`, and `pipelines show|new|delete|export|import`, `prompts`, `prompts
+  show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows
+  show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs
+  start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers`
+  and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama`
+  and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
   opened, originals found again, memos, the exports of descriptions, answers and the review
   list, a project's search, words in context, quotations and reused passages, its search by meaning
@@ -2623,7 +2638,15 @@ same engine, never a second way of doing the work:
   interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
-  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects continue` (a pipeline given the documents kept, shown first and approved by a code) and `projects continued`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
+  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model`
+  once per set-up), on a project's documents (`--project`), on files that become them (`--project`
+  with files, `--make-project` when there is none), on a library's IIIF volume (`--library`, with
+  `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with
+  another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and
+  `projects pseudonyms … analyse`; `projects continue` (a pipeline given the documents kept, shown
+  first and approved by a code) and `projects continued`; `projects describe`, `references`,
+  `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`,
+  `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes

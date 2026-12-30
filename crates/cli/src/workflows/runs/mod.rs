@@ -39,6 +39,13 @@ pub struct RunsArgs {
     action: Option<RunsAction>,
 }
 
+impl RunsArgs {
+    /// Whether it may make a project.
+    pub fn makes_project(&self) -> bool {
+        matches!(&self.action, Some(RunsAction::Start(asked)) if asked.makes_project())
+    }
+}
+
 #[derive(Subcommand)]
 enum RunsAction {
     /// Start a saved workflow on files or folders, and follow it until it finishes or a step
@@ -101,7 +108,7 @@ enum RunsAction {
 pub async fn dispatch(shell: &Shell, asked: RunsArgs, out: Out) -> Result<Code, CliError> {
     match asked.action {
         None => list(shell, out),
-        Some(RunsAction::Start(a)) => start(shell, a.into(), out).await,
+        Some(RunsAction::Start(a)) => start(shell, a.asked()?, out).await,
         Some(RunsAction::Show { run, job }) => match (run, job) {
             (_, Some(job)) => show_job(shell, &job, out),
             (Some(run), None) => show(shell, &run, out),

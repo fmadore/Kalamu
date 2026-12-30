@@ -8,23 +8,8 @@ use kalamu_core::{
     ProjectError, ProjectId, SetupId, SourceFile, Task, Timestamp, same_tag, tag_name,
 };
 
+use crate::titles::default_title;
 use crate::{Projects, missing, named};
-
-/// The document's name before the researcher gives one: the file's, or a video's title.
-pub(crate) fn default_title(source: &SourceFile) -> String {
-    if let Some(title) = source.title.as_deref().filter(|t| !t.trim().is_empty()) {
-        return title.trim().to_string();
-    }
-    // A document of pages is named, not a file with an extension.
-    if source.names_itself() {
-        return source.file_name.clone();
-    }
-    Path::new(&source.file_name)
-        .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| source.file_name.clone())
-}
 
 /// What a file is known by: its place and its content.
 fn place_and_content(source: &SourceFile) -> (&str, &str) {
