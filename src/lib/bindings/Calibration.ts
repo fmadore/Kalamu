@@ -24,7 +24,7 @@ drawn_from: number,
 measured: Measured, 
 /**
  * Each threshold used alone, from the lowest to the highest; none for a sort by several
- * questions, whose thresholds are looked for one question at a time.
+ * questions: a file is decided for what they ask together, which one of them cannot tell.
  */
 steps: Array<ThresholdStep>, 
 /**

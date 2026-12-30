@@ -145,6 +145,10 @@ export const decisions: Messages['decisions'] = {
 		close: 'Revenir à tous les fichiers',
 		title: 'Vérifier les seuils sur un échantillon',
 		help: 'Décidez vous-même de quelques fichiers, et voyez combien les seuils en classent bien. Les fichiers sont pris à intervalles réguliers, de la réponse la plus basse à la plus haute, et montrés sans la réponse du modèle pour qu’elle ne vous influence pas. Rien n’est envoyé.',
+		together: {
+			every: 'Ne gardez un fichier que si toutes les questions devraient le garder.',
+			any: 'Gardez un fichier si au moins une question devrait le garder.'
+		},
 		size: 'Fichiers à décider',
 		files: (n: number) => (n <= 1 ? `${n} fichier` : `${n} fichiers`),
 		mostWrong: 'Part d’erreurs acceptée, au plus',
@@ -161,8 +165,8 @@ export const decisions: Messages['decisions'] = {
 		use: 'Utiliser ces seuils',
 		noneSuggested:
 			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
-		oneAtATime:
-			'Ce sont toutes vos questions ensemble. Pour que des seuils vous soient proposés, triez selon une question à la fois.',
+		noneForSeveral:
+			'Aucun seuil n’est proposé pour plusieurs questions. Déplacez les vôtres pour voir ce qu’ils classent bien : l’échantillon reste le même.',
 		table: 'Tous les seuils',
 		threshold: 'Seuil',
 		aboveRight: 'Au seuil ou au-dessus, justes',

@@ -724,8 +724,12 @@ async fn what_a_handed_command_changed_of_the_lists_is_told_to_the_app() {
         assert_eq!(handed(&args).await, told, "{args:?}");
     }
 
-    // A run says itself, by its progress, that there is one job more.
+    // A run says itself, by its progress, that there is one job more; the project it is made
+    // for, as soon as it is made, then that it has a document.
     let run = ["run", "--pipeline", "letters", "letter.pdf", "--out", "out"];
+    let mut for_a_project = run.to_vec();
+    for_a_project.extend(["--project", "Letters", "--make-project"]);
+    assert_eq!(handed(&for_a_project).await, vec![listed, listed]);
     assert_eq!(handed(&run).await, vec![]);
     let id = engine.jobs().unwrap()[0].id.to_string();
     let jobs = Changed {
@@ -1287,6 +1291,13 @@ fn what_is_piped_is_whole_or_refused() {
     assert!(matches!(refused, Err(crate::CliError::Usage(ref m)) if m.contains("15 MB")));
     // Escaped as it travels, its line breaks take two bytes each.
     assert!(ipc::piped("\n".repeat(most - 2).as_bytes()).is_err());
+    // Read as a file is: a program on Windows writes UTF-16 or its own page.
+    let mut utf16 = vec![0xFF, 0xFE];
+    utf16.extend("Été à Gao\r\n".encode_utf16().flat_map(u16::to_le_bytes));
+    assert_eq!(ipc::piped(utf16.as_slice()).unwrap(), "Été à Gao\r\n");
+    let latin: Vec<u8> = "Été à Gao".chars().map(|c| c as u8).collect();
+    assert_eq!(ipc::piped(latin.as_slice()).unwrap(), "Été à Gao");
+    assert_eq!(ipc::piped("\u{feff}Été".as_bytes()).unwrap(), "Été");
 }
 
 /// Settings that cannot be read hold the spending limits and what was agreed to be sent: the

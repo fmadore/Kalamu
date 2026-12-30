@@ -162,6 +162,9 @@ async fn a_list_of_files_is_read_for_a_project_made_on_the_way() {
         .map(|c| &c.collection.name)
         .collect();
     assert_eq!(names, ["June 2024", "May 2024"]);
+    // Both hold the documents, which were in the project before the second was made.
+    let held: Vec<_> = view.documents.iter().map(|d| d.collections.len()).collect();
+    assert_eq!(held, [2, 2]);
 }
 
 /// A project misspelt is not made, and neither is one whose work is refused.
@@ -208,10 +211,44 @@ async fn a_project_is_made_only_when_asked_and_only_for_work_that_starts() {
     let made = place(&d);
     assert_eq!(d.kept().0, ["Press"]);
     let there = place(&d);
-    there.take_back(&d.shell);
+    there.take_back(&d.shell, OUT);
     assert_eq!(d.kept().0, ["Press"]);
-    made.take_back(&d.shell);
+    // A collection made for it goes too, from a project that stays.
+    let collected = |name: &str| FromProject {
+        collection: Some(name.into()),
+        ..asked.clone()
+    };
+    let collections = |d: &Desk| {
+        let project = d.projects().list().unwrap()[0].project.id;
+        d.projects().view(project).unwrap().collections.len()
+    };
+    let goes = Goes::to(&d.shell, &collected("May 2024")).unwrap();
+    let in_collection = goes.made(&d.shell, OUT).unwrap();
+    assert_eq!(collections(&d), 1);
+    let ((), said) = printed(async { in_collection.take_back(&d.shell, OUT) }).await;
+    assert_eq!(
+        event(&said, "deleted")["collection"],
+        serde_json::json!(in_collection.collection)
+    );
+    assert_eq!((d.kept().0, collections(&d)), (vec!["Press".into()], 0));
+    let ((), said) = printed(async { made.take_back(&d.shell, OUT) }).await;
+    assert_eq!(
+        event(&said, "deleted")["project"],
+        serde_json::json!(made.project)
+    );
     assert_eq!(d.kept().0, Vec::<String>::new());
+
+    // A name left empty by a script is refused before anything is made.
+    d.folder.agree_in_settings();
+    d.shell = d.folder.shell();
+    for (named, empty) in [("Press", "  "), ("", "May 2024")] {
+        let mut run = make.to_vec();
+        run[5] = named;
+        run.extend(["--collection", empty]);
+        let (ended, _) = d.run(&run).await;
+        assert_eq!(ended.unwrap_err().code(), Code::Usage, "{run:?}");
+        assert_eq!(d.kept().0, Vec::<String>::new());
+    }
 
     // It reads the files named: with none, there is nothing to make it of.
     let (ended, _) = d
@@ -340,4 +377,114 @@ async fn a_list_names_a_project_s_documents_and_the_job_that_reads_them() {
     ];
     let lines = d.done(&run).await;
     assert_eq!(event(&lines, "job_created")["name"], "kept in May");
+}
+
+/// A list is read as any text a researcher gives: as Windows PowerShell writes one, or Excel on a
+/// Mac, whose lines end in a carriage return alone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_is_read_in_the_encodings_and_line_ends_programs_write() {
+    let mut d = Desk::new();
+    let lines = [
+        format!("{}\tUne attaque à Djibo", d.article(DJIBO)),
+        d.article(IMAMS),
+    ];
+    let of = |ends: &str| lines.join(ends);
+    let mut utf16 = vec![0xFF, 0xFE];
+    utf16.extend(of("\r\n").encode_utf16().flat_map(u16::to_le_bytes));
+    let windows: Vec<u8> = of("\n").chars().map(|c| c as u8).collect();
+    for (name, bytes) in [
+        ("powershell", utf16),
+        ("windows-1252", windows),
+        ("mac", of("\r").into_bytes()),
+        ("marked", format!("\u{feff}{}", of("\n")).into_bytes()),
+    ] {
+        let list = d.path(name);
+        std::fs::write(&list, bytes).unwrap();
+        d.done(&["projects", "new", name]).await;
+        let list = list.display().to_string();
+        d.done(&["projects", "add", name, "--files-from", &list])
+            .await;
+        assert_eq!(
+            d.kept().1,
+            documents(&[
+                ("Une attaque à Djibo", DJIBO),
+                ("2024-05-12 Niger les imams appellent au calme", IMAMS),
+            ]),
+            "{name}"
+        );
+        d.done(&["projects", "delete", name]).await;
+    }
+}
+
+/// The titles of a list go to a project's documents: without a project, that is said rather than
+/// the titles dropped in silence.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_list_s_titles_without_a_project_are_said_to_need_one() {
+    let mut d = Desk::new();
+    let subtitles = d.path("interview.srt");
+    std::fs::write(
+        &subtitles,
+        "1\n00:00:01,000 --> 00:00:02,000\nOù êtes-vous né ?\n",
+    )
+    .unwrap();
+    let articles = d.list("a.txt", &[format!("{}\tA title", d.article(DJIBO))]);
+    let interviews = d.list("b.txt", &[format!("{}\tA title", subtitles.display())]);
+    let results = d.folder.results().display().to_string();
+    let run = [
+        "run",
+        "-p",
+        "letters",
+        "--files-from",
+        &articles,
+        "--out",
+        &results,
+    ];
+    let import = ["transcripts", "import", "--files-from", &interviews];
+    for words in [run.as_slice(), import.as_slice()] {
+        let cli = command_line(words).unwrap();
+        let ran = crate::dispatch_with_shell(&mut d.shell, cli.command, false, Out::default());
+        let (ended, said) = written(ran).await;
+        assert_eq!(ended.unwrap(), Code::Done);
+        let needs =
+            "The list's titles are given to a project's documents: name one with --project.";
+        assert!(said.iter().any(|line| line == needs), "{words:?}: {said:?}");
+    }
+}
+
+/// A document is named by its title or its whole file's name first: another whose file's name
+/// begins the same is not in the way.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_title_comes_before_a_file_s_name_without_its_extension() {
+    let mut d = Desk::new();
+    d.done(&["projects", "new", "Press"]).await;
+    let (djibo, other) = (d.article(DJIBO), d.article("other.pdf"));
+    d.done(&["projects", "add", "press", &djibo, &other]).await;
+    // The first now has the title the second's file would give it.
+    for (named, title) in [("other", "A map"), (DJIBO, "other")] {
+        d.done(&["projects", "rename-document", "press", named, title])
+            .await;
+    }
+    d.done(&["projects", "rename-document", "press", "other", "Djibo"])
+        .await;
+    let kept = documents(&[("Djibo", DJIBO), ("A map", "other.pdf")]);
+    assert_eq!(d.kept().1, kept);
+    // None has it for a title any more: the file it is the name of, without its extension.
+    d.done(&["projects", "rename-document", "press", "other", "Niger"])
+        .await;
+    assert_eq!(d.kept().1[1].0, "Niger");
+}
+
+/// A file typed through the folder above, beside its folder with the last separator a shell adds to
+/// one it completes, is one file: it is read, and paid, once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_named_in_two_ways_is_read_once() {
+    let mut d = Desk::new();
+    let above = d.path("press").join("..").join("press");
+    let around = above.join("other.pdf").display().to_string();
+    let folder = format!("{}{}", d.path("press").display(), std::path::MAIN_SEPARATOR);
+    let results = d.folder.results().display().to_string();
+    let run = ["run", "-p", "letters", &around, &folder, "--out", &results];
+    d.done(&run).await;
+    let job = d.shell.engine.jobs().unwrap().pop().unwrap();
+    assert_eq!(job.source_count, 3);
 }

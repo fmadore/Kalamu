@@ -105,7 +105,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | Offline / institutional diarisation | Evaluated on field interviews, on macOS and Linux ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) (closed) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) (closed) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
-| Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample | [#494](https://github.com/fmadore/Kalamu/issues/494) |
+| Quick decision thresholds | Tried on real boxes, the agreement of two people deciding the same sample, thresholds suggested for several questions together | [#494](https://github.com/fmadore/Kalamu/issues/494) |
 | Quotations of a draft | Tried on real chapters, quotations translated by the author | [#478](https://github.com/fmadore/Kalamu/issues/478) (closed) |
 | Reused passages | Every pair of a collection looked for at once, confirmed pairs grouped on a timeline of what circulated, articles as documents of their own (`#50`) | [#672](https://github.com/fmadore/Kalamu/issues/672) (closed) |
 | Concordance | Other tables of spellings of the time, corpus keyness with `#38` | [#479](https://github.com/fmadore/Kalamu/issues/479) (closed) |

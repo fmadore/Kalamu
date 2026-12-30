@@ -533,6 +533,15 @@ async fn files_are_written_to_a_list_another_command_reads() {
     let mut calibrate = asked("calibrate", &["--to-decide"]);
     calibrate.extend(["--out", &sample, &job]);
     assert_eq!(written(&calibrate).await, 3);
+    // A list is not written over: it may be the one the files came from, with its titles.
+    for command in [&decide, &calibrate] {
+        let refused = typed(&s.shell, command).unwrap_err();
+        assert_eq!(refused.code(), Code::Usage);
+        assert!(refused.to_string().contains("--replace"), "{refused}");
+        let mut again = command.clone();
+        again.push("--replace");
+        assert!(written(&again).await > 0);
+    }
 
     typed(&s.shell, &["projects", "new", "Kept"]).unwrap();
     let (ended, lines) = printed(async {
@@ -716,15 +725,27 @@ async fn several_questions_are_refused_with_what_to_type_instead() {
     assert!(twice.contains("twice"), "{twice}");
 
     // A sample needs thresholds to check when there are several questions, then says what they
-    // get right together, without suggesting any.
+    // get right together, without suggesting any. The files to decide are the same at any.
     let mut calibrate = vec!["calibrate", &job[..8]];
     calibrate.extend(two);
     let none = typed(&s.shell, &calibrate).unwrap_err();
-    assert!(
-        none.to_string().contains("one question at a time"),
-        "{none}"
-    );
+    assert!(none.to_string().contains("--keep-at"), "{none}");
     s.in_project();
+    let to_decide = async |at: &[&str]| {
+        let mut args = calibrate.clone();
+        args.push("--to-decide");
+        args.extend(at);
+        let (ended, lines) = printed(async { typed(&s.shell, &args) }).await;
+        assert_eq!(ended.unwrap(), Code::Done);
+        lines
+            .iter()
+            .map(|l| l["file"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    let drawn = to_decide(&[]).await;
+    assert_eq!(drawn.len(), 3, "{drawn:?}");
+    let at = ["--keep-at", "0.9", "--set-aside-below", "0.7"];
+    assert_eq!(to_decide(&at).await, drawn);
     for (decision, files) in [("keep", "high"), ("set-aside", "letter")] {
         typed(
             &s.shell,

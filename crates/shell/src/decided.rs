@@ -273,6 +273,7 @@ pub fn apply(
                 },
                 keep_at: by.keep_at,
                 set_aside_below: by.set_aside_below,
+                counts: by.counts,
             })
             .collect(),
         together: sort.together,

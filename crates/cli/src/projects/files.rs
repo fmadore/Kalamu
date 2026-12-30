@@ -220,17 +220,6 @@ pub fn find_originals(
     Ok(Code::Done)
 }
 
-/// The text of a memo: a file, or the standard input for `-`.
-pub(super) fn read_text(from: &Path) -> Result<String, CliError> {
-    if from.as_os_str() == "-" {
-        return crate::session::read_stdin_to_string()
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
-    }
-    let from = crate::session::resolve(from);
-    std::fs::read_to_string(&from)
-        .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", from.display())))
-}
-
 /// A memo's target in a few words.
 fn target_words(target: &MemoTarget, titles: &dyn Fn(kalamu_core::DocumentId) -> String) -> String {
     match target {
@@ -281,7 +270,7 @@ pub fn memos(
             theme,
             memo,
         }) => {
-            let body = read_text(&from)?;
+            let body = crate::session::read_text(&from)?;
             let existing = match memo {
                 Some(asked) => {
                     let all = ctx.projects.memos(project, None).map_err(refused)?;

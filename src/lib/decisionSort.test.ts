@@ -149,6 +149,12 @@ describe('the questions sorted by', () => {
 			{ id: 1, key: 'kind', answer: 'report', lower: 0.3, upper: 0.7 }
 		]);
 		expect(startedAgain([yesNo], held).map((h) => h.key)).toEqual(['handwritten']);
+		// An option its set does not have leaves its place to a free one, never to one held twice.
+		const gone = [
+			{ ...by(choice, [], 1), answer: 'telegram' },
+			{ ...by(choice, [], 2), answer: 'letter' }
+		];
+		expect(startedAgain([choice], gone).map((h) => h.answer)).toEqual(['letter', 'report']);
 		expect(startedAgain([], held)).toEqual([]);
 	});
 });

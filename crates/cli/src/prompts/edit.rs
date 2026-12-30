@@ -36,17 +36,12 @@ pub fn new(shell: &Shell, asked: NewPrompt, out: Out) -> Result<Code, CliError> 
         Some(like) => choose::prompt(&all, like, &[task])?,
         None => shell.engine.with_prompts(|l| l.default_for(task)),
     };
-    if asked.from.as_os_str() == "-"
-        && asked
-            .request
-            .as_deref()
-            .is_some_and(|p| p.as_os_str() == "-")
-    {
+    if session::is_stdin(&asked.from) && asked.request.as_deref().is_some_and(session::is_stdin) {
         return Err(CliError::Usage(
             "--from and --request cannot both read from standard input (-)".into(),
         ));
     }
-    let instructions = read_text(&asked.from)?;
+    let instructions = session::read_text(&asked.from)?;
     if instructions.trim().is_empty() {
         return Err(CliError::Usage(format!(
             "{} holds no instructions",
@@ -54,7 +49,7 @@ pub fn new(shell: &Shell, asked: NewPrompt, out: Out) -> Result<Code, CliError> 
         )));
     }
     let user_prompt = match &asked.request {
-        Some(file) => read_text(file)?,
+        Some(file) => session::read_text(file)?,
         None => start.user_prompt.clone(),
     };
     let schema = match &asked.fields {
@@ -85,7 +80,7 @@ pub fn edit(shell: &Shell, asked: EditPromptArgs, out: Out) -> Result<Code, CliE
     let mut prompt = find(shell, &asked.prompt, asked.task.as_deref())?;
     let stdin = [&asked.from, &asked.request, &asked.combine, &asked.themes]
         .iter()
-        .filter(|f| f.as_deref().is_some_and(|p| p.as_os_str() == "-"))
+        .filter(|f| f.as_deref().is_some_and(session::is_stdin))
         .count();
     if stdin > 1 {
         return Err(CliError::Usage(
@@ -124,7 +119,7 @@ pub fn edit(shell: &Shell, asked: EditPromptArgs, out: Out) -> Result<Code, CliE
         changed = true;
     }
     if let Some(file) = &asked.from {
-        let instructions = read_text(file)?;
+        let instructions = session::read_text(file)?;
         if instructions.trim().is_empty() {
             return Err(CliError::Usage(format!(
                 "{} holds no instructions",
@@ -135,7 +130,7 @@ pub fn edit(shell: &Shell, asked: EditPromptArgs, out: Out) -> Result<Code, CliE
         changed = true;
     }
     if let Some(file) = &asked.request {
-        prompt.user_prompt = read_text(file)?;
+        prompt.user_prompt = session::read_text(file)?;
         changed = true;
     }
     if let Some(file) = &asked.fields {
@@ -143,7 +138,7 @@ pub fn edit(shell: &Shell, asked: EditPromptArgs, out: Out) -> Result<Code, CliE
         changed = true;
     }
     if let Some(file) = &asked.combine {
-        prompt.merge_instructions = Some(read_text(file)?);
+        prompt.merge_instructions = Some(session::read_text(file)?);
         changed = true;
     }
     if let Some(question) = asked.question {
@@ -151,7 +146,7 @@ pub fn edit(shell: &Shell, asked: EditPromptArgs, out: Out) -> Result<Code, CliE
         changed = true;
     }
     if let Some(file) = &asked.themes {
-        prompt.themes = Some(read_text(file)?);
+        prompt.themes = Some(session::read_text(file)?);
         changed = true;
     }
     if !changed {

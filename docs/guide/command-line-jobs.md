@@ -27,7 +27,7 @@ kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
   writes) without adding it to your saved pipelines library.
 - `--like <JOB>`: read the files as this job read its own ([below](#like-an-earlier-job)).
 - `--files-from <LIST>`: read the files listed in a text file too ([below](#files-from-a-list)).
-- `--project <PROJECT>`: tie the job to a project, whose documents the files become
+- `--project <PROJECT>`: tie the job to a project; the files you give become its documents
   ([below](#files-for-a-project)). Without files, read [the project's own documents](#a-projects-documents---project).
 - `--name <NAME>`: the job's name; by default the pipeline's, or with `--like` its first file's, its
   folder's or its list's.
@@ -386,15 +386,15 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   to the number of levels. Thresholds out of range or crossed are refused, with exit code 2.
 - [Several questions](#several-questions-at-once) sort the files together.
 - A file with no answer, every page refused or failed, is always left to check; so is a file with a
-  page not read, unless its yes already reaches `--keep-at`.
+  page not read, unless one already read is enough: for a yes or no, a page that says yes.
 - `--dry-run` prints the three counts (*Kept: 812 · To check: 97 · Set aside: 3,104*) and tags
   nothing; with `--json`, a `file` line for each file with its value, its group and the decision
   its document carries, then a `counts` line.
 - `--list kept`, `check` or `set-aside` prints one group's files, one path a line, and tags
   nothing. `--out <FILE>` writes them to a file, which `run --files-from` reads
-  ([an example](command-line-scripts.md#screen-then-read)). Once they are tagged,
-  [`projects continue`](command-line-projects.md#continue) gives them to a pipeline and records what
-  went on.
+  ([an example](command-line-scripts.md#screen-then-read)); add `--replace` to write over one
+  already there. Once they are tagged, [`projects continue`](command-line-projects.md#continue)
+  gives them to a pipeline and records what went on.
 - Without them, the kept files' documents are tagged *Kept* and the set-aside ones *Set aside*, in
   the interface language of `settings` (the tags a screening gives), and the sort is recorded as a
   memo on the job in each project (question, option, thresholds, counts, date, the exact model).
@@ -439,11 +439,12 @@ kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-b
 ```
 
 - `--sample <FILES>` is how many files are drawn (**Files to decide**); `--to-decide` prints those
-  you have not decided yet, one path a line. The model's answers are not shown with them.
+  you have not decided yet, one path a line, or writes them with `--out` (and `--replace`). The model's
+  answers are not shown with them.
 - `--most-wrong <PERCENT>` is the share of wrong files the suggested thresholds may leave (5 by
   default); `--keep-at` with `--set-aside-below` says what two thresholds of yours get right.
-- With [several questions](#several-questions-at-once), give your thresholds: the sample says what
-  they get right together. To have thresholds suggested, name one question at a time.
+- With [several questions](#several-questions-at-once), decide each file for all of them together. Give
+  your thresholds to read what they get right: none are suggested. `--to-decide` needs none.
 - It tags nothing, sends nothing and costs nothing; `decide` applies the thresholds.
 
 ### A finished job's text (`--text-of`)

@@ -191,12 +191,7 @@ pub(crate) fn write_record(
     use kalamu_shell::exports::RecordNotWritten;
     let file = crate::session::resolve(file);
     let json_path = file.with_extension("json");
-    if json_path.exists() && !replace {
-        return Err(CliError::Usage(format!(
-            "{} is already there: add --replace to replace it",
-            json_path.display()
-        )));
-    }
+    crate::not_over(&json_path, replace)?;
     kalamu_shell::exports::write_record(&file, json, markdown).map_err(|e| match e {
         RecordNotWritten::NoName(path) => CliError::Other(format!(
             "no free name is left beside {} for the Markdown",

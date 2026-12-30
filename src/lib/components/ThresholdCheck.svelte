@@ -96,6 +96,7 @@
 <section class="check" aria-labelledby="check-title">
 	<h3 id="check-title">{t.title}</h3>
 	<p class="help">{t.help}</p>
+	{#if !only}<p>{t.together[view.sort.together]}</p>{/if}
 	<div class="choose">
 		<label class="field">
 			<span>{t.size}</span>
@@ -152,7 +153,7 @@
 					</button>
 				</div>
 			{:else}
-				<p class="help">{only ? t.noneSuggested : t.oneAtATime}</p>
+				<p class="help">{only ? t.noneSuggested : t.noneForSeveral}</p>
 			{/if}
 			{#if only}
 				<details>

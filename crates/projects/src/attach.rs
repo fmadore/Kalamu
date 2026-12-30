@@ -185,7 +185,8 @@ impl Projects {
 
     /// Links a job started from the project to its documents: each source to the document it
     /// was added as, or to a new document. Its files were chosen in the project, so they are
-    /// its documents; nothing is asked.
+    /// its documents; nothing is asked. All of them are put in `collection`, if given, those the
+    /// project had already too, as [`Projects::add_documents`] puts them.
     pub fn link_job(
         &self,
         project: ProjectId,
@@ -226,6 +227,9 @@ impl Projects {
             let (made, tied) = (plan.documents.len(), plan.links.len());
             out.extend(self.plan(project, &job, &choices, collection, &mut plan)?);
             held.add(plan.documents[made..].iter().cloned(), &plan.links[tied..]);
+        }
+        if let Some(c) = collection {
+            plan.members = out.iter().map(|document| (c, *document)).collect();
         }
         plan.write(self.store.as_ref())?;
         self.touch(project)?;

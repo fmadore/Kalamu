@@ -30,27 +30,34 @@ model of a server is found by its id alone, which failed for the same reason.
 - A yes or no can be sorted by its *no*, which says "and not about sport" without a third way to join questions.
 - No formula with brackets. Two ways can be said in one sentence of a methods section, and a formula would have to be
   explained on the screen too. A second sort over the files kept does the rest.
-- The sample decided by hand says what several questions' thresholds get right together. It suggests none: fifty files
-  say too little of four thresholds at once. They are found one question at a time.
+- Of several questions, each file of the sample is decided for what they look for together: a
+  document carries one decision, not one a question. The sample is drawn along the answer that
+  counts, the lowest when every question must keep a file and the highest when one is enough, so
+  moving a threshold draws the same files. It suggests no thresholds: fifty files say too little of
+  four at once.
 - The screen has one box a question, side by side, each with what it says alone. The memo names every question, its
-  thresholds and how they go together.
+  thresholds, what it says alone and how they go together.
 
 **A list of files is a text file, one a line** (`--files-from`, `-` for the standard input), in every command that
 takes files to read. It is what `decide --list`, `ls` and PowerShell print, and what a spreadsheet saves: a second
 column, after a tab, gives a document its title. It is read as UTF-8, UTF-16 or Windows-1252, since the programs that
 write such lists on Windows use all three. `decide --list` and `calibrate --to-decide` write one with `--out`: Windows
-PowerShell's `>` loses the accents of what a program prints. Files that are gone are named together, not one a run.
+PowerShell's `>` loses the accents of what a program prints. Neither writes over a file already
+there without `--replace`: it may be the list the files came from, with its titles. Files that are
+gone are named together, not one a run.
 
 **`run --project` with files makes them the project's documents** and ties the job to them. The project is made only
 with `--make-project`: a name mistyped would otherwise split a corpus in two without a word. It is made once nothing
-stands in the way of the job (consent, a project kept on this computer), and taken back should the start still be
-refused.
+stands in the way of the job (consent, a project kept on this computer), and taken back, which is
+said, should the start still be refused; so is a collection made for the job. All the job's files go
+to the collection named, those the project had already too.
 
 **A document is given a readable title when its file is named after a web address.** The name must be small letters
 and figures joined by hyphens or underscores, with four words or more and at most a quarter of its parts figures:
 `burkina-faso-une-attaque-a-djibo` becomes *Burkina faso une attaque a djibo*, a date keeping its hyphens. Any other name,
-a shelfmark or one written with care, stays as it is. Neither accents nor capitals are guessed: that would need to know
-the language. Documents already in a project keep their titles, and a title the researcher gave is never replaced.
+a shelfmark or one written with care, stays as it is, and so does a video's title. Neither accents
+nor capitals are guessed: that would need to know the language. Documents already in a project keep
+their titles, and a title the researcher gave is never replaced.
 
 ## Consequences
 

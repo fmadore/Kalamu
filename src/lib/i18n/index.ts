@@ -348,6 +348,13 @@ export function translatedCopy<P extends PromptOf & { schema?: AnalysisSchema }>
 /** The default prompts' names as the core ships them, in English, by id. */
 const SHIPPED_NAMES = shippedNames as Record<string, string>;
 
+/** Whether a name stored is one of Kalamu's, word for word, whatever its spaces: a French name was
+ * stored with an ordinary one before the marks that now take one that does not break. */
+function sameName(stored: string, own: string | undefined): boolean {
+	const words = (name: string) => name.replace(/\s/g, ' ');
+	return own !== undefined && words(stored) === words(own);
+}
+
 /**
  * A default prompt's name as a job froze it, for the screen only: in the interface language
  * when it is, word for word, the default's shipped English name (or its name in another
@@ -357,7 +364,8 @@ export function presetName(presetId: string | null | undefined, name: string): s
 	if (!presetId) return name;
 	const shipped = SHIPPED_NAMES[presetId];
 	const isDefault =
-		name === shipped || LOCALES.some((l) => CATALOGS[l].presets[presetId]?.name === name);
+		sameName(name, shipped) ||
+		LOCALES.some((l) => sameName(name, CATALOGS[l].presets[presetId]?.name));
 	if (!isDefault) return name;
 	return CATALOGS[current].presets[presetId]?.name ?? shipped ?? name;
 }
@@ -387,13 +395,16 @@ export function shownName(name: string): string {
 			keyof typeof examples,
 			(typeof examples)[keyof typeof examples]
 		][]) {
-			if (words.name === name) return here.workflows.examples[kind].name;
-			const at = words.steps.indexOf(name);
+			if (sameName(name, words.name)) return here.workflows.examples[kind].name;
+			const at = words.steps.findIndex((step) => sameName(name, step));
 			if (at >= 0) return here.workflows.examples[kind].steps[at] ?? name;
 		}
 	}
 	for (const [id, shipped] of Object.entries(SHIPPED_NAMES)) {
-		if (shipped === name || LOCALES.some((l) => CATALOGS[l].presets[id]?.name === name)) {
+		if (
+			sameName(name, shipped) ||
+			LOCALES.some((l) => sameName(name, CATALOGS[l].presets[id]?.name))
+		) {
 			return here.presets[id]?.name ?? shipped;
 		}
 	}

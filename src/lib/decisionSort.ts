@@ -47,15 +47,18 @@ export function freeAnswer(question: Question, others: SortQuestion[]): string |
 }
 
 /** `question` as a sort starts by it: from its own thresholds, measured by the answer `wanted` when
- * it has it, else by a free one. */
+ * it has it and none of the `others` measures it, else by a free one. */
 export function startQuestion(
 	question: Question,
 	others: SortQuestion[],
 	id: number,
 	wanted: string | null = null
 ): SortQuestion | undefined {
+	const taken = others.some((o) => o.key === question.key && o.answer === wanted);
 	const answer =
-		wanted !== null && answersOf(question).includes(wanted) ? wanted : freeAnswer(question, others);
+		wanted !== null && !taken && answersOf(question).includes(wanted)
+			? wanted
+			: freeAnswer(question, others);
 	if (answer === undefined) return undefined;
 	return { id, key: question.key, answer, ...startingThresholds(question) };
 }

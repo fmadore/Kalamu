@@ -110,8 +110,9 @@ How sure must the model be before you trust it? **Check the thresholds on a samp
 3. Read how many the thresholds get wrong, and how high that share may be among all your files. A small sample says little: no mistake in 10 still allows more than one in four.
 4. Under **Accept at most this share wrong**, set what you can live with. Kalamu names the two thresholds that leave you the fewest files to check. **Use these thresholds** sets them.
 
-With several questions, the sample says how many files your thresholds get right together, but none
-are suggested. Find them one question at a time first.
+With several questions, decide each file for all of them together: keep it only if every question should
+keep it, or if at least one should, as you chose. Kalamu says how many your thresholds get right, but
+suggests none. Move them and read the numbers again: the sample stays the same.
 
 A threshold holds for the question set and the model you tried it with. Another box, another question or a newer version of the model may need another.
 

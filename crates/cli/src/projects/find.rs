@@ -6,7 +6,7 @@
 use kalamu_core::{
     CollectionId, DocumentId, Job, Memo, Project, ProjectError, SetupId, SourceId, StoreError,
 };
-use kalamu_projects::ProjectView;
+use kalamu_projects::{DocumentRow, ProjectView};
 
 use crate::exit::CliError;
 use crate::projects::Ctx;
@@ -104,21 +104,27 @@ pub fn view(ctx: &Ctx, asked: &str) -> Result<ProjectView, CliError> {
     ctx.projects.view(project.id).map_err(refused)
 }
 
-/// The document of `view` that `asked` names: its title, its file's name, with its extension or
-/// without, or its id.
+/// The document of `view` that `asked` names: its title or its file's name, that name without
+/// its extension when none has it, or its id.
 pub fn document(view: &ProjectView, asked: &str) -> Result<DocumentId, CliError> {
     let listed = format!("kalamu-cli projects show \"{}\"", view.project.name);
+    let called = |d: &DocumentRow| {
+        let document = &d.document;
+        vec![document.title.clone(), document.source.file_name.clone()]
+    };
+    let wanted = asked.trim().to_lowercase();
+    let in_full = view
+        .documents
+        .iter()
+        .any(|d| called(d).iter().any(|name| name.to_lowercase() == wanted));
     one(
         &view.documents,
         asked,
         "document",
         &listed,
-        |d| {
-            vec![
-                d.document.title.clone(),
-                d.document.source.file_name.clone(),
-                kalamu_projects::file_title(&d.document.source),
-            ]
+        |d| match in_full {
+            true => called(d),
+            false => vec![kalamu_projects::file_title(&d.document.source)],
         },
         |d| d.document.id.to_string(),
     )

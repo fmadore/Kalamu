@@ -110,8 +110,9 @@ Ce qui n’est ni gardé ni écarté vous reste à vérifier. **Retirer** enlèv
 3. Lisez combien les seuils en classent mal, et jusqu’où cette part peut aller parmi tous vos fichiers. Un petit échantillon dit peu de chose : aucune erreur sur 10 en laisse encore possible plus d’une sur quatre.
 4. Sous **Part d’erreurs acceptée, au plus**, réglez ce que vous pouvez accepter. Kalamu nomme les deux seuils qui vous laissent le moins de fichiers à vérifier. **Utiliser ces seuils** les règle.
 
-Avec plusieurs questions, l’échantillon dit combien de fichiers vos seuils classent bien ensemble,
-mais aucun n’est proposé. Trouvez-les d’abord une question à la fois.
+Avec plusieurs questions, décidez de chaque fichier pour toutes ensemble : ne le gardez que si toutes
+devraient le garder, ou si au moins une le devrait, selon votre choix. Kalamu dit combien vos seuils en
+classent bien, mais n’en propose pas. Déplacez-les et relisez les nombres : l’échantillon reste le même.
 
 Un seuil vaut pour le jeu de questions et le modèle avec lesquels vous l’avez essayé. Une autre boîte, une autre question ou une version plus récente du modèle peuvent en demander un autre.
 

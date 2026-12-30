@@ -39,13 +39,6 @@ pub struct RunsArgs {
     action: Option<RunsAction>,
 }
 
-impl RunsArgs {
-    /// Whether it may make a project.
-    pub fn makes_project(&self) -> bool {
-        matches!(&self.action, Some(RunsAction::Start(asked)) if asked.makes_project())
-    }
-}
-
 #[derive(Subcommand)]
 enum RunsAction {
     /// Start a saved workflow on files or folders, and follow it until it finishes or a step

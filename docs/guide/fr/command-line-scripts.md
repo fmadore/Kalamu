@@ -277,7 +277,9 @@ kalamu-cli run -p "Analyse complète" --files-from gardes.txt --project presse
 ```
 
 En PowerShell, finissez une ligne qui continue par un accent grave (`` ` ``) au lieu de `\`. Le premier
-`decide` étiquette les documents et écrit le mémo ; le second ne fait que lister.
+`decide` étiquette les documents et écrit le mémo ; le second ne fait que lister. Dans un script
+relancé, ajoutez `--replace` après `--out gardes.txt` : sinon, une liste déjà là n’est pas
+remplacée.
 
 ### Un dossier surveillé dès l’ouverture de la session {#surveille-des-louverture}
 

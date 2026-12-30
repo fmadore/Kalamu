@@ -13,6 +13,7 @@ use serde_json::json;
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
+use crate::session;
 
 /// The list a command reads its files from too.
 #[derive(Args, Default, Clone)]
@@ -63,12 +64,12 @@ impl FilesFrom {
         let Some(list) = &self.files_from else {
             return Ok(given);
         };
-        given.list = (!is_input(list))
+        given.list = (!session::is_stdin(list))
             .then(|| list.file_stem())
             .flatten()
             .map(|name| name.to_string_lossy().into_owned());
         let before = given.files.len();
-        for (path, title) in lines(&read(list)?) {
+        for (path, title) in lines(&session::read_text(list)?) {
             let path = PathBuf::from(path);
             if let Some(title) = title {
                 given.titles.0.insert(titled(&path)?, title);
@@ -78,47 +79,28 @@ impl FilesFrom {
         if given.files.len() == before {
             return Err(CliError::Usage(format!(
                 "{} lists no file: write one a line",
-                name(list)
+                if session::is_stdin(list) {
+                    "the standard input".into()
+                } else {
+                    list.display().to_string()
+                }
             )));
         }
         Ok(given)
     }
 }
 
-/// `-`: the standard input.
-fn is_input(list: &Path) -> bool {
-    list.as_os_str() == "-"
-}
-
-fn name(list: &Path) -> String {
-    if is_input(list) {
-        "the standard input".into()
-    } else {
-        list.display().to_string()
-    }
-}
-
-/// The list's text, read as Kalamu reads a researcher's own: UTF-8, UTF-16 as Windows
-/// PowerShell's `>` writes it, or Windows-1252.
-fn read(list: &Path) -> Result<String, CliError> {
-    let failed = |e: std::io::Error| CliError::Other(format!("{} cannot be read: {e}", name(list)));
-    if is_input(list) {
-        return crate::session::read_stdin_to_string()
-            .map(|text| text.trim_start_matches('\u{feff}').to_string())
-            .map_err(failed);
-    }
-    let bytes = std::fs::read(crate::session::resolve(list)).map_err(failed)?;
-    Ok(kalamu_core::text_reading::read(&bytes))
-}
-
 /// Writes a list of files to `to`, one a line, in UTF-8: what a terminal's `>` writes of it loses
-/// its accents on Windows.
+/// its accents on Windows. Over a file already there only with `replace`: it may be the list the
+/// files were read from, with the titles it gives.
 pub fn write<'a>(
     to: &Path,
+    replace: bool,
     files: impl Iterator<Item = &'a str>,
     out: Out,
 ) -> Result<Code, CliError> {
-    let to = crate::session::resolve(to);
+    let to = session::resolve(to);
+    crate::not_over(&to, replace)?;
     let files: Vec<&str> = files.collect();
     let text: String = files.iter().map(|file| format!("{file}\n")).collect();
     write_whole(&to, text.as_bytes())
@@ -130,9 +112,10 @@ pub fn write<'a>(
     Ok(Code::Done)
 }
 
-/// Each line's file and the title in its second column, blank lines passed over.
+/// Each line's file and the title in its second column, blank lines passed over. A line ends as
+/// any system ends one: Excel on a Mac still writes a carriage return alone.
 fn lines(text: &str) -> impl Iterator<Item = (String, Option<String>)> {
-    text.lines().filter_map(|line| {
+    text.split(['\r', '\n']).filter_map(|line| {
         let mut cells = line.split('\t').map(unquoted);
         let path = cells.next().filter(|path| !path.is_empty())?;
         Some((path, cells.next().filter(|title| !title.is_empty())))

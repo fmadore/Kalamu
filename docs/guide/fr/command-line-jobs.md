@@ -31,8 +31,8 @@ kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scan
 - `--like <JOB>` : lire les fichiers comme ce traitement a lu les siens ([plus bas](#comme-un-traitement)).
 - `--files-from <LIST>` : lire aussi les fichiers que liste un fichier texte ([plus
   bas](#liste-de-fichiers)).
-- `--project <PROJECT>` : lier le traitement à un projet, dont les fichiers deviennent des documents
-  ([plus bas](#fichiers-pour-un-projet)). Sans fichiers, lire [les documents du
+- `--project <PROJECT>` : lier le traitement à un projet ; les fichiers que vous donnez en deviennent
+  des documents ([plus bas](#fichiers-pour-un-projet)). Sans fichiers, lire [les documents du
   projet](#documents-dun-projet).
 - `--name <NAME>` : le nom du traitement ; par défaut celui de la configuration, ou avec `--like` celui du
   premier fichier, du dossier ou de la liste.
@@ -421,15 +421,17 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   sont refusés, avec le code de sortie 2.
 - [Plusieurs questions](#plusieurs-questions-a-la-fois) trient les fichiers ensemble.
 - Un fichier sans réponse, toutes ses pages refusées ou en échec, reste toujours à vérifier ; de
-  même pour un fichier dont une page n’a pas été lue, sauf si son oui atteint déjà `--keep-at`.
+  même pour un fichier dont une page n’a pas été lue, sauf si une page déjà lue suffit : pour un oui ou
+  non, une page qui dit oui.
 - `--dry-run` affiche les trois nombres (*Kept: 812 · To check: 97 · Set aside: 3,104*) et ne pose
   aucune étiquette ; avec `--json`, une ligne `file` par fichier avec sa valeur, son groupe et la
   décision que porte son document, puis une ligne `counts`.
 - `--list kept`, `check` ou `set-aside` affiche les fichiers d’un groupe, un chemin par ligne, et ne
   pose aucune étiquette. `--out <FILE>` les écrit dans un fichier, que lit `run --files-from`
-  ([un exemple](command-line-scripts.md#trier-puis-lire)). Une fois qu’ils sont
-  étiquetés, [`projects continue`](command-line-projects.md#continuer) les confie à une configuration
-  et garde la trace de ce qui a continué.
+  ([un exemple](command-line-scripts.md#trier-puis-lire)) ; ajoutez `--replace` pour écrire
+  par-dessus un fichier déjà là. Une fois qu’ils sont étiquetés,
+  [`projects continue`](command-line-projects.md#continuer) les confie à une configuration et garde la
+  trace de ce qui a continué.
 - Sans eux, les documents des fichiers gardés reçoivent l’étiquette *Gardé* et ceux des fichiers
   écartés *Écarté*, dans la langue d’interface de `settings` (les étiquettes d’un tri des
   documents), et le tri est gardé comme mémo sur le traitement dans chaque projet (question,
@@ -475,14 +477,14 @@ kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-b
 ```
 
 - `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
-  affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne. Les réponses du modèle ne
-  sont pas affichées avec eux.
+  affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne, ou les écrit avec `--out` (et
+  `--replace`). Les réponses du modèle ne sont pas affichées avec eux.
 - `--most-wrong <PERCENT>` est la part de fichiers mal classés que les seuils proposés peuvent
   laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
   choix classent bien.
-- Avec [plusieurs questions](#plusieurs-questions-a-la-fois), donnez vos seuils : l’échantillon dit
-  ce qu’ils classent bien ensemble. Pour que des seuils soient proposés, nommez une question à la
-  fois.
+- Avec [plusieurs questions](#plusieurs-questions-a-la-fois), décidez de chaque fichier pour toutes
+  ensemble. Donnez vos seuils pour lire ce qu’ils classent bien : aucun n’est proposé. `--to-decide`
+  n’en demande pas.
 - Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
 
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}

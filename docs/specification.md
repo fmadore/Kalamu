@@ -535,10 +535,11 @@ its own counts ([decision](decisions/2026-12-30-screening-from-a-script.md)):
 a file is kept when every question keeps it and set aside as soon as one does, or, as the
 researcher chooses, kept as soon as one keeps it and set aside when every one does; the rest is
 to check. A file with no answer is always to check, and so is one with pages not yet read unless
-what was read already keeps it. The researcher can decide any file themself, then **Apply**:
-after a confirmation that gives the counts, the kept and set-aside files that are documents of a
-project receive the *Kept* and *Set aside* tags a screening uses, so *Filtered by an answer*,
-the exports and a follow-up job on the kept files work as after a screening. A decision given by
+what was read already settles it (for a yes or no, a page that says yes). The researcher
+can decide any file themself, then **Apply**: after a confirmation that gives the
+counts, the kept and set-aside files that are documents of a project receive the *Kept*
+and *Set aside* tags a screening uses, so *Filtered by an answer*, the exports and a
+follow-up job on the kept files work as after a screening. A decision given by
 hand is not overwritten by a later application unless asked. Each application writes a memo on
 the job: each question, its option and its thresholds, how they go together, the counts, the
 date, the model and the documents decided, for a methods section. A threshold
@@ -556,9 +557,9 @@ file is. Kalamu then says how many each threshold gets right, how high the share
 be among all the files (the upper end of Wilson's 95 % interval, never the plain share of a small
 sample), and which two thresholds leave the fewest files to check within the share of wrong ones
 accepted. The sample is the same each time, so nothing more is stored than the decisions; a memo
-written on applying records what it showed. Of several questions it says what their thresholds get
-right together, and suggests none: they are found one question at a time. `kalamu-cli calibrate`
-says the same.
+written on applying records what it showed. Sorted by several questions, each file is decided for
+what they look for together, as a document carries one decision; the sample is the same at any
+thresholds, and none are suggested. `kalamu-cli calibrate` says the same.
 
 **On a server of the researcher's own**
 ([decision](decisions/2026-12-17-quick-decision-own-server.md)). A quick decision also runs on

@@ -128,6 +128,9 @@ pub struct DecideArgs {
     /// With --list: write them to this text file instead, for `run --files-from`.
     #[arg(long, value_name = "FILE", requires = "list")]
     pub(crate) out: Option<PathBuf>,
+    /// With --out: replace the file when one is already there.
+    #[arg(long, requires = "out")]
+    pub(crate) replace: bool,
     /// Also overwrite decisions given by hand (a screening's Keep or Set aside, a file to
     /// check decided in the app); they are left as they are otherwise.
     #[arg(long)]
@@ -285,7 +288,8 @@ pub fn decide(shell: &Shell, asked: DecideArgs, out: Out) -> Result<Code, CliErr
         let group = listed.group();
         let files = view.sort.files.iter().filter(|f| f.group == group);
         if let Some(to) = &asked.out {
-            return crate::listed::write(to, files.map(|f| f.path.as_str()), out);
+            let files = files.map(|f| f.path.as_str());
+            return crate::listed::write(to, asked.replace, files, out);
         }
         for file in files {
             out.say(&file.path, file_line(&view.sort, file));

@@ -43,11 +43,6 @@ pub struct StartArgs {
 }
 
 impl StartArgs {
-    /// Whether it may make a project.
-    pub fn makes_project(&self) -> bool {
-        self.project.make_project
-    }
-
     pub fn asked(self) -> Result<StartAsked, CliError> {
         let given = self.listed.with(self.files)?;
         if given.files.is_empty() {
@@ -154,7 +149,7 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
     let events = shell.engine.subscribe();
     let run = shell.engine.start_run(start).inspect_err(|_| {
         if let Some(place) = &place {
-            place.take_back(shell);
+            place.take_back(shell, out);
         }
     })?;
     pages.keep();
@@ -179,8 +174,11 @@ pub async fn start(shell: &Shell, asked: StartAsked, out: Out) -> Result<Code, C
         }),
     );
     if let Some(place) = &place {
+        shell.projects_changed();
         // The first steps' jobs made documents of the files: found again by what they are.
         chosen::entitle_files(shell, place, &run.sources, &asked.titles, out)?;
+    } else {
+        chosen::titles_need_a_project(&asked.titles, out);
     }
     follow(shell, run.id, events, out).await
 }

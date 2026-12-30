@@ -193,7 +193,7 @@ pub fn show(shell: &Shell, asked: &str, out: Out) -> Result<Code, CliError> {
 /// there are. One already saved under its name or id is saved over, as its next version, only
 /// with `replace`.
 pub fn save(shell: &Shell, file: &Path, replace: bool, out: Out) -> Result<Code, CliError> {
-    let text = if file.as_os_str() == "-" {
+    let text = if crate::session::is_stdin(file) {
         crate::session::read_stdin_to_string()
             .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")))?
     } else {

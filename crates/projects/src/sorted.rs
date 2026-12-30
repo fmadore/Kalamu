@@ -63,6 +63,8 @@ pub struct RecordedQuestion {
     pub levels: Option<usize>,
     pub keep_at: f64,
     pub set_aside_below: f64,
+    /// Every file of the job, in the group this question alone puts it in.
+    pub counts: GroupCounts,
 }
 
 /// One of the job's files that is a document of the project, and where it falls.
@@ -253,6 +255,7 @@ impl SortRecord {
             for (n, question) in (1..).zip(&self.by) {
                 let _ = write!(out, "{n}. ");
                 question.lines(&mut out, "   ");
+                let _ = writeln!(out, "   Alone: {}", question.counts.words());
             }
         }
         let _ = writeln!(out, "Every file of the job: {}", self.counts.words());

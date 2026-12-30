@@ -262,6 +262,17 @@ impl Shell {
         })
     }
 
+    /// Tells the open app's window, if this runs inside it, that the list of projects is no longer
+    /// the one it shows.
+    pub fn projects_changed(&self) {
+        if let Some(host) = &self.host {
+            host.changed(crate::ipc::Changed {
+                projects: true,
+                ..Default::default()
+            });
+        }
+    }
+
     /// THE ONE WAY the command line changes the settings. `change` is handed the settings as
     /// they are and answers what to save. Standing alone they are saved to `settings.json`;
     /// inside the open app they are changed in the app's own turn, under its lock, saved and

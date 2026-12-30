@@ -165,6 +165,12 @@ export const decisions = {
 		close: 'Back to every file',
 		title: 'Check the thresholds on a sample',
 		help: 'Decide a few files yourself, and see how many the thresholds get right. The files are drawn evenly from the lowest answer to the highest, and shown without the model’s answer so that it does not sway you. Nothing is sent.',
+		/** Sorted by several questions: what to decide each file for, as the choice *Keep a file
+		 * when* has it. */
+		together: {
+			every: 'Keep a file only if every question should keep it.',
+			any: 'Keep a file if at least one question should keep it.'
+		},
 		size: 'Files to decide',
 		files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
 		mostWrong: 'Accept at most this share wrong',
@@ -182,8 +188,8 @@ export const decisions = {
 		noneSuggested:
 			'No thresholds to suggest yet: decide files of both kinds, or accept a larger share of wrong ones.',
 		/** Sorted by several questions. */
-		oneAtATime:
-			'These are all your questions together. To have thresholds suggested, sort by one question at a time.',
+		noneForSeveral:
+			'No thresholds are suggested for several questions. Move yours to see what they get right: the sample stays the same.',
 		table: 'Every threshold',
 		threshold: 'Threshold',
 		aboveRight: 'At or above, right',

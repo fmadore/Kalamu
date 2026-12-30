@@ -70,8 +70,15 @@ pub struct Place {
     pub project: ProjectId,
     pub name: String,
     pub collection: Option<CollectionId>,
-    /// Made by this command, for this work.
-    new: bool,
+    /// What this command made for this work.
+    made: Made,
+}
+
+/// The project, or its collection, that was not there and was made for the work.
+#[derive(Default)]
+struct Made {
+    project: bool,
+    collection: Option<CollectionId>,
 }
 
 impl FromProject {
@@ -96,17 +103,35 @@ impl Place {
             project: view.project.id,
             name: view.project.name,
             collection,
-            new: false,
+            made: Made::default(),
         })
     }
 
-    /// The work was refused after all: a project made for it goes, holding nothing.
-    pub fn take_back(&self, shell: &Shell) {
-        if self.new
-            && let Err(e) = Ctx::new(shell).projects.delete(self.project)
-        {
-            tracing::warn!(error = %e, "a project made for work then refused was not removed");
+    /// The work was refused after all: the project or the collection made for it goes, holding
+    /// nothing, and that is said.
+    pub fn take_back(&self, shell: &Shell, out: Out) {
+        let projects = Ctx::new(shell).projects;
+        let (gone, words, line) = if self.made.project {
+            let id = self.project;
+            (
+                projects.delete(id),
+                format!("project {} “{}”", short(id), self.name),
+                json!({ "event": "deleted", "project": id, "originals_left": 0 }),
+            )
+        } else if let Some(id) = self.made.collection {
+            (
+                projects.delete_collection(self.project, id),
+                format!("collection {} of “{}”", short(id), self.name),
+                json!({ "event": "deleted", "collection": id }),
+            )
+        } else {
+            return;
+        };
+        match gone {
+            Ok(()) => out.say(format!("deleted {words}, made for this work"), line),
+            Err(e) => tracing::warn!(error = %e, "what was made for work then refused stays"),
         }
+        shell.projects_changed();
     }
 }
 
@@ -137,6 +162,10 @@ impl Goes {
         };
         let collection = match (from.collection.as_deref(), &project) {
             (None, _) => None,
+            // Said before the project is made: a name left empty by a script.
+            (Some(asked), None) if asked.trim().is_empty() => {
+                return Err(CliError::Usage("--collection needs a name".into()));
+            }
             (Some(asked), None) => Some((asked.to_string(), None)),
             (Some(asked), Some(project)) => {
                 let view = ctx.projects.view(project.id).map_err(refused)?;
@@ -164,26 +193,34 @@ impl Goes {
     /// Where the work goes, what was not there made and said.
     pub fn made(self, shell: &Shell, out: Out) -> Result<Place, CliError> {
         let ctx = Ctx::new(shell);
-        let new = self.project.is_none();
+        let mut made = Made::default();
         let project = match self.project {
             Some(project) => project,
             None => {
                 let project = ctx.projects.create(&self.name, "").map_err(refused)?;
                 organise::said(out, "made", &project);
+                shell.projects_changed();
+                made.project = true;
                 project
             }
         };
-        let collection = match self.collection {
-            None => None,
-            Some((_, Some(id))) => Some(id),
-            Some((name, None)) => Some(organise::new_collection(&ctx, project.id, &name, out)?),
-        };
-        Ok(Place {
+        let mut place = Place {
             project: project.id,
             name: project.name,
-            collection,
-            new,
-        })
+            collection: None,
+            made,
+        };
+        match self.collection {
+            None => {}
+            Some((_, Some(id))) => place.collection = Some(id),
+            Some((name, None)) => {
+                let id = organise::new_collection(&ctx, place.project, &name, out)
+                    .inspect_err(|_| place.take_back(shell, out))?;
+                place.collection = Some(id);
+                place.made.collection = Some(id);
+            }
+        }
+        Ok(place)
     }
 }
 
@@ -259,7 +296,7 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
             project: view.project.id,
             name: view.project.name,
             collection,
-            new: false,
+            made: Made::default(),
         },
         files,
     })
@@ -273,6 +310,7 @@ pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) -> Vec<DocumentId
     let tied = ctx.projects.link_job(place.project, job, place.collection);
     // What is sending those files stops, if the project is kept on this computer.
     shell.engine.pause_kept_jobs();
+    shell.projects_changed();
     match tied {
         Ok(documents) => {
             out.say(
@@ -300,6 +338,13 @@ pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) -> Vec<DocumentId
             ));
             Vec::new()
         }
+    }
+}
+
+/// What a list's titles need, said when no project is named.
+pub fn titles_need_a_project(titles: &Titles, out: Out) {
+    if !titles.is_empty() {
+        out.note("The list's titles are given to a project's documents: name one with --project.");
     }
 }
 
@@ -374,6 +419,7 @@ pub fn entitle_files(
         .projects
         .add_documents(place.project, sources.to_vec(), place.collection)
         .map_err(refused)?;
+    shell.engine.pause_kept_jobs();
     let documents = documents.into_iter().zip(sources);
     entitle(shell, place.project, documents, titles, out)
 }

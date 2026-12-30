@@ -131,9 +131,9 @@ enum Command {
     /// Write a job's text on the standard output, corrections included: what its .txt files
     /// hold. For a quick decision, each file's answers, as `run` said them when it ended.
     Text(jobs::TextArgs),
-    /// Keep, set aside or leave to check a finished quick decision's files at two thresholds of
-    /// one question, and give the project's documents Keep or Set aside; or, with --dry-run,
-    /// only count them, with --list, print one group's files.
+    /// Keep, set aside or leave to check a finished quick decision's files, at two thresholds of
+    /// one question or of several, and give the project's documents Keep or Set aside; or, with
+    /// --dry-run, only count them, with --list, print one group's files.
     Decide(Box<decide::DecideArgs>),
     /// Check a quick decision's thresholds on a sample of its files decided by hand: which files
     /// to decide, how many each threshold gets right, and the two that leave the fewest to check.
@@ -458,9 +458,9 @@ fn side_effects(command: &Command) -> ipc::Changed {
             _ => false,
         },
         projects: match command {
+            // A project made for new work (`run`, `runs start`) is told as it is made: the
+            // command goes on for as long as the work.
             Command::Projects(asked) => asked.changes_list(),
-            Command::Run(asked) => asked.makes_project(),
-            Command::Runs(asked) => asked.makes_project(),
             _ => false,
         },
     }
@@ -554,6 +554,18 @@ pub(crate) fn kept_path(path: &Path) -> Result<String, CliError> {
         Some(text) => Ok(text.to_string()),
         None => Err(CliError::Usage(name_not_utf8(&path.display().to_string()))),
     }
+}
+
+/// Refuses to write over a file already there without `--replace`, as the app's save dialog asks
+/// first.
+pub(crate) fn not_over(file: &Path, replace: bool) -> Result<(), CliError> {
+    if replace || !file.exists() {
+        return Ok(());
+    }
+    Err(CliError::Usage(format!(
+        "{} is already there: add --replace to replace it",
+        file.display()
+    )))
 }
 
 /// Why a file or a folder whose name is not UTF-8 cannot be used: Linux keeps names as bytes,

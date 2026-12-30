@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use kalamu_core::youtube::video_id;
 use kalamu_core::{InputKind, InputWarning, SourceFile, Task, WarningKind};
 use kalamu_engine::{Engine, EngineError};
 use kalamu_prompts::Pipeline;
@@ -207,8 +208,14 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
     }
     let (links, files): (Vec<&PathBuf>, Vec<&PathBuf>) =
         files.iter().partition(|f| youtube_link(f).is_some());
-    let links = links.iter().filter_map(|l| youtube_link(l));
-    let mut found: Vec<String> = links.map(str::to_string).collect();
+    // A video is read once, whatever the forms its link is given in.
+    let mut seen = HashSet::new();
+    let mut found: Vec<String> = links
+        .iter()
+        .filter_map(|link| youtube_link(link))
+        .filter(|link| seen.insert(video_id(link).unwrap_or_else(|| (*link).to_string())))
+        .map(str::to_string)
+        .collect();
     // Resolve relative paths to absolute before storing in SQLite so `resume` from another
     // working directory, `BesideSources`, and the desktop app always find the files.
     let named = files.into_iter().map(|path| crate::kept_path(path));

@@ -29,6 +29,7 @@ fn sorted(job_id: JobId, question: &str) -> SortRecord {
             levels: None,
             keep_at: 0.8,
             set_aside_below: 0.3,
+            counts: GroupCounts::default(),
         }],
         together: Together::Every,
         counts: GroupCounts {

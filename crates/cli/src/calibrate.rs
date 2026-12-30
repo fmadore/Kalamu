@@ -37,8 +37,9 @@ pub struct CalibrateArgs {
     #[arg(long, value_name = "PERCENT", default_value_t = 5,
           value_parser = clap::value_parser!(u32).range(0..=50))]
     pub(crate) most_wrong: u32,
-    /// Also say what this threshold for keeping gets right; with --set-aside-below. Needed with
-    /// several questions, once for all of them or once for each.
+    /// Also say what this threshold for keeping gets right; with --set-aside-below. With several
+    /// questions, which are suggested none, once for all of them or once for each; not needed
+    /// with --to-decide.
     #[arg(
         long,
         value_name = "NUMBER",
@@ -60,6 +61,9 @@ pub struct CalibrateArgs {
     /// With --to-decide: write them to this text file instead.
     #[arg(long, value_name = "FILE", requires = "to_decide")]
     pub(crate) out: Option<PathBuf>,
+    /// With --out: replace the file when one is already there.
+    #[arg(long, requires = "out")]
+    pub(crate) replace: bool,
 }
 
 /// `19 right, 1 wrong (at most 24 % wrong among all files)`.
@@ -89,16 +93,16 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
     let several = asked.by.question.len() > 1;
     let sort = if !asked.keep_at.is_empty() {
         asked.by.at(&asked.keep_at, &asked.set_aside_below)?
-    } else if several {
+    } else if several && !asked.to_decide {
         return Err(CliError::Usage(
             "with several questions, give --keep-at and --set-aside-below: the sample says how \
-             many files they get right together. To have thresholds suggested, name one question \
-             at a time"
+             many files they get right together, and suggests none"
                 .into(),
         ));
     } else {
         // Asked for none, any that every kind of question takes: a probability of 1, or a
-        // scale's first level. What they get right is then not said.
+        // scale's first level. The sample is the same at any, and what they get right is then
+        // not said.
         asked.by.at(&[1.0], &[1.0])?
     };
     let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
@@ -145,7 +149,7 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
         }
     }
     if let Some(to) = &asked.out {
-        return crate::listed::write(to, to_decide.into_iter(), out);
+        return crate::listed::write(to, asked.replace, to_decide.into_iter(), out);
     }
     if asked.to_decide {
         return Ok(Code::Done);
@@ -188,7 +192,10 @@ pub fn calibrate(shell: &Shell, asked: CalibrateArgs, out: Out) -> Result<Code, 
             json!({ "event": "thresholds_measured", "criteria": criteria(&view.sort),
                     "together": view.sort.together, "measured": m }),
         );
-        out.note("To have thresholds suggested, name one question at a time.");
+        out.note(
+            "These are your questions together. Try other thresholds of any of them: the sample \
+             stays the same.",
+        );
         return Ok(Code::Done);
     };
     let places = places(&by.question.kind);

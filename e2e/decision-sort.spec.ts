@@ -296,11 +296,15 @@ test('several questions are checked together on the sample, and none is suggeste
 	const sample = page.getByRole('list', { name: 'Files of the sample' }).locator('> li');
 	await expect(sample.locator('.name')).toHaveText(['circular-12.jpg', 'letter-04.jpg']);
 	await expect(page.getByLabel('Accept at most this share wrong')).toHaveCount(0);
+	// What to decide each file for follows how the questions go together.
+	await expect(page.getByText('Keep a file only if every question should keep it.')).toBeVisible();
 	await page.getByRole('button', { name: 'Keep letter-04.jpg' }).click();
 	await expect(page.getByText('1 of 2 decided', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Set aside circular-12.jpg' }).click();
 	await expect(page.getByText('None of 1 wrong', { exact: false })).toHaveCount(2);
-	await expect(page.getByText('sort by one question at a time', { exact: false })).toBeVisible();
+	await expect(
+		page.getByText('No thresholds are suggested for several questions.', { exact: false })
+	).toBeVisible();
 	await expect(page.getByText('Every threshold', { exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Use these thresholds' })).toHaveCount(0);
 });

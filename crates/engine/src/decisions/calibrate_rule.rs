@@ -1,9 +1,10 @@
 //! The rules of a calibration, values in and values out: which files make the sample, how many of
 //! those decided by hand a threshold gets right, and the thresholds suggested.
 //!
-//! The sample is drawn evenly along the files' order in the sort, so each file is as likely to be
-//! in it as any other: what is counted on it says what to expect of all the job's files, and both
-//! ends and the middle are there. It is the same each time it is drawn, so nothing is stored.
+//! The sample is drawn evenly along what the files were answered, from the highest to the lowest,
+//! so each file is as likely to be in it as any other: what is counted on it says what to expect
+//! of all the job's files, and both ends and the middle are there. It is the same each time it is
+//! drawn, at whatever thresholds, so nothing is stored.
 
 use kalamu_core::decision::{Group, Judged, Measured, Suggested, ThresholdStep};
 
@@ -16,7 +17,7 @@ pub(super) struct Decided {
     pub(super) keep: bool,
 }
 
-/// The places taken among `from` files in the order of their values: `size` of them, evenly
+/// The places taken among `from` files in the order of their answers: `size` of them, evenly
 /// spaced, or all when there are no more.
 pub(super) fn sample_places(from: usize, size: usize) -> Vec<usize> {
     if size >= from {

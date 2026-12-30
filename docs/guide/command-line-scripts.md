@@ -272,7 +272,8 @@ kalamu-cli run -p "Full analysis" --files-from kept.txt --project press
 ```
 
 In PowerShell, end a line that goes on with a backtick (`` ` ``) instead of `\`. The first `decide`
-tags the documents and writes the memo; the second only lists.
+tags the documents and writes the memo; the second only lists. In a script run again, add
+`--replace` after `--out kept.txt`: a list already there is not written over otherwise.
 
 ### A folder watched from the start of your session
 

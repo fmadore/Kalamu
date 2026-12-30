@@ -364,12 +364,7 @@ pub fn export(
         }
     }
     let to = session::resolve(to);
-    if to.exists() && !replace {
-        return Err(CliError::Usage(format!(
-            "{} is already there: add --replace to replace it",
-            to.display()
-        )));
-    }
+    crate::not_over(&to, replace)?;
     let text = shell
         .engine
         .with_prompts(|l| l.export(&ids))
@@ -454,7 +449,7 @@ fn read_fields(file: &Path, task: Task) -> Result<AnalysisSchema, CliError> {
             task.as_str()
         )));
     }
-    let text = read_text(file)?;
+    let text = session::read_text(file)?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| CliError::Usage(format!("{} is not JSON: {e}", shown(file))))?;
     let value = if value.is_array() {
@@ -479,19 +474,8 @@ fn kind(p: &Preset) -> &'static str {
     }
 }
 
-/// A file's text, or the standard input's for `-`.
-fn read_text(path: &Path) -> Result<String, CliError> {
-    if path.as_os_str() == "-" {
-        return session::read_stdin_to_string()
-            .map_err(|e| CliError::Other(format!("the standard input cannot be read: {e}")));
-    }
-    let path = session::resolve(path);
-    std::fs::read_to_string(&path)
-        .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))
-}
-
 fn shown(path: &Path) -> String {
-    if path.as_os_str() == "-" {
+    if session::is_stdin(path) {
         "the standard input".into()
     } else {
         path.display().to_string()

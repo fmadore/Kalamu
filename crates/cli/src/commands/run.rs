@@ -139,11 +139,6 @@ pub struct RunArgs {
 }
 
 impl RunArgs {
-    /// Whether it may make a project.
-    pub fn makes_project(&self) -> bool {
-        self.project.make_project
-    }
-
     pub fn asked(self) -> Result<RunAsked, CliError> {
         if self.pipeline.is_none()
             && self.pipeline_file.is_none()
@@ -459,7 +454,7 @@ pub async fn run_with(
         .create_job_for(new, place.as_ref().map(|p| p.project))
         .inspect_err(|_| {
             if let Some(place) = &place {
-                place.take_back(shell);
+                place.take_back(shell, out);
             }
         })?;
     brought.prompts.clear();
@@ -499,8 +494,8 @@ pub async fn run_with(
         let documents = chosen::tie(shell, place, job.id, out);
         let documents = documents.into_iter().zip(&job.sources);
         chosen::entitle(shell, place.project, documents, &asked.titles, out)?;
-    } else if !asked.titles.is_empty() {
-        out.note("The list's titles are given to a project's documents: name one with --project.");
+    } else {
+        chosen::titles_need_a_project(&asked.titles, out);
     }
     let unreachable = Unreachable::from(asked.wait_for_connection);
     let code = follow(shell, &job, Begin::Start, unreachable, out).await?;

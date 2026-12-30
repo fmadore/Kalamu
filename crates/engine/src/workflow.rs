@@ -327,12 +327,17 @@ impl Engine {
     /// Has a step's job tied to the documents of the project its run was started from; nothing
     /// for a run started on files. Here, where the job is made, not where the run's progress is
     /// followed: a listener that falls behind misses events (#654). A failure is logged, and the
-    /// step runs all the same.
+    /// step runs all the same. Files the project did not hold become its documents: what is
+    /// sending them stops when it is kept on this computer.
     fn tie_to_project(&self, run: &WorkflowRun, job: JobId) {
-        if let (Some(project), Some(documents)) = (run.project, self.documents.get())
-            && let Err(e) = documents.tie(project, job, run.collection)
-        {
-            tracing::warn!(run = %run.id, job = %job, error = %e, "step not tied to its project");
+        let (Some(project), Some(documents)) = (run.project, self.documents.get()) else {
+            return;
+        };
+        match documents.tie(project, job, run.collection) {
+            Ok(()) => self.pause_kept_jobs(),
+            Err(e) => {
+                tracing::warn!(run = %run.id, job = %job, error = %e, "step not tied to its project");
+            }
         }
     }
 

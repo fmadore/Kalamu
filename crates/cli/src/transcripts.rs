@@ -22,7 +22,7 @@ use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_source};
 use crate::listed::Given;
 use crate::output::{Out, short};
-use crate::projects::chosen::{Place, entitle, tie};
+use crate::projects::chosen::{Place, entitle, tie, titles_need_a_project};
 use crate::shell::Shell;
 
 pub use args::TranscriptsArgs;
@@ -112,6 +112,8 @@ fn import(shell: &Shell, asked: ImportArgs, out: Out) -> Result<Code, CliError> 
         let documents = tie(shell, place, job.id, out);
         let documents = documents.into_iter().zip(&job.sources);
         entitle(shell, place.project, documents, &given.titles, out)?;
+    } else {
+        titles_need_a_project(&given.titles, out);
     }
     out.note(format!(
         "`kalamu-cli run --text-of {}` translates or analyses it",

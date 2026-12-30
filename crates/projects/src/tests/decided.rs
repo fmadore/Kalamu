@@ -24,6 +24,11 @@ fn record(job_id: JobId) -> SortRecord {
             levels: None,
             keep_at: 0.8,
             set_aside_below: 0.3,
+            counts: GroupCounts {
+                kept: 3,
+                check: 0,
+                set_aside: 1,
+            },
         }],
         together: Together::Every,
         counts: GroupCounts {
@@ -308,6 +313,11 @@ fn a_record_of_several_questions_says_each_and_how_they_were_taken_together() {
         levels: None,
         keep_at: 0.6,
         set_aside_below: 0.5,
+        counts: GroupCounts {
+            kept: 2,
+            check: 2,
+            set_aside: 0,
+        },
     });
     both.by.push(RecordedQuestion {
         key: "legible".into(),
@@ -316,6 +326,11 @@ fn a_record_of_several_questions_says_each_and_how_they_were_taken_together() {
         levels: Some(3),
         keep_at: 2.0,
         set_aside_below: 1.5,
+        counts: GroupCounts {
+            kept: 4,
+            check: 0,
+            set_aside: 0,
+        },
     });
     let apply = |record: &SortRecord| {
         f.projects
@@ -334,18 +349,21 @@ fn a_record_of_several_questions_says_each_and_how_they_were_taken_together() {
                 Measured by: the probability of yes (for a file of several pages, its page most \
                 likely to say yes)\n   \
                 Kept at or above: 0.80\n   \
-                Set aside below: 0.30\n\
+                Set aside below: 0.30\n   \
+                Alone: Kept: 3 · To check: 0 · Set aside: 1\n\
                 2. Is this page about sport? (sport)\n   \
                 Option measured: no\n   \
                 Measured by: the probability of no (for a file of several pages, that no page \
                 says yes)\n   \
                 Kept at or above: 0.60\n   \
-                Set aside below: 0.50\n\
+                Set aside below: 0.50\n   \
+                Alone: Kept: 2 · To check: 2 · Set aside: 0\n\
                 3. How legible is this page? (legible)\n   \
                 Measured by: the mean level\n   \
                 Kept at or above: level 2.0 of 3\n   \
-                Set aside below: level 1.5 of 3\n\
-                Every file of the job";
+                Set aside below: level 1.5 of 3\n   \
+                Alone: Kept: 4 · To check: 0 · Set aside: 0\n\
+                Every file of the job: Kept: 1 · To check: 2 · Set aside: 1\n";
     assert!(memos[0].body.contains(said), "{}", memos[0].body);
 
     both.together = Together::Any;

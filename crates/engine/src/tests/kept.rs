@@ -14,6 +14,7 @@ mod asked;
 mod decision;
 mod pages;
 mod paired;
+mod runs;
 mod shared;
 
 /// The fixture (whose provider is a company's service) with its projects given to the engine,
