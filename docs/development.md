@@ -203,6 +203,10 @@ that job runs; the review opened and its pages turned (`e2e-app/screens.time.ts`
 own document of 100 scanned pages (`KALAMU_TIME_PAGES` for another number), read by the stand-in
 provider, prints a table, and passes or fails on no figure.
 
+`KALAMU_TIME_MODELS`, the path of a data folder with offline models in it (yours, for example), adds
+a start with them installed and *Settings › Offline models* opened. The files are used in place, not
+copied, so that folder must be on the disk of the system's temporary folder; nothing in it changes.
+
 A debug build is slower than what researchers install. For figures close to theirs, build it
 optimised; it remains a test build:
 

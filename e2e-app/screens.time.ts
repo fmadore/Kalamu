@@ -1,10 +1,19 @@
-// The app timed on this computer: its start, on an empty data folder and on one holding a long
-// job; its screens while that job runs; and a long document's review, page after page. The
-// provider is the stand-in, which answers at once, so what is timed is Kalamu. The figures are
-// printed as a table to keep in a decision entry (#551).
+// The app timed on this computer: its start, on an empty data folder, on one holding a long
+// job and on one holding offline models too, when it is told where some are; its screens while
+// that job runs; and a long document's review, page after page. The provider is the stand-in,
+// which answers at once, so what is timed is Kalamu. The figures are printed as a table to keep
+// in a decision entry (#551).
 
 import { cpus, totalmem } from 'node:os';
-import { readFileSync, writeFileSync } from 'node:fs';
+import {
+	copyFileSync,
+	linkSync,
+	mkdirSync,
+	readFileSync,
+	readdirSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
 import type { ScenePage } from '../e2e-store/page';
@@ -14,6 +23,8 @@ import { StandIn, folders } from './app';
 const repo = join(import.meta.dirname, '..');
 /** The document's pages, each the sample's scan: `KALAMU_TIME_PAGES`, else 100. */
 const PAGES = Number(process.env.KALAMU_TIME_PAGES ?? 100);
+/** A data folder whose offline models the app is also started with. */
+const MODELS = process.env.KALAMU_TIME_MODELS;
 /** How often a screen is opened, and how many pages are turned. */
 const TIMES = 10;
 const DOCUMENT = 'long-document.pdf';
@@ -124,6 +135,25 @@ function timed(page: ScenePage, within: string, click: string, shown: string): P
 	);
 }
 
+/** Gives the data folder `data` the offline models of `from`, and says what they weigh. A model is
+ *  the same file under a second name, which needs the same disk and leaves the original as it is;
+ *  the records beside it, which Kalamu rewrites, are copies. */
+function lendModels(from: string, data: string): string {
+	let bytes = 0;
+	for (const folder of readdirSync(from).filter((name) => name.endsWith('-models'))) {
+		mkdirSync(join(data, folder), { recursive: true });
+		for (const file of readdirSync(join(from, folder), { withFileTypes: true })) {
+			if (!file.isFile()) continue;
+			const [there, here] = [join(from, folder, file.name), join(data, folder, file.name)];
+			if (file.name.endsWith('.json')) copyFileSync(there, here);
+			else linkSync(there, here);
+			bytes += statSync(here).size;
+		}
+	}
+	if (bytes === 0) throw new Error(`no offline model in ${from}`);
+	return `${(bytes / 1e9).toFixed(1)} GB of offline models`;
+}
+
 const middle = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? NaN;
 
 test('the app’s start, its screens during a long job, a long document’s pages', async () => {
@@ -186,6 +216,16 @@ test('the app’s start, its screens during a long job, a long document’s page
 		await app.quit();
 		app = await open(dirs, standIn);
 		say(`Start, with a job of ${PAGES} pages`, [app.openedAfter]);
+		if (MODELS) {
+			await app.quit();
+			const models = lendModels(MODELS, dirs.data);
+			app = await open(dirs, standIn);
+			say(`Start, with ${models} too`, [app.openedAfter]);
+			await timed(app.page as ScenePage, 'nav.side', 'Settings', 'main h1');
+			say('Settings › Offline models opened', [
+				await timed(app.page as ScenePage, 'main', 'Offline models', '#settings-panel')
+			]);
+		}
 	} finally {
 		await app.kill();
 		await standIn.stop();
