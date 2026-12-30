@@ -89,7 +89,7 @@ kalamu-cli projects add press --files-from new-articles.txt
 
 - A line is a file, a folder or a YouTube link, as you would type it. One that is not a whole path
   is looked for from the folder you are in. Blank lines, and quotation marks around a line, are
-  passed over.
+  passed over. So is the list's own name, which `ls > list.txt` writes in it.
 - A tab after a file, then a title, names its document when the files go to a project
   ([below](#files-for-a-project)). A spreadsheet of two columns saved as *Text (Tab delimited)* is
   such a list.

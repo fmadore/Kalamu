@@ -97,7 +97,8 @@ kalamu-cli projects add presse --files-from nouveaux-articles.txt
 
 - Une ligne est un fichier, un dossier ou un lien YouTube, comme vous le taperiez. Celui dont le
   chemin n’est pas complet est cherché depuis le dossier où vous êtes. Les lignes vides, et les
-  guillemets autour d’une ligne, sont ignorés.
+  guillemets autour d’une ligne, sont ignorés. Le nom de la liste elle-même l’est aussi :
+  `ls > liste.txt` l’y écrit.
 - Une tabulation après un fichier, puis un titre, nomme son document quand les fichiers vont à un projet
   ([plus bas](#fichiers-pour-un-projet)). Un tableau de deux colonnes enregistré en *Texte (séparateur :
   tabulation)* est une telle liste.

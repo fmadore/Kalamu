@@ -64,13 +64,18 @@ impl FilesFrom {
         let Some(list) = &self.files_from else {
             return Ok(given);
         };
-        given.list = (!session::is_stdin(list))
-            .then(|| list.file_stem())
-            .flatten()
+        let own = (!session::is_stdin(list)).then(|| session::resolve(list));
+        given.list = own
+            .as_ref()
+            .and_then(|own| own.file_stem())
             .map(|name| name.to_string_lossy().into_owned());
         let before = given.files.len();
         for (path, title) in lines(&session::read_text(list)?) {
             let path = PathBuf::from(path);
+            // `ls > list.txt` lists itself: the terminal makes the file before the names are read.
+            if own.as_deref() == Some(session::resolve(&path).as_path()) {
+                continue;
+            }
             if let Some(title) = title {
                 given.titles.0.insert(titled(&path)?, title);
             }
@@ -190,6 +195,24 @@ mod tests {
         );
         assert!(given.titles.is_empty());
         assert_eq!(given.list.as_deref(), Some("list"));
+    }
+
+    /// A terminal makes the file named after `>` before the command that lists the folder runs.
+    #[test]
+    fn a_list_made_in_the_folder_it_lists_is_none_of_its_files() {
+        let folder = tempfile::tempdir().unwrap();
+        let list = folder.path().join("list.txt");
+        let beside = folder.path().join("one.txt");
+        let from = FilesFrom {
+            files_from: Some(list.clone()),
+        };
+        std::fs::write(&list, format!("{}\n{}\n", list.display(), beside.display())).unwrap();
+        assert_eq!(from.with(Vec::new()).unwrap().files, [beside]);
+        // Named on the command line, it is one the researcher asked for.
+        let named = from.with(vec![list.clone()]).unwrap();
+        assert_eq!(named.files[0], list);
+        std::fs::write(&list, format!("{}\n", list.display())).unwrap();
+        assert!(matches!(from.with(Vec::new()), Err(CliError::Usage(_))));
     }
 
     #[test]
