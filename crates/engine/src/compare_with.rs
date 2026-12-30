@@ -11,7 +11,7 @@
 //! is paid. The earlier job's corrections are frozen as the comparison's reference
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_catalog::Catalog;
 use kalamu_core::{
@@ -65,7 +65,8 @@ pub struct CompareEstimate {
     /// Pieces of the earlier set-ups on those documents that the cache does not serve (not
     /// read, failed, cleared since, or without something that would be read now): read again and
     /// paid when the comparison runs, or, for a model its provider no longer serves, left as they
-    /// are, unread with a message saying why when there is no answer.
+    /// are, unread with a message saying why when there is no answer. Answers that lack something
+    /// are not among them while their model may not be asked: they are taken as they are.
     pub read_again_pieces: u32,
     /// The earlier set-ups' models their provider no longer serves, by name: their results
     /// come from the cache alone.
@@ -138,10 +139,14 @@ impl Engine {
         sources: &[SourceFile],
     ) -> Result<(u32, u32), EngineError> {
         let read = Recorded::new(self.store.pieces(earlier.id)?);
+        let held = self.held_whole(earlier, sources, &read)?;
         let (mut cached, mut again) = (0, 0);
         for setup in &earlier.setups {
+            let whole = held.contains_key(&setup.id);
             for piece in sources.iter().flat_map(|s| read.of(setup.id, s.id)) {
-                if piece.status.is_finished() && self.holds(earlier.task, setup, piece)? {
+                if whole
+                    || (piece.status.is_finished() && self.holds(earlier.task, setup, piece)?)
+                {
                     cached += 1;
                 } else {
                     again += 1;
@@ -204,24 +209,64 @@ impl Engine {
         .ok_or(EngineError::EmptyJob)
     }
 
-    /// The earlier set-ups whose answers on all of `sources` the cache holds: nothing is sent for
-    /// them, not even when the server they were asked of has been removed since (#497).
+    /// The earlier set-ups whose answers on all of `sources` are kept: nothing is sent for them,
+    /// not even when the server they were asked of has been removed since (#497). Each with how
+    /// its pieces start in the comparison: waiting, for the cache to serve them when it runs; or
+    /// read already, their answers taken as they are, when the cache would have some asked again
+    /// for what they lack ([`crate::served`]) of a model that may not be asked now.
     fn held_whole(
         &self,
         earlier: &Job,
         sources: &[SourceFile],
         read: &Recorded,
-    ) -> HashSet<SetupId> {
-        let whole = |setup: &&Setup| {
-            let held = |p: &PieceState| {
-                p.status.is_finished() && self.holds(earlier.task, setup, p).unwrap_or(false)
-            };
+    ) -> Result<HashMap<SetupId, PieceStatus>, EngineError> {
+        let every = |setup: &Setup, held: &dyn Fn(&PieceState) -> bool| {
             sources.iter().all(|source| {
                 let own = read.of(setup.id, source.id);
-                !own.is_empty() && own.iter().all(held)
+                !own.is_empty() && own.iter().all(|p| p.status.is_finished() && held(p))
             })
         };
-        earlier.setups.iter().filter(whole).map(|s| s.id).collect()
+        let mut whole = HashMap::new();
+        for setup in &earlier.setups {
+            if every(setup, &|p| {
+                self.holds(earlier.task, setup, p).unwrap_or(false)
+            }) {
+                whole.insert(setup.id, PieceStatus::Pending);
+            } else if every(setup, &|p| self.answered(p).unwrap_or(false))
+                && !self.may_ask_again(earlier, setup, sources)?
+            {
+                whole.insert(setup.id, PieceStatus::Cached);
+            }
+        }
+        Ok(whole)
+    }
+
+    /// Whether the models of the earlier job's `setup` may be asked about `sources` once more. A
+    /// server removed, a key, a model or consent missing, or a project kept on this computer
+    /// since keep them from it.
+    fn may_ask_again(
+        &self,
+        earlier: &Job,
+        setup: &Setup,
+        sources: &[SourceFile],
+    ) -> Result<bool, EngineError> {
+        if !self.could_send(earlier, setup) {
+            return Ok(false);
+        }
+        let merged_by = setup.merge.as_ref().map(|m| &m.provider);
+        let providers: Vec<ProviderId> = std::iter::once(&setup.provider)
+            .chain(merged_by)
+            .cloned()
+            .collect();
+        let project = self.job_project(earlier.id)?;
+        match self
+            .refuse_leaving(project, Some(earlier.id), sources, &providers)
+            .and_then(|()| self.check_consent(&providers))
+        {
+            Ok(()) => Ok(true),
+            Err(EngineError::KeptHere { .. } | EngineError::Consent { .. }) => Ok(false),
+            Err(e) => Err(e),
+        }
     }
 
     /// Whom the comparison sends to: the new set-up's provider, and those of the earlier set-ups
@@ -231,10 +276,10 @@ impl Engine {
         &self,
         new: &ProviderId,
         earlier: &Job,
-        held: &HashSet<SetupId>,
+        held: &HashMap<SetupId, PieceStatus>,
     ) -> Result<Vec<ProviderId>, EngineError> {
         let mut providers = vec![new.clone()];
-        for setup in earlier.setups.iter().filter(|s| !held.contains(&s.id)) {
+        for setup in earlier.setups.iter().filter(|s| !held.contains_key(&s.id)) {
             let merged_by = setup.merge.as_ref().map(|m| &m.provider);
             for provider in std::iter::once(&setup.provider).chain(merged_by) {
                 self.provider(provider)?;
@@ -288,7 +333,7 @@ impl Engine {
     pub fn compare_job(&self, request: CompareRequest) -> Result<Job, EngineError> {
         let (earlier, sources) = self.compared_sources(&request)?;
         let read = Recorded::new(self.store.pieces(earlier.id)?);
-        let held = self.held_whole(&earlier, &sources, &read);
+        let held = self.held_whole(&earlier, &sources, &read)?;
         let providers = self.compared_by(&request.provider, &earlier, &held)?;
         let project = self.job_project(earlier.id)?;
         self.refuse_leaving(project, Some(earlier.id), &sources, &providers)?;
@@ -371,17 +416,17 @@ impl Engine {
     }
 }
 
-/// What is known of the comparison's pieces before it runs, waiting like any other. An earlier
-/// set-up `held` whole has all of its own with the keys of their answers, so that starting the
-/// comparison knows nothing will be sent for it, though its server may be gone (#497), and
-/// scores stay empty until it runs. A recording read again by another keeps the cuts it was
-/// read in: a new set-up whose pieces are of another length then neither moves them nor has
-/// what is already read paid again.
+/// What is known of the comparison's pieces before it runs. An earlier set-up `held` whole has
+/// all of its own with the keys of their answers, so that starting the comparison knows nothing
+/// will be sent for it, though its server may be gone (#497): waiting like any other, and scores
+/// stay empty until it runs, but for answers taken as they are. A recording read again by another
+/// keeps the cuts it was read in: a new set-up whose pieces are of another length then neither
+/// moves them nor has what is already read paid again.
 fn known_pieces(
     job: &Job,
     earlier: &Job,
     read: &Recorded,
-    held: &HashSet<SetupId>,
+    held: &HashMap<SetupId, PieceStatus>,
 ) -> Vec<PieceState> {
     let now = Timestamp::now();
     let mut known = Vec::new();
@@ -402,9 +447,10 @@ fn known_pieces(
                 updated_at: now,
                 alone,
             };
-            if held.contains(&old.id) {
-                let as_read = |p: &PieceState| {
-                    waiting(p.index, p.piece.clone(), p.cache_key.clone(), p.alone)
+            if let Some(&status) = held.get(&old.id) {
+                let as_read = |p: &PieceState| PieceState {
+                    status,
+                    ..waiting(p.index, p.piece.clone(), p.cache_key.clone(), p.alone)
                 };
                 known.extend(own.iter().map(as_read));
             } else if matches!(source.kind, InputKind::Audio | InputKind::Video) {

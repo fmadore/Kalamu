@@ -21,7 +21,7 @@ use kalamu_search::MeaningRequest;
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
-use super::answered::{wait_for_answer, written_by};
+use super::answered::{own_id, wait_for_answer, written_by};
 use super::search::{Filters, open as open_search, wait};
 use super::themes::agree_to_send;
 use super::{Ctx, find};
@@ -541,7 +541,7 @@ fn ask(
     let catalog = shell.engine.catalog();
     let model = choose::model(&catalog, model)?;
     let ask = AnswerAsk {
-        id: "kalamu-cli".into(),
+        id: own_id(),
         search: found.id,
         provider: model.provider.clone(),
         model: model.id.clone(),

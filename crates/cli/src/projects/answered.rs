@@ -3,6 +3,7 @@
 //! it says who wrote it.
 
 use std::future::Future;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use kalamu_core::WrittenBy;
@@ -13,6 +14,13 @@ use crate::exit::CliError;
 use crate::output::Out;
 use crate::session::CancelHandle;
 use crate::shell::Shell;
+
+/// What a command asks for its answer under, to stop waiting for that one alone: in the open app,
+/// the commands of several terminals wait side by side.
+pub(super) fn own_id() -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    format!("kalamu-cli-{}", NEXT.fetch_add(1, Ordering::Relaxed))
+}
 
 /// Waits for an answer asked of a model until `Ctrl+C`, which `stop` tells the engine: nothing
 /// more is sent. An answer already asked for is paid for, so the program ends once it is there
@@ -26,11 +34,18 @@ pub(super) fn wait_for_answer<F: Future>(
 ) -> Result<F::Output, CliError> {
     wait(async {
         let mut cancel = crate::session::cancel_handle();
+        let mut work = std::pin::pin!(work);
         tokio::select! {
-            answer = work => return Ok(answer),
+            // Begun first, for `stop` to find it.
+            biased;
+            answer = &mut work => return Ok(answer),
             // A terminal that closed ends it as `Ctrl+C` does.
-            _ = cancel.next() => stop(),
+            _ = cancel.next() => {}
         }
+        // Told while it is still waited for: dropped before, a call not sent yet would never hear
+        // of it, and would be sent.
+        stop();
+        let _ = work.await;
         if crate::session::current().is_none() {
             keep_what_was_asked(&shell.engine, cancel, out).await;
         }
@@ -42,17 +57,21 @@ pub(super) fn wait_for_answer<F: Future>(
 
 /// Waits for the answers already asked for to be kept, or for `cancel` once more.
 pub(crate) async fn keep_what_was_asked(engine: &Engine, mut cancel: CancelHandle, out: Out) {
-    if engine.answers_awaited() == 0 {
-        return;
+    let mut kept = std::pin::pin!(async {
+        while engine.answers_awaited() > 0 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    });
+    tokio::select! {
+        _ = cancel.next() => return,
+        () = &mut kept => return,
+        // A call that was not sent yet ends within this time: only another is worth a word.
+        () = tokio::time::sleep(Duration::from_millis(300)) => {}
     }
     out.note("Waiting for the answer already asked for, to keep it. Ctrl+C again ends now…");
     tokio::select! {
         _ = cancel.next() => {}
-        () = async {
-            while engine.answers_awaited() > 0 {
-                tokio::time::sleep(Duration::from_millis(100)).await;
-            }
-        } => {}
+        () = kept => {}
     }
 }
 

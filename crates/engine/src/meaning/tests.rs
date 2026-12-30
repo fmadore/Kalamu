@@ -625,6 +625,46 @@ async fn a_project_kept_while_its_text_is_prepared_sends_no_more_of_it() {
     assert_eq!(runs[0].chunks, 2, "what was embedded is kept");
 }
 
+/// Kept while a batch, or a question, waits for a rate limit to pass: it is not sent again.
+#[tokio::test]
+async fn a_project_kept_while_its_text_waits_its_turn_sends_none_of_it() {
+    let f = fixture(6);
+    let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    let limited = || {
+        f.cloud.fail_with([ProviderError::RateLimited {
+            retry_after: Some(Duration::from_millis(200)),
+            message: "slow down".into(),
+        }]);
+    };
+    let kept_meanwhile = async || {
+        while f.cloud.failures_left() > 0 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        projects.set_kept_here(f.project, true).unwrap();
+    };
+    limited();
+    let (refused, ()) = tokio::join!(f.prepare(), kept_meanwhile());
+    assert_eq!(refused.err().unwrap().code(), "project.kept_here");
+    assert!(f.cloud.calls().is_empty());
+    let run = f.store.embedding_runs(f.project).unwrap()[0].clone();
+    assert_eq!(run.state, EmbeddingRunState::Failed);
+    assert_eq!(run.error.as_deref(), Some("project.kept_here"));
+
+    projects.set_kept_here(f.project, false).unwrap();
+    f.prepare().await.unwrap();
+    let sent = f.cloud.calls().len();
+    limited();
+    let question = f.meaning.search(f.project, ask("mosque"));
+    let (refused, ()) = tokio::join!(question, kept_meanwhile());
+    assert!(matches!(refused, Err(MeaningError::KeptHere { .. })));
+    assert_eq!(f.cloud.calls().len(), sent);
+}
+
 #[tokio::test]
 async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
     let f = fixture(3);

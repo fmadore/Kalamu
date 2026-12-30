@@ -4,6 +4,7 @@
 //! consent (given for one run and never recorded) and for a project kept on this computer,
 //! where a model on it still works. Never a live service.
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 use kalamu_core::test_support::FakeEmbedder;
@@ -19,6 +20,8 @@ pub(super) struct Reader {
     calls: AtomicU32,
     /// Answers only once this is put down, as a service that takes its time does.
     pub(super) held: AtomicBool,
+    /// Asks the next call to come back after this long, once.
+    pub(super) later: Mutex<Option<Duration>>,
 }
 
 #[async_trait::async_trait]
@@ -37,6 +40,12 @@ impl Provider for Reader {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        if let Some(retry_after) = self.later.lock().unwrap().take() {
+            return Err(ProviderError::RateLimited {
+                retry_after: Some(retry_after),
+                message: "slow down".into(),
+            });
+        }
         while self.held.load(Ordering::SeqCst) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -86,6 +95,7 @@ impl Set {
             reader: Arc::new(Reader {
                 calls: AtomicU32::new(0),
                 held: AtomicBool::new(false),
+                later: Mutex::new(None),
             }),
             cloud: Arc::new(FakeEmbedder::cloud("openai", LIMITS)),
             local: Arc::new(FakeEmbedder::local("local-llm", LIMITS)),

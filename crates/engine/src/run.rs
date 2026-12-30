@@ -115,6 +115,12 @@ impl Engine {
         })
     }
 
+    /// Whether `setup` of `job` could be sent to now: its providers known, with their keys and
+    /// their models ready.
+    pub(crate) fn could_send(&self, job: &Job, setup: &Setup) -> bool {
+        self.first_unready(job, setup).is_none()
+    }
+
     /// The first thing that keeps the job from being sent, in the order of its set-ups. A set-up
     /// whose pieces are all in the cache sends nothing and needs no provider (a comparison whose
     /// earlier server was removed, #497); what the cache holds is looked at only for one that

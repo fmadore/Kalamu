@@ -9,7 +9,9 @@ bibliographic references, imported transcripts, African speech and languages, re
 hundred thousand lines. The whole was read again before anything is added: by scans (what is written twice,
 what nothing uses, the longest functions, work that grows as the square of a job), and by four readings side
 by side with the code, three of the [specification](../specification.md) and one of every path that calls a
-model. Each finding was checked in the code before anything was changed.
+model. Each finding was checked in the code before anything was changed. A reader who had seen none of the
+changes then went over them: six faults more, two of them made here, each put right with a test that failed
+before.
 
 ## A document of a project kept on this computer is kept in every project
 
@@ -21,12 +23,14 @@ they are asked in is kept, and nothing else. **The other project could send the 
 
 - What is sent for a project outside a job says what it was read from (`ReadFrom`), and `kept.rs` refuses it
   when some of it comes from a kept project's document: before the estimate, before a kept answer is shown,
-  after a wait, before each retry and each batch.
+  and before each attempt, whatever it waited for. What was read from a job deleted since may have been read
+  from any document of the project, and is refused as the whole project is.
 - **Refused, never left out.** An answer written without the document would look complete. The sentence names
   the document, the project that keeps it and the provider; leaving the document out is the researcher's to do.
 - A dictionary's proposals are refused when they are asked, and a job made before its project was kept is
   refused at each start.
-- A recording paired with an imported transcript tells the transcript's project.
+- A recording paired with an imported transcript tells the transcript's project, the moment it is paired: a
+  job sending it is paused. So does one that comes with the same subtitles imported a second time.
 
 It went unseen because every test asked the kept project itself. `tests/kept/shared.rs` asks the other one.
 
@@ -47,6 +51,9 @@ transcript lacks. With the same model it did not: the cache gave the earlier one
   talk together stop; for Gemini Transcribe 1 without speakers, one time for more than thirty seconds.
 - A field in the set-up's options was tried first. It would have given every transcript a new key: whole ones
   would have been heard, and paid for, twice.
+- **What an answer lacks never stops other work.** A job reads none of its finished pages again, so one that
+  goes on asks nothing of their model. A comparison asks again only a model that may be asked, and takes the
+  answer as it is without a key, without consent, or for a project kept on this computer since.
 
 ## A request made outside a job has what a job's page has
 
@@ -111,6 +118,8 @@ piece is written. Two timings join the others, ignored unless asked for
 - `run/opened.rs` (`prepare`) and `group.rs` (`process_group`) are the longest functions left in the engine,
   at some two hundred lines.
 - How loud a recording is during minutes without words, which would tell silence from speech missed.
+- A subtitle file imported twice, each time with another recording, is one document, which knows the first
+  recording alone: of a kept project, the second is not known as its own.
 
 ## To try on the candidate, on Windows and on a Mac
 

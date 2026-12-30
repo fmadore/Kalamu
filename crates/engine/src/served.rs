@@ -231,6 +231,17 @@ impl Engine {
         }
     }
 
+    /// Whether `piece` is read and its answer kept, whatever the cache would serve another job.
+    pub(crate) fn answered(&self, piece: &PieceState) -> Result<bool, StoreError> {
+        match &piece.cache_key {
+            Some(key) if piece.status.is_finished() => {
+                let answer = self.store.cached_result(&CacheKey(key.clone()))?;
+                Ok(answer.is_some())
+            }
+            _ => Ok(false),
+        }
+    }
+
     /// The longest answer such a request would ask for now, as its provider would record it;
     /// `None` when the provider is not known any more or names no limit.
     fn longest_answer_now(&self, of: AskedOf<'_>) -> Option<u32> {

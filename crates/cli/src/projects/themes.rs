@@ -15,7 +15,7 @@ use kalamu_engine::{CrossInterviewEstimate, NextInterviewRequest, ThemeSynthesis
 use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
 use serde_json::json;
 
-use super::answered::{wait_for_answer, written_by};
+use super::answered::{own_id, wait_for_answer, written_by};
 use super::{Ctx, find};
 use crate::choose;
 use crate::commands::confirmed;
@@ -322,9 +322,6 @@ fn estimated(estimate: &CrossInterviewEstimate, items: &str, out: Out) {
     );
 }
 
-/// What the one synthesis or brief of a command is asked under, to stop waiting for it.
-const ASKED: &str = "kalamu-cli";
-
 /// A theme synthesised across interviews: its estimate, which the engine refuses when what the
 /// quotations were read from is kept on this computer, then, unless `estimate_only`, the call
 /// once the researcher agrees to send it.
@@ -347,10 +344,11 @@ pub(crate) fn synthesise(
         allow_send,
         out,
     )?;
+    let id = own_id();
     let result = wait_for_answer(
         shell,
-        shell.engine.synthesise_theme(ASKED, request),
-        || shell.engine.cancel_cross_interview(ASKED),
+        shell.engine.synthesise_theme(&id, request),
+        || shell.engine.cancel_cross_interview(&id),
         out,
     )??;
     for sentence in &result.sentences {
@@ -413,10 +411,11 @@ pub(crate) fn brief(
         allow_send,
         out,
     )?;
+    let id = own_id();
     let brief = wait_for_answer(
         shell,
-        shell.engine.next_interview_brief(ASKED, request),
-        || shell.engine.cancel_cross_interview(ASKED),
+        shell.engine.next_interview_brief(&id, request),
+        || shell.engine.cancel_cross_interview(&id),
         out,
     )??;
     out.note(&brief.summary);

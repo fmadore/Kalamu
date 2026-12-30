@@ -13,6 +13,7 @@ use super::*;
 mod asked;
 mod decision;
 mod pages;
+mod paired;
 mod shared;
 
 /// The fixture (whose provider is a company's service) with its projects given to the engine,
@@ -984,6 +985,58 @@ async fn compare_job_refuses_an_uncached_earlier_cloud_setup_for_a_kept_project(
         sources: None,
         name: "Comparison".into(),
     }));
+}
+
+/// An earlier answer that another job would have asked again, for what it lacks (here a table),
+/// is taken as it is once the project is kept on this computer: compared with an engine on it,
+/// nothing leaves.
+#[tokio::test]
+async fn a_kept_project_s_earlier_answers_are_compared_as_they_are() {
+    let k = kept();
+    let local = Own::new(Reach::ThisComputer, "http://localhost:11434", false);
+    let catalog = (*k.f.engine.current_catalog())
+        .clone()
+        .with_servers(&servers("http://localhost:11434"));
+    k.f.engine.set_catalog(catalog);
+    k.f.engine
+        .set_providers(vec![k.f.fake.clone(), local.clone()]);
+    let place = "[tbl-0.html](tbl-0.html)";
+    *k.f.fake.says.lock().unwrap_or_else(|p| p.into_inner()) = Some(place);
+    let interview = k.f.pdf("entretien.pdf", 2);
+    let earlier = k.f.new_job(vec![interview.clone()], &["fake-model"]);
+    assert_eq!(k.f.run(earlier.id).await, JobStatus::Completed);
+    let request = crate::CompareRequest {
+        job: earlier.id,
+        provider: ProviderId::new(SERVER),
+        model: "pages-only".into(),
+        preset_id: None,
+        options: None,
+        sources: None,
+        name: "Comparison".into(),
+    };
+    let from_the_cache = || {
+        let estimate = k.f.engine.compare_estimate(&request);
+        let estimate = estimate.unwrap_or_else(|e| panic!("{e}"));
+        (estimate.cached_pieces, estimate.read_again_pieces)
+    };
+    assert_eq!(from_the_cache(), (0, 2), "asked again while it may be");
+
+    k.add(&interview);
+    k.link(earlier.id);
+    k.keep(true);
+    assert_eq!(from_the_cache(), (2, 0));
+    let compared = k.f.engine.compare_job(request.clone());
+    let compared = compared.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(k.f.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(k.f.fake.calls(), 2, "nothing sent once kept");
+    assert_eq!(local.calls.load(Ordering::SeqCst), 2);
+    let pieces = k.f.store.pieces(compared.id).unwrap_or_default();
+    let as_read = pieces
+        .iter()
+        .filter(|p| p.setup_id == compared.setups[0].id)
+        .filter_map(|p| k.f.store.finished_result(p).ok().flatten());
+    let texts: Vec<String> = as_read.map(|r| r.output.text).collect();
+    assert_eq!(texts, [place, place]);
 }
 
 #[tokio::test]

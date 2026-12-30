@@ -7,7 +7,9 @@ use std::sync::atomic::AtomicBool;
 use kalamu_catalog::Catalog;
 use kalamu_core::StoredResult;
 
+use super::compare_with::asked;
 use super::*;
+use crate::consent::testing::Told;
 
 const MODEL: &str = "mistral-ocr-4-1";
 const PLACE: &str = "Les écoles :\n\n[tbl-0.html](tbl-0.html)";
@@ -72,9 +74,12 @@ impl Provider for Ocr {
 struct Bench {
     engine: Arc<Engine>,
     ocr: Arc<Ocr>,
+    /// Another company's service, none of whose answers lacks anything.
+    other: Arc<Fake>,
+    agreed: Arc<Told>,
     store: Arc<SqliteStore>,
     source: SourceFile,
-    _dir: tempfile::TempDir,
+    dir: tempfile::TempDir,
 }
 
 fn bench() -> Bench {
@@ -85,9 +90,10 @@ fn bench() -> Bench {
         sharper: AtomicBool::new(false),
     });
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
-    let engine = test_engine(
+    let other = Fake::new();
+    let (engine, agreed) = asking_engine(
         store.clone(),
-        vec![ocr.clone()],
+        vec![ocr.clone(), other.clone()],
         Catalog::bundled(),
         test_config(dir.path()),
     );
@@ -98,9 +104,11 @@ fn bench() -> Bench {
     Bench {
         engine,
         ocr,
+        other,
+        agreed,
         store,
         source,
-        _dir: dir,
+        dir,
     }
 }
 
@@ -139,10 +147,11 @@ impl Bench {
         job
     }
 
-    /// What the job holds of its page `index`, counted from 0.
+    /// What the job's first set-up holds of its page `index`, counted from 0.
     fn page(&self, job: &Job, index: u32) -> String {
         let pieces = self.store.pieces(job.id).unwrap_or_default();
-        let page = pieces.iter().find(|p| p.index == index);
+        let first = |p: &&kalamu_core::PieceState| p.setup_id == job.setups[0].id;
+        let page = pieces.iter().filter(first).find(|p| p.index == index);
         page.and_then(|p| self.store.finished_result(p).ok().flatten())
             .map(|r| r.output.text)
             .unwrap_or_default()
@@ -215,4 +224,78 @@ async fn a_page_read_again_without_its_table_is_not_read_a_third_time() {
     assert_eq!(b.calls(), 3);
     let third = b.read().await;
     assert_eq!((b.calls(), b.second(&third).as_str()), (3, PLACE));
+}
+
+/// A job reads none of its finished pages again, whatever their model would give more of now: one
+/// stopped by another set-up goes on without a word from that model's provider, agreed to or not.
+#[tokio::test]
+async fn a_job_goes_on_without_the_model_of_a_set_up_it_has_finished() {
+    let b = bench();
+    b.ocr.whole.store(true, Ordering::SeqCst);
+    let refusal = ProviderError::InvalidRequest("too large".into());
+    b.other.fail(2, vec![refusal]);
+    let mut asked = b.asked();
+    asked.setups.push(SetupRequest {
+        provider: ProviderId::new("fake"),
+        model: "fake-model".into(),
+        ..asked.setups[0].clone()
+    });
+    let job = b.engine.create_job(asked);
+    let job = job.unwrap_or_else(|e| panic!("create job: {e}"));
+    let status = run_to_end(&b.engine, job.id).await;
+    assert_eq!(status, JobStatus::CompletedWithErrors);
+
+    b.ocr.sharper.store(true, Ordering::SeqCst);
+    b.agreed.only(&["fake"]);
+    let mut events = b.engine.subscribe();
+    b.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(finished(&mut events, job.id).await, JobStatus::Completed);
+    assert_eq!((b.calls(), b.page(&job, 0).as_str()), (2, WORDS));
+}
+
+/// Compared with another model, an answer its provider gives more of now is asked again, or taken
+/// as it is when that provider may not be asked: nothing refuses the comparison for it, and
+/// nothing is asked of the researcher for it.
+#[tokio::test]
+async fn a_comparison_asks_again_only_of_a_model_that_may_be_asked() {
+    let b = bench();
+    b.ocr.whole.store(true, Ordering::SeqCst);
+    let first = b.read().await;
+    b.ocr.sharper.store(true, Ordering::SeqCst);
+    let from_the_cache = || {
+        let estimate = b
+            .engine
+            .compare_estimate(&asked(&first, "fake-model", None));
+        let estimate = estimate.unwrap_or_else(|e| panic!("{e}"));
+        (estimate.cached_pieces, estimate.read_again_pieces)
+    };
+    let compared = async || {
+        let job = b.engine.compare_job(asked(&first, "fake-model", None));
+        let job = job.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(run_to_end(&b.engine, job.id).await, JobStatus::Completed);
+        job
+    };
+
+    let written = || {
+        let files = std::fs::read_dir(b.dir.path()).unwrap_or_else(|e| panic!("{e}"));
+        let mut names: Vec<String> = files
+            .filter_map(|f| f.ok()?.file_name().into_string().ok())
+            .filter(|name| name.ends_with(".txt"))
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(written(), ["rapport.txt"]);
+    b.agreed.only(&["fake"]);
+    assert_eq!(from_the_cache(), (2, 0));
+    let job = compared().await;
+    assert_eq!((b.calls(), b.page(&job, 0).as_str()), (2, WORDS));
+    assert_eq!(written().len(), 3, "both set-ups' files: {:?}", written());
+
+    b.agreed.all();
+    assert_eq!(from_the_cache(), (1, 1));
+    let job = compared().await;
+    assert_eq!((b.calls(), b.page(&job, 0).as_str()), (3, ALL_WORDS));
 }

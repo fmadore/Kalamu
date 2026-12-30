@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use kalamu_core::{
     CollectionId, Document, DocumentId, DocumentLink, Job, JobId, ProjectError, ProjectId,
-    SourceFile, SourceId, Timestamp,
+    ProjectStore, SourceFile, SourceId, StoreError, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -130,13 +130,21 @@ impl Held {
     }
 }
 
-/// What attaching writes, gathered before it is written at once: new documents, their places
-/// in a collection, and the links of sources to documents.
+/// What attaching writes, gathered before it is written at once: new documents, those of the
+/// project given a recording, places in a collection, and the links of sources to documents.
 #[derive(Default)]
 struct Attachment {
     documents: Vec<Document>,
+    paired: Vec<Document>,
     members: Vec<(CollectionId, DocumentId)>,
     links: Vec<DocumentLink>,
+}
+
+impl Attachment {
+    fn write(mut self, store: &dyn ProjectStore) -> Result<(), StoreError> {
+        self.documents.append(&mut self.paired);
+        store.attach_documents(&self.documents, &self.members, &self.links)
+    }
 }
 
 impl Projects {
@@ -170,8 +178,7 @@ impl Projects {
         let job = self.jobs.job(job).map_err(missing)?;
         let mut plan = Attachment::default();
         let out = self.plan(project, &job, choices, collection, &mut plan)?;
-        self.store
-            .attach_documents(&plan.documents, &plan.members, &plan.links)?;
+        plan.write(self.store.as_ref())?;
         self.touch(project)?;
         Ok(out)
     }
@@ -220,8 +227,7 @@ impl Projects {
             out.extend(self.plan(project, &job, &choices, collection, &mut plan)?);
             held.add(plan.documents[made..].iter().cloned(), &plan.links[tied..]);
         }
-        self.store
-            .attach_documents(&plan.documents, &plan.members, &plan.links)?;
+        plan.write(self.store.as_ref())?;
         self.touch(project)?;
         Ok(out)
     }
@@ -254,7 +260,10 @@ impl Projects {
         let mut out = Vec::new();
         for (source, document) in planned {
             let id = match document {
-                Some(id) => id,
+                Some(id) => {
+                    self.pair(project, id, source, plan)?;
+                    id
+                }
                 None => {
                     let document = made_of(source, project, now);
                     let id = document.id;
@@ -274,6 +283,37 @@ impl Projects {
             out.push(id);
         }
         Ok(out)
+    }
+
+    /// Gives a document the recording that came with `source`, the same subtitle file imported
+    /// again, when its own import had none: what the project has of that recording is told by its
+    /// documents, for a project kept on this computer above all.
+    fn pair(
+        &self,
+        project: ProjectId,
+        id: DocumentId,
+        source: &SourceFile,
+        plan: &mut Attachment,
+    ) -> Result<(), ProjectError> {
+        let Some(recording) = source.recording() else {
+            return Ok(());
+        };
+        let pair = |document: &mut Document| {
+            let imported = document.source.imported.as_mut();
+            let without = imported.filter(|i| i.recording.is_none())?;
+            without.recording = Some(Box::new(recording.clone()));
+            Some(())
+        };
+        let mut planned = plan.documents.iter_mut().chain(&mut plan.paired);
+        if let Some(document) = planned.find(|d| d.id == id) {
+            pair(document);
+            return Ok(());
+        }
+        let mut document = self.document_in(project, id)?;
+        if pair(&mut document).is_some() {
+            plan.paired.push(document);
+        }
+        Ok(())
     }
 
     /// Unties one source of a job from a document; the job and its results stay.

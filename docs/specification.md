@@ -1400,7 +1400,8 @@ results together.
   why, never sent), so the estimate is the new set-up's alone. An earlier page the cache no
   longer holds, or that lacks what an earlier version of Kalamu lost of it, is read again at the price of its
   model, when that is still served; the dialog says how many before *Start*, beside the new model's price and
-  that the earlier results cost nothing. The earlier job's
+  that the earlier results cost nothing. One that only lacks something is taken as it is when its model may not
+  be asked: no key, no consent, or a project kept on this computer since. The earlier job's
   corrections and reviewed pages on those documents are frozen as the comparison's reference
   when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
   marked reviewed in the comparison never replaces it; the comparison's own corrections serve

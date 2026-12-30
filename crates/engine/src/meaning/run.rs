@@ -72,18 +72,23 @@ impl Meaning {
 
 /// A call for vectors, as [`crate::retry::send`] makes it.
 struct Embedding<'a> {
+    meaning: &'a Meaning,
     ready: &'a Ready,
     role: EmbedRole,
     texts: &'a [String],
+    from: &'a ReadFrom,
     stop: &'a StopSignal,
 }
 
 impl Call for Embedding<'_> {
     type Answer = Embedded;
-    type Early = std::convert::Infallible;
+    type Early = MeaningError;
 
+    /// Asked of each attempt, the first one too: while the call waited its turn or the end of a
+    /// limit, the project, or one with a document of it, may have been kept on this computer.
     async fn attempt(&mut self) -> Result<Result<Embedded, ProviderError>, Self::Early> {
         let ready = self.ready;
+        self.meaning.check_kept_part(ready, self.from)?;
         let request = EmbedRequest {
             model: &ready.model.id,
             role: self.role,
@@ -112,7 +117,7 @@ impl Call for Embedding<'_> {
 enum Called {
     Answer(Embedded),
     Stopped,
-    Failed(ProviderError),
+    Failed(MeaningError),
 }
 
 impl Meaning {
@@ -174,8 +179,8 @@ impl Meaning {
             .map_err(refused)
     }
 
-    /// [`Self::check_kept`] for what is `ready`, asked again for each part of a preparation:
-    /// the project, or one with a document of it, may be kept since the last.
+    /// [`Self::check_kept`] for what is `ready`, asked again for each part of a preparation and
+    /// each attempt: the project, or one with a document of it, may be kept since the last.
     pub(super) fn check_kept_part(
         &self,
         ready: &Ready,
@@ -320,11 +325,6 @@ impl Meaning {
             if stop.is_stopped() {
                 break;
             }
-            // The project may have been kept on this computer since the last batch.
-            if let Err(e) = self.check_kept_part(&ready, &read_from(batch)) {
-                failure = Some(e);
-                break;
-            }
             // A preparation embeds a whole project, batch after batch, each written to the
             // ledger as it lands: the month's ceiling stops it between batches, as it pauses a
             // job, and what is embedded is kept for when it is run again.
@@ -333,7 +333,11 @@ impl Meaning {
                 break;
             }
             let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
-            match self.call(&ready, EmbedRole::Passage, &texts, &stop).await {
+            let from = read_from(batch);
+            match self
+                .call(&ready, EmbedRole::Passage, &texts, &from, &stop)
+                .await
+            {
                 Called::Answer(answer) => {
                     let dimensions = space.dimensions as usize;
                     if answer.vectors.len() != batch.len()
@@ -378,7 +382,7 @@ impl Meaning {
                 }
                 Called::Stopped => break,
                 Called::Failed(e) => {
-                    failure = Some(MeaningError::Provider(e));
+                    failure = Some(e);
                     break;
                 }
             }
@@ -389,13 +393,15 @@ impl Meaning {
         self.end_run(run, failure, stopped, &tell)
     }
 
-    /// One call, tried again after a rate limit or a passing failure as the engine tries a
-    /// piece again ([`crate::retry`]), the wait cut short by a stop.
+    /// One call for `texts`, read `from` the project's documents, tried again after a rate limit
+    /// or a passing failure as the engine tries a piece again ([`crate::retry`]), the wait cut
+    /// short by a stop.
     async fn call(
         &self,
         ready: &Ready,
         role: EmbedRole,
         texts: &[String],
+        from: &ReadFrom,
         stop: &StopSignal,
     ) -> Called {
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
@@ -409,18 +415,20 @@ impl Meaning {
             retry = retry.patient();
         }
         let mut embedding = Embedding {
+            meaning: self,
             ready,
             role,
             texts,
+            from,
             stop,
         };
         match crate::retry::send(&mut embedding, &gate, retry, stop).await {
             Tried::Answer(answer) => Called::Answer(answer),
             Tried::Stopped => Called::Stopped,
-            Tried::Failed(last) => {
-                Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
-            }
-            Tried::Ended(never) => match never {},
+            Tried::Failed(last) => Called::Failed(MeaningError::Provider(
+                last.unwrap_or_else(|| ProviderError::Other("no attempt".into())),
+            )),
+            Tried::Ended(refused) => Called::Failed(refused),
         }
     }
 
@@ -444,13 +452,14 @@ impl Meaning {
             return Err(MeaningError::MonthCeiling);
         }
         let stop = StopSignal::default();
+        let texts = std::slice::from_ref(&text);
         let answer = match self
-            .call(&ready, EmbedRole::Query, std::slice::from_ref(&text), &stop)
+            .call(&ready, EmbedRole::Query, texts, &NOTHING_READ, &stop)
             .await
         {
             Called::Answer(a) => a,
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
-            Called::Failed(e) => return Err(MeaningError::Provider(e)),
+            Called::Failed(e) => return Err(e),
         };
         let recorded = self.log.add_query(
             choice.project_id,

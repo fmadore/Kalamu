@@ -148,7 +148,10 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
 /// said and the job stands all the same, as in the app, to be tied later with `projects link`.
 pub fn tie(shell: &Shell, place: &Place, job: JobId, out: Out) {
     let ctx = Ctx::new(shell);
-    match ctx.projects.link_job(place.project, job, place.collection) {
+    let tied = ctx.projects.link_job(place.project, job, place.collection);
+    // What is sending those files stops, if the project is kept on this computer.
+    shell.engine.pause_kept_jobs();
+    match tied {
         Ok(documents) => out.say(
             format!(
                 "Job {} tied to “{}”: {} document(s)",

@@ -232,7 +232,8 @@ impl Engine {
     /// project has too, by title, each with that project. A document is told as a job's source
     /// is ([`kept_source`]): by its own file, and by the sources of the jobs it is tied to. A
     /// result tied to none of its documents any more (taken out of the project since) is told
-    /// by itself, under its file's name.
+    /// by itself, under its file's name; one of a job deleted since, whose links went with it, may
+    /// have been read from any of them.
     fn shared_with(
         &self,
         kept: &KeptHere,
@@ -282,10 +283,11 @@ impl Engine {
             shared.extend(found.map(|project| (document.title, project)));
         }
         for (job, source) in results {
-            if let Some(source) = earlier.source(job, source)? {
-                let found = kept_source(kept, &earlier, Some(job), &source)?;
-                shared.extend(found.map(|project| (source.file_name, project)));
-            }
+            let Some(source) = earlier.source(job, source)? else {
+                return self.shared_with(kept, project, &ReadFrom::Project);
+            };
+            let found = kept_source(kept, &earlier, Some(job), &source)?;
+            shared.extend(found.map(|project| (source.file_name, project)));
         }
         Ok(shared)
     }

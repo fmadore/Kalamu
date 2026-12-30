@@ -173,6 +173,32 @@ async fn a_result_whose_document_left_the_project_is_still_told() {
     assert_eq!(found.title, "entretien.pdf");
 }
 
+/// A result whose job was deleted since is tied to no document any more, and says no more which
+/// file it was read from: it may have been any of the project's.
+#[tokio::test]
+async fn a_result_of_a_job_deleted_since_is_refused_as_the_project_s_documents_are() {
+    let s = shared().await;
+    let engine = &s.k.f.engine;
+    let read = s.read(&[&s.own]);
+    assert!(
+        engine
+            .estimate_theme_synthesis(&s.synthesis(read.clone()))
+            .is_ok()
+    );
+    s.k.f
+        .store
+        .delete_job(s.job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let found = named(engine.estimate_theme_synthesis(&s.synthesis(read.clone())));
+    assert_eq!(found.title, s.document().title);
+
+    // Without the shared document in it, nothing of the project's is a kept project's.
+    s.k.projects
+        .delete_documents(s.open, &[s.document().id])
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(engine.estimate_theme_synthesis(&s.synthesis(read)).is_ok());
+}
+
 /// The names of an open project's dictionary, read from all of its documents: refused before the
 /// job is made, and when a job made before is started, retried or resumed.
 #[tokio::test]

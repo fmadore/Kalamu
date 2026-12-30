@@ -263,7 +263,8 @@ impl Engine {
 
     /// Pairs `recording` with the transcript imported as `source` in the job, in place of any
     /// other; `None` takes it away. The transcript and its times stay as they are. Returns the
-    /// recording as it was found, with why it may be another one's.
+    /// recording as it was found, with why it may be another one's. A project kept on this
+    /// computer that has either has both from then on: a job sending the other is paused.
     pub fn pair_recording(
         &self,
         job: JobId,
@@ -279,6 +280,9 @@ impl Engine {
         };
         let recording = recording.map(|path| self.recording(path)).transpose()?;
         self.store.set_recording(job, source, recording.as_ref())?;
+        if recording.is_some() {
+            self.pause_kept_jobs();
+        }
         let ends = imported.captions.end_ms;
         Ok(recording.map(|recording| RecordingLook::of(&recording, ends)))
     }

@@ -251,8 +251,10 @@ impl Engine {
         lock(&self.runs.running).remove(&id);
     }
 
-    /// Whether every source of `job` already has all of `setup`'s pieces finished and still held
-    /// in the cache: starting or resuming `job` will send nothing to `setup`'s provider (#497).
+    /// Whether starting or resuming `job` will send nothing to `setup`'s provider (#497): every
+    /// source has all of the set-up's pieces, each finished with its answer kept, or still to do
+    /// with one the cache would serve it. A finished piece is not read again by its own job,
+    /// whatever an earlier version left out of its answer.
     pub(crate) fn setup_all_cached(&self, job: &Job, pieces: &Recorded, setup: &Setup) -> bool {
         // What the pieces' rows say alone, first: a source with no piece yet, a piece failed or
         // under way, or one with no key, and no stored answer is read.
@@ -265,7 +267,14 @@ impl Engine {
         }
         // Then the answers, which reading costs: the pieces still to do before the finished
         // ones, as a job stopped part-way most often has theirs missing.
-        let held = |p: &PieceState| self.holds(job.task, setup, p).unwrap_or(false);
+        let held = |p: &PieceState| {
+            let held = if p.status.is_finished() {
+                self.answered(p)
+            } else {
+                self.holds(job.task, setup, p)
+            };
+            held.unwrap_or(false)
+        };
         own()
             .flatten()
             .filter(|p| !p.status.is_finished())
