@@ -402,7 +402,7 @@ fn no_word_is_lost_whatever_the_correction() {
         let Some(left) = on(&lines, &corrected) else {
             continue;
         };
-        let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let words = |text: &str| crate::one_line(text);
         let together: Vec<&str> = left.iter().map(|l| l.text.as_str()).collect();
         assert_eq!(together.join(" "), words(&corrected));
         assert!(

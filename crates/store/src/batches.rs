@@ -4,7 +4,7 @@
 use kalamu_core::{BatchRecord, JobId, StoreError};
 use rusqlite::{Transaction, params};
 
-use super::{Cached, SqliteStore, corrupt, db, to_json};
+use super::{Cached, SqliteStore, corrupt, db, json_rows, to_json};
 
 /// Batches whose job was deleted while the provider still held something of them: kept apart from
 /// the jobs, which `batches` follows when they are deleted, until the cleanup ends.
@@ -34,27 +34,19 @@ pub(crate) fn put_batch(store: &SqliteStore, batch: &BatchRecord) -> Result<(), 
 }
 
 pub(crate) fn batches(store: &SqliteStore, job: JobId) -> Result<Vec<BatchRecord>, StoreError> {
-    let conn = store.conn();
-    let mut stmt = conn
-        .prepare("SELECT data FROM batches WHERE job_id = ?1 ORDER BY submitted_at, id")
-        .map_err(db)?;
-    let rows = stmt
-        .query_map([job.to_string()], |row| row.get::<_, String>(0))
-        .map_err(db)?;
-    rows.map(|row| serde_json::from_str(&row.map_err(db)?).map_err(corrupt))
-        .collect()
+    json_rows(
+        &store.conn(),
+        "SELECT data FROM batches WHERE job_id = ?1 ORDER BY submitted_at, id",
+        [job.to_string()],
+    )
 }
 
 pub(crate) fn batch_leftovers(store: &SqliteStore) -> Result<Vec<BatchRecord>, StoreError> {
-    let conn = store.conn();
-    let mut stmt = conn
-        .prepare("SELECT data FROM batch_leftovers ORDER BY id")
-        .map_err(db)?;
-    let rows = stmt
-        .query_map([], |row| row.get::<_, String>(0))
-        .map_err(db)?;
-    rows.map(|row| serde_json::from_str(&row.map_err(db)?).map_err(corrupt))
-        .collect()
+    json_rows(
+        &store.conn(),
+        "SELECT data FROM batch_leftovers ORDER BY id",
+        [],
+    )
 }
 
 pub(crate) fn put_batch_leftover(

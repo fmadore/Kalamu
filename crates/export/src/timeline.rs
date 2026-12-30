@@ -170,7 +170,7 @@ pub fn cues(segments: &[Segment], speaker_labels: bool) -> Vec<Cue> {
 
 /// A speaker's name as a cue writes it, on one line.
 pub(crate) fn name(speaker: &str) -> String {
-    speaker.split_whitespace().collect::<Vec<_>>().join(" ")
+    kalamu_core::one_line(speaker)
 }
 
 /// A line's words in as few cues as fit [`MAX_CUE_CHARS`] (fewer where the line lasts less

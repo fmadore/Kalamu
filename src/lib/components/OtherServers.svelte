@@ -376,20 +376,12 @@
 	.block {
 		padding: var(--space-4) 0 var(--space-5);
 	}
-	.block > p {
-		margin: 0;
-	}
 	.intro {
 		max-width: 44rem;
 	}
 	.list-title {
 		margin: var(--space-2) 0 0;
 		font-size: var(--type-md);
-	}
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 	}
 	.servers {
 		display: grid;
@@ -400,9 +392,6 @@
 		padding: var(--space-4) 0;
 		border-top: 1px solid var(--line);
 		min-width: 0;
-	}
-	.server p {
-		margin: 0;
 	}
 	.row {
 		align-items: baseline;
@@ -434,9 +423,6 @@
 		gap: var(--space-1);
 		padding: var(--space-2) 0;
 		min-width: 0;
-	}
-	.model p {
-		margin: 0;
 	}
 	.line {
 		display: flex;

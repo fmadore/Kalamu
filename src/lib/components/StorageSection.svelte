@@ -233,8 +233,6 @@
 	}
 	/* Each part on a line: its name and size, then what clearing it costs below. */
 	.parts {
-		list-style: none;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 		max-width: 44rem;

@@ -6,7 +6,9 @@
 
 import { SvelteMap } from 'svelte/reactivity';
 import type { NextInterviewBrief } from './bindings/NextInterviewBrief.js';
+import { wasStopped } from './errors.js';
 import { guardDraft } from './nav.svelte.js';
+import { citedApi } from './tauriCited.js';
 
 export class InterviewBrief {
 	researchQuestion = $state('');
@@ -15,8 +17,10 @@ export class InterviewBrief {
 	/** The field notes to follow up, one to a line. */
 	leads = $state('');
 	result = $state.raw<NextInterviewBrief | null>(null);
-	/** While a brief is being made. */
-	running = $state(false);
+	/** What the brief being made is stopped by. */
+	#asking = $state<string | null>(null);
+	/** The researcher stopped waiting for the last one asked. */
+	stopped = $state(false);
 	/** What was typed when a brief was last made from it. */
 	#sent = $state('');
 
@@ -31,20 +35,35 @@ export class InterviewBrief {
 		return this.#typed !== '' && this.#typed !== this.#sent;
 	}
 
+	/** Whether a brief is being made. */
+	get running(): boolean {
+		return this.#asking !== null;
+	}
+
 	/** Makes a brief by `ask`, which gives none when the researcher declined; what was typed is
 	 * then sent. */
-	async make(ask: () => Promise<NextInterviewBrief | null>): Promise<void> {
+	async make(ask: (id: string) => Promise<NextInterviewBrief | null>): Promise<void> {
 		if (this.running) return;
 		const typed = this.#typed;
-		this.running = true;
+		const id = crypto.randomUUID();
+		this.#asking = id;
+		this.stopped = false;
 		try {
-			const made = await ask();
+			const made = await ask(id);
 			if (!made) return;
 			this.result = made;
 			this.#sent = typed;
+		} catch (e) {
+			if (!wasStopped(e)) throw e;
+			this.stopped = true;
 		} finally {
-			this.running = false;
+			this.#asking = null;
 		}
+	}
+
+	/** Stops waiting for the brief being made. */
+	stop(): void {
+		if (this.#asking) void citedApi.cancelCrossInterview(this.#asking);
 	}
 }
 

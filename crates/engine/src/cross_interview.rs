@@ -9,8 +9,9 @@
 //! Both go through the engine's one path for a project's calls ([`crate::project_call`]), so
 //! kept-project locks, API keys, rate pacing, retries, caching, one call per cache key at a
 //! time, spending ceilings and ledger entries apply as they do to an answer from a search's
-//! passages. The `_stoppable` forms take an id that [`Engine::cancel_cross_interview`] stops
-//! waiting for: the call goes on and its answer is kept, so asking again costs nothing.
+//! passages. Each is waited for under an id that [`Engine::cancel_cross_interview`] stops
+//! waiting for: a call already sent goes on and its answer is kept, so asking again costs
+//! nothing.
 
 use std::sync::Arc;
 
@@ -18,14 +19,14 @@ use kalamu_core::project_answer::{self as asked, AnswerOutcome, CheckedSentence,
 use kalamu_core::{
     AnalysisSchema, CacheKey, Field, FieldAnswer, FieldKind, FieldValue, LanguageChoice,
     LanguageCode, PieceRef, PreparedInput, ProcessOutput, ProjectId, PromptSnapshot, ProviderId,
-    Reach, Setup, SetupId, SetupOptions, SpendingKind, StopSignal, Task,
+    Setup, SetupId, SetupOptions, SpendingKind, Task, WrittenBy,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::asked::Waiting;
 use crate::project_call::ProjectCall;
-use crate::{Engine, EngineError};
+use crate::{Engine, EngineError, ReadFrom};
 
 const SYNTHESIS_OUTPUT_TOKENS: f64 = 900.0;
 
@@ -51,6 +52,11 @@ pub struct CrossPassage {
 #[ts(export)]
 pub struct ThemeSynthesisRequest {
     pub project_id: ProjectId,
+    /// What the passages were read from: never written with the request, which then stands for
+    /// all of the project's documents.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub read_from: ReadFrom,
     pub theme: String,
     pub passages: Vec<CrossPassage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +73,10 @@ pub struct ThemeSynthesisRequest {
 #[ts(export)]
 pub struct NextInterviewRequest {
     pub project_id: ProjectId,
+    /// What the themes were gathered from: as [`ThemeSynthesisRequest::read_from`].
+    #[serde(skip)]
+    #[ts(skip)]
+    pub read_from: ReadFrom,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub research_question: Option<String>,
@@ -108,6 +118,8 @@ pub struct ThemeSynthesisResult {
     pub sentences: Vec<CheckedSentence>,
     pub unchecked: Vec<String>,
     pub left_out: u32,
+    /// What wrote it, and when.
+    pub written_by: WrittenBy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cost_usd: Option<f64>,
@@ -123,6 +135,8 @@ pub struct NextInterviewBrief {
     pub under_explored: Vec<String>,
     pub follow_up_probes: Vec<String>,
     pub emergent_leads: Vec<String>,
+    /// What wrote it, and when.
+    pub written_by: WrittenBy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cost_usd: Option<f64>,
@@ -147,35 +161,17 @@ impl Engine {
     }
 
     /// Synthesises how multiple interviews address `req.theme`, verifying every citation word for
-    /// word against `req.passages` and enforcing kept-project locks, spending ceilings and cache.
+    /// word against `req.passages` and enforcing kept-project locks, spending ceilings and cache:
+    /// waited for under `id` until [`Engine::cancel_cross_interview`] stops waiting.
     pub async fn synthesise_theme(
-        &self,
-        req: ThemeSynthesisRequest,
-    ) -> Result<ThemeSynthesisResult, EngineError> {
-        self.synthesise_theme_until(req, &StopSignal::default())
-            .await
-    }
-
-    /// [`Engine::synthesise_theme`], waited for under `id` until
-    /// [`Engine::cancel_cross_interview`] stops waiting: the call goes on and its answer is kept.
-    pub async fn synthesise_theme_stoppable(
         &self,
         id: &str,
         req: ThemeSynthesisRequest,
     ) -> Result<ThemeSynthesisResult, EngineError> {
-        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
-        self.synthesise_theme_until(req, &waiting.stop).await
-    }
-
-    async fn synthesise_theme_until(
-        &self,
-        req: ThemeSynthesisRequest,
-        stop: &StopSignal,
-    ) -> Result<ThemeSynthesisResult, EngineError> {
         let plan = self.plan_theme_synthesis(&req)?;
         let passages = plan.passages.ok_or(EngineError::NothingRead)?;
-        let done = self.run_project_call(plan.call, stop).await?;
-        let (cost_usd, cached) = (done.cost_usd, done.cached);
+        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
+        let done = self.run_project_call(plan.call, &waiting.stop).await?;
         // Placed before it was kept, as an answer from a search's passages is: the claims are
         // not stored, so a cached synthesis keeps its quotations only where they were placed.
         let checked = asked::read(&done.stored.output.fields, &passages);
@@ -187,8 +183,9 @@ impl Engine {
             sentences: checked.sentences,
             unchecked: checked.unchecked,
             left_out: checked.left_out,
-            cost_usd,
-            cached,
+            written_by: done.stored.written_by(),
+            cost_usd: done.cost_usd,
+            cached: done.cached,
         })
     }
 
@@ -202,34 +199,16 @@ impl Engine {
     }
 
     /// Compares covered themes, absent guide themes and unexplored leads to prepare focused
-    /// probes for the next fieldwork interview.
+    /// probes for the next fieldwork interview: waited for under `id` until
+    /// [`Engine::cancel_cross_interview`] stops waiting.
     pub async fn next_interview_brief(
-        &self,
-        req: NextInterviewRequest,
-    ) -> Result<NextInterviewBrief, EngineError> {
-        self.next_interview_brief_until(req, &StopSignal::default())
-            .await
-    }
-
-    /// [`Engine::next_interview_brief`], waited for under `id` until
-    /// [`Engine::cancel_cross_interview`] stops waiting: the call goes on and its answer is kept.
-    pub async fn next_interview_brief_stoppable(
         &self,
         id: &str,
         req: NextInterviewRequest,
     ) -> Result<NextInterviewBrief, EngineError> {
-        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
-        self.next_interview_brief_until(req, &waiting.stop).await
-    }
-
-    async fn next_interview_brief_until(
-        &self,
-        req: NextInterviewRequest,
-        stop: &StopSignal,
-    ) -> Result<NextInterviewBrief, EngineError> {
         let plan = self.plan_next_interview(&req)?;
-        let done = self.run_project_call(plan.call, stop).await?;
-        let (cost_usd, cached) = (done.cost_usd, done.cached);
+        let waiting = Waiting::new(&self.waiting.cross_interviews, id);
+        let done = self.run_project_call(plan.call, &waiting.stop).await?;
         let fields = &done.stored.output.fields;
         Ok(NextInterviewBrief {
             summary: field_text(fields, "summary"),
@@ -237,14 +216,15 @@ impl Engine {
             under_explored: field_list(fields, "under_explored"),
             follow_up_probes: field_list(fields, "follow_up_probes"),
             emergent_leads: field_list(fields, "emergent_leads"),
-            cost_usd,
-            cached,
+            written_by: done.stored.written_by(),
+            cost_usd: done.cost_usd,
+            cached: done.cached,
         })
     }
 
     /// Stops waiting for a cross-interview call asked with this id; nothing when it is not
-    /// waiting. The call goes on, and an answer that comes is kept, so asking again costs
-    /// nothing: asked again before it comes, the same waits for that call.
+    /// waiting. A call already sent goes on, and an answer that comes is kept, so asking again
+    /// costs nothing: asked again before it comes, the same waits for that call.
     pub fn cancel_cross_interview(&self, id: &str) {
         Waiting::cancel(&self.waiting.cross_interviews, id);
     }
@@ -277,7 +257,7 @@ impl Engine {
             return Err(EngineError::NothingRead);
         }
         let provider = self.provider(&req.provider)?;
-        self.check_kept_project_provider(req.project_id, &req.provider)?;
+        self.check_kept_text(req.project_id, &req.provider, &req.read_from)?;
         let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let passages = Passages::introduced(
@@ -336,6 +316,7 @@ impl Engine {
         Ok(PlannedCall {
             call: ProjectCall {
                 project: req.project_id,
+                read_from: req.read_from.clone(),
                 provider,
                 setup,
                 schema,
@@ -348,6 +329,7 @@ impl Engine {
                 languages: language_choice,
                 key,
                 kind: SpendingKind::Answer,
+                refuse: None,
                 finish: Some(Box::new(move |output: &mut ProcessOutput| {
                     asked::place_all(&mut output.fields, &placed);
                     output.text = asked::schema().render(&output.fields);
@@ -368,7 +350,7 @@ impl Engine {
             return Err(EngineError::NothingRead);
         }
         let provider = self.provider(&req.provider)?;
-        self.check_kept_project_provider(req.project_id, &req.provider)?;
+        self.check_kept_text(req.project_id, &req.provider, &req.read_from)?;
         let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let mut corpus = String::new();
@@ -447,6 +429,7 @@ impl Engine {
         Ok(PlannedCall {
             call: ProjectCall {
                 project: req.project_id,
+                read_from: req.read_from.clone(),
                 provider,
                 setup,
                 schema,
@@ -459,6 +442,7 @@ impl Engine {
                 languages: language_choice,
                 key,
                 kind: SpendingKind::Answer,
+                refuse: Some(says_nothing),
                 finish: None,
                 label: "next-interview brief",
             },
@@ -472,29 +456,21 @@ impl Engine {
         &self,
         plan: &PlannedCall,
     ) -> Result<CrossInterviewEstimate, EngineError> {
-        let offline = plan.call.provider.reach() == Reach::ThisComputer;
-        let cached = self.store.cached_result(&plan.call.key)?.is_some();
-        let usd = (!cached)
-            .then(|| {
-                let catalog = self.current_catalog();
-                let m = catalog.model(&plan.call.setup.provider, &plan.call.setup.model)?;
-                let (input, output) = (m.pricing.input_per_mtok?, m.pricing.output_per_mtok?);
-                let read = (plan.call.setup.prompt.text.len()
-                    + plan.call.setup.prompt.user_prompt.len()
-                    + plan.call.input.bytes.len()) as f64
-                    / 4.0;
-                Some((read * input + SYNTHESIS_OUTPUT_TOKENS * output) / 1_000_000.0)
-            })
-            .flatten()
-            .filter(|usd| !(offline && *usd == 0.0));
+        let cost = self.project_call_costs(&plan.call, SYNTHESIS_OUTPUT_TOKENS)?;
         Ok(CrossInterviewEstimate {
             items: plan.items,
             chars: plan.chars,
-            usd,
-            offline,
-            cached,
+            usd: cost.usd,
+            offline: cost.offline,
+            cached: cost.cached,
         })
     }
+}
+
+/// A brief every part of which came back empty: nothing to prepare an interview from.
+fn says_nothing(brief: &ProcessOutput) -> Option<&'static str> {
+    let empty = brief.fields.iter().all(|f| f.value.is_empty());
+    empty.then_some("every part of the brief came back empty")
 }
 
 fn next_interview_schema() -> AnalysisSchema {

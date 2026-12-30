@@ -12,4 +12,9 @@ jobs: boolean,
 /**
  * The projects being prepared for the search by meaning.
  */
-preparing: Array<ProjectId>, };
+preparing: Array<ProjectId>, 
+/**
+ * How many answers asked outside a job are awaited from a model (a passage corrected, a
+ * region read again, an answer from the passages found, a synthesis, a brief).
+ */
+answers: number, };

@@ -126,7 +126,6 @@
 
 <style>
 	.none {
-		margin: 0;
 		max-width: 70ch;
 		color: var(--text-secondary);
 	}
@@ -149,7 +148,6 @@
 		display: flex;
 		gap: var(--space-2);
 		align-items: baseline;
-		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-bright);
 		overflow-wrap: anywhere;
@@ -173,7 +171,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-3);
 		align-items: center;
-		margin: 0;
 		font-size: var(--type-xs);
 	}
 </style>

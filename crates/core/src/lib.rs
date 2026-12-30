@@ -49,6 +49,7 @@ pub mod members;
 pub mod memo;
 pub mod model_load;
 pub mod new_files;
+pub mod numbered;
 pub mod ordered;
 pub mod originals;
 pub mod page_blocks;
@@ -97,6 +98,7 @@ pub mod translated;
 pub mod units;
 pub mod version;
 pub mod warning;
+pub mod words;
 pub mod workflow;
 pub mod youtube;
 
@@ -144,7 +146,7 @@ pub use handoff::{
     HandoffInput, HandoffPipeline, HandoffQuestion, HandoffReads, HandoffSetup, HandoffSort,
     HandoffSummary, InputFrom, Outcome, SinceEarlier, TagDecision,
 };
-pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
+pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn, WrittenBy};
 pub use ids::{
     CollectionId, DocumentId, EntryId, HandoffId, JobId, MemoId, ProjectId, ProviderId,
     ReuseDecisionId, RunId, SearchId, SetupId, SourceId, Timestamp, UnitId,
@@ -233,6 +235,7 @@ pub use translated::{AcceptedDoubt, TranslationDoubt, TranslationDoubtAbout};
 pub use units::{DocumentUnit, FrozenUnit, PagesError, SeedProblem, SharedPage, UnitError};
 pub use version::Version;
 pub use warning::{InputWarning, WarningKind};
+pub use words::{each_once, one_line};
 pub use workflow::{
     Approval, RunStatus, RunStep, StepInput, StepProgress, StepState, WorkflowError, WorkflowRun,
 };

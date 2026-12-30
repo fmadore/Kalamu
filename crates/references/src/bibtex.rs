@@ -417,7 +417,7 @@ fn unescaped(raw: &str) -> String {
 /// The names of `author` or `editor`, split at ` and ` outside braces. A long list goes over
 /// several lines, so any run of spaces, tabs and line breaks is read as one space.
 fn names(raw: &str) -> Vec<Name> {
-    let raw = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let raw = kalamu_core::one_line(raw);
     split_outside_braces(
         &raw,
         |rest| {

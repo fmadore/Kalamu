@@ -322,14 +322,15 @@ export const jobs = {
 			`The results of ${models} cost nothing: they come from what Kalamu kept.`,
 		retired: (models: string, n: number) =>
 			`${models} ${n === 1 ? 'is' : 'are'} no longer served by ${n === 1 ? 'its provider' : 'their providers'}: ${n === 1 ? 'its' : 'their'} results come only from what Kalamu kept.`,
+		/** The earlier model's own price: nothing for one on this computer. */
 		readAgain: (n: number, amount: string) =>
 			n === 1
-				? `${amount} read before is no longer kept, so it will be read again with the earlier model and paid for, on top of the price above.`
-				: `${amount} read before are no longer kept, so they will be read again with the earlier model and paid for, on top of the price above.`,
+				? `${amount} read before is no longer kept, or lacks something: it will be read again with the earlier model, at that model’s price, on top of the price above.`
+				: `${amount} read before are no longer kept, or lack something: they will be read again with the earlier model, at that model’s price, on top of the price above.`,
 		readAgainRetired: (n: number, amount: string) =>
 			n === 1
-				? `${amount} read before is no longer kept: a model still served reads it again, paid for on top of the price above, and a model no longer served leaves it unread.`
-				: `${amount} read before are no longer kept: a model still served reads them again, paid for on top of the price above, and a model no longer served leaves them unread.`,
+				? `${amount} read before is no longer kept, or lacks something: a model still served reads it again, at its own price, on top of the price above, and a model no longer served leaves it as it is.`
+				: `${amount} read before are no longer kept, or lack something: a model still served reads them again, at its own price, on top of the price above, and a model no longer served leaves them as they are.`,
 		pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
 		parts: (n: number) => (n === 1 ? '1 part' : `${n} parts`),
 		documents: (n: number) => (n === 1 ? '1 document' : `${n} documents`),

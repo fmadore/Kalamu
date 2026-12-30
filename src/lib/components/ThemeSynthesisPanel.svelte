@@ -1,18 +1,22 @@
 <script lang="ts">
 	// A theme synthesised across interviews, in the themes pane's drawer: the model (shared with
 	// the next-interview brief), a counter-reading asked or not, what it would cost, and the
-	// verified synthesis with each sentence's passages. Shown while `open`. A synthesis stays with
-	// the theme it was made for, whichever is open when it arrives, until `reset`, which the pane
-	// calls when another project is shown.
+	// verified synthesis with each sentence's passages, or why there is none. Shown while `open`. A
+	// synthesis stays with the theme it was made for, whichever is open when it arrives, until
+	// `reset`, which the pane calls when another project is shown; so does the wait for it, which
+	// can be stopped.
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import ModelPicker from './ModelPicker.svelte';
+	import WrittenBy from './WrittenBy.svelte';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
+	import type { SynthesisAsk } from '#lib/bindings/SynthesisAsk.js';
 	import type { TaskChoices } from '#lib/bindings/TaskChoices.js';
 	import type { ThemeRow } from '#lib/bindings/ThemeRow.js';
 	import type { ThemeSynthesisResult } from '#lib/bindings/ThemeSynthesisResult.js';
 	import type { Action } from '#lib/action.svelte.js';
 	import { askConsent } from '#lib/dialogs.js';
+	import { wasStopped } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { defaultForProvider, offeredModels, runsNow } from '#lib/taskChoices.svelte.js';
 	import { citedApi } from '#lib/tauriCited.js';
@@ -48,9 +52,11 @@
 
 	let estimate = $state<CrossInterviewEstimate | null>(null);
 	let estimating = $state(false);
-	/** The syntheses made, and those being made, by their theme's name. */
+	/** The syntheses made, what stops those being made, and those no longer waited for, by their
+	 * theme's name. */
 	const made = new SvelteMap<string, ThemeSynthesisResult>();
-	const making = new SvelteSet<string>();
+	const making = new SvelteMap<string, string>();
+	const stopped = new SvelteSet<string>();
 	const result = $derived(made.get(theme.name));
 	const running = $derived(making.has(theme.name));
 	/** Raised by `reset`: what was asked before it belongs to another project. */
@@ -61,13 +67,20 @@
 		round += 1;
 		made.clear();
 		making.clear();
+		stopped.clear();
 		estimate = null;
 	}
 
 	/** What the shell builds the request from: the theme's passages, read from the project's
 	 * matrix there, and the interface's language. */
-	function asked(row: ThemeRow) {
-		return [projectId, row.name, provider, model, counterReading] as const;
+	function asked(row: ThemeRow): SynthesisAsk {
+		return {
+			project: projectId,
+			theme: row.name,
+			provider,
+			model,
+			counter_reading: counterReading
+		};
 	}
 
 	let ticket = 0;
@@ -82,7 +95,7 @@
 		let cancelled = false;
 		estimating = true;
 		citedApi
-			.estimateThemeSynthesis(...request)
+			.estimateThemeSynthesis(request)
 			.then((est) => {
 				if (!cancelled && mine === ticket) estimate = est;
 			})
@@ -102,16 +115,25 @@
 		const request = asked(theme);
 		const name = theme.name;
 		const mine = round;
-		making.add(name);
+		const id = crypto.randomUUID();
+		making.set(name, id);
+		stopped.delete(name);
 		try {
 			if (!(await askConsent([provider], catalog))) return;
-			const found = await citedApi.synthesiseTheme(...request);
+			const found = await citedApi.synthesiseTheme(id, request);
 			if (mine === round) made.set(name, found);
 		} catch (e) {
-			if (mine === round) action.fail(e);
+			if (mine !== round) return;
+			if (wasStopped(e)) stopped.add(name);
+			else action.fail(e);
 		} finally {
 			if (mine === round) making.delete(name);
 		}
+	}
+
+	function stop() {
+		const id = making.get(theme.name);
+		if (id) void citedApi.cancelCrossInterview(id);
 	}
 </script>
 
@@ -140,7 +162,8 @@
 						estimate.items,
 						numberFormat.format(estimate.chars),
 						estimate.usd != null ? formatUsd(estimate.usd) : null,
-						estimate.offline
+						estimate.offline,
+						estimate.cached
 					)}
 				</p>
 			{/if}
@@ -156,11 +179,20 @@
 				>
 					{running ? t.synthesising : t.sendSynthesis}
 				</button>
+				{#if running}<button class="btn sm" onclick={stop}>{t.stopWaiting}</button>{/if}
 			</div>
+			{#if stopped.has(theme.name)}
+				<p class="muted caption" role="status">{t.stopped}</p>
+			{/if}
 		{/if}
 
 		{#if result}
 			<div class="synth-result">
+				{#if result.outcome === 'model_said_no'}
+					<p>{t.notAnswered}</p>
+				{:else if result.outcome === 'none_checked'}
+					<p>{t.noneChecked}</p>
+				{/if}
 				{#each result.sentences as sent, idx (idx)}
 					<p class="own-direction" dir="auto">
 						{sent.text}
@@ -175,6 +207,7 @@
 				{#if result.left_out > 0}
 					<p class="muted caption">{t.leftOut(result.left_out)}</p>
 				{/if}
+				<WrittenBy by={result.written_by} />
 			</div>
 		{/if}
 	</div>

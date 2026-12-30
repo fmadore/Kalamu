@@ -52,11 +52,6 @@ impl StopSignal {
         }
     }
 
-    /// Whether a stop was asked that lets the pieces in flight finish, and no stop at once yet.
-    pub fn is_finishing(&self) -> bool {
-        self.state.load(Ordering::Relaxed) == FINISHING
-    }
-
     /// The signal as a piece already being worked on sees it: raised by a stop at once, not by
     /// a pause, so that the piece is finished and kept. Taken once the work has started, after
     /// the last look at the signal itself (a piece still waiting for its turn is not started).
@@ -85,13 +80,11 @@ mod tests {
         assert!(!signal.is_stopped() && !piece.is_stopped());
         signal.finish_in_flight();
         assert!(signal.is_stopped(), "nothing new starts");
-        assert!(signal.is_finishing());
         assert!(!piece.is_stopped(), "the piece in flight goes on");
         // Asked again, a pause does not undo a stop at once.
         signal.stop();
         signal.finish_in_flight();
         assert!(signal.is_stopped() && piece.is_stopped(), "stopped at once");
-        assert!(!signal.is_finishing());
     }
 
     #[test]

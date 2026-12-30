@@ -89,9 +89,6 @@
 		gap: var(--space-3);
 	}
 	.written {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
@@ -104,9 +101,6 @@
 		display: grid;
 		gap: var(--space-2);
 		justify-items: start;
-	}
-	.without p {
-		margin: 0;
 	}
 	.link {
 		font-weight: inherit;

@@ -519,7 +519,7 @@ fn estimates_meet_what_the_rc2_test_pass_was_billed() {
     // Near or under before, and still: a records analysis of a 4-page issue, a translation of
     // a 207-word text, a page of Mistral OCR.
     let records = catalog
-        .estimate_records(hydrogen, 4, 0, 2_829, None)
+        .estimate_records(hydrogen, 4, 0, 2_829, None, (0, 0))
         .usd
         .unwrap_or_default();
     within(records, billed(hydrogen, 9_088, 3_210), "records");
@@ -655,13 +655,15 @@ fn a_records_analysis_is_priced_page_by_page() {
     };
     // 400 characters of instructions are 100 tokens. Each page: 1,100 + 100 tokens in at $2,
     // 1,000 out at $10: $0.0124.
-    let four = catalog.estimate_records(&model, 4, 0, 400, None);
+    let four = catalog.estimate_records(&model, 4, 0, 400, None, (0, 0));
     let (Some(usd), Some(economy)) = (four.usd, four.economy_usd) else {
         panic!("{four:?}");
     };
     assert!((usd - 4.0 * 0.0124).abs() < 1e-12, "{usd}");
     assert!((economy - usd / 2.0).abs() < 1e-12);
-    let eight = catalog.estimate_records(&model, 8, 0, 400, None).usd;
+    let eight = catalog
+        .estimate_records(&model, 8, 0, 400, None, (0, 0))
+        .usd;
     assert!(eight.is_some_and(|e| (e - 2.0 * usd).abs() < 1e-12));
     // Once per document: 4,400 + 100 tokens in, 1,500 out: $0.024, under half.
     let once = catalog
@@ -680,7 +682,12 @@ fn a_records_analysis_is_priced_page_by_page() {
         per_page: Some(0.001),
         ..Pricing::default()
     };
-    assert_eq!(catalog.estimate_records(&model, 4, 0, 400, None).usd, None);
+    assert_eq!(
+        catalog
+            .estimate_records(&model, 4, 0, 400, None, (0, 0))
+            .usd,
+        None
+    );
 }
 
 /// Gemini 3.5 Transcribe is estimated by the minute, as Google estimates it, but its answer
@@ -1355,7 +1362,7 @@ fn pictures_are_priced_at_the_detail_their_model_is_sent() {
     }
     let register = |image_pages| {
         catalog
-            .estimate_records(&sol, 10, image_pages, 400, None)
+            .estimate_records(&sol, 10, image_pages, 400, None, (0, 0))
             .usd
             .unwrap_or_default()
             * 1_000_000.0

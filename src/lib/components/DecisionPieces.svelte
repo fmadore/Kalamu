@@ -59,11 +59,6 @@
 </table>
 
 <style>
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--type-sm);
-	}
 	th,
 	td {
 		padding: var(--space-2) var(--space-3);

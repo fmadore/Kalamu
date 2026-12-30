@@ -78,7 +78,7 @@
 {#if open}
 	<div id={FILTERS_ID} class="filters-panel" role="group" aria-label={m.search.filters}>
 		<div class="table-filters">
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.mode}</span>
 				<select bind:value={request.mode} {onchange}>
 					{#each MODES as mode (mode)}
@@ -87,7 +87,7 @@
 				</select>
 			</label>
 			{#if request.mode === 'near'}
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.search.near}</span>
 					<input
 						class="distance num"
@@ -104,7 +104,7 @@
 				</label>
 			{/if}
 			{#if tags.length > 0}
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.search.tag}</span>
 					<select bind:value={request.tag} {onchange}>
 						<option value={null}>{m.search.anyTag}</option>
@@ -114,7 +114,7 @@
 					</select>
 				</label>
 			{/if}
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.task}</span>
 				<select bind:value={request.task} {onchange}>
 					<option value={null}>{m.search.anyTask}</option>
@@ -123,7 +123,7 @@
 					{/each}
 				</select>
 			</label>
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.review}</span>
 				<select bind:value={request.review} {onchange}>
 					{#each REVIEW as r (r)}
@@ -131,7 +131,7 @@
 					{/each}
 				</select>
 			</label>
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.results}</span>
 				<select bind:value={request.results} {onchange}>
 					<option value="preferred">{m.search.resultChoice.preferred}</option>
@@ -169,9 +169,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		min-width: 0;
 	}
 	.active-filter {
@@ -204,19 +201,5 @@
 	.check input {
 		margin-top: 0.2rem;
 		flex: none;
-	}
-	.pick {
-		display: inline-flex;
-		flex-wrap: wrap;
-		min-width: 0;
-		max-width: 100%;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
-	.pick select {
-		min-width: 0;
-		max-width: 100%;
 	}
 </style>

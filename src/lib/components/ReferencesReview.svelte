@@ -121,7 +121,7 @@
 
 {#snippet actions()}
 	{#if setups.length > 1}
-		<label class="by">
+		<label class="inline">
 			<span>{b.readBy}</span>
 			<select value={setup?.id ?? ''} onchange={(e) => (chosen = e.currentTarget.value)}>
 				{#each setups as s (s.id)}
@@ -280,12 +280,6 @@
 	.notice {
 		margin-bottom: var(--space-3);
 	}
-	.by {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-		font-size: var(--type-sm);
-	}
 	.to-check {
 		color: var(--warn-text);
 	}
@@ -316,9 +310,6 @@
 		gap: var(--space-3);
 		justify-items: start;
 		padding-block: var(--space-4);
-	}
-	.end .caption {
-		margin: 0;
 	}
 	.add {
 		border-style: dashed;

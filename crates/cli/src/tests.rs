@@ -26,6 +26,7 @@ use crate::pipelines::{self, Choices, NewPipeline};
 use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
+mod answers;
 mod catalog;
 mod compare;
 mod continued;

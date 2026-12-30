@@ -214,7 +214,6 @@
 		padding: var(--space-3);
 	}
 	h2 {
-		margin: 0;
 		font-size: var(--type-md);
 	}
 	.compact h2 {
@@ -229,9 +228,6 @@
 		background: var(--surface-2);
 	}
 	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
@@ -250,7 +246,6 @@
 		gap: var(--space-2);
 	}
 	.body {
-		margin: 0;
 		white-space: pre-wrap;
 		font-size: var(--type-sm);
 		color: var(--text-body);

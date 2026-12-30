@@ -70,9 +70,6 @@
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
-	p {
-		margin: 0;
-	}
 	.unread {
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-control);

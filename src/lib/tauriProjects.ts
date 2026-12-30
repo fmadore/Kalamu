@@ -207,8 +207,12 @@ export const projectsApi = {
 		invoke<void>('dictionary_undo_apart', { project, a, b }),
 	exportDictionary: (project: string, path: string) =>
 		invoke<string[]>('export_dictionary', { project, path }),
-	dictionaryPlan: (project: string, collection: string | null, namespace: string) =>
-		invoke<ProposalPlan>('dictionary_plan', { project, collection, namespace }),
+	dictionaryPlan: (
+		project: string,
+		collection: string | null,
+		namespace: string,
+		setup: SetupRequest
+	) => invoke<ProposalPlan>('dictionary_plan', { project, collection, namespace, setup }),
 	dictionaryPropose: (
 		project: string,
 		collection: string | null,

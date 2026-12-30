@@ -96,12 +96,8 @@ impl Engine {
     ) -> Result<SetupRecord, EngineError> {
         let tuning = self.tuning_of(task, provider, model, options);
         Ok(SetupRecord {
-            provider_name: catalog
-                .provider(provider)
-                .map_or_else(|| provider.to_string(), |p| p.name.clone()),
-            model_name: catalog
-                .model(provider, model)
-                .map_or_else(|| model.to_string(), |m| m.name.clone()),
+            provider_name: catalog.provider_name(provider).to_string(),
+            model_name: catalog.model_name(provider, model).to_string(),
             request: self
                 .provider(provider)?
                 .request_settings(task, model, &tuning),

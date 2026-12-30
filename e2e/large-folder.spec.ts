@@ -8,7 +8,7 @@ import { openView } from './helpers.js';
 async function addFolder(page: Page): Promise<{ main: Locator; files: Locator }> {
 	const main = await openView(page, 'new', '&rows=1000');
 	await main.getByRole('button', { name: 'Add files' }).click();
-	const files = main.locator('ul.files > li');
+	const files = main.locator('ul.file-rows > li');
 	await expect(files.first()).toBeVisible();
 	return { main, files };
 }

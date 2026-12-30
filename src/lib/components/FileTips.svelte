@@ -36,7 +36,7 @@
 
 <details class="tips">
 	<summary>{m.tips.title}</summary>
-	<ul>
+	<ul class="bulleted">
 		{#each tips as tip (tip)}<li>{tip}</li>{/each}
 	</ul>
 </details>
@@ -48,7 +48,6 @@
 	}
 	.tips ul {
 		margin: var(--space-1) 0 0;
-		padding-left: 1.25rem;
 		display: grid;
 		gap: var(--space-1);
 		font-size: var(--type-sm);

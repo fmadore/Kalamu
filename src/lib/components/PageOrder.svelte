@@ -282,8 +282,6 @@
 		max-width: 75ch;
 	}
 	.field {
-		display: grid;
-		gap: var(--space-1);
 		max-width: 40rem;
 	}
 	.order-head {
@@ -297,9 +295,6 @@
 		font-size: var(--type-sm);
 	}
 	.pages {
-		list-style: none;
-		padding: 0;
-		margin: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 		max-height: 24rem;

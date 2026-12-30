@@ -251,7 +251,7 @@
 			{/if}
 			{#if search}
 				<button
-					class="btn icon toggle"
+					class="btn icon"
 					aria-pressed={searching}
 					aria-label={m.review.search}
 					title="{m.review.search} ({shortcut(m.review.searchShortcut)})"
@@ -468,11 +468,6 @@
 			flex: 1 1 16rem;
 			flex-wrap: wrap;
 		}
-	}
-	/* A view that is on reads as pressed in, not as an action. */
-	.toggle[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
 	}
 	.error {
 		padding: var(--space-2) var(--space-5);

@@ -61,7 +61,7 @@
 {#if pseudonymKind !== null}
 	<PseudonymField {projectId} {row} kind={pseudonymKind} {act} />
 {/if}
-<h3>{m.dictionary.forms}</h3>
+<h3 class="subhead">{m.dictionary.forms}</h3>
 <ul>
 	{#each row.forms as f (f.form)}
 		<li>
@@ -81,7 +81,7 @@
 	{/each}
 </ul>
 <TranslationField {projectId} {row} {act} bind:language />
-<h3>{m.dictionary.evidence}</h3>
+<h3 class="subhead">{m.dictionary.evidence}</h3>
 {#if evidence.length === 0}
 	<p class="muted">{m.dictionary.noEvidence}</p>
 {:else}
@@ -108,9 +108,7 @@
 {/if}
 
 <style>
-	h3 {
-		margin: var(--space-3) 0 var(--space-1);
-		font-size: var(--type-sm);
+	.subhead {
 		color: var(--text-secondary);
 	}
 	.rename {
@@ -120,9 +118,6 @@
 		gap: var(--space-2);
 	}
 	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
@@ -131,17 +126,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
-	}
-	.untie {
-		display: inline-flex;
-		padding: 0 2px;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.untie:hover {
-		color: var(--text-bright);
 	}
 	/* A spelling the researcher wrote, not the model: underlined in their blue. */
 	.chip.yours {

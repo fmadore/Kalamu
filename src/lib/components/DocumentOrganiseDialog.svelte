@@ -138,17 +138,12 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
 	.group {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 	.group h3 {
-		margin: 0;
 		font-size: var(--type-sm);
 		font-weight: 500;
 		color: var(--text-secondary);

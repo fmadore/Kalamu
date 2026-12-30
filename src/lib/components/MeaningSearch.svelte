@@ -214,7 +214,7 @@
 
 	<div class="table-filters">
 		{#if collections.length > 0}
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.scope}</span>
 				<select bind:value={request.collection} onchange={refilter}>
 					<option value={null}>{m.search.wholeProject}</option>
@@ -225,7 +225,7 @@
 			</label>
 		{/if}
 		{#if tags.length > 0}
-			<label class="pick">
+			<label class="labelled">
 				<span>{m.search.tag}</span>
 				<select bind:value={request.tag} onchange={refilter}>
 					<option value={null}>{m.search.anyTag}</option>
@@ -235,7 +235,7 @@
 				</select>
 			</label>
 		{/if}
-		<label class="pick">
+		<label class="labelled">
 			<span>{m.search.task}</span>
 			<select bind:value={request.task} onchange={refilter}>
 				<option value={null}>{m.search.anyTask}</option>
@@ -244,7 +244,7 @@
 				{/each}
 			</select>
 		</label>
-		<label class="pick">
+		<label class="labelled">
 			<span>{m.search.review}</span>
 			<select bind:value={request.review} onchange={refilter}>
 				{#each REVIEW as r (r)}
@@ -252,7 +252,7 @@
 				{/each}
 			</select>
 		</label>
-		<label class="pick">
+		<label class="labelled">
 			<span>{m.search.results}</span>
 			<select bind:value={request.results} onchange={refilter}>
 				<option value="preferred">{m.search.resultChoice.preferred}</option>
@@ -260,7 +260,7 @@
 			</select>
 		</label>
 		{#if status?.media?.supported && (status.media.ready || status.media.prepared > 0)}
-			<label class="pick">
+			<label class="labelled">
 				<input type="checkbox" bind:checked={request.include_media} onchange={refilter} />
 				<span>{m.meaning.includeMedia}</span>
 			</label>
@@ -277,7 +277,7 @@
 					? m.meaning.none
 					: m.meaning.found(view.documents.length, view.compared)}
 			</p>
-			<ul class="coverage muted num">
+			<ul class="bulleted coverage muted num">
 				<li>{m.meaning.coverage.compared(view.coverage.compared, view.coverage.documents)}</li>
 				{#if view.coverage.media_compared > 0}
 					<li>{m.meaning.coverage.mediaCompared(view.coverage.media_compared)}</li>
@@ -400,10 +400,6 @@
 		align-content: start;
 		min-width: 0;
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.toggle {
 		justify-self: start;
 		display: inline-flex;
@@ -419,18 +415,6 @@
 	.query .table-search {
 		max-width: 32rem;
 	}
-	.pick {
-		display: inline-flex;
-		flex-wrap: wrap;
-		max-width: 100%;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
-	.pick select {
-		max-width: 100%;
-	}
 	.summary {
 		display: grid;
 		gap: var(--space-1);
@@ -440,8 +424,6 @@
 		font-weight: 500;
 	}
 	.coverage {
-		margin: 0;
-		padding-left: 1.1rem;
 		font-size: var(--type-sm);
 	}
 	.hint,
@@ -451,9 +433,6 @@
 	.documents {
 		display: grid;
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.document {
 		display: grid;
@@ -477,13 +456,9 @@
 		font-weight: 400;
 		white-space: nowrap;
 	}
-	.hits,
 	.alike {
 		display: grid;
 		gap: 1px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.alike li {
 		display: flex;
@@ -491,30 +466,6 @@
 		align-items: baseline;
 		padding: var(--space-1) var(--space-2);
 		font-size: var(--type-sm);
-	}
-	.hit {
-		display: grid;
-		grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-		gap: var(--space-3);
-		align-items: baseline;
-		width: 100%;
-		padding: var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		text-align: left;
-		cursor: pointer;
-	}
-	.hit:hover,
-	.hit:focus-visible {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	.place {
-		color: var(--text-muted);
-		white-space: nowrap;
 	}
 	.snippet {
 		min-width: 0;
@@ -531,10 +482,5 @@
 		display: flex;
 		gap: var(--space-1);
 		align-items: baseline;
-	}
-	@media (max-width: 640px) {
-		.hit {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 </style>

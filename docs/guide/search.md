@@ -53,7 +53,7 @@ Here accents count, because *ou* and *où* are two words, and only whole words a
 **Export the lines…** and **Export the counts…** write Excel workbooks, with a CSV beside each.
 
 Before you cite a number, know what was counted. Each document counts once, in the reading you made preferred or the only one it has. Documents with several readings and none
-preferred are left out, and named. **Text read**, under **Options**, counts in translations or summaries instead. And a word that a model misread is not found: check a few lines against
+preferred are left out, and named. **Text read**, under **Options**, counts in the translations instead, or in the text of one task alone. And a word that a model misread is not found: check a few lines against
 their pages.
 
 ## Check your quotations
@@ -136,7 +136,7 @@ Under the results of a search by meaning, **Write an answer from these passages*
   sends nothing.
 - **The model may say that the passages do not answer.** That is its judgement on these passages. It does not mean that your documents never speak of it: try other words, or have every document read with
   [Which of these speak of my question?](projects.md#which-of-these-speak-of-my-question)
-- **Copy the answer** takes the sentences, their passages, and the document and page of each.
+- **Copy the answer** takes the sentences, their passages, the document and page of each, and which model wrote it, and when.
 
 > The answer draws only on the passages listed, not on all your documents, nor on what the model knows. It is not kept with the project, and searching again or changing a filter closes it: copy it if you need it.
 

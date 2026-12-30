@@ -386,6 +386,50 @@ fn several_jobs_are_linked_together_or_not_at_all() {
     assert_eq!(f.store.members(p.id).unwrap().len(), 2);
 }
 
+/// The same subtitle file imported twice is one document, which has the recording that came with
+/// either import; one that has its recording keeps it.
+#[test]
+fn a_document_takes_the_recording_that_came_with_another_import_of_its_subtitles() {
+    const SRT: &str = "1\n00:00:01,000 --> 00:00:03,000\nOù êtes-vous né ?\n";
+    let read = kalamu_core::captions::read(SRT.as_bytes()).unwrap();
+    let f = fixture();
+    let (tape, copy) = (f.file("tape.mp3", "tape"), f.file("copy.mp3", "copy"));
+    let import = |recording: Option<&SourceFile>| {
+        let subtitles = SourceFile {
+            kind: InputKind::Captions,
+            imported: Some(Box::new(kalamu_core::ImportedTranscript {
+                captions: read.imported(Timestamp(7), &[]),
+                recording: recording.cloned().map(Box::new),
+            })),
+            ..f.file("interview.srt", SRT)
+        };
+        f.job(Task::AudioTranscription, vec![subtitles]).id
+    };
+    let (without, with, other) = (import(None), import(Some(&tape)), import(Some(&copy)));
+    let recorded = |project| {
+        let documents = f.store.documents(project).unwrap();
+        assert_eq!(documents.len(), 1);
+        documents[0].source.recording().map(|r| r.file_name.clone())
+    };
+    let together = f.projects.create("Together", "").unwrap().id;
+    let linked = f
+        .projects
+        .link_jobs(together, &[without, with, other], None);
+    assert_eq!(linked.unwrap().len(), 3);
+    assert_eq!(recorded(together).as_deref(), Some("tape.mp3"));
+
+    let later = f.projects.create("One by one", "").unwrap().id;
+    for (job, known) in [
+        (without, None),
+        (with, Some("tape.mp3")),
+        (other, Some("tape.mp3")),
+    ] {
+        f.projects.link_job(later, job, None).unwrap();
+        assert_eq!(recorded(later).as_deref(), known);
+    }
+    assert_eq!(f.store.links(later).unwrap().len(), 3);
+}
+
 #[test]
 fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
     let f = fixture();

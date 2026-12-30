@@ -236,7 +236,7 @@
 		{#each KINDS as k (k)}
 			<button
 				type="button"
-				class="btn sm kind"
+				class="btn sm filter"
 				aria-pressed={kind === k}
 				onclick={() => chooseKind(k)}
 			>
@@ -283,7 +283,7 @@
 				/>
 			</label>
 			{#if collections.length > 0}
-				<label class="pick scope">
+				<label class="labelled scope">
 					<span>{m.search.scope}</span>
 					<select bind:this={scopeSelect} bind:value={request.collection} onchange={refilter}>
 						<option value={null}>{m.search.wholeProject}</option>
@@ -374,13 +374,6 @@
 	.kinds > span {
 		margin-right: var(--space-1);
 	}
-	/* The kind chosen reads as pressed: ink on a wash, a stronger edge. */
-	.kind[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-		color: var(--text-bright);
-		font-weight: 600;
-	}
 	.query {
 		display: flex;
 		flex-wrap: wrap;
@@ -407,25 +400,8 @@
 	.query .table-search input:hover {
 		border-color: var(--control-line-hover);
 	}
-	.scope {
-		min-width: 0;
-	}
 	.scope select {
 		max-width: min(100%, 16rem);
-	}
-	.pick {
-		display: inline-flex;
-		flex-wrap: wrap;
-		min-width: 0;
-		max-width: 100%;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
-	.pick select {
-		min-width: 0;
-		max-width: 100%;
 	}
 	.hint {
 		max-width: 44rem;
@@ -438,14 +414,6 @@
 	.empty-title {
 		color: var(--text-bright);
 		font-weight: 500;
-	}
-	.empty-state {
-		display: grid;
-		gap: var(--space-2);
-		max-width: 44rem;
-		padding-top: var(--space-4);
-		border-top: 1px solid var(--line);
-		font-size: var(--type-sm);
 	}
 	.rebuild {
 		font-size: var(--type-xs);
@@ -460,5 +428,9 @@
 		.scope select {
 			max-width: 100%;
 		}
+	}
+	.empty-state {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
 	}
 </style>

@@ -19,7 +19,7 @@ use crate::alphabets::{Alphabet, main_alphabet};
 use crate::fingerprint::sha256_hex;
 use crate::glossary::Term;
 use crate::regions::TextSpan;
-use crate::{JobId, SetupId, Signal, SourceId, Timestamp};
+use crate::{JobId, SetupId, Signal, SourceId, Timestamp, one_line};
 
 mod matched;
 mod numbers;
@@ -338,7 +338,7 @@ impl Page<'_> {
             &self.translation[translation.clone()],
         ];
         let said = [about.kind(), of, passages[0], passages[1]]
-            .map(tidy)
+            .map(one_line)
             .join("\0");
         TranslationDoubt {
             original: span(self.original, original),
@@ -497,10 +497,6 @@ impl Page<'_> {
             0..self.translation.len(),
         )
     }
-}
-
-fn tidy(words: &str) -> String {
-    words.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Bytes of a text as the interface counts them.

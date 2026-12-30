@@ -43,4 +43,7 @@ Four recordings of clips at very different levels, 400 seconds in all, in Hausa,
 ## Consequences
 
 A job on a very quiet recording transcribes what earlier versions left out. The results kept from those
-versions do not change: such a recording has to be transcribed again.
+versions do not change: such a recording has to be transcribed again. With the same model and settings, a new
+job would have been given the earlier answer from the cache: since 30 December the parts of it with no word for
+ten seconds or more are not served, and are heard again
+([decision](2026-12-30-architecture-checkpoint.md)).

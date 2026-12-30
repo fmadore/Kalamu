@@ -37,7 +37,10 @@ entry true in the pull request that changes its crate.
 - A text file's bytes read as words, whichever encoding it is saved in (`text_reading`).
 - A transcript's timed lines (`timed`): read from a text that writes its times, joined at a cut, and as a
   correction leaves them (`timed/left.rs`), the researcher's words laid back on a model's lines
-  (`timed/laid.rs`), and where they say nothing for a minute or more (`timed/wordless.rs`).
+  (`timed/laid.rs`), what one voice says on end joined into a turn (`timed/turns.rs`), and where they say
+  nothing for a minute or more (`timed/wordless.rs`).
+- Lines sent to a model under a number and read back by it (`numbered`), and small rules on words: a text on
+  one line, each of a list once (`words`).
 - A subtitle file read as such lines (`captions`): cut into its subtitles (`captions/file.rs`), their times, words
   and voices read, the names written among the words found (`captions/names.rs`), what the researcher is told
   (`captions/told.rs`), the parts and the corrected paragraphs that keep a subtitle's times
@@ -59,8 +62,9 @@ entry true in the pull request that changes its crate.
   lost its tables (`tables_apart`).
 - What a file Kalamu writes may be called, and what a system refuses in a name or keeps for itself
   (`file_names`), and version numbers compared (`version`).
-- The exact model behind a name and where a result was read (`identity`), how a model runs in
-  memory and per-answer timings (`model_load`).
+- The exact model behind a name, where a result was read and what wrote an answer that no
+  document's provenance tells of (`identity`), how a model runs in memory and per-answer timings
+  (`model_load`).
 - The key an answer that came in a project file is kept under, which no request made here gives
   (`brought`).
 - A description's date read as written, for comparing and for placing in time (`dated`), a Hijri
@@ -109,7 +113,8 @@ entry true in the pull request that changes its crate.
   under, read from there by Settings, the command line and the third-party notices (`model.rs`).
 - Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits,
   prices), and each model's line: the successor its provider names, retired models, ids once
-  used (aliases).
+  used (aliases). What a downloaded list may be (`checks.rs`), and what makes no sense in one,
+  part by part (`checks/sense.rs`).
 - The researcher's own servers and their tried models (`own/`), merged into the catalogue and
   never refreshed, an embedding model among them listed for the search by meaning
   (`own/embedding.rs`), a decision model among them offered for quick decisions beside the
@@ -210,8 +215,9 @@ entry true in the pull request that changes its crate.
 - What the two Chat Completions speakers (Mistral's chat, `own`) share, written once
   (`chat_completions.rs`).
 - What every provider's requests share (`http/`: the client, sending and streaming, with
-  `errors.rs` for what a failure means), diarised segments joined into turns (`turns.rs`), and what
-  one voice says on end cut into lines by the times of its words (`turns/lines.rs`).
+  `errors.rs` for what a failure means), a diarizing model's times and speakers read alike and its answer
+  checked (`turns.rs`), and what one voice says on end cut into lines by the times of its words
+  (`turns/lines.rs`).
 - A YouTube video's title, asked of YouTube's oEmbed (`youtube.rs`).
 - A quick decision asked of Google's Decisions API, its answer read as probabilities alone
   (`gemini/decide.rs`), and of a server of the researcher's own through System One
@@ -236,16 +242,18 @@ entry true in the pull request that changes its crate.
 - No engine imports from another. `SpeechEngine` is what the shells know of those beside Whisper.
 - Every engine's name (`EngineName`), by which `shell`'s one list of them, the command line and the
   interface know it.
-- Pure-Rust offline speaker diarisation (`diarize/`, `tract-onnx` + `rustfft`, shared by the
-  speech models), Tesseract, the OCR vision models (`vision/`), the small language models for
-  analyses, tables of contents, corrections and translations (`llm/`), each with its files and how each
-  model runs in `models.rs`, the embedding model for the search by
-  meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
-  `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's
-  `llama-server` started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces
-  and ended when idle, with its model removed or with Kalamu, asked over plain HTTP in
-  `llama_server/http.rs`, reached through `llm/`'s provider), the last four through llama.cpp
-  run as a separate program, behind the same traits as cloud providers.
+- An ONNX network opened and run by RTen, for Omnilingual ASR and the speaker labels (`onnx.rs`).
+- Offline speaker diarisation in pure Rust (`diarize/`, shared by the speech models: its two networks
+  `network.rs`, the features of a voice `fbank.rs`, the same voices brought together `cluster.rs`, the
+  whole pass `pipeline.rs`, the lines given their speaker `align.rs`), Tesseract, the OCR vision models
+  (`vision/`), the small language models for analyses, tables of contents, corrections and translations
+  (`llm/`), each with its files and how each model runs in `models.rs`, the embedding model for the
+  search by meaning (`embed/`: texts `text.rs`, images and recordings `media.rs`, each in a warm
+  `llama-server`) and the decision model for quick decisions (`decide/`: llama.cpp's `llama-server`
+  started on `127.0.0.1` with a key of each start, kept loaded for a job's pieces and ended when idle,
+  with its model removed or with Kalamu, asked over plain HTTP in `llama_server/http.rs`, reached
+  through `llm/`'s provider), the last four through llama.cpp run as a separate program, behind the
+  same traits as cloud providers.
 - What a piece asks of a language model, and what its answers make (`llm/reading.rs`). A model that
   translates well and fills a form badly is asked for plain text, over the turns of one conversation
   (`llm/plain.rs`, [decision](decisions/2026-12-29-sunflower-9b-offline.md)), of a text's paragraphs
@@ -263,8 +271,9 @@ entry true in the pull request that changes its crate.
 
 - SQLite job database and result cache, and the project, dictionary and search-by-meaning tables
   beside them.
-- The word search's index and the vector index, each a file of its own. The vectors of passages
-  (`vectors.rs`) and those of pages and recordings (`vectors/media.rs`) are a table each.
+- The word search's index and the vector index, each a file of its own, opened and replaced only when
+  it cannot be read (`index_file.rs`). The vectors of passages (`vectors.rs`) and those of pages and
+  recordings (`vectors/media.rs`) are a table each.
 - A project saved as one file and opened again (`project_file/`), read as a file from elsewhere:
   its database held to the one Kalamu makes (`schema.rs`), every record read as the store reads
   its own (`readable.rs`), what it may bring in (`foreign.rs`), what its paths, names and
@@ -298,6 +307,8 @@ entry true in the pull request that changes its crate.
   (`ProjectOutline`, `views.rs`).
 - Descriptions filled many at once, planned first and undone (`filled.rs`), knowing nothing of
   where the values came from.
+- The themes its analyses found, one row each over the documents (`themes.rs`), gathered from
+  what is stored (`themes/gather.rs`).
 - What a project's coded export holds, gathered from its theme matrix, with the text of the documents
   no analysis answered and those it leaves out (`qda.rs`).
 - Keep and Set aside as tags, read and given in every interface language's words handed in
@@ -392,12 +403,17 @@ entry true in the pull request that changes its crate.
 - Job orchestration: queue, splitting, calls, retries (one policy and one loop for every call
   that waits on its answer, `retry`, `retry::send`, and one way to keep its answer,
   `Engine::keep_answer`), caching, resume, progress events, cost.
+- A job's pieces by set-up and source (`recorded.rs`), which what goes over its documents asks, so
+  that a job of thousands is read once and not once for each.
 - One pool of calls for a whole job, fed document after document (`run/sources.rs`): a document's
   pieces, then what brings them together, a table of contents' pages combined or a long text's
   parts, while the others go on (`run/opened.rs`).
 - One pace per provider for every call to it (`gate`), a records document's pages read in order,
   each with the page before's last entry and keyed by it (`page_before`), and a job paused by
   Kalamu with its reason (`held`).
+- Work that would send a kept project's documents off this computer refused where it is made or
+  started, whatever asked for it, a text of another project read from one of them too, which says
+  what it was read from (`kept.rs`, `ReadFrom`).
 - The researcher's consent asked before any work is made or started for a provider off this
   computer, and given for one run (`consent.rs`). A run about to send to a provider that its start
   did not name, as every answer seemed to be there, asks then, and pauses the job
@@ -407,9 +423,11 @@ entry true in the pull request that changes its crate.
   resumable and costed.
 - An answer written from the passages of the search it names, one of the project's last few, whose
   passages stay in memory; checked, cached and costed (`meaning/answer.rs`).
-- One path for a project's single calls, that answer and a cross-interview synthesis or brief
-  alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries,
-  ledger line (`project_call.rs`).
+- What every call made outside a job shares: one call at a time for an answer however many ask,
+  what the cache serves a job served to it too, waited for on quitting, one rule for its estimate
+  (`single.rs`). On top of it, a request from the review, a passage corrected or a region read again
+  (`asked.rs`), and a project's own, that answer, a cross-interview synthesis or a brief: kept-here
+  and consent checks, ceiling, key, retries, ledger line (`project_call.rs`).
 - Its servers' embedders and its models replaced while the app runs, a server's model pulled
   again told apart by its version (`meaning/servers.rs`).
 - Consent to the search by meaning held for one command and never recorded, beside the recorded one
@@ -438,8 +456,10 @@ entry true in the pull request that changes its crate.
   the pages both read (`scores/by_model.rs`; its export, `scores/by_model/table.rs`).
 - The exact model each set-up's provider serves, asked at each run's start and kept with each
   result (`identity.rs`).
-- What the cache serves a piece, and which answers it does not: another model's, one cut off short, one
-  that lost its tables (`served.rs`).
+- What the cache serves a piece or a call made outside a job, and which answers it does not: another
+  model's, one cut off short, one that lost its tables, one its provider says it would give more of now
+  (`Provider::gives_more_now`), one the call refuses. Each is then asked for again and kept beside the
+  first, in a slot of its own that the next ask finds, whatever was asked in between (`served.rs`).
 - The names a job's files take, settled when it is recorded or the project file that brings it is
   opened: neither another kept job's (`output/names.rs`) nor those of a file of the researcher's,
   one that no job's record lists as it now is (`output/there.rs`).
@@ -584,8 +604,9 @@ entry true in the pull request that changes its crate.
   cancelled, their text printed and exported (`jobs.rs`, the export written by the engine), and their
   pages to check named (`warnings.rs`).
 - Projects organised (`projects/`: projects, documents, collections, tags, jobs tied, a project
-  file, what is new in its folders, memos, exports, a project's search, search by meaning and themes, and
-  its texts read as a whole, `reading.rs`).
+  file, what is new in its folders, memos, exports, a project's search, search by meaning and themes,
+  its texts read as a whole, `reading.rs`, and an answer asked of a model outside a job, waited for and
+  said with who wrote it, `answered.rs`).
 - Pipelines, prompts and workflows exported and imported, prompts edited, workflows saved and
   their runs started, followed, approved, resumed (`pipelines/`, `prompts/`, `workflows/`).
 - Servers of the researcher's own, Ollama on this computer and offline models (`servers/`,
@@ -636,14 +657,14 @@ Beside the crates, two helper programs live under `helpers/` (neither is a libra
 depends on one internal crate alone, `speech-protocol`):
 
 - `helpers/whisper-vulkan`: whisper.cpp built with Vulkan, shipped next to the app on Windows
-  and Linux like llama.cpp's programs and started by `offline` (`speech_helper.rs`). It speaks to
+  and Linux like llama.cpp's programs and started by `offline` (`speech_helper/`). It speaks to
   it through the `speech-protocol` crate and includes `offline`'s `whisper/engine.rs` by path, so
   both decode the same way.
   It needs LunarG's Vulkan SDK, so `--workspace` commands exclude it where there is none
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)).
 - `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2 and GigaAM, CPU-only),
   shipped next to the app on every system and started by `offline` (`transcribe_cpp/mod.rs`,
-  `speech_helper.rs`). It
+  `speech_helper/`). It
   uses the `speech-protocol` crate, as `whisper-vulkan` does, so both helpers speak one protocol
   without linking two ggml libraries into one process
   ([decision](decisions/2026-12-14-cohere-transcribe-2.md)).
@@ -696,8 +717,8 @@ uses Tauri, and it knows neither shell
   send its text (withdrawn for every project when a server's address changes or it is
   removed), and each preparation run with its cost, so the cost outlives the vectors.
 - **`SourceDocuments`**: the project documents a job's source is, for the files written from its
-  results, and the projects kept on this computer (`kept_here`), asked before work that would
-  leave it. It writes one thing, the tie of a run's step to its project's documents (`tie`), as
+  results, the projects kept on this computer (`kept_here`) and a project's documents with their
+  links (`material`), both asked before work that would leave it. It writes one thing, the tie of a run's step to its project's documents (`tie`), as
   the engine makes the step's job. `projects` implements it and the shell hands it over, so the
   engine never organises a project.
 - **`Consents`**: read only, whether the researcher agreed to send their files to a provider,

@@ -202,12 +202,6 @@ export function keepsTimes(rule: TaskRules, sources: SourceFile[]): boolean {
 	return rule.task !== 'translation' || sources.some((s) => s.derived_from?.timed === true);
 }
 
-/** Whether a correction of these sources keeps an extraction's text positions (#262):
- * a source is an extraction frozen with its page regions. */
-export function keepsLayout(rule: TaskRules, sources: SourceFile[]): boolean {
-	return rule.task === 'text_correction' && sources.some((s) => s.derived_from?.placed === true);
-}
-
 /** Whether any source has scan or PDF pages available for *with the page* correction (#262). */
 export function hasPagesForCorrection(sources: SourceFile[]): boolean {
 	return sources.some(

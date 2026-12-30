@@ -396,11 +396,7 @@ pub async fn delete(shell: &Shell, asked: DeleteArgs, out: Out) -> Result<Code, 
         "Delete {}? Their results leave Kalamu; the files they wrote stay. [y/N] ",
         names.join(", ")
     );
-    if !asked.yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, asked.yes, &question)?;
     shell.engine.delete_jobs_and_batches(&ids).await?;
     match crate::projects::open_search(shell) {
         Ok(search) => kalamu_shell::search::forget(&search, &ids),

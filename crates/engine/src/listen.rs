@@ -48,9 +48,7 @@ impl Engine {
     ) -> Result<PieceAudio, EngineError> {
         let job = self.store.job(job_id)?;
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         // An imported transcript is heard on the recording paired with it, whose clock its
         // times are on.

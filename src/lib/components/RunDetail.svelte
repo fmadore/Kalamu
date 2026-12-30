@@ -179,9 +179,6 @@
 		flex: 1 1 14rem;
 	}
 	.steps {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -201,7 +198,6 @@
 	.reads,
 	.facts,
 	.approved {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 	.actions:empty {

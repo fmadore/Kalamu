@@ -327,22 +327,10 @@ impl Catalog {
     /// per entry; the caller knows it by the analysis's fields), `image_pages` of them pictures
     /// of their own ([`Workload::image_pages`]), at the `reasoning` level chosen (`None`: the
     /// suggestion): unlike an analysis answered once per document, it reads each page on its
-    /// own, the instructions sent with every page, and writes a page of rows for each.
+    /// own, the instructions sent with every page, and writes a page of rows for each. `more`
+    /// tokens are sent and written for each page, in that order: what reading each page with the
+    /// page before adds (the entry sent and its framing, the values completed).
     pub fn estimate_records(
-        &self,
-        model: &ModelInfo,
-        pages: u32,
-        image_pages: u32,
-        prompt_chars: usize,
-        reasoning: Option<&str>,
-    ) -> CostEstimate {
-        self.estimate_records_with(model, pages, image_pages, prompt_chars, reasoning, (0, 0))
-    }
-
-    /// [`Catalog::estimate_records`] with `more` tokens sent and written for each page, in that
-    /// order: what reading each page with the page before adds (the entry sent and its framing,
-    /// the values completed).
-    pub fn estimate_records_with(
         &self,
         model: &ModelInfo,
         pages: u32,

@@ -61,10 +61,11 @@ impl Engine {
         let job = self.store.job(job_id)?;
         let looked = self.looked(&job)?;
         let reading = JobReading::read(self.store.as_ref(), job_id)?;
+        let sources = job.sources_by_id();
         let mut out = Vec::new();
         // The pieces of a source follow one another.
         for of_source in reading.pieces().chunk_by(|a, b| a.source_id == b.source_id) {
-            let source = job.sources.iter().find(|s| s.id == of_source[0].source_id);
+            let source = sources.get(&of_source[0].source_id).copied();
             let mut results: HashMap<String, StoredResult> = HashMap::new();
             for state in of_source {
                 if let Some(result) = self.store.finished_result(state)? {
@@ -147,7 +148,7 @@ impl Engine {
         };
         let model = result.as_ref().map(|result| result.output.text.as_str());
         let mut doubts = Vec::new();
-        let source = job.sources.iter().find(|s| s.id == kept.source_id);
+        let source = job.source(kept.source_id);
         if let (Some(looked), Some(source), Some(state), Some(result)) =
             (&looked, source, piece, &result)
         {

@@ -4,6 +4,7 @@
 	// sent, and each waits for the researcher: merged as chosen, turned down, or kept apart.
 	import { providerName as providerNameOf, staysHere } from '#lib/catalogText.js';
 	import Icon from './Icon.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import type { Item } from '#lib/bindings/Item.js';
 	import type { Pace } from '#lib/bindings/Pace.js';
 	import type { Proposal } from '#lib/bindings/Proposal.js';
@@ -54,6 +55,7 @@
 	const action = new Action({ after: () => load() });
 	let asking = $state(false);
 	let plan = $state<ProposalPlan | null>(null);
+	let planning = $state(false);
 	let provider = $state('');
 	let model = $state('');
 	let economy = $state(false);
@@ -126,26 +128,44 @@
 	async function ask() {
 		action.error = null;
 		try {
-			const [planned, found] = await Promise.all([
-				api.dictionaryPlan(projectId, scope || null, namespace),
-				api.taskChoices({
-					task: 'analysis',
-					sources: [],
-					needs: TEXT,
-					kept_here: keptHere,
-					used: []
-				})
-			]);
-			plan = planned;
+			const found = await api.taskChoices({
+				task: 'analysis',
+				sources: [],
+				needs: TEXT,
+				kept_here: keptHere,
+				used: []
+			});
 			taskChoices = found;
 			if (!catalog) return;
 			const keyed = providers.find((pr) => hasKey(pr.id)) ?? providers[0];
 			provider = keyed?.id ?? '';
 			model = defaultForProvider(found, provider);
+			await planFor();
 			asking = true;
 		} catch (e) {
 			action.fail(e);
 		}
+	}
+
+	/** Raised by each plan asked for, so that of a model no longer chosen is dropped. */
+	let planTicket = 0;
+
+	/** The rows as they would go to the model chosen, in as many requests as it takes to read
+	 * them. */
+	async function planFor() {
+		const mine = ++planTicket;
+		planning = true;
+		try {
+			const found = await api.dictionaryPlan(projectId, scope || null, namespace, setup());
+			if (mine === planTicket) plan = found;
+		} finally {
+			if (mine === planTicket) planning = false;
+		}
+	}
+
+	function chooseModel(id: string) {
+		model = id;
+		planFor().catch((e) => action.fail(e));
 	}
 
 	function setup() {
@@ -262,20 +282,20 @@
 				</button>
 			</p>
 			<div class="row">
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.newJob.provider}</span>
 					<select
 						bind:value={provider}
-						onchange={() => (model = defaultForProvider(taskChoices, provider))}
+						onchange={() => chooseModel(defaultForProvider(taskChoices, provider))}
 					>
 						{#each providers as pr (pr.id)}
 							<option value={pr.id}>{pr.name}</option>
 						{/each}
 					</select>
 				</label>
-				<label class="pick">
+				<label class="labelled">
 					<span>{m.newJob.model}</span>
-					<select bind:value={model}>
+					<select bind:value={() => model, chooseModel}>
 						{#each models as md (md.id)}
 							<option value={md.id}>
 								{md.name}{toDownload(taskChoices, md.provider, md.id)
@@ -286,24 +306,13 @@
 					</select>
 				</label>
 				{#if cost?.economy !== null && cost?.economy !== undefined}
-					<label class="check">
+					<label class="inline economy">
 						<input type="checkbox" bind:checked={economy} />
 						<span>{p.economy}</span>
 					</label>
 				{/if}
 			</div>
-			{#if provider && !hasKey(provider)}
-				<p class="notice" role="status">{p.noKey(providerName)}</p>
-			{:else if whyNot(taskChoices, provider, model) === 'unavailable'}
-				<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
-			{:else if toDownload(taskChoices, provider, model)}
-				<p class="notice" role="status">
-					{m.newJob.notDownloaded}
-					<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-						{m.newJob.openSettings}
-					</button>
-				</p>
-			{/if}
+			<ModelBlocked cannot={whyNot(taskChoices, provider, model)} provider={providerName} />
 			<p class="muted">
 				{catalog && staysHere(catalog, provider)
 					? p.sendsHere(providerName)
@@ -321,7 +330,7 @@
 			<div class="actions">
 				<button
 					class="btn primary sm"
-					disabled={starting || !model || !runsNow(taskChoices, provider, model)}
+					disabled={starting || planning || !model || !runsNow(taskChoices, provider, model)}
 					onclick={start}
 				>
 					{p.start}
@@ -371,7 +380,7 @@
 							{p.certainty[x.certainty as keyof typeof p.certainty] ?? x.certainty}
 						</span>
 					</div>
-					{#if x.reason}<p class="reason own-direction">{x.reason}</p>{/if}
+					{#if x.reason}<p class="own-direction">{x.reason}</p>{/if}
 					<ul class="members">
 						{#each x.members as mb (mb.key)}
 							<li>
@@ -461,9 +470,6 @@
 		gap: var(--space-2);
 		margin-block: var(--space-3);
 	}
-	h3 {
-		margin: 0;
-	}
 	/* A long button label wraps in a narrow window. */
 	.head .btn {
 		white-space: normal;
@@ -473,26 +479,12 @@
 		display: grid;
 		gap: var(--space-2);
 	}
-	.ask p {
-		margin: 0;
-	}
-	.pick,
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
 	.request span:first-child {
 		flex: 1 1 auto;
 	}
 	.list,
 	.members,
 	.dismissed {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
@@ -503,9 +495,6 @@
 	.top input {
 		flex: 1 1 16rem;
 		min-width: 0;
-	}
-	.reason {
-		margin: 0;
 	}
 	.members label {
 		display: flex;
@@ -520,5 +509,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
+	}
+	.economy {
+		color: var(--text-secondary);
 	}
 </style>

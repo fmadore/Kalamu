@@ -27,7 +27,6 @@
 		min-width: 0;
 	}
 	.load p {
-		margin: 0;
 		overflow-wrap: anywhere;
 	}
 	.load:not(.slowed) p:first-child {

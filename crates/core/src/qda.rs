@@ -214,7 +214,7 @@ pub fn passages_with_labels(
         for entry in &value.entries {
             let mut code = vec![by.analysis.to_string(), label.clone()];
             if let Some(name) = entry.answers.first().map(|a| a.value.joined()) {
-                let raw = name.split_whitespace().collect::<Vec<_>>().join(" ");
+                let raw = crate::one_line(&name);
                 if !raw.is_empty() {
                     let canonical = labels
                         .get(&(answer.key.clone(), raw.clone()))
@@ -300,15 +300,6 @@ pub fn guid(key: &str) -> String {
     .to_uppercase()
 }
 
-/// The position in code points of byte `byte` of `text`: a position in bytes in the standard's
-/// unit. `None` when `byte` is inside a character or past the end.
-pub fn code_points_at(text: &str, byte: usize) -> Option<usize> {
-    if byte > text.len() || !text.is_char_boundary(byte) {
-        return None;
-    }
-    Some(text[..byte].chars().count())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,22 +314,6 @@ mod tests {
         assert!(a.chars().all(|c| c == '-' || c.is_ascii_hexdigit()));
         assert_eq!(&a[14..15], "5");
         assert!(matches!(&a[19..20], "8" | "9" | "A" | "B"));
-    }
-
-    #[test]
-    fn positions_are_counted_in_code_points() {
-        let text = "Ọ̀rọ̀ àgbà: «la terre»";
-        let byte = text.find('«').unwrap_or_default();
-        assert_eq!(
-            code_points_at(text, byte),
-            Some(text[..byte].chars().count())
-        );
-        assert!(
-            code_points_at(text, byte) < Some(byte),
-            "fewer code points than bytes"
-        );
-        assert_eq!(code_points_at(text, 1), None, "inside a character");
-        assert_eq!(code_points_at(text, text.len() + 1), None);
     }
 
     #[test]

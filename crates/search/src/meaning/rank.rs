@@ -263,8 +263,8 @@ impl Search {
                     continue;
                 };
                 let job = scope.tied.job(r.job_id);
-                let setup = job.and_then(|j| j.setups.iter().find(|s| s.id == r.setup_id));
-                let file = job.and_then(|j| j.sources.iter().find(|s| s.id == r.source_id));
+                let setup = job.and_then(|j| j.setup(r.setup_id));
+                let file = job.and_then(|j| j.source(r.source_id));
                 let listed = MeaningPassage {
                     job_id: r.job_id,
                     job_name: job.map(|j| j.name.clone()).unwrap_or_default(),

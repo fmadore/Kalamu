@@ -388,7 +388,7 @@
 	{/if}
 </header>
 
-{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
+{#if action.error}<p class="chip danger set-in" role="alert">{action.error}</p>{/if}
 {#if project}
 	<SubtitlesImport
 		{subtitles}
@@ -396,9 +396,9 @@
 		onimported={() => void loadThenCount()}
 	/>
 {/if}
-{#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
+{#if project?.archived}<p class="notice set-in">{m.projects.archivedNotice}</p>{/if}
 {#if project?.kept_here != null}
-	<p class="notice banner">
+	<p class="notice set-in">
 		<Icon name="lock" size={14} /><span>
 			{m.projects.keptNotice(formatDate(project.kept_here))}<TermLink term="keptHere" />
 		</span>
@@ -686,9 +686,6 @@
 		gap: var(--space-1);
 		flex: none;
 	}
-	.banner {
-		margin: var(--space-3) var(--space-5) 0;
-	}
 	/* Measured on itself, whether the app's sidebar is open or folded: `ProjectSections` follows it
 	   too. */
 	.frame {
@@ -742,9 +739,6 @@
 		}
 	}
 	@media (max-width: 820px) {
-		.banner {
-			margin: var(--space-3) var(--space-4) 0;
-		}
 		.main {
 			padding: var(--space-4) var(--space-4) var(--space-6);
 		}

@@ -26,6 +26,7 @@ use super::against::{Against, Compared};
 use super::{Scored, as_scored, scored_text};
 use crate::compare::Tally;
 use crate::cuts::{reading_order, share};
+use crate::reference::by_source;
 use crate::{Engine, EngineError};
 
 /// How many pages two models must both have read for one of them to be said to read best: on
@@ -221,7 +222,7 @@ struct Shared {
 /// comparison made from finished work.
 struct ReadJob {
     job: Job,
-    references: Vec<FrozenReference>,
+    references: HashMap<SourceId, Vec<FrozenReference>>,
 }
 
 /// The table in the making.
@@ -480,7 +481,7 @@ impl Engine {
                 .collect();
             let counts = self.store.result_counts(id, None)?;
             let prices = self.store.result_prices(id)?;
-            let references = self.store.references(id)?;
+            let references = by_source(self.store.references(id)?);
             for (document, source) in read {
                 let Some(sha256) = content.get(&source) else {
                     continue;
@@ -498,7 +499,7 @@ impl Engine {
                     let shared = shared.entry(same.clone()).or_default();
                     shared.checked |= counted.reviewed > 0
                         || counted.corrected > 0
-                        || references.iter().any(|r| r.source_id == source);
+                        || references.contains_key(&source);
                     shared.readings.push(Reading {
                         row,
                         job: jobs.len(),
@@ -547,12 +548,9 @@ impl Engine {
                     ..piece
                 })
             }));
-            let given: Vec<&FrozenReference> = references
-                .iter()
-                .filter(|r| r.source_id == *source)
-                .collect();
+            let given = references.get(source).map_or(&[][..], Vec::as_slice);
             let frozen = SetupId::new();
-            for reference in &given {
+            for reference in given {
                 pieces.extend(reference.pieces().map(|(piece, text)| Scored {
                     setup_id: frozen,
                     index: 0,
@@ -564,7 +562,7 @@ impl Engine {
                     cost_usd: None,
                 }));
             }
-            if !given.is_empty() && given.iter().all(|r| r.whole()) {
+            if !given.is_empty() && given.iter().all(FrozenReference::whole) {
                 cuts.push(frozen);
             }
         }

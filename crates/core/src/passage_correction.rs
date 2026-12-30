@@ -10,7 +10,9 @@ use ts_rs::TS;
 
 pub use crate::proposal::ProposalStatus;
 use crate::proposal::{Lifecycle, Proposal};
-use crate::{JobId, PromptSnapshot, ProviderId, RequestSetting, SetupId, SourceId, Timestamp};
+use crate::{
+    JobId, PromptSnapshot, ProviderId, RequestSetting, SetupId, SourceId, Timestamp, WrittenBy,
+};
 
 /// The fewest letters or figures a passage may hold: less is not worth a call.
 pub const MIN_CHARS: usize = 3;
@@ -76,6 +78,11 @@ pub struct PassageProposal {
     pub request: Vec<RequestSetting>,
     /// The key of the stored answer, the same for the same passage, context, model and prompt.
     pub cache_key: String,
+    /// What wrote the answer, and when; none before it, and for a request made before Kalamu kept
+    /// it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub written_by: Option<WrittenBy>,
     /// The corrected passage, once checked; its spaces at either end are the passage's own.
     pub answer: Option<String>,
     #[serde(default)]
@@ -102,6 +109,8 @@ impl Proposal for PassageProposal {
         Lifecycle {
             status: &mut self.status,
             request: &mut self.request,
+            cache_key: &mut self.cache_key,
+            written_by: &mut self.written_by,
             cost_usd: &mut self.cost_usd,
             cached: &mut self.cached,
             error: &mut self.error,

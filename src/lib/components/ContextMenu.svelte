@@ -141,7 +141,6 @@
 		justify-self: start;
 		height: max-content;
 		max-height: calc(100vh - 16px);
-		margin: 0;
 		padding: var(--space-1);
 		border: 0;
 		border-radius: var(--radius-card);
@@ -151,7 +150,7 @@
 		font-size: var(--type-sm);
 		color: var(--text-body);
 	}
-	/* One column no wider than the menu: a long label is cut short, never scrolled. */
+	/* One column no wider than the menu: a long label wraps, never scrolled. */
 	.menu:popover-open {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

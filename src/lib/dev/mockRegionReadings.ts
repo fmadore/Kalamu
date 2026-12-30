@@ -36,7 +36,8 @@ const keyOf = (a: RegionAsk) =>
 		a.height
 	]);
 
-// `?reading-slow`: the model takes long enough to be stopped.
+// `?reading-slow`: the model takes long enough to be stopped. `?reading-cut`: its answer stops at
+// its length limit.
 const model = new PretendModel<RegionAsk, RegionReading>({
 	key: keyOf,
 	cost: COST,
@@ -120,7 +121,10 @@ export function regionReadingCommand(
 				readingOf(ask),
 				() => readOf(ask),
 				(status, _answer, stored) => ({
-					cost_usd: status === 'answered' && !stored && !local(ask.provider) ? COST : null
+					cost_usd: status === 'answered' && !stored && !local(ask.provider) ? COST : null,
+					...(status === 'answered' && new URLSearchParams(location.search).has('reading-cut')
+						? { cut_off: 'limit' as const }
+						: {})
 				})
 			);
 		}

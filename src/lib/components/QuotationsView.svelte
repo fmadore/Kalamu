@@ -159,7 +159,7 @@
 					<div class="actions" role="group" aria-label={t.show}>
 						<button
 							type="button"
-							class="btn sm verdict"
+							class="btn sm filter"
 							aria-pressed={shown === null}
 							onclick={() => (shown = null)}
 						>
@@ -168,7 +168,7 @@
 						{#each VERDICTS as v (v)}
 							<button
 								type="button"
-								class="btn sm verdict"
+								class="btn sm filter"
 								aria-pressed={shown === v}
 								disabled={count(v) === 0}
 								title={t.verdictHints[v]}
@@ -203,10 +203,6 @@
 		gap: var(--space-3);
 		min-width: 0;
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.note {
 		max-width: 44rem;
 		font-size: var(--type-xs);
@@ -215,23 +211,11 @@
 		width: 100%;
 		max-width: 44rem;
 		font-family: var(--font-text);
-		resize: vertical;
-	}
-	.verdict[aria-pressed='true'] {
-		background: var(--wash);
-		border-color: var(--control-line-hover);
-		color: var(--text-bright);
-		font-weight: 600;
 	}
 	.stale {
 		opacity: 0.55;
 	}
 	h3 {
 		font-size: var(--type-lg);
-	}
-	ol {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 </style>

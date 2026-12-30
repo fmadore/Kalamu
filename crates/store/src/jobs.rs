@@ -1,6 +1,8 @@
 //! Jobs, their pieces and the result cache: what the engine records before and after each
 //! call.
 
+use std::collections::HashSet;
+
 use kalamu_core::{
     CacheKey, FailureReason, Job, JobContent, JobHead, JobId, JobSources, JobStatus, JobSummary,
     OutputSettings, PieceRef, PieceState, PieceStatus, ProviderId, PrunedResults, SetupId,
@@ -160,7 +162,7 @@ fn summary_of(row: JobRow) -> Option<JobSummary> {
     let (job, status) = readable(&data, &status)?;
     // Counted from the start: a source not opened yet counts the pieces it is sure to give,
     // not none.
-    let opened: Vec<SourceId> = opened
+    let opened: HashSet<SourceId> = opened
         .as_deref()
         .unwrap_or_default()
         .split(',')

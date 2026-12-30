@@ -86,7 +86,7 @@ Quelques mois plus tard, un modèle plus récent lira peut-être mieux vos docum
 2. Kalamu propose un modèle que le traitement n’a pas utilisé ; choisissez-en un autre si vous préférez. Pour essayer le même modèle avec un autre prompt ou plus de réflexion, choisissez-le de nouveau et ouvrez **Autres réglages**.
 3. S’il y a plusieurs documents, gardez **Seulement les documents corrigés ou relus**, ou prenez **Tous les documents**. Cliquez ensuite sur **Lancer**.
 
-Seul le nouveau modèle reçoit quelque chose, et seul lui est payé. Les lectures précédentes viennent de ce que Kalamu a gardé, même si leur modèle n’est plus proposé. Si certaines ont été effacées du disque, la fenêtre dit combien de pages seraient lues et payées de nouveau.
+Seul le nouveau modèle reçoit quelque chose, et seul lui est payé. Les lectures précédentes viennent de ce que Kalamu a gardé, même si leur modèle n’est plus proposé. Si certaines ont été effacées du disque, ou s’il leur manque [ce qu’une version précédente a perdu](help.md#texte-coupe), la fenêtre dit combien de pages seraient lues de nouveau, au prix de ce modèle.
 
 Les scores sont mesurés par rapport à vos corrections telles qu’elles étaient le jour du lancement, et la page le dit. En corriger d’autres ensuite ne les change pas.
 

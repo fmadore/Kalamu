@@ -14,12 +14,14 @@
 use std::sync::Arc;
 
 use clap::Subcommand;
+use kalamu_core::result::short_clock;
 use kalamu_core::{EmbeddingRunState, EmbeddingSpace, ProjectId, ProviderId};
 use kalamu_engine::{AnswerAsk, EngineError, Meaning, MeaningError};
 use kalamu_search::MeaningRequest;
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
+use super::answered::{own_id, wait_for_answer, written_by};
 use super::search::{Filters, open as open_search, wait};
 use super::themes::agree_to_send;
 use super::{Ctx, find};
@@ -113,9 +115,15 @@ fn open(shell: &Shell) -> Result<Arc<Meaning>, CliError> {
 /// The search by meaning's refusal as the command line says it.
 fn refused(e: MeaningError) -> CliError {
     match e {
-        MeaningError::KeptHere { project, provider } => {
-            CliError::Engine(EngineError::KeptHere { project, provider })
-        }
+        MeaningError::KeptHere {
+            project,
+            provider,
+            document,
+        } => CliError::Engine(EngineError::KeptHere {
+            project,
+            provider,
+            document,
+        }),
         MeaningError::Consent { provider, name } => {
             CliError::Engine(EngineError::Consent { provider, name })
         }
@@ -497,7 +505,7 @@ fn ask(
         for hit in &document.media {
             let place = match (hit.page, hit.start_ms, hit.end_ms) {
                 (Some(p), _, _) => format!("page {p}"),
-                (_, Some(s), Some(e)) => format!("{}–{}", format_clock(s), format_clock(e)),
+                (_, Some(s), Some(e)) => format!("{}–{}", short_clock(s), short_clock(e)),
                 _ => format!("part {}", hit.part + 1),
             };
             out.note(format!(
@@ -533,7 +541,7 @@ fn ask(
     let catalog = shell.engine.catalog();
     let model = choose::model(&catalog, model)?;
     let ask = AnswerAsk {
-        id: "kalamu-cli".into(),
+        id: own_id(),
         search: found.id,
         provider: model.provider.clone(),
         model: model.id.clone(),
@@ -567,12 +575,17 @@ fn answer(
     allow_send: bool,
     out: Out,
 ) -> Result<Code, CliError> {
+    // A project kept on this computer was refused with the estimate.
     let provider: ProviderId = ask.provider.clone();
-    shell
-        .engine
-        .check_kept_project_provider(project, &provider)?;
     agree_to_send(shell, &provider, "the passages found", allow_send, out)?;
-    let answer = wait(meaning.answer(project, ask)).map_err(refused)?;
+    let id = ask.id.clone();
+    let answer = wait_for_answer(
+        shell,
+        meaning.answer(project, ask),
+        || meaning.cancel_answer(&id),
+        out,
+    )?
+    .map_err(refused)?;
     for sentence in &answer.sentences {
         let sources: Vec<String> = sentence
             .quotes
@@ -584,6 +597,7 @@ fn answer(
     for passage in &answer.passages {
         out.note(format!("  [{}] {}", passage.number, passage.title));
     }
+    out.note(written_by(shell, &answer.written_by));
     out.say(
         format!(
             "Answer: {} sentence(s) checked, {} left out, cost {}{}",
@@ -653,16 +667,4 @@ fn remove(
         json!({ "event": "meaning_space_removed", "space": space }),
     );
     Ok(Code::Done)
-}
-
-fn format_clock(ms: u64) -> String {
-    let total = ms / 1000;
-    let h = total / 3600;
-    let m = (total % 3600) / 60;
-    let s = total % 60;
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
 }

@@ -21,8 +21,6 @@ export const DOCUMENT_VALUES = [
 	'citation_key'
 ] as const;
 
-export type DocumentValue = (typeof DOCUMENT_VALUES)[number];
-
 /** The tasks whose result a column can read, in the order the dialog offers them. */
 export const RESULT_TASKS: Task[] = [
 	'text_extraction',

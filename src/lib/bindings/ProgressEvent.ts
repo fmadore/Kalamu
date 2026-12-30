@@ -30,4 +30,4 @@ due_by: Timestamp,
  * The job's other pieces wait for its batches: sent now, they could pass a spending
  * limit.
  */
-rest_waits: boolean, } | { "type": "job_pausing", job_id: JobId, } | { "type": "job_hold_changed", job_id: JobId, } | { "type": "job_finished", job_id: JobId, status: JobStatus, } | { "type": "model_loaded", job_id: JobId, provider: ProviderId, model: string, load: ModelLoad, } | { "type": "step_started", run_id: RunId, step: number, job_id: JobId, } | { "type": "run_changed", run_id: RunId, };
+rest_waits: boolean, } | { "type": "job_pausing", job_id: JobId, } | { "type": "job_hold_changed", job_id: JobId, } | { "type": "job_finished", job_id: JobId, status: JobStatus, } | { "type": "model_loaded", job_id: JobId, provider: ProviderId, model: string, load: ModelLoad, } | { "type": "step_started", run_id: RunId, step: number, job_id: JobId, } | { "type": "run_changed", run_id: RunId, } | { "type": "answers_awaited", answers: number, };

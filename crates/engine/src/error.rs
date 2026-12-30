@@ -5,6 +5,8 @@ use kalamu_media::MediaError;
 use kalamu_prompts::PromptError;
 use thiserror::Error;
 
+use crate::SharedDocument;
+
 #[derive(Debug, Error)]
 pub enum EngineError {
     #[error(transparent)]
@@ -141,13 +143,19 @@ pub enum EngineError {
     /// quotation the model's answer does not.
     #[error(transparent)]
     Cited(kalamu_core::analysis::cited::CitedError),
-    /// Work that would send the files of a project kept on this computer (#282) to a provider
-    /// off it: the project's name and the provider's.
+    /// Work that would send the files of a project kept on this computer (#282), or text read
+    /// from one of them for another project that has it too, to a provider off it: the kept
+    /// project's name and the provider's.
     #[error(
-        "“{project}” is kept on this computer: {provider} would send its files elsewhere. \
-         Choose an engine on this computer, or lift the lock in the project"
+        "{}",
+        crate::kept::refusal(project, provider, document.as_ref(), "send its files elsewhere")
     )]
-    KeptHere { project: String, provider: String },
+    KeptHere {
+        project: String,
+        provider: String,
+        /// The document the two projects have, for a text of the other one.
+        document: Option<SharedDocument>,
+    },
     /// Work that would send files to a provider off this computer without the researcher's
     /// consent: the provider, and its name in the catalogue.
     #[error(

@@ -450,7 +450,6 @@
 	.notice {
 		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-control);
 	}
 	.warning {
 		padding: var(--space-2) var(--space-3);
@@ -461,8 +460,5 @@
 	.confirm-large {
 		display: grid;
 		gap: var(--space-2);
-	}
-	.confirm-large p {
-		margin: 0;
 	}
 </style>

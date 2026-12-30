@@ -337,7 +337,7 @@ fn source(
 /// A passage's name: its first words, on one line, cut at about sixty characters.
 fn excerpt(quoted: &str) -> String {
     const MOST: usize = 60;
-    let line = quoted.split_whitespace().collect::<Vec<_>>().join(" ");
+    let line = kalamu_core::one_line(quoted);
     if line.chars().count() <= MOST {
         return line;
     }

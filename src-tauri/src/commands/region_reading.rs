@@ -3,7 +3,7 @@
 //! passages' are.
 
 use kalamu_core::{ReadingEffect, RegionAsk, RegionReading};
-use kalamu_engine::PassageEstimate;
+use kalamu_engine::AskEstimate;
 use tauri::State;
 
 use super::{AppState, off_thread};
@@ -16,7 +16,7 @@ use crate::errors::CmdResult;
 pub async fn region_reading_estimate(
     state: State<'_, AppState>,
     ask: RegionAsk,
-) -> CmdResult<PassageEstimate> {
+) -> CmdResult<AskEstimate> {
     let engine = state.engine.clone();
     Ok(engine.region_reading_estimate(&ask).await?)
 }

@@ -293,11 +293,18 @@ export const themes: Messages['themes'] = {
 	synthesising: 'Synthèse en cours…',
 	counterReading: 'Comparer les tensions et contre-exemples (contre-lecture)',
 	nextBrief: 'Préparer le prochain entretien…',
-	preparingBrief: 'Préparation du guide…',
+	preparingBrief: 'Préparation de la note…',
 	keptNotice:
 		'Ce projet est gardé sur cet ordinateur : choisissez un modèle local ou un serveur local pour lancer les synthèses IA entre entretiens.',
-	estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) => {
+	estimateLine: (
+		items: number,
+		chars: string,
+		usd: string | null,
+		offline: boolean,
+		kept: boolean
+	) => {
 		const count = items <= 1 ? `${items} passage` : `${items} passages`;
+		if (kept) return `${count} (${chars} car.) · Déjà écrite : montrée de nouveau sans frais`;
 		return offline
 			? `${count} (${chars} car.) · Exécution locale sans coût`
 			: usd
@@ -306,6 +313,12 @@ export const themes: Messages['themes'] = {
 	},
 	sendSynthesis: 'Générer la synthèse vérifiée',
 	sendBrief: 'Générer la note de préparation',
+	stopWaiting: 'Ne plus attendre',
+	stopped:
+		'Vous n’attendez plus. Si la réponse arrive quand même, elle est gardée, et redemander ne coûtera rien.',
+	notAnswered: 'Selon le modèle, ces citations ne permettent pas une synthèse de ce thème.',
+	noneChecked:
+		'Le modèle a écrit une synthèse, mais aucune de ses citations ne se trouve mot pour mot dans les passages : rien n’en est donc montré.',
 	uncheckedWarning: (n: number) =>
 		n <= 1
 			? `${n} phrase ne s’appuyait sur aucune citation vérifiée.`

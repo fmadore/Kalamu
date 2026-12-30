@@ -1,14 +1,16 @@
 //! Tying jobs to documents: an existing job attached after review of the proposed matches, a
 //! job started in the project linked at once, a link undone.
 
+use std::collections::{HashMap, HashSet};
+
 use kalamu_core::{
     CollectionId, Document, DocumentId, DocumentLink, Job, JobId, ProjectError, ProjectId,
-    SourceId, Timestamp,
+    ProjectStore, SourceFile, SourceId, StoreError, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::documents::{made_of, same_file};
+use crate::documents::made_of;
 use crate::views::DocumentBrief;
 use crate::{Projects, missing};
 
@@ -39,77 +41,110 @@ pub struct AttachChoice {
     pub document: Option<DocumentId>,
 }
 
-/// The document a source is: the one added with this very source, the one already tied to the
-/// result it was frozen from, the one whose text file it is a pseudonymised copy of, or the same
-/// file at the same place.
-fn proposed(
-    documents: &[Document],
-    links: &[DocumentLink],
-    source: &kalamu_core::SourceFile,
-) -> Option<DocumentId> {
-    documents
-        .iter()
-        .find(|d| d.source.id == source.id)
-        .map(|d| d.id)
-        .or_else(|| {
-            let from = source.derived_from.as_ref()?;
-            links
-                .iter()
-                .find(|l| l.job_id == from.job_id && l.source_id == from.source_id)
-                .map(|l| l.document_id)
-        })
-        .or_else(|| {
-            let sha256 = source.origin_sha256.as_deref()?;
-            let copied = |d: &&Document| d.source.sha256 == sha256;
-            // Of two files with the same content, the one at the place the copy was made from.
-            let there =
-                |d: &&Document| Some(d.source.path.as_str()) == source.origin_path.as_deref();
-            documents
-                .iter()
-                .find(|d| copied(d) && there(d))
-                .or_else(|| documents.iter().find(copied))
-                .map(|d| d.id)
-        })
-        .or_else(|| {
-            documents
-                .iter()
-                .find(|d| same_file(&d.source, source))
-                .map(|d| d.id)
-        })
+/// The project's documents and links as the files of a job are looked for among them: a job of
+/// thousands asks for each what is found at once here, never by going over the project again.
+#[derive(Default)]
+struct Held {
+    /// In the order the project lists them, then those planned since.
+    documents: Vec<Document>,
+    /// Where each source a document was added with is among them, the first when several are.
+    by_source: HashMap<SourceId, usize>,
+    /// Where the documents of each content are among them, in that order.
+    by_content: HashMap<String, Vec<usize>>,
+    /// The document each result was first tied to.
+    tied: HashMap<(JobId, SourceId), DocumentId>,
 }
 
-/// How each source of `job` would be attached, given the project's documents and links.
-fn matches(job: &Job, documents: &[Document], links: &[DocumentLink]) -> Vec<SourceMatch> {
-    job.sources
-        .iter()
-        .map(|source| {
-            let proposed = proposed(documents, links, source);
+impl Held {
+    fn new(documents: Vec<Document>, links: &[DocumentLink]) -> Self {
+        let mut held = Self::default();
+        held.add(documents, links);
+        held
+    }
+
+    fn add(&mut self, documents: impl IntoIterator<Item = Document>, links: &[DocumentLink]) {
+        for document in documents {
+            let (at, source) = (self.documents.len(), &document.source);
+            self.by_source.entry(source.id).or_insert(at);
+            let alike = self.by_content.entry(source.sha256.clone());
+            alike.or_default().push(at);
+            self.documents.push(document);
+        }
+        for link in links {
+            let result = self.tied.entry((link.job_id, link.source_id));
+            result.or_insert(link.document_id);
+        }
+    }
+
+    /// The documents with this content, in order.
+    fn with_content(&self, sha256: &str) -> impl Iterator<Item = &Document> {
+        let at = self.by_content.get(sha256).map_or(&[][..], Vec::as_slice);
+        at.iter().map(|at| &self.documents[*at])
+    }
+
+    /// The document a source is: the one added with this very source, the one already tied to
+    /// the result it was frozen from, the one whose text file it is a pseudonymised copy of, or
+    /// the same file at the same place.
+    fn proposed(&self, source: &SourceFile) -> Option<DocumentId> {
+        // The same file at the same place is the one case taken for the same document without
+        // asking: equal bytes elsewhere may be another copy of another item.
+        let at = |sha256: &str, path: Option<&str>| {
+            let mut alike = self.with_content(sha256);
+            alike.find(|d| Some(d.source.path.as_str()) == path)
+        };
+        let added = self.by_source.get(&source.id);
+        added
+            .map(|at| self.documents[*at].id)
+            .or_else(|| {
+                let from = source.derived_from.as_ref()?;
+                self.tied.get(&(from.job_id, from.source_id)).copied()
+            })
+            .or_else(|| {
+                let sha256 = source.origin_sha256.as_deref()?;
+                // Of two files with the same content, the one at the place the copy was made from.
+                at(sha256, source.origin_path.as_deref())
+                    .or_else(|| self.with_content(sha256).next())
+                    .map(|d| d.id)
+            })
+            .or_else(|| at(&source.sha256, Some(&source.path)).map(|d| d.id))
+    }
+
+    /// How each source of `job` would be attached.
+    fn matches(&self, job: &Job) -> Vec<SourceMatch> {
+        let of = |source: &SourceFile| {
+            let proposed = self.proposed(source);
+            let alike = self.with_content(&source.sha256);
             SourceMatch {
                 source_id: source.id,
                 file_name: source.file_name.clone(),
                 path: source.path.clone(),
-                linked: links
-                    .iter()
-                    .find(|l| l.job_id == job.id && l.source_id == source.id)
-                    .map(|l| l.document_id),
+                linked: self.tied.get(&(job.id, source.id)).copied(),
                 proposed,
-                same_content: documents
-                    .iter()
-                    .filter(|d| d.source.sha256 == source.sha256 && Some(d.id) != proposed)
+                same_content: alike
+                    .filter(|d| Some(d.id) != proposed)
                     .map(DocumentBrief::of)
                     .collect(),
             }
-        })
-        .collect()
+        };
+        job.sources.iter().map(of).collect()
+    }
 }
 
-/// What attaching writes, gathered before it is written at once: new documents, their places
-/// in a collection, and the links of sources to documents.
+/// What attaching writes, gathered before it is written at once: new documents, those of the
+/// project given a recording, places in a collection, and the links of sources to documents.
 #[derive(Default)]
 struct Attachment {
     documents: Vec<Document>,
+    paired: Vec<Document>,
     members: Vec<(CollectionId, DocumentId)>,
     links: Vec<DocumentLink>,
+}
+
+impl Attachment {
+    fn write(mut self, store: &dyn ProjectStore) -> Result<(), StoreError> {
+        self.documents.append(&mut self.paired);
+        store.attach_documents(&self.documents, &self.members, &self.links)
+    }
 }
 
 impl Projects {
@@ -121,9 +156,8 @@ impl Projects {
     ) -> Result<Vec<SourceMatch>, ProjectError> {
         self.store.project(project).map_err(missing)?;
         let job = self.jobs.job(job).map_err(missing)?;
-        let documents = self.store.documents(project)?;
         let links = self.store.links(project)?;
-        Ok(matches(&job, &documents, &links))
+        Ok(Held::new(self.store.documents(project)?, &links).matches(&job))
     }
 
     /// Attaches a job's sources as the researcher chose: each to an existing document of the
@@ -144,8 +178,7 @@ impl Projects {
         let job = self.jobs.job(job).map_err(missing)?;
         let mut plan = Attachment::default();
         let out = self.plan(project, &job, choices, collection, &mut plan)?;
-        self.store
-            .attach_documents(&plan.documents, &plan.members, &plan.links)?;
+        plan.write(self.store.as_ref())?;
         self.touch(project)?;
         Ok(out)
     }
@@ -176,13 +209,14 @@ impl Projects {
         if let Some(c) = collection {
             self.collection(project, c)?;
         }
-        let mut documents = self.store.documents(project)?;
-        let mut links = self.store.links(project)?;
+        let links = self.store.links(project)?;
+        let mut held = Held::new(self.store.documents(project)?, &links);
         let mut plan = Attachment::default();
         let mut out = Vec::new();
         for &id in jobs {
             let job = self.jobs.job(id).map_err(missing)?;
-            let choices: Vec<AttachChoice> = matches(&job, &documents, &links)
+            let choices: Vec<AttachChoice> = held
+                .matches(&job)
                 .into_iter()
                 .map(|m| AttachChoice {
                     source_id: m.source_id,
@@ -191,11 +225,9 @@ impl Projects {
                 .collect();
             let (made, tied) = (plan.documents.len(), plan.links.len());
             out.extend(self.plan(project, &job, &choices, collection, &mut plan)?);
-            documents.extend_from_slice(&plan.documents[made..]);
-            links.extend_from_slice(&plan.links[tied..]);
+            held.add(plan.documents[made..].iter().cloned(), &plan.links[tied..]);
         }
-        self.store
-            .attach_documents(&plan.documents, &plan.members, &plan.links)?;
+        plan.write(self.store.as_ref())?;
         self.touch(project)?;
         Ok(out)
     }
@@ -211,14 +243,14 @@ impl Projects {
         plan: &mut Attachment,
     ) -> Result<Vec<DocumentId>, ProjectError> {
         let mut planned = Vec::new();
+        let sources = job.sources_by_id();
+        let mut known: HashSet<DocumentId> = plan.documents.iter().map(|d| d.id).collect();
         for choice in choices {
-            let source = job
-                .sources
-                .iter()
-                .find(|s| s.id == choice.source_id)
+            let source = *sources
+                .get(&choice.source_id)
                 .ok_or_else(|| ProjectError::Elsewhere("The file".into()))?;
             if let Some(document) = choice.document
-                && !plan.documents.iter().any(|d| d.id == document)
+                && known.insert(document)
             {
                 self.document_in(project, document)?;
             }
@@ -228,7 +260,10 @@ impl Projects {
         let mut out = Vec::new();
         for (source, document) in planned {
             let id = match document {
-                Some(id) => id,
+                Some(id) => {
+                    self.pair(project, id, source, plan)?;
+                    id
+                }
                 None => {
                     let document = made_of(source, project, now);
                     let id = document.id;
@@ -248,6 +283,37 @@ impl Projects {
             out.push(id);
         }
         Ok(out)
+    }
+
+    /// Gives a document the recording that came with `source`, the same subtitle file imported
+    /// again, when its own import had none: what the project has of that recording is told by its
+    /// documents, for a project kept on this computer above all.
+    fn pair(
+        &self,
+        project: ProjectId,
+        id: DocumentId,
+        source: &SourceFile,
+        plan: &mut Attachment,
+    ) -> Result<(), ProjectError> {
+        let Some(recording) = source.recording() else {
+            return Ok(());
+        };
+        let pair = |document: &mut Document| {
+            let imported = document.source.imported.as_mut();
+            let without = imported.filter(|i| i.recording.is_none())?;
+            without.recording = Some(Box::new(recording.clone()));
+            Some(())
+        };
+        let mut planned = plan.documents.iter_mut().chain(&mut plan.paired);
+        if let Some(document) = planned.find(|d| d.id == id) {
+            pair(document);
+            return Ok(());
+        }
+        let mut document = self.document_in(project, id)?;
+        if pair(&mut document).is_some() {
+            plan.paired.push(document);
+        }
+        Ok(())
     }
 
     /// Unties one source of a job from a document; the job and its results stay.

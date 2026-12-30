@@ -108,8 +108,6 @@ pub struct Meaning {
     events: broadcast::Sender<MeaningProgress>,
     /// Each project's last searches by meaning, with the passages an answer would send (#323).
     searched: Mutex<HashMap<ProjectId, VecDeque<answer::Searched>>>,
-    /// Answers asked for and still waited for, by id, to stop waiting for.
-    answers: Mutex<HashMap<String, StopSignal>>,
     /// Consent held for now and never recorded ([`Meaning::consent_for_now`]).
     agreed_for_now: Mutex<consent::ForNow>,
 }
@@ -140,7 +138,6 @@ impl Meaning {
             running: Mutex::new(HashMap::new()),
             events,
             searched: Mutex::new(HashMap::new()),
-            answers: Mutex::new(HashMap::new()),
             agreed_for_now: Mutex::default(),
         })
     }

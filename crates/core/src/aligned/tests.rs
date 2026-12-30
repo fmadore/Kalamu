@@ -1,5 +1,6 @@
 use super::*;
 use crate::FieldValue;
+use crate::numbered::{ID, LINES, TEXT};
 
 fn line(start_ms: u64, end_ms: u64, speaker: Option<&str>, text: &str) -> Segment {
     Segment {

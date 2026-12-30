@@ -157,7 +157,7 @@ impl Projects {
                     .collect();
                 alternatives.sort_by_key(|(_, job)| std::cmp::Reverse(job.created_at));
                 for (result, job) in alternatives {
-                    let Some(setup) = job.setups.iter().find(|s| s.id == result.setup_id) else {
+                    let Some(setup) = job.setup(result.setup_id) else {
                         continue;
                     };
                     let key = ResultKey {

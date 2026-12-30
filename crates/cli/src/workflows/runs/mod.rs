@@ -352,11 +352,7 @@ pub fn delete(shell: &Shell, asked: &str, yes: bool, out: Out) -> Result<Code, C
         "Delete the run “{}”? Its jobs and their results stay. [y/N] ",
         view.run.name
     );
-    if !yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, yes, &question)?;
     shell.engine.delete_run(id)?;
     out.say(
         format!("Run {} “{}” deleted.", short(id), view.run.name),

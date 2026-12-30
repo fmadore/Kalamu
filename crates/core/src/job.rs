@@ -1,9 +1,11 @@
+use std::collections::{HashMap, HashSet};
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    ExportFormat, ExportOptions, InputKind, JobId, LanguageChoice, PageSample, Setup, SourceFile,
-    SourceId, Task, Timestamp,
+    ExportFormat, ExportOptions, InputKind, JobId, LanguageChoice, PageSample, Setup, SetupId,
+    SourceFile, SourceId, Task, Timestamp,
 };
 
 /// Settings shared by every set-up in a job.
@@ -186,6 +188,21 @@ impl Job {
         self.setups.len() > 1
     }
 
+    /// The source of this id, when the job has it.
+    pub fn source(&self, id: SourceId) -> Option<&SourceFile> {
+        self.sources.iter().find(|s| s.id == id)
+    }
+
+    /// Its sources by id, for what looks up one after another.
+    pub fn sources_by_id(&self) -> HashMap<SourceId, &SourceFile> {
+        self.sources.iter().map(|s| (s.id, s)).collect()
+    }
+
+    /// The set-up of this id, when the job has it.
+    pub fn setup(&self, id: SetupId) -> Option<&Setup> {
+        self.setups.iter().find(|s| s.id == id)
+    }
+
     /// Every call its set-ups make: each one's, then the call combining a document's pages,
     /// when it has one.
     pub fn steps(&self) -> impl Iterator<Item = crate::Step<'_>> {
@@ -198,7 +215,7 @@ impl Job {
     /// none of whose pieces is recorded yet (the engine records a source's pieces once it has
     /// opened it) as many as it is sure to give each set-up. A recording's parts or a long
     /// text's are known once it is opened, and the count grows then.
-    pub fn pieces_total(&self, recorded: u32, opened: &[SourceId]) -> u32 {
+    pub fn pieces_total(&self, recorded: u32, opened: &HashSet<SourceId>) -> u32 {
         let setups = self.setups.len() as u32;
         self.sources
             .iter()
@@ -369,17 +386,6 @@ pub enum JobHold {
 }
 
 impl JobHold {
-    /// Whether Kalamu resumes the job on its own once the cause has passed.
-    pub fn resumes_itself(&self) -> bool {
-        match self {
-            Self::Unreachable { .. } => true,
-            Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. } => false,
-            // Space is freed, the model downloaded, or consent given again by the researcher,
-            // who says when by starting the job again.
-            Self::DiskFull { .. } | Self::NotDownloaded { .. } | Self::NoConsent { .. } => false,
-        }
-    }
-
     /// Whether the hold is kept in the job database, so that it outlives the app: one about
     /// spending, whose cause a restart does not change.
     pub fn is_kept(&self) -> bool {

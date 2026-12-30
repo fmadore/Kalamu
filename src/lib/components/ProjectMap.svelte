@@ -115,7 +115,7 @@
 		<p class="muted">{t.noModel}</p>
 		<button class="btn sm" onclick={toSearch}>{t.openSetup}</button>
 	{:else if map && status}
-		<ul class="facts muted num">
+		<ul class="bulleted facts muted num">
 			<li>
 				{status.prepared_at
 					? t.made(status.model?.name ?? map.space.model, formatDateTime(status.prepared_at))
@@ -136,7 +136,7 @@
 			<div class="layout">
 				<div class="drawing">
 					<div class="above">
-						<label class="pick">
+						<label class="labelled">
 							<span>{t.groupBy}</span>
 							<select bind:value={grouping}>
 								<option value="collection">{t.groups.collection}</option>
@@ -231,13 +231,7 @@
 	.map-view > .btn {
 		justify-self: start;
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.facts {
-		margin: 0;
-		padding-left: 1.1rem;
 		font-size: var(--type-sm);
 		max-width: 44rem;
 	}
@@ -261,20 +255,10 @@
 		gap: var(--space-3);
 		align-items: center;
 	}
-	.pick {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-xs);
 	}
 	.legend li {
@@ -320,9 +304,6 @@
 	.all {
 		display: grid;
 		gap: 1px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: var(--type-sm);
 	}
 	.near li {

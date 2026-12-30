@@ -118,26 +118,26 @@
 					<button
 						type="button"
 						role="menuitem"
-						class="item"
+						class="menu-item"
 						onclick={() => {
 							box?.close();
 							onadd(group.field.key, card.entry, card.title, at.start, at.end);
 						}}
 					>
-						{card.title}
+						<span>{card.title}</span>
 					</button>
 				{/each}
 				{#if onaddnew}
 					<button
 						type="button"
 						role="menuitem"
-						class="item new-entry"
+						class="menu-item new-entry"
 						onclick={() => {
 							box?.close();
 							onaddnew(group.field, at.start, at.end);
 						}}
 					>
-						{m.cited.newEntryWithSelection}
+						<span>{m.cited.newEntryWithSelection}</span>
 					</button>
 				{/if}
 			{/if}
@@ -147,7 +147,6 @@
 
 <style>
 	.menu-title {
-		margin: 0;
 		padding: var(--space-1) var(--space-2);
 		font-weight: 600;
 		color: var(--text-bright);
@@ -158,27 +157,7 @@
 		font-size: var(--type-xs);
 		color: var(--text-muted);
 	}
-	.item {
-		display: block;
-		width: 100%;
-		min-height: 2rem;
-		padding: var(--space-1) var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.item:hover {
-		background: var(--wash);
-	}
-	.item.new-entry {
+	.new-entry {
 		color: var(--hand);
-	}
-	.item:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
 	}
 </style>

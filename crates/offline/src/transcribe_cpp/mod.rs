@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, LanguageChoice, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
-    RequestSetting, SetupOptions, StopSignal, Task, Tuning,
+    RequestSetting, SetupOptions, StopSignal, StoredResult, Task, Tuning,
 };
 
 use crate::EngineName;
@@ -35,7 +35,8 @@ use crate::transcription::text::cleaned;
 use crate::transcription::window::by_windows;
 use crate::transcription::{
     Loaded, SAMPLE_RATE, Slot, SpeechEngine, accepted_inputs, diarizer_ready, ensure_cpu,
-    ensure_pcm, finished, labelled, no_translation, output, readable, voice_detection,
+    ensure_pcm, finished, labelled, may_lack_words, no_translation, output, readable,
+    voice_detection,
 };
 
 pub use models::{
@@ -238,6 +239,15 @@ impl Provider for TranscribeCpp {
             }
         }
         settings
+    }
+
+    /// A transcript made before quiet passages were heard, when its model is still there to
+    /// hear them.
+    fn gives_more_now(&self, earlier: &StoredResult) -> bool {
+        may_lack_words(earlier)
+            && self
+                .check_ready(&earlier.model, &LanguageChoice::default())
+                .is_ok()
     }
 
     async fn process(

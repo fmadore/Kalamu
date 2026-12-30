@@ -286,7 +286,7 @@
 			<p class="hint">{m.newJob.dropHint}</p>
 		</div>
 	{:else if files.length > 0}
-		<ul class="files" bind:this={list}>
+		<ul class="file-rows" bind:this={list}>
 			{#each drawn as { row: file, at } (file.source?.id ?? file.path)}
 				<!-- Frozen text and an item's pages are named after their document, not the stored copy. -->
 				{const fileName = $derived(
@@ -477,24 +477,6 @@
 	}
 	.inactive {
 		visibility: hidden;
-	}
-	/* The files as a table: name, size, remove; a check's fix right under its file. */
-	.files {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-card);
-		overflow: hidden;
-	}
-	.files li {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-		border-top: 1px solid var(--line-soft);
-	}
-	.files li:first-child {
-		border-top: 0;
 	}
 	.file {
 		display: flex;

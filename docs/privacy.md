@@ -74,7 +74,9 @@ provider before: it refuses every such job, workflow, dictionary proposal, passa
 again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
 offers only the engines on this computer. A server at an address of this computer that you said
 leads to another computer counts as on a network here too. It recognises the project's documents by their links to
-the project and by their files' content. A job that is sending its documents when you keep it, or a
+the project and by their files' content, whichever project asks: a document that is also in another
+of your projects is not sent from there either, nor what was read from it, in a synthesis, a brief,
+an answer from the passages found, a dictionary proposal or a search by meaning. A job that is sending its documents when you keep it, or a
 preparation of its search by meaning, stops: what had already gone is not recalled
 from the provider, and its answers are kept. Keeping or lifting it sends nothing. The setting and the day it was set are
 kept in the job database, written into each result's `provenance.json`, and carried in a project
@@ -410,12 +412,12 @@ this computer is refused any model that would send its passages elsewhere. Nothi
 searching alone.
 
 The quotations in the answer are verified locally against the passages. The answer, with its
-verified quotations, is stored in the job database among the stored answers, under a fingerprint
-of the question, the passages and the model, so the same question asked again shows it at no
-cost; it is not tied to the project, stays when the project is deleted, and is removed by
-*Clear unused results*. Your question and the passages are not stored apart from that
-fingerprint. What the answer cost is written to the record of spending with the project's name,
-as any paid call is.
+verified quotations and what is kept of the model that wrote any answer (below), is stored in
+the job database among the stored answers, under a fingerprint of the question, the passages and
+the model, so the same question asked again shows it at no cost; it is not tied to the project,
+stays when the project is deleted, and is removed by *Clear unused results*. Your question and
+the passages are not stored apart from that fingerprint. What the answer cost is written to the
+record of spending with the project's name, as any paid call is.
 
 ## What the app keeps on the computer
 
@@ -991,6 +993,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **30 December 2026 (projects kept on this computer)**: a document of a project kept on this computer that
+  is also in another project is no longer sent from there in a cross-interview synthesis, a preparation brief,
+  an answer from the passages found, a dictionary proposal or the search by meaning, which versions up to
+  2.3.0 could send, as the policy already said it would not be. What is kept of an answer asked for outside a
+  job now says which model wrote it, and its version. A dictionary's list of names can be asked of a language
+  model on this computer whatever its length.
 - **30 December 2026 (reused passages)**: the passages a project's documents share are looked for on the
   computer. What the user says of one, with their note and the words of both documents, is kept in the job
   database and in project files. Nothing of this is sent.

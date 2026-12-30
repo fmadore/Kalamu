@@ -5,10 +5,12 @@
 //!
 //! A source is a kept project's when it is linked to one of its documents, or holds the same
 //! bytes as one (the same file, wherever it lies and however the job was made). A document made
-//! of several pictures is its pictures, each on its own and in any order. Following a text frozen
-//! from an earlier result back to what it was read from is the engine's, which holds the jobs.
+//! of several pictures is its pictures, each on its own and in any order; a subtitle file is also
+//! the recording paired with it. The texts a kept project's dictionary had a model read are its
+//! own too. Following a text frozen from an earlier result back to what it was read from is the
+//! engine's, which holds the jobs.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -25,12 +27,15 @@ pub struct KeptProject {
 }
 
 /// Every project kept on this computer, with what tells its material: the job sources linked
-/// to its documents and the contents of its documents' files.
+/// to its documents, the contents of its documents' files and of the texts written of its
+/// dictionary.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KeptHere {
     projects: Vec<KeptProject>,
     links: HashMap<(JobId, SourceId), usize>,
     contents: HashMap<String, usize>,
+    /// The texts written of the other projects' dictionaries, by content.
+    summing_up: HashMap<String, ProjectId>,
 }
 
 impl KeptHere {
@@ -44,23 +49,42 @@ impl KeptHere {
             id: project.id,
             name: project.name.clone(),
         });
+        let mut ours = HashSet::new();
         for document in documents.iter().filter(|d| d.project_id == project.id) {
-            let pictures = document.source.pages.iter().map(|page| &page.sha256);
-            for content in std::iter::once(&document.source.sha256).chain(pictures) {
+            ours.insert(document.id);
+            let source = &document.source;
+            let pictures = source.pages.iter().map(|page| &page.sha256);
+            let recording = source.recording().map(|recording| &recording.sha256);
+            for content in std::iter::once(&source.sha256)
+                .chain(pictures)
+                .chain(recording)
+            {
                 if !content.is_empty() {
                     self.contents.entry(content.clone()).or_insert(at);
                 }
             }
         }
-        let ours: Vec<_> = documents
-            .iter()
-            .filter(|d| d.project_id == project.id)
-            .map(|d| d.id)
-            .collect();
         for link in links.iter().filter(|l| ours.contains(&l.document_id)) {
             self.links
                 .entry((link.job_id, link.source_id))
                 .or_insert(at);
+        }
+    }
+
+    /// Adds the texts written of the projects' dictionaries for a model to compare their names,
+    /// each with its project and the SHA-256 of its content, once every kept project is added. A
+    /// kept project's are its own material, as its documents are. Another project's sum up its
+    /// documents, one of which may be a kept project's too ([`Self::summing_up`]).
+    pub fn add_dictionaries(&mut self, texts: impl IntoIterator<Item = (ProjectId, String)>) {
+        for (project, sha256) in texts {
+            match self.projects.iter().position(|p| p.id == project) {
+                Some(at) => {
+                    self.contents.entry(sha256).or_insert(at);
+                }
+                None => {
+                    self.summing_up.entry(sha256).or_insert(project);
+                }
+            }
         }
     }
 
@@ -87,11 +111,18 @@ impl KeptHere {
     }
 
     /// The kept project one of whose documents holds these bytes (`sha256` of a file, one of a
-    /// document of pages included, of that document's list, of a YouTube video's id).
+    /// document of pages included, of that document's list, of a YouTube video's id), or whose
+    /// dictionary they are a text of.
     pub fn holding(&self, sha256: &str) -> Option<&KeptProject> {
         self.contents
             .get(sha256)
             .and_then(|&at| self.projects.get(at))
+    }
+
+    /// The project not kept whose dictionary these bytes are a text of: names read from its
+    /// documents, each of which may be a document of a kept project too.
+    pub fn summing_up(&self, sha256: &str) -> Option<ProjectId> {
+        self.summing_up.get(sha256).copied()
     }
 }
 
@@ -203,6 +234,46 @@ mod tests {
             assert_eq!(here.holding(held).map(|p| p.id), Some(kept.id), "{held}");
         }
         assert_eq!(here.holding(""), None, "a picture not read yet is no one's");
+    }
+
+    #[test]
+    fn a_kept_transcript_is_told_by_the_recording_paired_with_it() {
+        let kept = project("Interviews", true);
+        let mut transcript = document(&kept, "the subtitles");
+        let recording = document(&kept, "the recording").source;
+        transcript.source.imported = Some(Box::new(crate::ImportedTranscript {
+            captions: crate::ImportedCaptions {
+                format: crate::CaptionFormat::Srt,
+                imported_at: Timestamp(0),
+                cues: 1,
+                start_ms: 0,
+                end_ms: 1,
+                language: None,
+                names_read_as_speakers: Vec::new(),
+                notes: Vec::new(),
+            },
+            recording: Some(Box::new(recording)),
+        }));
+        let mut here = KeptHere::default();
+        here.add(&kept, &[transcript], &[]);
+        for held in ["the subtitles", "the recording"] {
+            assert_eq!(here.holding(held).map(|p| p.id), Some(kept.id), "{held}");
+        }
+    }
+
+    /// A text written of a kept project's dictionary is that project's; one of another's names
+    /// the project whose documents it sums up.
+    #[test]
+    fn a_dictionary_s_texts_are_told_by_the_project_they_were_written_of() {
+        let kept = project("Interviews", true);
+        let open = project("Newspapers", false);
+        let mut here = KeptHere::default();
+        here.add(&kept, &[], &[]);
+        here.add_dictionaries([(kept.id, "names".into()), (open.id, "places".into())]);
+        assert_eq!(here.holding("names").map(|p| p.id), Some(kept.id));
+        assert_eq!(here.summing_up("names"), None);
+        assert_eq!(here.holding("places"), None);
+        assert_eq!(here.summing_up("places"), Some(open.id));
     }
 
     #[test]

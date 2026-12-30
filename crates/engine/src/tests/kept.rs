@@ -3,15 +3,18 @@
 //! message naming the project; engines on this computer go on reading them.
 
 use kalamu_catalog::Catalog;
-use kalamu_core::{JobSettings, PassageAsk, ProjectId, Reach, ReadingTarget, RegionAsk};
+use kalamu_core::{JobSettings, ProjectId, Reach};
 use kalamu_projects::Projects;
 
 use super::own::{Own, SERVER, servers};
 use super::workflow::{extract_then_analyse, job_of};
 use super::*;
 
+mod asked;
 mod decision;
 mod pages;
+mod paired;
+mod shared;
 
 /// The fixture (whose provider is a company's service) with its projects given to the engine,
 /// and one project, *Entretiens*, not kept yet.
@@ -347,50 +350,6 @@ async fn a_workflow_run_for_a_kept_project_is_refused_and_its_next_steps_held() 
             .job
             .is_none()
     );
-}
-
-#[tokio::test]
-async fn a_passage_or_a_region_read_again_from_a_kept_project_is_refused() {
-    let k = kept();
-    let job =
-        k.f.new_job(vec![k.f.pdf("entretien.pdf", 1)], &["fake-model"]);
-    k.link(job.id);
-    assert_eq!(k.f.run(job.id).await, JobStatus::Completed);
-    k.keep(true);
-    let calls = k.f.fake.calls();
-    let passage = PassageAsk {
-        id: "p1".into(),
-        job_id: job.id,
-        setup_id: job.setups[0].id,
-        source_id: job.sources[0].id,
-        index: 0,
-        before: String::new(),
-        passage: "fake-model".into(),
-        after: String::new(),
-        at: 0,
-        provider: ProviderId::new("fake"),
-        model: "fake-model".into(),
-        preset_id: None,
-    };
-    refused(k.f.engine.ask_passage(passage).await);
-    let region = RegionAsk {
-        id: "r1".into(),
-        job_id: job.id,
-        source_id: job.sources[0].id,
-        page: 1,
-        half: None,
-        x: 0.1,
-        y: 0.1,
-        width: 0.5,
-        height: 0.2,
-        region_id: "drawn-1".into(),
-        target: ReadingTarget::Region,
-        provider: ProviderId::new("fake"),
-        model: "fake-model".into(),
-        preset_id: None,
-    };
-    refused(k.f.engine.ask_region_reading(region).await);
-    assert_eq!(k.f.fake.calls(), calls);
 }
 
 /// What the interface asks before it offers a model for a job's review or its sample's next
@@ -735,6 +694,52 @@ async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_co
     assert_eq!(here.calls(), 1);
 }
 
+/// The passages found come from a document a kept project has too: a model off this computer is
+/// refused them, its estimate as its answer, and one on it is not.
+#[tokio::test]
+async fn an_answer_from_passages_of_a_document_kept_elsewhere_is_refused_too() {
+    use crate::meaning::answer::tests::{Answerer, asking, catalog};
+    use crate::meaning::tests::{ask, fixture_with};
+    use kalamu_core::ProjectStore;
+
+    let cloud = Answerer::new("answers", Reach::Cloud);
+    let here = Answerer::new("nearby", Reach::ThisComputer);
+    let providers: Vec<Arc<dyn kalamu_core::Provider>> = vec![cloud.clone(), here.clone()];
+    let f = fixture_with(3, providers, catalog(&["answers", "nearby"]));
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    let report = f.store.documents(f.project).unwrap_or_default();
+    let kept = projects
+        .create("Entretiens", "")
+        .and_then(|made| projects.set_kept_here(made.id, true))
+        .unwrap_or_else(|e| panic!("{e}"));
+    projects
+        .add_documents(kept.id, vec![report[0].source.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    f.choose("offline");
+    f.prepare().await.unwrap_or_else(|e| panic!("{e}"));
+    let found = f
+        .meaning
+        .search(f.project, ask("mosque"))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let to_cloud = asking(&found, "answers");
+    let estimate = f.meaning.answer_estimate(f.project, &to_cloud).err();
+    let answer = f.meaning.answer(f.project, to_cloud).await.err();
+    for refused in [estimate, answer] {
+        let refused = refused.unwrap_or_else(|| panic!("not refused"));
+        assert_eq!(refused.code(), "project.kept_here");
+        let said = refused.to_string();
+        assert!(said.contains("“Report” is also in “Entretiens”"), "{said}");
+    }
+    assert_eq!(cloud.calls(), 0);
+    let near = asking(&found, "nearby");
+    assert!(f.meaning.answer(f.project, near).await.is_ok());
+}
+
 #[tokio::test]
 async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
     let s = with_server(Reach::Network, "http://192.168.1.20:11434");
@@ -982,6 +987,58 @@ async fn compare_job_refuses_an_uncached_earlier_cloud_setup_for_a_kept_project(
     }));
 }
 
+/// An earlier answer that another job would have asked again, for what it lacks (here a table),
+/// is taken as it is once the project is kept on this computer: compared with an engine on it,
+/// nothing leaves.
+#[tokio::test]
+async fn a_kept_project_s_earlier_answers_are_compared_as_they_are() {
+    let k = kept();
+    let local = Own::new(Reach::ThisComputer, "http://localhost:11434", false);
+    let catalog = (*k.f.engine.current_catalog())
+        .clone()
+        .with_servers(&servers("http://localhost:11434"));
+    k.f.engine.set_catalog(catalog);
+    k.f.engine
+        .set_providers(vec![k.f.fake.clone(), local.clone()]);
+    let place = "[tbl-0.html](tbl-0.html)";
+    *k.f.fake.says.lock().unwrap_or_else(|p| p.into_inner()) = Some(place);
+    let interview = k.f.pdf("entretien.pdf", 2);
+    let earlier = k.f.new_job(vec![interview.clone()], &["fake-model"]);
+    assert_eq!(k.f.run(earlier.id).await, JobStatus::Completed);
+    let request = crate::CompareRequest {
+        job: earlier.id,
+        provider: ProviderId::new(SERVER),
+        model: "pages-only".into(),
+        preset_id: None,
+        options: None,
+        sources: None,
+        name: "Comparison".into(),
+    };
+    let from_the_cache = || {
+        let estimate = k.f.engine.compare_estimate(&request);
+        let estimate = estimate.unwrap_or_else(|e| panic!("{e}"));
+        (estimate.cached_pieces, estimate.read_again_pieces)
+    };
+    assert_eq!(from_the_cache(), (0, 2), "asked again while it may be");
+
+    k.add(&interview);
+    k.link(earlier.id);
+    k.keep(true);
+    assert_eq!(from_the_cache(), (2, 0));
+    let compared = k.f.engine.compare_job(request.clone());
+    let compared = compared.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(k.f.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(k.f.fake.calls(), 2, "nothing sent once kept");
+    assert_eq!(local.calls.load(Ordering::SeqCst), 2);
+    let pieces = k.f.store.pieces(compared.id).unwrap_or_default();
+    let as_read = pieces
+        .iter()
+        .filter(|p| p.setup_id == compared.setups[0].id)
+        .filter_map(|p| k.f.store.finished_result(p).ok().flatten());
+    let texts: Vec<String> = as_read.map(|r| r.output.text).collect();
+    assert_eq!(texts, [place, place]);
+}
+
 #[tokio::test]
 async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hides_original_names()
 {
@@ -1083,6 +1140,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
         k.f.engine
             .estimate_theme_synthesis(&crate::ThemeSynthesisRequest {
                 project_id: k.project,
+                read_from: crate::ReadFrom::Project,
                 theme: "Land".into(),
                 passages: vec![crate::CrossPassage {
                     document_name: "Awa".into(),
@@ -1101,6 +1159,7 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
         k.f.engine
             .estimate_next_interview(&crate::NextInterviewRequest {
                 project_id: k.project,
+                read_from: crate::ReadFrom::Project,
                 research_question: None,
                 guide: None,
                 covered_themes: vec![("Land".into(), 1)],

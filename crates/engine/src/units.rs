@@ -433,9 +433,7 @@ impl Engine {
         };
         let job = self.store.job(first.job_id)?;
         let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == first.setup_id)
+            .setup(first.setup_id)
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let fields = setup
             .prompt
@@ -461,12 +459,7 @@ impl Engine {
             });
             written.push(path.display().to_string());
         }
-        let source_stem = job
-            .sources
-            .iter()
-            .find(|s| s.id == first.source_id)
-            .map(stem)
-            .unwrap_or_default();
+        let source_stem = job.source(first.source_id).map(stem).unwrap_or_default();
         let list = list_stem(&source_stem);
         for (extension, bytes) in [
             (

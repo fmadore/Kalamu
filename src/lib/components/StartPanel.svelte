@@ -366,9 +366,6 @@
 		letter-spacing: -0.01em;
 	}
 	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		border-top: 1px solid var(--line);
 	}
 	.rows li {
@@ -410,7 +407,6 @@
 	}
 	/* What still stops Start, said where Start is, in the footer too. */
 	.blocker {
-		margin: 0;
 		font-size: var(--type-xs);
 		color: var(--warn-text);
 		overflow-wrap: anywhere;

@@ -46,10 +46,8 @@
 	.strip .btn + .btn {
 		margin-left: -1px;
 	}
-	/* A view that is on reads as pressed in, not as an action. */
+	/* The one on is drawn whole, over its neighbour's edge. */
 	.strip .btn[aria-pressed='true'] {
 		position: relative;
-		background: var(--wash);
-		border-color: var(--control-line-hover);
 	}
 </style>

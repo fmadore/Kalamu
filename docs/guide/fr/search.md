@@ -51,7 +51,7 @@ Ici les accents comptent, parce que *ou* et *où* sont deux mots, et seuls les m
 **Exporter les lignes…** et **Exporter les fréquences…** écrivent des classeurs Excel, chacun accompagné d’un CSV.
 
 Avant de citer un chiffre, sachez ce qui a été compté. Chaque document compte une fois, dans la lecture que vous avez retenue ou dans la seule qu’il ait. Les documents qui ont plusieurs lectures et aucune retenue sont
-laissés de côté, et nommés. **Texte lu**, sous **Options**, compte plutôt dans les traductions ou les résumés. Enfin, un mot mal lu par un modèle n’est pas trouvé : vérifiez quelques lignes sur leurs pages.
+laissés de côté, et nommés. **Texte lu**, sous **Options**, compte plutôt dans les traductions, ou dans le texte d’une seule tâche. Enfin, un mot mal lu par un modèle n’est pas trouvé : vérifiez quelques lignes sur leurs pages.
 
 ## Vérifier vos citations
 
@@ -133,7 +133,7 @@ Sous les résultats d’une recherche par le sens, **Écrire une réponse à par
   sur cet ordinateur n’envoie rien.
 - **Le modèle peut dire que les passages ne répondent pas.** C’est son jugement sur ces passages. Cela ne veut pas dire que vos documents n’en parlent jamais : essayez d’autres mots, ou faites lire chaque document avec
   [Lesquels parlent de ma question ?](projects.md#lesquels-parlent-de-ma-question)
-- **Copier la réponse** emporte les phrases, leurs passages, et le document et la page de chacun.
+- **Copier la réponse** emporte les phrases, leurs passages, le document et la page de chacun, et quel modèle l’a écrite, et quand.
 
 > La réponse ne s’appuie que sur les passages listés, pas sur tous vos documents, ni sur ce que sait le modèle. Elle n’est pas gardée avec le projet, et une nouvelle recherche ou un filtre changé la ferme : copiez-la si vous en avez besoin.
 

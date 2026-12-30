@@ -64,7 +64,7 @@
 	<p class="hint" id="links-hint">{m.newJob.linksHint}</p>
 	<p class="sr-only" aria-live="polite">{status}</p>
 	{#if links.length > 0}
-		<ul class="files">
+		<ul class="file-rows">
 			{#each links as link, i (link.path)}
 				{const name = $derived(link.source?.title ?? short(link.source?.path ?? link.path))}
 				<li class={{ failed: !!link.error }}>
@@ -105,7 +105,7 @@
 	{/if}
 	<details class="tips">
 		<summary>{m.tips.title}</summary>
-		<ul>
+		<ul class="bulleted">
 			<li>{m.tips.youtubePublic}</li>
 			<li>{m.tips.youtubePreview}</li>
 			<li>{m.tips.results}</li>
@@ -126,24 +126,6 @@
 	}
 	.hint {
 		max-width: 60ch;
-	}
-	/* The videos as a table, like the files of other jobs: link, open, remove. */
-	.files {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-card);
-		overflow: hidden;
-	}
-	.files li {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-		border-top: 1px solid var(--line-soft);
-	}
-	.files li:first-child {
-		border-top: 0;
 	}
 	.file {
 		display: grid;
@@ -200,7 +182,6 @@
 	}
 	.tips ul {
 		margin: var(--space-1) 0 0;
-		padding-left: 1.25rem;
 		display: grid;
 		gap: var(--space-1);
 		font-size: var(--type-xs);

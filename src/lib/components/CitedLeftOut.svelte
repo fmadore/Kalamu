@@ -33,7 +33,7 @@
 				{#if entry.rejected.length > 0}
 					<div>
 						<p>{c.notInText}</p>
-						<ul class="rejected">
+						<ul class="rejected bulleted">
 							{#each entry.rejected as words, n (n)}
 								<li class="own-direction" lang="">{words}</li>
 							{/each}
@@ -66,17 +66,11 @@
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}
-	p {
-		margin: 0;
-	}
 	.title {
 		font-weight: 600;
 		color: var(--text-bright);
 	}
 	.entries {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -93,7 +87,6 @@
 	}
 	.rejected {
 		margin: var(--space-1) 0 0;
-		padding-inline-start: var(--space-4);
 	}
 	.btn {
 		margin-top: var(--space-1);

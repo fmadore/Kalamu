@@ -248,7 +248,7 @@
 		overflow-wrap: normal;
 	}
 	table {
-		border-collapse: collapse;
+		width: auto;
 		font-size: 0.92em;
 		line-height: 1.45;
 	}

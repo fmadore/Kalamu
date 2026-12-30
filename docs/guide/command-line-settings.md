@@ -220,9 +220,10 @@ kalamu-cli storage clear-unused --yes
 kalamu-cli storage clear-listening
 ```
 
-- `storage unused` counts the stored answers no job uses any more (those of deleted jobs), and the
-  room they take; `storage clear-unused` removes them, as **Clear unused results** does, after
-  asking (or with `--yes`). Asking for those pages again would be paid for again.
+- `storage unused` counts the stored answers no job holds (those of deleted jobs, and those your
+  projects asked for outside a job: syntheses, interview preparations, answers from the passages
+  found), and the room they take; `storage clear-unused` removes them, as **Clear unused results**
+  does, after asking (or with `--yes`). Asking for the same thing again would be paid for again.
 - `storage clear-listening` removes the copies of recordings converted for listening, as **Clear
   the copies for listening** does; they are made again, for nothing, when one is played.
 

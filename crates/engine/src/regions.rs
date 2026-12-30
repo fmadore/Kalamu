@@ -110,9 +110,7 @@ impl Engine {
         // Only a block placed whole needs the page's proportions; Tesseract's lines do not.
         let aspect = if result.output.regions.iter().any(|r| r.lines.is_empty()) {
             let job = self.store.job(job_id)?;
-            job.sources
-                .iter()
-                .find(|s| s.id == source_id)
+            job.source(source_id)
                 .and_then(|source| self.page_aspect(source, &piece.piece))
         } else {
             None

@@ -9,7 +9,7 @@
 //! resume never re-embed completed items.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
@@ -17,11 +17,12 @@ use kalamu_core::{
     InputKind, MediaEmbedItem, MediaEmbedRequest, MediaKind, MediaVector, PieceRef, ProjectId,
     ProviderError, SpaceChoice, StopSignal, Timestamp,
 };
-use kalamu_media::{AudioFormat, OpenSource, within_side};
+use kalamu_media::{AudioFormat, Ffmpeg, OpenSource, within_side};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{Meaning, MeaningError, MeaningProgress, Ready, Running};
+use super::{Meaning, MeaningError, MeaningProgress, Ready};
+use crate::ReadFrom;
 use crate::control::lock;
 
 /// Longest side in pixels for images and rendered PDF pages sent to the multimodal embedder.
@@ -254,21 +255,7 @@ impl Meaning {
             .embedder
             .check_media_ready(&ready.model.id)
             .map_err(MeaningError::NotReady)?;
-        let mut running = lock(&self.running);
-        if running.contains_key(&project) {
-            return Err(MeaningError::AlreadyRunning);
-        }
-        running.insert(
-            project,
-            Running {
-                provider: ready.model.provider.clone(),
-                model: ready.model.id.clone(),
-                stop: StopSignal::default(),
-                asked: Arc::new(Mutex::new(None)),
-                progress: Arc::new(Mutex::new(None)),
-            },
-        );
-        Ok(ready)
+        self.claimed(ready)
     }
 
     /// Embeds the project's pending images, PDF pages, audio windows and video segments one by
@@ -292,6 +279,17 @@ impl Meaning {
         };
         let space = choice.space.clone();
         let plan = self.plan_media(ready.project, &space)?;
+        let read_from = |parts: &[PlannedPart]| {
+            ReadFrom::Documents(
+                parts
+                    .iter()
+                    .map(|p| plan.documents[p.doc_index].id)
+                    .collect(),
+            )
+        };
+        if let Err(e) = self.check_kept_part(&ready, &read_from(&plan.pending)) {
+            return Err(self.failed_before(&ready, e));
+        }
 
         let mut run = EmbeddingRun {
             id: 0,
@@ -326,6 +324,10 @@ impl Meaning {
 
         for part in &plan.pending {
             if stop.is_stopped() {
+                break;
+            }
+            if let Err(e) = self.check_kept_part(&ready, &read_from(std::slice::from_ref(part))) {
+                failure = Some(e);
                 break;
             }
             let doc = &plan.documents[part.doc_index];
@@ -474,24 +476,9 @@ impl Meaning {
                 let path = Path::new(&doc.source.path).to_path_buf();
                 let start_ms = part.start_ms.unwrap_or(0);
                 let end_ms = part.end_ms.unwrap_or(MEDIA_AUDIO_WINDOW_MS);
-                let stop_ff = stop.clone();
-                let wav_bytes = tokio::task::spawn_blocking(move || {
-                    ffmpeg.extract_with_stop(
-                        &path,
-                        start_ms,
-                        Some(end_ms),
-                        AudioFormat::Wav,
-                        false,
-                        &stop_ff,
-                    )
-                })
-                .await
-                .map_err(|e| ProviderError::Other(e.to_string()))?
-                .map_err(|e| match e {
-                    kalamu_media::MediaError::Stopped => ProviderError::Interrupted,
-                    other => ProviderError::Other(other.to_string()),
-                })?;
-                Ok(Some(MediaEmbedItem::Audio { wav_bytes }))
+                sound(ffmpeg, path, start_ms, end_ms, stop.clone())
+                    .await
+                    .map(Some)
             }
             MediaKind::Video => {
                 let Some(ffmpeg) = self.engine.config.ffmpeg.clone() else {
@@ -507,11 +494,10 @@ impl Meaning {
                     MEDIA_AUDIO_WINDOW_MS
                 };
                 let end_ms = part.end_ms.unwrap_or(default_window);
-                let stop_ff = stop.clone();
                 if ffmpeg.supports_video_frames() {
                     let ff_video = ffmpeg.clone();
                     let path_video = path.clone();
-                    let stop_video = stop_ff.clone();
+                    let stop_video = stop.clone();
                     let frames_result = tokio::task::spawn_blocking(move || {
                         ff_video.extract_video_frames(
                             &path_video,
@@ -537,26 +523,39 @@ impl Meaning {
                         }
                     }
                 }
-                let wav_bytes = tokio::task::spawn_blocking(move || {
-                    ffmpeg.extract_with_stop(
-                        &path,
-                        start_ms,
-                        Some(end_ms),
-                        AudioFormat::Wav,
-                        false,
-                        &stop_ff,
-                    )
-                })
-                .await
-                .map_err(|e| ProviderError::Other(e.to_string()))?
-                .map_err(|e| match e {
-                    kalamu_media::MediaError::Stopped => ProviderError::Interrupted,
-                    other => ProviderError::Other(other.to_string()),
-                })?;
-                Ok(Some(MediaEmbedItem::Audio { wav_bytes }))
+                sound(ffmpeg, path, start_ms, end_ms, stop.clone())
+                    .await
+                    .map(Some)
             }
         }
     }
+}
+
+/// The sound of a recording, or of a video, between two moments, as an embedding model takes it.
+async fn sound(
+    ffmpeg: Ffmpeg,
+    path: PathBuf,
+    start_ms: u64,
+    end_ms: u64,
+    stop: StopSignal,
+) -> Result<MediaEmbedItem, ProviderError> {
+    let wav_bytes = tokio::task::spawn_blocking(move || {
+        ffmpeg.extract_with_stop(
+            &path,
+            start_ms,
+            Some(end_ms),
+            AudioFormat::Wav,
+            false,
+            &stop,
+        )
+    })
+    .await
+    .map_err(|e| ProviderError::Other(e.to_string()))?
+    .map_err(|e| match e {
+        kalamu_media::MediaError::Stopped => ProviderError::Interrupted,
+        other => ProviderError::Other(other.to_string()),
+    })?;
+    Ok(MediaEmbedItem::Audio { wav_bytes })
 }
 
 #[cfg(test)]

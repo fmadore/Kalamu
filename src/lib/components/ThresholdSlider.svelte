@@ -2,6 +2,8 @@
 	// One threshold of *Sort and decide*: a slider and a number field that move together. The
 	// slider is the system's own (`role="slider"`, arrow keys), with Page Up and Page Down added
 	// where a webview leaves them out (a tenth of the range), and its value said in words.
+	import { flushSync } from 'svelte';
+
 	let {
 		id,
 		label,
@@ -56,9 +58,10 @@
 			{value}
 			onchange={(e) => {
 				const input = e.currentTarget;
-				onmove(input.valueAsNumber);
-				// A value kept in range may equal the one before: write it back over what was typed.
-				requestAnimationFrame(() => (input.value = String(value)));
+				// A value kept in range may equal the one before: write it back over what was typed,
+				// at once, since later it would take the place of what is typed next.
+				flushSync(() => onmove(input.valueAsNumber));
+				input.value = String(value);
 			}}
 		/>
 	</div>

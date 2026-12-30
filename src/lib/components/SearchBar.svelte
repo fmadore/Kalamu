@@ -217,11 +217,6 @@
 		background: var(--surface-2);
 		box-shadow: var(--shadow-flyout);
 	}
-	ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
 	.group {
 		position: sticky;
 		top: calc(-1 * var(--space-2));

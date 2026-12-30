@@ -85,8 +85,22 @@ export const error: Messages['error'] = {
 	'project.not_found': 'Ce projet, ou ce à quoi il renvoie, n’existe plus.',
 	'project.elsewhere': 'Cet élément appartient à un autre projet, ou n’existe plus.',
 	'project.no_name': 'Donnez-lui un nom.',
-	'project.kept_here': (p: Record<string, string>) =>
-		`« ${p.project} » est gardé sur cet ordinateur : ${p.provider} enverrait ses fichiers ailleurs. Choisissez un moteur sur cet ordinateur, ou levez le verrou dans le projet. Rien n’a été envoyé.`,
+	'project.kept_here': (p: Record<string, string>) => {
+		if (!p.project)
+			return 'Ce projet, ou un autre qui contient l’un de ses documents, est gardé sur cet ordinateur : son texte ne peut pas être envoyé ailleurs. Choisissez un modèle sur cet ordinateur, ou levez le verrou.';
+		if (!p.document)
+			return `« ${p.project} » est gardé sur cet ordinateur : ${p.provider} enverrait ses fichiers ailleurs. Choisissez un moteur sur cet ordinateur, ou levez le verrou dans le projet. Rien n’a été envoyé.`;
+		const more = Number(p.others ?? 0);
+		const [also, read, them] =
+			more === 0
+				? ['est', 'ce document', 'retirez-le']
+				: [
+						more === 1 ? 'et un autre document sont' : `et ${more} autres documents sont`,
+						'ces documents',
+						'retirez-les'
+					];
+		return `« ${p.document} » ${also} aussi dans « ${p.project} », qui est gardé sur cet ordinateur : ${p.provider} recevrait du texte lu dans ${read}. Choisissez un moteur sur cet ordinateur, ${them} de l’un des deux projets, ou levez le verrou dans « ${p.project} ». Rien n’a été envoyé.`;
+	},
 	'project.no_tag': 'Tapez l’étiquette à ajouter.',
 	'project.seed': 'Un numéro de tirage a six chiffres au plus.',
 	'project.export': 'L’export n’a pas pu être écrit.',
@@ -446,7 +460,7 @@ export const error: Messages['error'] = {
 		'Kalamu n’ouvre que les types de fichiers qu’il sait lire. Celui-ci est d’un autre type : il n’a pas été ouvert.',
 	'app.internal': 'Une erreur s’est produite dans l’application.',
 	'app.jobs_running':
-		'Pas pendant qu’un traitement est en cours ou qu’un projet est préparé pour la recherche par le sens : mettez-le en pause ou attendez qu’il se termine.',
+		'Pas pendant qu’un traitement est en cours, qu’un projet est préparé pour la recherche par le sens ou qu’une réponse demandée est attendue : attendez que ce soit terminé, ou mettez-le en pause.',
 	'app.notDesktop': 'Cette fonction n’est disponible que dans l’application de bureau.',
 	'project.file_not_kalamu': 'Ce fichier n’est pas un fichier de projet Kalamu.',
 	'project.file_damaged':

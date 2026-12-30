@@ -310,7 +310,6 @@
 		color: var(--text-muted);
 	}
 	.empty {
-		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		font-size: var(--type-sm);
 		color: var(--text-muted);

@@ -47,7 +47,7 @@
 	{/if}
 	<div class="decide">
 		<button
-			class={['btn sm', { on: decision === 'keep' }]}
+			class="btn sm"
 			aria-pressed={decision === 'keep'}
 			aria-label={t.keepThis(title)}
 			disabled={busy}
@@ -56,7 +56,7 @@
 			{t.keep}
 		</button>
 		<button
-			class={['btn sm', { on: decision === 'set_aside' }]}
+			class="btn sm"
 			aria-pressed={decision === 'set_aside'}
 			aria-label={t.setAsideThis(title)}
 			disabled={busy}
@@ -83,7 +83,6 @@
 		white-space: normal;
 	}
 	p {
-		margin: 0;
 		line-height: 1.5;
 	}
 	.said .chip {
@@ -95,10 +94,8 @@
 	.passages {
 		display: grid;
 		gap: var(--space-1);
-		margin: 0;
 		padding-left: var(--space-3);
 		border-left: 2px solid var(--line);
-		list-style: none;
 	}
 	q {
 		color: var(--text-body);
@@ -114,10 +111,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1);
-	}
-	.btn.on {
-		background: var(--wash);
-		color: var(--text-bright);
-		font-weight: 500;
 	}
 </style>

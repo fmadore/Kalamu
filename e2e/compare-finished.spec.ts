@@ -187,7 +187,7 @@ test('pages no longer kept and a model no longer served are said before Start', 
 		'Gemini Helium is no longer served by its provider: its results come only from what Kalamu kept.'
 	);
 	await expect(dialog).toContainText(
-		'2 pages read before are no longer kept: a model still served reads them again'
+		'2 pages read before are no longer kept, or lack something: a model still served reads them again'
 	);
 });
 

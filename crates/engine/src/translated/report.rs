@@ -137,7 +137,7 @@ impl Engine {
             before.read_all(pages.iter().map(|page| &page.state.piece));
             let compared = before.as_added();
             let pages = pages.into_iter().map(|page| {
-                let of = job.setups.iter().find(|s| s.id == page.state.setup_id);
+                let of = job.setup(page.state.setup_id);
                 let original = before.of(&page.state.piece).filter(|_| compared);
                 let correction = reading.correction(page.state);
                 LookedPage {

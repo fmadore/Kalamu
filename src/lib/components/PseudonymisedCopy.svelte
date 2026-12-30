@@ -240,19 +240,10 @@
 		gap: var(--space-2);
 		padding-top: var(--space-4);
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.notice {
 		max-width: 48rem;
-		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--warn-border);
-		border-radius: var(--radius-control);
-		background: var(--warn-wash);
-		color: var(--warn-text);
-		font-size: var(--type-sm);
 	}
 	h3 {
 		margin: var(--space-2) 0 0;
@@ -260,9 +251,6 @@
 		color: var(--text-secondary);
 	}
 	.found {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 		font-size: var(--type-sm);

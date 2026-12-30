@@ -145,7 +145,6 @@
 		align-self: start;
 		justify-self: start;
 		height: max-content;
-		margin: 0;
 		width: min(24rem, calc(100vw - 16px));
 		max-height: min(24rem, calc(100vh - 16px));
 		overflow-y: auto;
@@ -192,9 +191,6 @@
 	.format b {
 		color: var(--text-bright);
 		font-weight: 600;
-	}
-	.mono {
-		font-family: var(--font-mono);
 	}
 	.links {
 		display: flex;

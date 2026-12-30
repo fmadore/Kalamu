@@ -221,20 +221,8 @@ pub(crate) fn read_file(file: &Path) -> Result<String, CliError> {
 
 /// The saved pipeline named `asked`, ignoring case, or with that id.
 pub fn find(shell: &Shell, asked: &str) -> Result<Pipeline, CliError> {
-    let all = shell.pipelines.list();
-    let wanted = asked.trim();
-    all.iter()
-        .find(|p| p.id == wanted)
-        .or_else(|| {
-            all.iter()
-                .find(|p| p.name.to_lowercase() == wanted.to_lowercase())
-        })
-        .cloned()
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no saved pipeline “{asked}”: `kalamu-cli pipelines` lists them"
-            ))
-        })
+    let sought = ("saved pipeline", "pipelines");
+    crate::choose::saved(&shell.pipelines.list(), asked, |p| (&p.id, &p.name), sought)
 }
 
 /// A pipeline in lines: its name, then each set-up's model, prompt and reasoning, its

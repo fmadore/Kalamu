@@ -10,12 +10,13 @@ use kalamu_core::{Job, JobStore, PieceState, Setup, SetupId, SourceFile, SourceI
 use super::OutputNames;
 use super::there::PROVENANCE;
 use super::written::Record;
-use crate::plan::{Existing, read_whole};
+use crate::plan::read_whole;
+use crate::recorded::Recorded;
 
 /// A job as a run of it found it.
 #[derive(Default)]
 pub(crate) struct Found {
-    pub(crate) pieces: Existing,
+    pub(crate) pieces: Recorded,
     /// The sources with nothing left to read.
     pub(crate) read: HashSet<SourceId>,
     /// Whose files could not all be written by then.
@@ -24,14 +25,11 @@ pub(crate) struct Found {
 
 impl Found {
     pub(crate) fn of(store: &dyn JobStore, job: &Job) -> Result<Self, StoreError> {
-        let pieces = store.pieces(job.id)?;
+        let pieces = Recorded::new(store.pieces(job.id)?);
         let unwritten = store.job_progress(job.id, &[])?.unwritten;
         Ok(Self {
             read: read_whole(job, &pieces),
-            pieces: pieces
-                .into_iter()
-                .map(|p| ((p.setup_id, p.source_id, p.index), p))
-                .collect(),
+            pieces,
             unwritten: unwritten
                 .iter()
                 .map(|f| (f.setup_id, f.source_id))
@@ -52,7 +50,7 @@ impl Found {
         setup: &Setup,
         pieces: &[PieceState],
     ) -> bool {
-        let found = |p: &PieceState| self.pieces.get(&(p.setup_id, p.source_id, p.index));
+        let found = |p: &PieceState| self.pieces.at(p.setup_id, p.source_id, p.index);
         if self.unwritten.contains(&(setup.id, source.id))
             || pieces.iter().any(|p| found(p) != Some(p))
         {

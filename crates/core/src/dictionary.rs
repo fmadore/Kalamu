@@ -22,7 +22,7 @@ use crate::{
 /// A form as an analysis wrote it, its spaces trimmed and runs of spaces made one; capitals and
 /// accents are kept, since they may tell two names apart. `None` when nothing is left.
 pub fn form_of(written: &str) -> Option<String> {
-    let form = written.split_whitespace().collect::<Vec<_>>().join(" ");
+    let form = crate::one_line(written);
     (!form.is_empty()).then_some(form)
 }
 

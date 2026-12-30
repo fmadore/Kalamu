@@ -21,6 +21,7 @@ mod picture;
 mod stream;
 
 use async_trait::async_trait;
+use kalamu_core::timed::join_turns;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, Batching, CutReason, LanguageChoice,
     PieceRef, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting,
@@ -32,7 +33,7 @@ use serde_json::{Value, json};
 
 use crate::analysis;
 use crate::http::{STREAMED_LIMIT, data_url, file_part, ids, receive_streamed, send_json};
-use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, secs_to_ms, speaker_label};
 
 const BASE_URL: &str = "https://api.openai.com/v1";
 /// For a model the catalogue lacks; one in the catalogue gets its own output limit (128,000 on

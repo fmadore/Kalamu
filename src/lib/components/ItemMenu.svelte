@@ -81,57 +81,28 @@
 		</form>
 	{:else}
 		{#if renamable}
-			<button type="button" role="menuitem" class="item" onclick={() => (renaming = true)}>
-				<Icon name="edit" size={14} />{m.review.renameItem}
+			<button type="button" role="menuitem" class="menu-item" onclick={() => (renaming = true)}>
+				<Icon name="edit" size={14} /><span>{m.review.renameItem}</span>
 			</button>
 		{/if}
 		<button
 			type="button"
 			role="menuitem"
-			class="item danger"
+			class="menu-item danger"
 			onclick={() => {
 				close();
 				onremove();
 			}}
 		>
-			<Icon name="close" size={14} />{m.review.removeItem}
+			<Icon name="close" size={14} /><span>{m.review.removeItem}</span>
 		</button>
 	{/if}
 </ContextMenu>
 
 <style>
-	.item {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: 2rem;
-		padding: 0 var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.item:hover {
-		background: var(--wash);
-	}
-	/* The keyboard's place, told apart from the pointer's: the app's focus ring, inside the row. */
-	.item:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-	}
-	.danger {
-		color: var(--danger-text);
-	}
 	form {
 		display: grid;
 		gap: var(--space-2);
 		padding: var(--space-2);
-	}
-	.hint {
-		margin: 0;
 	}
 </style>

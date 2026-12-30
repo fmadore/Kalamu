@@ -43,6 +43,7 @@ test('an answer is written only when asked, each sentence with the passages it r
 	await expect(panel).toContainText('Sentences that could not be checked');
 	await expect(panel).toContainText('The writer was paid by the governor.');
 	await expect(panel).toContainText('1 quotation could not be found in the passages');
+	await expect(panel.getByTestId('written-by')).toHaveText(/^\s*Written by .+, .+ \d{4}\.\s*$/);
 	await expect(panel.getByRole('heading', { name: 'Passages sent' })).toBeVisible();
 	await expect(panel.getByRole('button', { name: /^Open passage 1, / })).toBeVisible();
 

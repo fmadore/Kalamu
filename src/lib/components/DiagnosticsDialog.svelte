@@ -76,8 +76,8 @@
 		</div>
 	{:else}
 		<section aria-labelledby="diagnostics-in">
-			<h3 id="diagnostics-in">{t.inFile}</h3>
-			<ul class="files">
+			<h3 class="subhead" id="diagnostics-in">{t.inFile}</h3>
+			<ul class="bulleted">
 				{#each entries as entry (entry.name)}
 					<li>
 						<span>{label(entry)}</span>
@@ -102,17 +102,12 @@
 </Dialog>
 
 <style>
-	h3 {
-		font-size: var(--type-sm);
-		margin: var(--space-3) 0 var(--space-1);
-	}
-	.files {
+	.bulleted {
 		display: grid;
 		gap: var(--space-1);
-		margin: 0 0 var(--space-2);
-		padding-left: var(--space-4);
+		margin-bottom: var(--space-2);
 	}
-	.files li > span {
+	.bulleted li > span {
 		display: block;
 	}
 	.size {

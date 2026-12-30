@@ -101,8 +101,6 @@
 		display: flex;
 		gap: var(--space-5);
 		margin: var(--space-2) 0 0;
-		padding: 0;
-		list-style: none;
 		/* Scrolls sideways only when the steps cannot fit; never up and down, which the stages'
 		   entrance would otherwise set off with a scroll bar while they appear. */
 		overflow-x: auto;
@@ -146,7 +144,6 @@
 		color: var(--on-marker);
 	}
 	.caption {
-		font-size: var(--type-xs);
 		line-height: 1.35;
 		color: var(--text-secondary);
 	}

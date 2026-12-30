@@ -297,9 +297,7 @@ impl Engine {
             return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
         }
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         if pseudonymised_text.trim().is_empty() {
             return Err(EngineError::NothingRead);

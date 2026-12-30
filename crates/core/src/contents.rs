@@ -210,16 +210,6 @@ fn answer_json(value: &FieldValue) -> Value {
     }
 }
 
-/// The first page an entry's pages name (`"3-5, 9"` → 3), for going to it in the review.
-pub fn first_page(pages: &str) -> Option<u32> {
-    let digits: String = pages
-        .chars()
-        .skip_while(|c| !c.is_ascii_digit())
-        .take_while(char::is_ascii_digit)
-        .collect();
-    digits.parse().ok()
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -309,12 +299,5 @@ mod tests {
             .read_answer(&json!({ "entries": [], "page_note": "Cover" }))
             .unwrap();
         assert!(entries(&empty).is_empty());
-    }
-
-    #[test]
-    fn the_first_page_of_an_entry() {
-        assert_eq!(first_page("3-5, 9"), Some(3));
-        assert_eq!(first_page("p. 12"), Some(12));
-        assert_eq!(first_page(""), None);
     }
 }

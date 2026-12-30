@@ -55,10 +55,11 @@
 </script>
 
 <ContextMenu bind:this={menu} {x} {y} {label} width="min(21rem, calc(100vw - 16px))" {onclose}>
-	<div class="target" aria-hidden="true">{label}</div>
+	<div class="menu-target" aria-hidden="true">{label}</div>
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		onclick={() =>
 			choose(() => go({ name: 'projects', projectId, collectionId, documentId: doc.id }))}
 	>
@@ -67,6 +68,7 @@
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		disabled={unavailable}
 		title={unavailable ? why : undefined}
 		onclick={() => choose(() => go({ name: 'new', task: taskFor([row]), paths, project }))}
@@ -76,6 +78,7 @@
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		disabled={unavailable}
 		title={unavailable ? why : undefined}
 		onclick={() => choose(() => go({ name: 'workflows', paths, project }))}
@@ -85,6 +88,7 @@
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		onclick={() =>
 			choose(() =>
 				go({ name: 'projects', projectId, collectionId, pane: 'queue', selection: [doc.id] })
@@ -95,6 +99,7 @@
 	<button
 		type="button"
 		role="menuitem"
+		class="menu-item"
 		disabled={!hasText(row)}
 		title={hasText(row) ? undefined : m.reuse.noText}
 		onclick={() =>
@@ -110,61 +115,13 @@
 	>
 		<Icon name="elsewhere" size={14} /><span>{m.reuse.ofDocument}</span>
 	</button>
-	<div class="sep" role="separator"></div>
-	<button type="button" role="menuitem" class="danger no-icon" onclick={() => choose(onremove)}>
+	<div class="menu-line" role="separator"></div>
+	<button
+		type="button"
+		role="menuitem"
+		class="menu-item danger no-icon"
+		onclick={() => choose(onremove)}
+	>
 		<span>{m.projects.removeDocuments}</span>
 	</button>
 </ContextMenu>
-
-<style>
-	.target {
-		padding: var(--space-2);
-		border-bottom: 1px solid var(--line-soft);
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	button {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: 2rem;
-		padding: var(--space-1) var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	button span {
-		min-width: 0;
-		overflow-wrap: break-word;
-	}
-	/* An iconless row in a menu with icons reserves the 14px icon slot and gap. */
-	button.no-icon {
-		padding-inline-start: calc(var(--space-2) + 14px + var(--space-2));
-	}
-	button:hover:not(:disabled) {
-		background: var(--wash);
-	}
-	/* The keyboard's place, told apart from the pointer's: the app's focus ring, inside the row. */
-	button:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-	}
-	/* Unavailable, yet legible: muted beside the bright items, with no hover. */
-	button:disabled {
-		color: var(--text-muted);
-		cursor: default;
-	}
-	.danger:not(:disabled) {
-		color: var(--danger-text);
-	}
-	.sep {
-		height: 0;
-		margin: var(--space-1) 0;
-		border-top: 1px solid var(--line-soft);
-	}
-</style>

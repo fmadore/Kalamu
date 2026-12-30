@@ -156,7 +156,7 @@ impl Dictionary {
             let Some(job) = tied.job(result.job_id) else {
                 continue;
             };
-            let Some(setup) = job.setups.iter().find(|s| s.id == result.setup_id) else {
+            let Some(setup) = job.setup(result.setup_id) else {
                 continue;
             };
             let Some(schema) = &setup.prompt.schema else {

@@ -163,10 +163,10 @@ pub fn run() {
         .setup(move |app| setup::setup(app, moved))
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // While jobs or preparations run, or while changes not saved would be lost with
-                // the window (not when it only hides, on macOS), the interface asks first: about
-                // the changes, then about what the event says runs. Otherwise the window closes,
-                // or on macOS hides with the app left in the Dock.
+                // While something runs, or while changes not saved would be lost with the window
+                // (not when it only hides, on macOS), the interface asks first: about the changes,
+                // then about what the event says runs. Otherwise the window closes, or on macOS
+                // hides with the app left in the Dock.
                 let state = window.state::<AppState>();
                 let work = commands::window::at_work(&state);
                 let draft = !platform::CLOSE_HIDES_WINDOW && commands::window::draft_open(&state);
@@ -521,6 +521,7 @@ pub fn run() {
             commands::themes::synthesise_theme,
             commands::themes::estimate_next_interview,
             commands::themes::next_interview_brief,
+            commands::themes::cancel_cross_interview,
             commands::memos::list_memos,
             commands::memos::save_memo,
             commands::memos::delete_memo,
@@ -657,6 +658,7 @@ mod tests {
         ("stop_photo_checks", "raises stop signals"),
         ("pause_meaning", "raises a stop signal"),
         ("cancel_meaning", "raises a stop signal"),
+        ("cancel_cross_interview", "raises a stop signal"),
         ("cancel_meaning_answer", "raises a stop signal"),
         ("cancel_model_download", "raises a stop signal"),
         ("cancel_passage", "raises a stop signal"),

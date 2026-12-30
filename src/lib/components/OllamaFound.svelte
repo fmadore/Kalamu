@@ -60,7 +60,4 @@
 		border-radius: var(--radius-card);
 		max-width: 44rem;
 	}
-	.found p {
-		margin: 0;
-	}
 </style>

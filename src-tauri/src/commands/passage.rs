@@ -3,7 +3,7 @@
 //! read again are.
 
 use kalamu_core::{Correction, PassageAsk, PassageProposal};
-use kalamu_engine::PassageEstimate;
+use kalamu_engine::AskEstimate;
 use tauri::State;
 
 use super::{AppState, off_thread};
@@ -16,7 +16,7 @@ use crate::errors::CmdResult;
 pub async fn passage_estimate(
     state: State<'_, AppState>,
     ask: PassageAsk,
-) -> CmdResult<PassageEstimate> {
+) -> CmdResult<AskEstimate> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.passage_estimate(&ask)?)).await
 }

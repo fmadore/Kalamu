@@ -14,7 +14,7 @@
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). A watch ends so too, once what it may spend is spent. |
 //! | 8 | Not found: the pipeline, the job or the format named. |
 //! | 9 | Something waits for you: a workflow run at a step to review, then `kalamu-cli runs approve`; or a reviewed selection that changed since you were shown it (`projects continue`). |
-//! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; nothing is saved of a server being found or tried; a watch has ended. |
+//! | 130 | Stopped with Ctrl+C: a job is paused, and `kalamu-cli resume` goes on with it; an answer a project asked for is kept if it came, and asking again costs nothing; nothing is saved of a server being found or tried; a watch has ended. |
 
 use kalamu_catalog::CannotRun;
 use kalamu_core::{ProviderError, ProviderId};

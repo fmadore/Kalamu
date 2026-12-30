@@ -46,7 +46,7 @@
 	}
 </script>
 
-<h3>{m.pseudonyms.label}</h3>
+<h3 class="subhead">{m.pseudonyms.label}</h3>
 <form class="replacement" onsubmit={save}>
 	<input type="text" dir="auto" bind:value={typed} aria-label={m.pseudonyms.label} />
 	<button class="btn ghost sm" type="button" title={m.pseudonyms.suggestHint} onclick={suggest}>
@@ -59,9 +59,7 @@
 </form>
 
 <style>
-	h3 {
-		margin: var(--space-3) 0 var(--space-1);
-		font-size: var(--type-sm);
+	.subhead {
 		color: var(--text-secondary);
 	}
 	.replacement {

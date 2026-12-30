@@ -35,6 +35,7 @@ fn proposal(job: &Job, id: &str, status: ProposalStatus, cost: Option<f64>) -> P
         },
         request: Vec::new(),
         cache_key: format!("passage-{id}"),
+        written_by: None,
         answer: None,
         notes: Vec::new(),
         cost_usd: cost,

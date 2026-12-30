@@ -508,7 +508,7 @@
 	{#if progress.unwritten.length > 0 && !running}
 		<div class="banner" role="status">
 			<p>{m.jobs.unwrittenNotice}</p>
-			<ul>
+			<ul class="bulleted">
 				{#each progress.unwritten as u (`${u.setup_id}/${u.source_id}`)}
 					<li>
 						{job?.sources.find((s) => s.id === u.source_id)?.file_name ??
@@ -625,24 +625,8 @@
 	.masthead .actions {
 		margin-inline-start: auto;
 	}
-	.banner {
-		padding: var(--space-3) var(--space-5);
-		background: var(--warn-wash);
-		border-bottom: 1px solid var(--warn-border);
-		color: var(--warn-text);
-		font-size: var(--type-sm);
-	}
-	.banner p {
-		margin: 0;
-	}
 	.banner ul {
-		margin: var(--space-1) 0 0;
-		padding-left: var(--space-5);
-	}
-	.banner.calm {
-		background: var(--surface-1);
-		border-bottom-color: var(--line);
-		color: var(--text-body);
+		margin-top: var(--space-1);
 	}
 	.body {
 		display: grid;
@@ -654,7 +638,6 @@
 		gap: var(--space-3);
 	}
 	.said {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 	.preview {

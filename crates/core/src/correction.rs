@@ -131,7 +131,7 @@ mod tests {
         assert_eq!(kept.map(|o| text(&o.fields)), Ok("A lone traveller".into()));
         // Numbered lines have a check of their own.
         let mut lines = answer("");
-        lines.fields[0].key = crate::aligned::LINES.into();
+        lines.fields[0].key = crate::numbered::LINES.into();
         assert!(refuse_empty(lines, || panic!("read for nothing")).is_ok());
     }
 

@@ -95,10 +95,18 @@ pub enum ProgressEvent {
     RunChanged {
         run_id: RunId,
     },
+    /// How many answers asked outside a job are now awaited from a model (a passage corrected, a
+    /// region read again, a synthesis, a brief, an answer from the passages found), whether or
+    /// not the researcher still waits for them: closing Kalamu asks first, and quitting waits
+    /// for those paid for.
+    AnswersAwaited {
+        answers: u32,
+    },
 }
 
 impl ProgressEvent {
-    /// The job the event is about; none for a change to a workflow run as a whole.
+    /// The job the event is about; none for a change to a workflow run as a whole, nor for the
+    /// answers asked outside a job.
     pub fn job_id(&self) -> Option<JobId> {
         Some(match self {
             Self::JobStarted { job_id, .. }
@@ -113,7 +121,7 @@ impl ProgressEvent {
             | Self::JobFinished { job_id, .. }
             | Self::ModelLoaded { job_id, .. }
             | Self::StepStarted { job_id, .. } => *job_id,
-            Self::RunChanged { .. } => return None,
+            Self::RunChanged { .. } | Self::AnswersAwaited { .. } => return None,
         })
     }
 }

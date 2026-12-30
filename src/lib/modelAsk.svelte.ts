@@ -6,7 +6,7 @@
 // text: the engine records the request and its answer, and only the researcher's choice writes.
 import type { DiffSpan } from './bindings/DiffSpan.js';
 import type { KeptProject } from './bindings/KeptProject.js';
-import type { PassageEstimate } from './bindings/PassageEstimate.js';
+import type { AskEstimate } from './bindings/AskEstimate.js';
 import type { Preset } from './bindings/Preset.js';
 import type { ProposalStatus } from './bindings/ProposalStatus.js';
 import type { TaskChoices } from './bindings/TaskChoices.js';
@@ -219,7 +219,7 @@ export type Stage = 'ask' | 'waiting' | 'answer' | 'changed';
 /** One request's life, from its cost to its answer used or left. */
 export class ModelRequest<A extends Answered, B> {
 	stage = $state<Stage>('ask');
-	estimate = $state<PassageEstimate | null>(null);
+	estimate = $state<AskEstimate | null>(null);
 	/** Why the request would be refused, from the engine: a text changed since, say. */
 	estimateError = $state<string | null>(null);
 	error = $state<string | null>(null);
@@ -252,7 +252,7 @@ export class ModelRequest<A extends Answered, B> {
 	 * Asks what the request would cost, and whether it is answered already, while it is being
 	 * asked; nothing when `load` is null. For an effect: returns what forgets a late reply.
 	 */
-	estimateWith(load: (() => Promise<PassageEstimate>) | null): (() => void) | undefined {
+	estimateWith(load: (() => Promise<AskEstimate>) | null): (() => void) | undefined {
 		this.estimateError = null;
 		if (this.stage !== 'ask' || !load) {
 			this.estimate = null;

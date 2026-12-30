@@ -363,10 +363,6 @@
 		border-top: 1px solid var(--line);
 		min-width: 0;
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	h4 {
 		margin: 0;
 		font-size: var(--type-sm);
@@ -397,9 +393,6 @@
 		color: var(--ok);
 	}
 	.models {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		border-top: 1px solid var(--line);
 	}

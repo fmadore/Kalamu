@@ -182,9 +182,6 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
-	.trial p {
-		margin: 0;
-	}
 	.reason {
 		overflow-wrap: anywhere;
 	}

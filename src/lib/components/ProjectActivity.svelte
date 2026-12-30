@@ -129,14 +129,11 @@
 		cursor: pointer;
 	}
 	.summary {
-		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
 	}
 	ul {
-		list-style: none;
 		margin: var(--space-2) 0 0;
-		padding: 0;
 		border-top: 1px solid var(--line);
 	}
 	.job {

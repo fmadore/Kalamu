@@ -10,9 +10,14 @@ use kalamu_core::{
     EmbeddingRunState, ProjectId, ProviderError, SpaceChoice, StopSignal, Timestamp,
 };
 
+use super::answer::refused;
 use super::{Meaning, MeaningError, MeaningProgress, Running, cost};
+use crate::ReadFrom;
 use crate::control::lock;
 use crate::retry::{Call, Next, Retry, Tried, usual};
+
+/// A question, or a project whose text to send is not chosen yet.
+const NOTHING_READ: ReadFrom = ReadFrom::Results(Vec::new());
 
 /// What a run needs, checked before it starts: the model, its embedder and key, the
 /// researcher's consent.
@@ -47,7 +52,7 @@ impl Meaning {
             started_at: now,
             ended_at: Some(now),
             error: Some(e.code().to_string()),
-            detail: Some(e.to_string()),
+            detail: e.detail(),
         };
         match self.log.start_run(&run) {
             Ok(id) => {
@@ -67,18 +72,23 @@ impl Meaning {
 
 /// A call for vectors, as [`crate::retry::send`] makes it.
 struct Embedding<'a> {
+    meaning: &'a Meaning,
     ready: &'a Ready,
     role: EmbedRole,
     texts: &'a [String],
+    from: &'a ReadFrom,
     stop: &'a StopSignal,
 }
 
 impl Call for Embedding<'_> {
     type Answer = Embedded;
-    type Early = std::convert::Infallible;
+    type Early = MeaningError;
 
+    /// Asked of each attempt, the first one too: while the call waited its turn or the end of a
+    /// limit, the project, or one with a document of it, may have been kept on this computer.
     async fn attempt(&mut self) -> Result<Result<Embedded, ProviderError>, Self::Early> {
         let ready = self.ready;
+        self.meaning.check_kept_part(ready, self.from)?;
         let request = EmbedRequest {
             model: &ready.model.id,
             role: self.role,
@@ -107,7 +117,7 @@ impl Call for Embedding<'_> {
 enum Called {
     Answer(Embedded),
     Stopped,
-    Failed(ProviderError),
+    Failed(MeaningError),
 }
 
 impl Meaning {
@@ -132,7 +142,8 @@ impl Meaning {
         } else {
             None
         };
-        self.check_kept(project, &model, embedder.as_ref())?;
+        // What is sent is not chosen yet: a question is the project's own.
+        self.check_kept(project, &model, embedder.as_ref(), &NOTHING_READ)?;
         // Consent is asked wherever the text leaves this computer: a company's service, or a
         // server of the researcher's own on the network.
         if embedder.reach() != kalamu_core::Reach::ThisComputer && !self.consented(&choice) {
@@ -149,35 +160,49 @@ impl Meaning {
         })
     }
 
-    /// Refuses a model off this computer for a project kept on it: neither its text nor a
-    /// question is sent elsewhere.
+    /// Refuses a model off this computer for a project kept on it, neither its text nor a
+    /// question of it sent elsewhere, and for what was read `from` a document of another that
+    /// such a project has too.
     fn check_kept(
         &self,
         project: ProjectId,
         model: &EmbeddingModel,
         embedder: &dyn Embedder,
+        from: &ReadFrom,
     ) -> Result<(), MeaningError> {
-        if embedder.reach() != kalamu_core::Reach::ThisComputer
-            && let Some(kept) = self.engine.kept_project(project)?
-        {
-            return Err(MeaningError::KeptHere {
-                project: kept.name,
-                provider: model.provider.to_string(),
-            });
+        if embedder.reach() == kalamu_core::Reach::ThisComputer {
+            return Ok(());
         }
-        Ok(())
+        let provider = self.engine.provider_name(&model.provider);
+        self.engine
+            .check_kept_text_off(project, from, provider)
+            .map_err(refused)
+    }
+
+    /// [`Self::check_kept`] for what is `ready`, asked again for each part of a preparation and
+    /// each attempt: the project, or one with a document of it, may be kept since the last.
+    pub(super) fn check_kept_part(
+        &self,
+        ready: &Ready,
+        from: &ReadFrom,
+    ) -> Result<(), MeaningError> {
+        self.check_kept(ready.project, &ready.model, ready.embedder.as_ref(), from)
     }
 
     /// Checks that the project's text can be prepared now, and claims the project so a second
     /// run does not start beside it. The run itself is [`Meaning::run`].
     pub fn check(&self, project: ProjectId) -> Result<Ready, MeaningError> {
-        let ready = self.ready(project)?;
+        self.claimed(self.ready(project)?)
+    }
+
+    /// Claims the project for a run with what is ready, or refuses while one goes on.
+    pub(super) fn claimed(&self, ready: Ready) -> Result<Ready, MeaningError> {
         let mut running = lock(&self.running);
-        if running.contains_key(&project) {
+        if running.contains_key(&ready.project) {
             return Err(MeaningError::AlreadyRunning);
         }
         running.insert(
-            project,
+            ready.project,
             Running {
                 provider: ready.model.provider.clone(),
                 model: ready.model.id.clone(),
@@ -214,7 +239,7 @@ impl Meaning {
         run.state = match &failure {
             Some(e) => {
                 run.error = Some(e.code().to_string());
-                run.detail = Some(e.to_string());
+                run.detail = e.detail();
                 EmbeddingRunState::Failed
             }
             None => stopped.unwrap_or(EmbeddingRunState::Done),
@@ -261,6 +286,10 @@ impl Meaning {
         })
         .await
         .map_err(|e| MeaningError::Provider(ProviderError::Other(e.to_string())))??;
+        // Refused before the first call when any of it may not leave, not halfway through.
+        if let Err(e) = self.check_kept_part(&ready, &read_from(&preparation.pending)) {
+            return Err(self.failed_before(&ready, e));
+        }
         self.vectors.put(&space, &preparation.empty)?;
 
         let mut run = EmbeddingRun {
@@ -296,11 +325,6 @@ impl Meaning {
             if stop.is_stopped() {
                 break;
             }
-            // The project may have been kept on this computer since the last batch.
-            if let Err(e) = self.check_kept(project, &ready.model, ready.embedder.as_ref()) {
-                failure = Some(e);
-                break;
-            }
             // A preparation embeds a whole project, batch after batch, each written to the
             // ledger as it lands: the month's ceiling stops it between batches, as it pauses a
             // job, and what is embedded is kept for when it is run again.
@@ -309,7 +333,11 @@ impl Meaning {
                 break;
             }
             let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
-            match self.call(&ready, EmbedRole::Passage, &texts, &stop).await {
+            let from = read_from(batch);
+            match self
+                .call(&ready, EmbedRole::Passage, &texts, &from, &stop)
+                .await
+            {
                 Called::Answer(answer) => {
                     let dimensions = space.dimensions as usize;
                     if answer.vectors.len() != batch.len()
@@ -354,7 +382,7 @@ impl Meaning {
                 }
                 Called::Stopped => break,
                 Called::Failed(e) => {
-                    failure = Some(MeaningError::Provider(e));
+                    failure = Some(e);
                     break;
                 }
             }
@@ -365,13 +393,15 @@ impl Meaning {
         self.end_run(run, failure, stopped, &tell)
     }
 
-    /// One call, tried again after a rate limit or a passing failure as the engine tries a
-    /// piece again ([`crate::retry`]), the wait cut short by a stop.
+    /// One call for `texts`, read `from` the project's documents, tried again after a rate limit
+    /// or a passing failure as the engine tries a piece again ([`crate::retry`]), the wait cut
+    /// short by a stop.
     async fn call(
         &self,
         ready: &Ready,
         role: EmbedRole,
         texts: &[String],
+        from: &ReadFrom,
         stop: &StopSignal,
     ) -> Called {
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
@@ -385,18 +415,20 @@ impl Meaning {
             retry = retry.patient();
         }
         let mut embedding = Embedding {
+            meaning: self,
             ready,
             role,
             texts,
+            from,
             stop,
         };
         match crate::retry::send(&mut embedding, &gate, retry, stop).await {
             Tried::Answer(answer) => Called::Answer(answer),
             Tried::Stopped => Called::Stopped,
-            Tried::Failed(last) => {
-                Called::Failed(last.unwrap_or_else(|| ProviderError::Other("no attempt".into())))
-            }
-            Tried::Ended(never) => match never {},
+            Tried::Failed(last) => Called::Failed(MeaningError::Provider(
+                last.unwrap_or_else(|| ProviderError::Other("no attempt".into())),
+            )),
+            Tried::Ended(refused) => Called::Failed(refused),
         }
     }
 
@@ -420,13 +452,14 @@ impl Meaning {
             return Err(MeaningError::MonthCeiling);
         }
         let stop = StopSignal::default();
+        let texts = std::slice::from_ref(&text);
         let answer = match self
-            .call(&ready, EmbedRole::Query, std::slice::from_ref(&text), &stop)
+            .call(&ready, EmbedRole::Query, texts, &NOTHING_READ, &stop)
             .await
         {
             Called::Answer(a) => a,
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
-            Called::Failed(e) => return Err(MeaningError::Provider(e)),
+            Called::Failed(e) => return Err(e),
         };
         let recorded = self.log.add_query(
             choice.project_id,
@@ -445,6 +478,16 @@ impl Meaning {
             .ok_or(MeaningError::BadAnswer)?;
         Ok(vector)
     }
+}
+
+/// The results `chunks` were cut from.
+fn read_from(chunks: &[kalamu_search::PendingChunk]) -> ReadFrom {
+    ReadFrom::Results(
+        chunks
+            .iter()
+            .map(|c| (c.key.job_id, c.key.source_id))
+            .collect(),
+    )
 }
 
 /// Packs pending chunks into slices of at most `max_texts` items and, when `max_chars` is set,

@@ -2,7 +2,8 @@
 // (`?mock`), in both engines: the menu opened from the selection by a right click and by the
 // keyboard, and a visible button; the dialog saying what is sent; the proposal with its
 // changes marked, accepted and undone, edited, or discarded; a text changed meanwhile; a
-// selection too long; a request stopped. The preview's "model" puts straight apostrophes right.
+// selection too long; a request stopped; the window closed while an answer is awaited. The
+// preview's "model" puts straight apostrophes right.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openView, selectPhrase } from './helpers.js';
@@ -147,6 +148,56 @@ test('a proposal is not applied over a text changed meanwhile', async ({ page })
 	await dialog.getByRole('button', { name: 'Look again' }).click();
 	await expect(dialog).toBeHidden();
 	await expect(text).not.toContainText(CORRECTED);
+});
+
+test('closing the window while an answer is awaited asks first, and quitting waits for it', async ({
+	page
+}) => {
+	await openReview(page, '&passage-slow');
+	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
+	await selectPhrase(page, PHRASE);
+	await page.getByRole('button', { name: 'Correct with a model…' }).click();
+	await dialog.getByRole('button', { name: 'Ask for a proposal' }).click();
+	await expect(dialog).toContainText('Waiting for');
+
+	const close = () => page.evaluate(() => window.__kalamuCloseWindow?.());
+	/** The answer comes, as the engine says it. */
+	const answered = () =>
+		page.evaluate(() =>
+			(
+				window as unknown as {
+					__TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> };
+				}
+			).__TAURI_INTERNALS__.invoke('plugin:event|emit', {
+				event: 'progress',
+				payload: { type: 'answers_awaited', answers: 0 }
+			})
+		);
+	const question = page.getByRole('alertdialog', {
+		name: 'An answer you asked for has not come yet'
+	});
+	// The dialog says it waits a moment before the engine has the request.
+	await expect(async () => {
+		await close();
+		await expect(question).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await expect(question).toContainText('is paid for, so Kalamu waits for it and keeps it');
+	await question.getByRole('button', { name: 'Cancel' }).click();
+	await expect(question).toBeHidden();
+	await expect(dialog).toContainText('Waiting for');
+
+	// Left open, the question goes once the answer is there.
+	await close();
+	await expect(question).toBeVisible();
+	await answered();
+	await expect(question).toBeHidden();
+
+	// Quitting says what it waits for.
+	await close();
+	await question.getByRole('button', { name: 'Quit', exact: true }).click();
+	await expect(question).toContainText('Waiting for 1 answer already asked for');
+	await expect(question.getByRole('button', { name: 'Quit now' })).toBeVisible();
+	expect(await page.evaluate(() => window.__kalamuWindow?.quit)).toBe(true);
 });
 
 test('a selection too short or too long is refused with the reason, and a request can be stopped', async ({

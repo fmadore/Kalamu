@@ -327,11 +327,7 @@
 		display: grid;
 		gap: var(--space-3);
 	}
-	.error {
-		margin: 0;
-	}
 	.note {
-		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-body);
 	}
@@ -363,8 +359,8 @@
 	}
 	/* The items as a numbered list, set in the reading face like the entries. */
 	.list {
-		margin: 0;
-		padding: 0 0 0 1.75rem;
+		padding-inline-start: 1.75rem;
+		list-style: decimal;
 		font-family: var(--font-text);
 		color: var(--text-body);
 	}
@@ -439,10 +435,6 @@
 		gap: var(--space-2);
 		padding: var(--space-2) 0;
 		font-family: var(--font-ui);
-	}
-	.field {
-		display: grid;
-		gap: var(--space-1);
 	}
 	.field-label {
 		font-size: var(--type-xs);

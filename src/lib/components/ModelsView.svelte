@@ -110,10 +110,6 @@
 		align-content: start;
 		min-width: 0;
 	}
-	.lede {
-		max-width: 44rem;
-		font-size: var(--type-sm);
-	}
 	.controls {
 		display: flex;
 		flex-wrap: wrap;

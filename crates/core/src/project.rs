@@ -262,7 +262,7 @@ pub fn same_tag(a: &str, b: &str) -> bool {
 
 /// A tag as typed, its spaces trimmed and runs of spaces made one; `None` when nothing is left.
 pub fn tag_name(typed: &str) -> Option<String> {
-    let tag = typed.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tag = crate::one_line(typed);
     (!tag.is_empty()).then_some(tag)
 }
 
@@ -344,6 +344,10 @@ pub trait ProjectStore: Send + Sync {
     /// Removes the project with its collections, documents, links and preferences; the jobs
     /// and their results stay.
     fn delete_project(&self, id: ProjectId) -> Result<(), StoreError>;
+    /// The texts written of each project's dictionary for a model to propose merges among its
+    /// names, each by the SHA-256 of its content, oldest first: what tells whose names a job
+    /// that reads one would send.
+    fn dictionary_texts(&self) -> Result<Vec<(ProjectId, String)>, StoreError>;
 
     fn put_collection(&self, collection: &Collection) -> Result<(), StoreError>;
     fn collections(&self, project: ProjectId) -> Result<Vec<Collection>, StoreError>;

@@ -3,8 +3,8 @@
 //! the researcher is told which ones the correction reached.
 
 use super::{CitedText, Evidence};
-use crate::PieceRef;
 use crate::snapshot::Spans;
+use crate::{PieceRef, one_line};
 
 /// A text as it is now, read once to look for many quotations.
 pub struct Since {
@@ -25,7 +25,7 @@ impl Since {
                     let page =
                         matches!(part.piece, PieceRef::Page { .. }).then(|| part.piece.clone());
                     let words = spans.slice(part.start, part.end).unwrap_or_default();
-                    (page, spaced(words))
+                    (page, one_line(words))
                 })
                 .collect(),
             turns: now
@@ -33,7 +33,7 @@ impl Since {
                 .iter()
                 .map(|turn| {
                     let words = spans.turn(turn).unwrap_or_default();
-                    (turn.speaker.clone(), spaced(words))
+                    (turn.speaker.clone(), one_line(words))
                 })
                 .collect(),
         }
@@ -43,7 +43,7 @@ impl Since {
     /// text read from pages, and said by the same speaker, for a transcript. Every letter counts,
     /// since a correction may be of one; only white space does not, a line joined being none.
     pub fn holds(&self, evidence: &Evidence) -> bool {
-        let words = spaced(&evidence.quote);
+        let words = one_line(&evidence.quote);
         // A quotation over several turns has its speakers' names in its words.
         if evidence.speaker.is_some() && evidence.end_turn.is_none() {
             return self
@@ -56,11 +56,6 @@ impl Since {
             .filter(|(page, _)| evidence.page.is_none() || *page == evidence.page)
             .any(|(_, text)| text.contains(&words))
     }
-}
-
-/// The words with one space between them.
-fn spaced(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]

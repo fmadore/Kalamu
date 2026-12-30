@@ -70,9 +70,6 @@
 
 <style>
 	.lines {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		overflow: auto;
 		min-height: 0;
 		display: grid;

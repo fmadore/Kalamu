@@ -128,7 +128,7 @@ pub fn plain(text: &str) -> String {
         out.push_str(&rest);
     }
     let decoded = kalamu_core::entities::decoded(&out);
-    decoded.split_whitespace().collect::<Vec<_>>().join(" ")
+    kalamu_core::one_line(&decoded)
 }
 
 #[cfg(test)]

@@ -40,11 +40,6 @@ impl CopyKind {
         }
     }
 
-    /// Whether it may be opened in place of the database: a copy made of a sound one.
-    pub fn restorable(self) -> bool {
-        self != Self::SetAside
-    }
-
     /// Whether it is offered by itself when the database cannot be read: a copy this computer
     /// made, whose date is this database's. Never one brought in from elsewhere.
     pub fn offered(self) -> bool {

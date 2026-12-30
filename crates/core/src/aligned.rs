@@ -17,14 +17,7 @@
 use std::ops::Range;
 
 use crate::timed::{PAUSE_MS, ends_sentence};
-use crate::{AnalysisSchema, ExportPart, Field, FieldAnswer, FieldKind, PieceRef, Segment, Task};
-
-/// The field that holds the translated lines.
-pub const LINES: &str = "lines";
-/// A line's number, as sent.
-pub const ID: &str = "id";
-/// A line's translation.
-pub const TEXT: &str = "text";
+use crate::{AnalysisSchema, ExportPart, FieldAnswer, PieceRef, Segment, Task, numbered, one_line};
 
 /// At most this many characters of lines in a passage: well within every model's output
 /// limit once each line comes back with its number around it.
@@ -40,46 +33,13 @@ leave out or add a line, and write no number, time or speaker in a line's transl
 
 /// A translation's answer when it reads timed lines: each line's number and its translation.
 pub fn schema() -> AnalysisSchema {
-    AnalysisSchema {
-        fields: vec![Field {
-            key: LINES.to_string(),
-            label: "Translated lines".to_string(),
-            instructions: "Every numbered line of the text, translated: one entry per line, in \
-                           the same order."
-                .to_string(),
-            kind: FieldKind::Entries {
-                fields: vec![
-                    Field {
-                        key: ID.to_string(),
-                        label: "Number".to_string(),
-                        instructions: "The line's number, exactly as given, without brackets."
-                            .to_string(),
-                        kind: FieldKind::Text,
-                        reason: false,
-                        no_dictionary: false,
-                        part: None,
-                    },
-                    Field {
-                        key: TEXT.to_string(),
-                        label: "Translation".to_string(),
-                        instructions: "The line translated, and nothing else.".to_string(),
-                        kind: FieldKind::Text,
-                        reason: false,
-                        no_dictionary: false,
-                        part: None,
-                    },
-                ],
-            },
-            reason: false,
-            no_dictionary: false,
-            part: None,
-        }],
-    }
-}
-
-/// A line's words on one line, its spaces evened out.
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    numbered::schema(
+        (
+            "Translated lines",
+            "Every numbered line of the text, translated: one entry per line, in the same order.",
+        ),
+        ("Translation", "The line translated, and nothing else."),
+    )
 }
 
 /// Every timed line of a transcript, or of a translated transcript, as the researcher left it
@@ -162,7 +122,7 @@ pub fn units(lines: &[Segment], range: Range<usize>) -> String {
             let apart = apart(&lines[i - 1], line);
             out.push_str(if apart { "\n\n" } else { "\n" });
         }
-        out.push_str(&format!("[{}] {}", i + 1, line.text));
+        out.push_str(&numbered::unit(i + 1, &line.text));
     }
     out
 }
@@ -197,16 +157,6 @@ pub fn text(lines: &[Segment]) -> String {
         .join("\n\n")
 }
 
-/// A line's number as the model gave it, brackets and spaces allowed.
-fn number(raw: &str) -> Option<usize> {
-    raw.trim()
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .trim()
-        .parse()
-        .ok()
-}
-
 /// The passage's lines translated: each line's time and speaker, the model's translation of it.
 /// Refused, with the reason, unless the answer gives back every number sent, each once, no
 /// other, and none empty: the engine asks again, and a passage that never comes back whole
@@ -216,57 +166,13 @@ pub fn read(
     lines: &[Segment],
     range: Range<usize>,
 ) -> Result<Vec<Segment>, String> {
-    let entries = answers
-        .iter()
-        .find(|a| a.key == LINES)
-        .map(|a| a.value.entries())
-        .ok_or_else(|| "the answer has no translated lines".to_string())?;
-    let mut translated: Vec<Option<String>> = vec![None; range.len()];
-    for entry in entries {
-        let field = |key: &str| {
-            entry
-                .iter()
-                .find(|a| a.key == key)
-                .map(|a| a.value.joined())
-                .unwrap_or_default()
-        };
-        let raw = field(ID);
-        let at = number(&raw)
-            .filter(|n| range.contains(&n.wrapping_sub(1)))
-            .map(|n| n - 1 - range.start)
-            .ok_or_else(|| {
-                format!(
-                    "the answer gives a line \"{}\" that was not sent",
-                    raw.trim()
-                )
-            })?;
-        let text = one_line(&field(TEXT));
-        if text.is_empty() {
-            return Err(format!("line {} came back empty", at + range.start + 1));
-        }
-        if translated[at].replace(text).is_some() {
-            return Err(format!("line {} came back twice", at + range.start + 1));
-        }
-    }
-    let missing: Vec<String> = translated
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| t.is_none())
-        .map(|(i, _)| (i + range.start + 1).to_string())
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!(
-            "{} of {} lines did not come back translated: {}",
-            missing.len(),
-            range.len(),
-            missing.join(", ")
-        ));
-    }
+    let sent = range.start + 1..range.end + 1;
+    let translated = numbered::read(answers, sent, "translated", true)?;
     Ok(lines[range]
         .iter()
         .zip(translated)
         .map(|(line, text)| Segment {
-            text: text.unwrap_or_default(),
+            text,
             ..line.clone()
         })
         .collect())

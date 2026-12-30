@@ -400,7 +400,7 @@ export const settings = {
 	hideRelease: 'Hide until the next version',
 	storageTitle: 'Stored answers',
 	storageHint:
-		'Kalamu keeps every answer a model gave, so a page asked for again with the same settings costs nothing. Clearing removes the answers kept from jobs you deleted, to free space on the disk; asking for one of those pages again would be paid for again.',
+		'Kalamu keeps every answer a model gave, so asking for the same thing again costs nothing. Clearing removes the answers no job holds, to free space on the disk: those of jobs you deleted, and those your projects asked for outside a job (a synthesis, the preparation of an interview, an answer from the passages found). Asking for one of them again would be paid for again.',
 	clearUnused: 'Clear unused results',
 	clearUnusedBusy: 'Available once no job is running.',
 	clearUnusedOk: 'Clear',
@@ -412,14 +412,14 @@ export const settings = {
 	setAside: (path: string) =>
 		`Your settings could not be read, so Kalamu started with its defaults. The old file is kept as ${path}.`,
 	/** Clear unused results, when counting found none: said without asking. */
-	clearUnusedNothing: 'Nothing to remove: every stored answer belongs to a job you kept.',
+	clearUnusedNothing: 'Nothing to remove: every stored answer is held by a job.',
 	/** Clear unused results, asked once counted. */
 	clearUnusedAsk: (count: number, answers: string, bytes: number) =>
-		`Remove ${answers} ${count === 1 ? 'answer' : 'answers'} kept from deleted jobs (${
+		`Remove ${answers} ${count === 1 ? 'answer' : 'answers'} no job holds, the syntheses and answers of your projects included (${
 			bytes < 1e6
 				? 'less than 1 MB'
 				: `about ${bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`}`
-		})? Asking for the same pages again would be paid for again.`
+		})? Asking for the same thing again would be paid for again.`
 };
 
 export const spending = {

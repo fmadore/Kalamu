@@ -136,9 +136,7 @@ pub async fn export_references(
         let job = state.engine.job(job_id)?;
         let documents = bibliographies::read(&state.engine, &job, setup_id, None)?;
         let schema = job
-            .setups
-            .iter()
-            .find(|setup| setup.id == setup_id)
+            .setup(setup_id)
             .and_then(|setup| setup.prompt.schema.as_ref())
             .filter(|schema| records::is_records(schema))
             .ok_or(EngineError::Reference(ReferenceEditError::NotABibliography))?;

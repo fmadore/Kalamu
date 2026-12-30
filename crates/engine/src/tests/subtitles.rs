@@ -7,7 +7,7 @@
 use std::sync::atomic::AtomicBool;
 
 use kalamu_core::{
-    Correction, JobSettings, LanguageChoice, LanguageCode, PieceRef, Segment, aligned,
+    Correction, JobSettings, LanguageChoice, LanguageCode, PieceRef, Segment, aligned, numbered,
 };
 
 use super::*;
@@ -83,14 +83,14 @@ impl Provider for Translator {
                 false => format!("EN: {said}"),
             })
         };
-        let fields = if schema.fields[0].key == aligned::LINES {
+        let fields = if schema.fields[0].key == numbered::LINES {
             let mut entries: Vec<Vec<FieldAnswer>> = read
                 .lines()
                 .filter_map(|line| {
                     let (number, said) = line.strip_prefix('[')?.split_once("] ")?;
                     Some(vec![
-                        answer(aligned::ID, FieldValue::Text(number.into())),
-                        answer(aligned::TEXT, put(said)),
+                        answer(numbered::ID, FieldValue::Text(number.into())),
+                        answer(numbered::TEXT, put(said)),
                     ])
                 })
                 .collect();
@@ -101,7 +101,7 @@ impl Provider for Translator {
             if broken {
                 entries.pop();
             }
-            vec![answer(aligned::LINES, FieldValue::Entries(entries))]
+            vec![answer(numbered::LINES, FieldValue::Entries(entries))]
         } else {
             vec![answer("text", put(read.trim()))]
         };

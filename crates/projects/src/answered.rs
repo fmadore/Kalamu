@@ -15,7 +15,7 @@
 //! twice and never by a preset's name: any analysis with a choice is offered. Nothing here calls
 //! a model or changes a result.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use kalamu_core::TEXT_TASKS;
 use kalamu_core::analysis::cited::Evidence;
@@ -209,8 +209,8 @@ impl Projects {
         for link in links {
             tied.entry(link.job_id).or_default().push(link);
         }
-        // Each group with the set-up that heads it.
-        let mut out: Vec<(ChoiceAnswers, &Setup)> = Vec::new();
+        // Each group with the set-up that heads it, and the documents it holds an answer of.
+        let mut out: Vec<(ChoiceAnswers, &Setup, HashSet<DocumentId>)> = Vec::new();
         for LoadedJob { job, reading, .. } in jobs {
             let Some(reading) = reading else {
                 continue;
@@ -258,19 +258,17 @@ impl Projects {
                         continue;
                     }
                     // Asked alike before? The older answers fill in what the newer left.
-                    if let Some((group, _)) = out
+                    if let Some((group, _, answered)) = out
                         .iter_mut()
-                        .find(|(g, head)| alike(head, setup) && g.field.key == field.key)
+                        .find(|(g, head, _)| alike(head, setup) && g.field.key == field.key)
                     {
                         // Jobs come newest first: this one is the oldest yet.
                         group.first_asked = job.created_at;
-                        for answer in answers {
-                            if !group.answers.iter().any(|a| a.document == answer.document) {
-                                group.answers.push(answer);
-                            }
-                        }
+                        let left = answers.into_iter().filter(|a| answered.insert(a.document));
+                        group.answers.extend(left);
                         continue;
                     }
+                    let answered = answers.iter().map(|a| a.document).collect();
                     out.push((
                         ChoiceAnswers {
                             job_id: job.id,
@@ -289,11 +287,12 @@ impl Projects {
                             read_again: Vec::new(),
                         },
                         setup,
+                        answered,
                     ));
                 }
             }
         }
-        let mut out: Vec<ChoiceAnswers> = out.into_iter().map(|(g, _)| g).collect();
+        let mut out: Vec<ChoiceAnswers> = out.into_iter().map(|(g, ..)| g).collect();
         self.fill_unread(project, &mut out, loaded, links)?;
         Ok(out)
     }
@@ -324,38 +323,45 @@ impl Projects {
             .filter(|t| matches!(t.text, TextOf::Result { .. } | TextOf::Own(_)))
             .map(|t| (t.document, t.text))
             .collect();
+        let asked = groups.iter().filter(|g| g.question.is_some());
+        let by = asked.flat_map(|g| &g.answers).map(|a| a.job_id).collect();
+        let read = read_by(&by, loaded, links);
         for group in groups.iter_mut().filter(|g| g.question.is_some()) {
-            group.unread = documents
-                .iter()
-                .copied()
-                .filter(|d| now.contains_key(d))
-                .filter(|d| !group.answers.iter().any(|a| a.document == *d))
-                .collect();
-            group.read_again = group
-                .answers
-                .iter()
-                .filter(|a| {
-                    now.get(&a.document)
-                        .is_some_and(|text| read_again(text, read_by(a, loaded, links), loaded))
-                })
-                .map(|a| a.document)
-                .collect();
+            let answered: HashSet<DocumentId> = group.answers.iter().map(|a| a.document).collect();
+            let without = documents.iter().filter(|d| !answered.contains(d));
+            group.unread = without.filter(|d| now.contains_key(d)).copied().collect();
+            let again = group.answers.iter().filter(|a| {
+                let read = read.get(&(a.job_id, a.document)).copied();
+                now.get(&a.document)
+                    .is_some_and(|text| read_again(text, read, loaded))
+            });
+            group.read_again = again.map(|a| a.document).collect();
         }
         Ok(())
     }
 }
 
-/// The text an answer read: the source of its analysis the document is tied to.
+/// The text each document was read in by these analyses: the source of the analysis it is tied
+/// to, the first when several are.
 fn read_by<'a>(
-    answer: &DocumentAnswer,
+    analyses: &HashSet<JobId>,
     loaded: &'a LoadedJobs,
     links: &[DocumentLink],
-) -> Option<&'a SourceFile> {
-    let link = links
-        .iter()
-        .find(|l| l.job_id == answer.job_id && l.document_id == answer.document)?;
-    let read = loaded.get(&answer.job_id)?;
-    read.job.sources.iter().find(|s| s.id == link.source_id)
+) -> HashMap<(JobId, DocumentId), &'a SourceFile> {
+    let of = |job: &JobId| Some((*job, loaded.get(job)?.job.sources_by_id()));
+    let sources: HashMap<JobId, HashMap<SourceId, &SourceFile>> =
+        analyses.iter().filter_map(of).collect();
+    let mut read = HashMap::new();
+    for link in links {
+        let source = sources
+            .get(&link.job_id)
+            .and_then(|s| s.get(&link.source_id));
+        if let Some(source) = source {
+            read.entry((link.job_id, link.document_id))
+                .or_insert(*source);
+        }
+    }
+    read
 }
 
 /// Whether a document's text now is another than the one its answer read: a text frozen from

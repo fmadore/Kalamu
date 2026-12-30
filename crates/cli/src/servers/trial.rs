@@ -59,20 +59,19 @@ pub(super) async fn try_each(
 
 pub(super) fn say_trial(model: &str, trial: &ModelTrial, out: Out) {
     // What the server or the model said, which may run over several lines.
-    let on_one_line = |words: &str| words.split_whitespace().collect::<Vec<_>>().join(" ");
     let human = match (&trial.failure, &trial.words) {
         (Some(code), words) => format!(
             "  {model}: did not answer ({code}{})",
             words
                 .as_deref()
-                .map_or_else(String::new, |w| format!(": {}", on_one_line(w)))
+                .map_or_else(String::new, |w| format!(": {}", one_line(w)))
         ),
         (None, _) => {
             let reasons: Vec<String> = trial
                 .reasons
                 .iter()
                 .map(|r| match &r.words {
-                    Some(w) => format!("{}: {}", r.code, on_one_line(w)),
+                    Some(w) => format!("{}: {}", r.code, one_line(w)),
                     None => r.code.clone(),
                 })
                 .collect();

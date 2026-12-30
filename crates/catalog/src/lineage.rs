@@ -35,6 +35,11 @@ impl Catalog {
         })
     }
 
+    /// A model by its name; its id when the catalogue does not list it.
+    pub fn model_name<'a>(&'a self, provider: &ProviderId, id: &'a str) -> &'a str {
+        self.model(provider, id).map_or(id, |m| m.name.as_str())
+    }
+
     /// The id to send for a model: its id now when `id` is one the catalogue once gave it, else
     /// `id` as it is (a model the catalogue does not list is left to its provider).
     pub fn canonical_id<'a>(&'a self, provider: &ProviderId, id: &'a str) -> &'a str {
@@ -296,6 +301,17 @@ mod tests {
             catalog.canonical_id(&id("mistral"), "something-new"),
             "something-new"
         );
+        // Both are named to a reader as the catalogue names them, by their id when it does not.
+        assert_eq!(
+            catalog.model_name(&id("mistral"), old),
+            "DeepSeek V4.1 Flash"
+        );
+        assert_eq!(
+            catalog.model_name(&id("mistral"), "something-new"),
+            "something-new"
+        );
+        assert_eq!(catalog.provider_name(&id("mistral")), "Mistral");
+        assert_eq!(catalog.provider_name(&id("own-gone")), "own-gone");
     }
 
     #[test]

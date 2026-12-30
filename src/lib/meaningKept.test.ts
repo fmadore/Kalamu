@@ -12,6 +12,7 @@ const answer: ProjectAnswer = {
 	sentences: [],
 	unchecked: [],
 	left_out: 0,
+	written_by: { provider: 'gemini', model: 'gemini-helium', written_at: 0 },
 	cost_usd: null,
 	cached: false
 };

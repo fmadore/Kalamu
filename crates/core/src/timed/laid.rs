@@ -387,7 +387,7 @@ fn runs(
         out.push(Run {
             place,
             speaker: speaker.map(str::to_string),
-            text: said.split_whitespace().collect::<Vec<_>>().join(" "),
+            text: crate::one_line(said),
         });
     }
     out

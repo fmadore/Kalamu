@@ -352,7 +352,7 @@ impl<'a> SetupPriced<'a> {
             0
         };
         let pages = read.pages.saturating_sub(cached);
-        self.job.catalog.estimate_records_with(
+        self.job.catalog.estimate_records(
             model,
             pages,
             read.image_pages.min(pages),

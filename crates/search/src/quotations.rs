@@ -488,7 +488,7 @@ fn places(texts: &Texts, stretches: &[&Looked], cited: &str) -> Vec<QuotedPassag
 
 fn quoted_passage(
     texts: &Texts,
-    document: usize,
+    at: usize,
     stretches: &[&Looked],
     hits: &[Option<Hit>],
 ) -> Option<QuotedPassage> {
@@ -550,8 +550,7 @@ fn quoted_passage(
     let start = (start + part_len).saturating_sub(own_len);
     let (nth, at_ms) = placed(passage, part, &said, start);
     let text = shown(&part.text);
-    let document = &texts.documents[document];
-    let at = texts.documents.iter().position(|d| d.id == document.id)?;
+    let document = &texts.documents[at];
     Some(QuotedPassage {
         document_id: document.id,
         title: document.title.clone(),

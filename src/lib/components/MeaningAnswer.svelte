@@ -12,6 +12,7 @@
 	import AskStatus from './AskStatus.svelte';
 	import Icon from './Icon.svelte';
 	import ModelPickers from './ModelPickers.svelte';
+	import WrittenBy from './WrittenBy.svelte';
 	import type { AnswerAsk } from '#lib/bindings/AnswerAsk.js';
 	import type { AnswerEstimate } from '#lib/bindings/AnswerEstimate.js';
 	import type { AnswerPassage } from '#lib/bindings/AnswerPassage.js';
@@ -20,7 +21,7 @@
 	import type { SearchId } from '#lib/bindings/SearchId.js';
 	import { askConsent } from '#lib/dialogs.js';
 	import { modelNameOf } from '#lib/catalogText.js';
-	import { describeError, isAppError } from '#lib/errors.js';
+	import { describeError, wasStopped } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningFind } from '#lib/meaning.js';
 	import { ModelChoice, readSetup } from '#lib/modelAsk.svelte.js';
@@ -116,7 +117,7 @@
 			said = t.ready;
 		} catch (e) {
 			stage = 'ask';
-			if (isAppError(e) && e.id === 'provider.interrupted') {
+			if (wasStopped(e)) {
 				stopped = true;
 				said = t.stopped;
 			} else {
@@ -233,6 +234,7 @@
 				</p>
 			</div>
 			<p class="muted caption">{t.note(answer.passages.length)}</p>
+			<WrittenBy by={answer.written_by} />
 
 			{#if answer.outcome === 'model_said_no'}
 				<div class="none" data-testid="answer-outcome">
@@ -272,7 +274,7 @@
 				<div class="unchecked" role="note">
 					<p class="strong">{t.unchecked}</p>
 					<p>{t.uncheckedNote}</p>
-					<ul>
+					<ul class="bulleted">
 						{#each answer.unchecked as u, i (i)}<li class="own-direction">{u}</li>{/each}
 					</ul>
 				</div>
@@ -321,17 +323,10 @@
 		gap: var(--space-1);
 		justify-items: start;
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	h4 {
 		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
-	}
-	p {
-		margin: 0;
 	}
 	.caption {
 		max-width: 44rem;
@@ -354,9 +349,6 @@
 	.passages {
 		display: grid;
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.sentence {
 		color: var(--text-bright);
@@ -368,8 +360,6 @@
 		display: grid;
 		gap: 1px;
 		margin: var(--space-1) 0 0;
-		padding: 0;
-		list-style: none;
 	}
 	.quote,
 	.passage {
@@ -425,10 +415,6 @@
 		background: var(--warn-wash);
 		color: var(--warn-text);
 		font-size: var(--type-sm);
-	}
-	.unchecked ul {
-		margin: 0;
-		padding-left: 1.1rem;
 	}
 	.strong {
 		font-weight: 600;

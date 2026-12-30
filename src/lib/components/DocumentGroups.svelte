@@ -35,7 +35,7 @@
 		<div class="memberships">
 			{#each project.collections as c (c.id)}
 				{const member = $derived(collections.includes(c.id))}
-				<label class="member">
+				<label class="inline">
 					<input type="checkbox" checked={member} onchange={() => oncollection(c.id, member)} />
 					{c.name}
 				</label>
@@ -78,8 +78,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin: 0 0 var(--space-3);
-		padding: 0;
-		list-style: none;
 	}
 	.untag {
 		display: inline-flex;
@@ -96,11 +94,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-4);
-	}
-	.member {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
 	}
 </style>

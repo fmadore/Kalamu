@@ -62,10 +62,10 @@ impl Engine {
         doc_title: Option<&str>,
         labels: &BTreeMap<(String, String), String>,
     ) -> Result<Exchanged, EngineError> {
-        let Some(setup) = job.setups.iter().find(|s| s.id == setup_id) else {
+        let Some(setup) = job.setup(setup_id) else {
             return Ok(Err(QdaLeftOutWhy::NoAnswer));
         };
-        let Some(source) = job.sources.iter().find(|s| s.id == source_id) else {
+        let Some(source) = job.source(source_id) else {
             return Ok(Err(QdaLeftOutWhy::NoAnswer));
         };
         let fields: &[Field] = setup
@@ -73,12 +73,8 @@ impl Engine {
             .schema
             .as_ref()
             .map_or(&[], |s| s.fields.as_slice());
-        let model = self
-            .current_catalog()
-            .models
-            .iter()
-            .find(|m| m.provider == setup.provider && m.id == setup.model)
-            .map_or_else(|| setup.model.clone(), |m| m.name.clone());
+        let catalog = self.current_catalog();
+        let model = catalog.model_name(&setup.provider, &setup.model);
         let preset = setup.prompt.preset_name.trim();
         let analysis = format!("Kalamu: {preset}");
         let pieces = self.store.source_pieces(job.id, setup_id, source_id)?;
@@ -109,7 +105,7 @@ impl Engine {
             &answers,
             Proposed {
                 analysis: &analysis,
-                model: &model,
+                model,
                 checked,
             },
             labels,
@@ -193,7 +189,7 @@ impl Engine {
                 source_id,
             } => {
                 let job = self.job_read(read, *job_id)?;
-                let Some(source) = job.sources.iter().find(|s| s.id == *source_id) else {
+                let Some(source) = job.source(*source_id) else {
                     return Ok(Err(QdaLeftOutWhy::NoText));
                 };
                 let about = format!(

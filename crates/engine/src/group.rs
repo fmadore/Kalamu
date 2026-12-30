@@ -20,8 +20,9 @@ use kalamu_core::{
 };
 use kalamu_media::OpenSource;
 
-use crate::piece::{Called, Input, Outcome, finish, preview};
+use crate::piece::{Answer, Called, Input, Outcome, finish, preview};
 use crate::plan::Work;
+use crate::served::AskedOf;
 use crate::{Engine, EngineError};
 
 /// Words a page of each kind is expected to take in the answer, in tokens: a dense page (a
@@ -208,14 +209,8 @@ impl Engine {
         for (mut state, key) in items {
             // Kept under a key of its own when a cut-off answer, or another model's, is read
             // again ([`crate::served`]).
-            let (key, cached) = self.served(
-                job.task,
-                step.provider,
-                step.model,
-                setup.options.reasoning.as_deref(),
-                &key,
-                self.digest_of(job.id, step.provider, step.model).as_deref(),
-            )?;
+            let of = AskedOf::step(job.task, step, &setup.options);
+            let (key, cached) = self.served_in(job.id, of, &key)?;
             state.cache_key = Some(key.0.clone());
             if let Some(cached) = cached {
                 outcomes.push(self.take_cached(state, &cached)?);
@@ -299,11 +294,12 @@ impl Engine {
             )
             .await?;
         match called {
-            Called::Answer {
-                output,
-                mut sent,
-                duration_ms,
-            } => {
+            Called::Answer(answer) => {
+                let Answer {
+                    output,
+                    mut sent,
+                    duration_ms,
+                } = *answer;
                 sent.push(RequestSetting::new("pages", format!("{first}-{last}")));
                 let mut found = pages::split(&output.text, first, last);
                 // Cut off at the output limit: the last page found may be incomplete.
@@ -319,34 +315,32 @@ impl Engine {
                         continue;
                     };
                     // The call's usage, and so its cost, goes with the first page stored.
-                    let part = finish(
-                        job.task,
-                        ProcessOutput {
-                            text: text.clone(),
-                            usage: usage.take().unwrap_or_default(),
-                            model_version: output.model_version.clone(),
-                            detected_language: output.detected_language.clone(),
-                            ..ProcessOutput::default()
-                        },
-                    );
+                    let part = Answer {
+                        output: finish(
+                            job.task,
+                            ProcessOutput {
+                                text: text.clone(),
+                                usage: usage.take().unwrap_or_default(),
+                                model_version: output.model_version.clone(),
+                                detected_language: output.detected_language.clone(),
+                                ..ProcessOutput::default()
+                            },
+                        ),
+                        sent: sent.clone(),
+                        duration_ms,
+                    };
                     let paid = crate::spending::Paid {
                         job: state.job_id,
                         source: state.source_id,
                         kind: kalamu_core::SpendingKind::Piece,
                     };
-                    let cost = self.store_answer(
-                        &key,
-                        step,
-                        part.clone(),
-                        sent.clone(),
-                        duration_ms,
-                        paid,
-                    )?;
+                    let read_on = self.read_on(job.id, step.provider, step.model);
+                    let stored = self.store_answer(&key, step, part, read_on, paid)?;
                     state.attempts = lead.attempts;
                     state.status = PieceStatus::Done;
                     state.clear_error();
-                    self.save(&mut state, Some(preview(&part.text)))?;
-                    self.add_cost(job.id, &spent, cost);
+                    self.save(&mut state, Some(preview(&stored.output.text)))?;
+                    self.add_cost(job.id, &spent, stored.cost_usd);
                     outcomes.push(Outcome::Finished);
                 }
                 // No page could be kept (the marks out of order, or the answer cut off after

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Catalog } from './bindings/Catalog.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
-import type { PassageEstimate } from './bindings/PassageEstimate.js';
+import type { AskEstimate } from './bindings/AskEstimate.js';
 import type { Settings } from './bindings/Settings.js';
 import type { TaskChoicesAsk } from './bindings/TaskChoicesAsk.js';
 import type { TaskRules } from './bindings/TaskRules.js';
@@ -229,7 +229,7 @@ const answered = (id: string, answer: string): Answer => ({
 	answer,
 	error: null
 });
-const estimate: PassageEstimate = { usd: 0.01, offline: false, cached: false };
+const estimate: AskEstimate = { usd: 0.01, offline: false, cached: false };
 
 describe('a request to a model from the review', () => {
 	it('says what it would cost while it is asked, and why it would be refused', async () => {
@@ -247,7 +247,7 @@ describe('a request to a model from the review', () => {
 
 	it('forgets an estimate that comes after the choice changed', async () => {
 		const { r } = request();
-		let answer: (e: PassageEstimate) => void = () => undefined;
+		let answer: (e: AskEstimate) => void = () => undefined;
 		const forget = r.estimateWith(() => new Promise((resolve) => (answer = resolve)));
 		forget?.();
 		answer(estimate);

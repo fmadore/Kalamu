@@ -3,12 +3,14 @@
 //! outside Kalamu, each value with where it came from. Supplied by the researcher only: no
 //! model reads or writes it, and no result changes it.
 
+use std::collections::HashSet;
+
 use kalamu_core::provenance::{ProvenanceDescribed, ProvenanceDocument};
 use kalamu_core::reference::{Name, year_in};
 use kalamu_core::{
-    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, JobId,
-    Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments, SourceId,
-    StoreError, Table, Timestamp, cleaned, same_tag, tag_name,
+    CollectionId, CsvCells, DescribedBy, DescriptionField, Document, DocumentId, DocumentLink,
+    JobId, Memberships, Project, ProjectError, ProjectId, SourceDescription, SourceDocuments,
+    SourceId, StoreError, Table, Timestamp, cleaned, same_tag, tag_name,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -154,6 +156,13 @@ impl SourceDocuments for Projects {
         self.kept()
     }
 
+    fn material(
+        &self,
+        project: ProjectId,
+    ) -> Result<(Vec<Document>, Vec<DocumentLink>), StoreError> {
+        Ok((self.store.documents(project)?, self.store.links(project)?))
+    }
+
     fn tie(
         &self,
         project: ProjectId,
@@ -216,11 +225,12 @@ impl Projects {
         project: ProjectId,
         documents: Option<&[DocumentId]>,
     ) -> Result<Vec<(JobId, SourceId)>, ProjectError> {
+        let documents: Option<HashSet<&DocumentId>> = documents.map(|ids| ids.iter().collect());
         Ok(self
             .store
             .links(project)?
             .into_iter()
-            .filter(|l| documents.is_none_or(|ids| ids.contains(&l.document_id)))
+            .filter(|l| (documents.as_ref()).is_none_or(|ids| ids.contains(&l.document_id)))
             .map(|l| (l.job_id, l.source_id))
             .collect())
     }

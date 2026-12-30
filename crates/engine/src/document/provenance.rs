@@ -11,6 +11,7 @@ use kalamu_core::speakers::renamed_labels;
 use kalamu_core::{
     CutReason, InputKind, Job, PieceRef, PieceState, Provenance, Reach, RequestSetting,
     ServerRecord, Setup, SetupId, SourceFile, SourceId, StoredResult, Task, Timestamp, Usage,
+    WrittenBy,
 };
 
 use super::Read;
@@ -258,6 +259,18 @@ impl Engine {
             },
             Err(_) => ("cloud", None),
         }
+    }
+
+    /// The server that gave an answer asked from the review, as it stood then (`written_by`); as
+    /// it stands now for an answer that did not keep it, one made before Kalamu did.
+    pub(crate) fn server_then(
+        &self,
+        written_by: Option<&WrittenBy>,
+        provider: &kalamu_core::ProviderId,
+    ) -> Option<ServerRecord> {
+        written_by
+            .and_then(|w| w.server.clone())
+            .or_else(|| self.server_of(provider))
     }
 
     /// The server of the researcher's own a provider is, as it stands now, for provenance.

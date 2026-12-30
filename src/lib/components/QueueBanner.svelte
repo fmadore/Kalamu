@@ -80,7 +80,6 @@
 	}
 	p {
 		flex: 1 1 20rem;
-		margin: 0;
 		min-width: 0;
 	}
 	strong {

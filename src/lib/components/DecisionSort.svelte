@@ -425,13 +425,11 @@
 	}
 	.help,
 	.note {
-		margin: 0;
 		max-width: 60rem;
 		font-size: var(--type-sm);
 		color: var(--text-muted);
 	}
 	.counts {
-		margin: 0;
 		font-weight: 500;
 		color: var(--text-bright);
 		font-variant-numeric: tabular-nums;
@@ -455,8 +453,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
 	}
 	.check {
 		display: flex;

@@ -243,9 +243,6 @@
 		gap: var(--space-3);
 	}
 	.problems {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
@@ -253,9 +250,7 @@
 		font-size: var(--type-sm);
 	}
 	.plan {
-		margin: 0;
 		padding-left: 0;
-		list-style: none;
 		display: grid;
 		gap: var(--space-2);
 	}

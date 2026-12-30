@@ -18,7 +18,7 @@ import type { ComparisonReport } from './bindings/ComparisonReport.js';
 import type { Correction } from './bindings/Correction.js';
 import type { DownloadProgress } from './bindings/DownloadProgress.js';
 import type { PassageAsk } from './bindings/PassageAsk.js';
-import type { PassageEstimate } from './bindings/PassageEstimate.js';
+import type { AskEstimate } from './bindings/AskEstimate.js';
 import type { PassageProposal } from './bindings/PassageProposal.js';
 import type { ReadingEffect } from './bindings/ReadingEffect.js';
 import type { RegionAsk } from './bindings/RegionAsk.js';
@@ -393,7 +393,7 @@ export const api = {
 	addListed: (jobId: string, sourceId: string, index: number, key: string, items: string[]) =>
 		invoke<ListedAdded>('add_listed', { jobId, sourceId, index, key, items }),
 	/** What asking a model to correct a passage of the review would cost; refused as asking. */
-	passageEstimate: (ask: PassageAsk) => invoke<PassageEstimate>('passage_estimate', { ask }),
+	passageEstimate: (ask: PassageAsk) => invoke<AskEstimate>('passage_estimate', { ask }),
 	/** Asks a model to correct a passage, through the engine: its proposal, applied by nothing. */
 	askPassage: (ask: PassageAsk) => invoke<PassageProposal>('ask_passage', { ask }),
 	cancelPassage: (id: string) => invoke<void>('cancel_passage', { id }),
@@ -404,7 +404,7 @@ export const api = {
 	/** What reading a region of a page again would cost; refused as asking would be. The engine
 	 * cuts the region from the original to know whether it was read before. */
 	regionReadingEstimate: (ask: RegionAsk) =>
-		invoke<PassageEstimate>('region_reading_estimate', { ask }),
+		invoke<AskEstimate>('region_reading_estimate', { ask }),
 	/** Asks a model to read a region again, through the engine: its reading, applied by nothing. */
 	askRegionReading: (ask: RegionAsk) => invoke<RegionReading>('ask_region_reading', { ask }),
 	cancelRegionReading: (id: string) => invoke<void>('cancel_region_reading', { id }),

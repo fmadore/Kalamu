@@ -27,11 +27,12 @@ Deux entretiens nomment rarement un thème avec les mêmes mots. Réunissez *ter
 ## Une synthèse d’un thème
 
 **Synthétiser entre entretiens…** demande à un modèle de comparer ce que les entretiens disent d’un thème. Ce peut être un modèle en ligne, ou un
-modèle sur votre ordinateur. Vous voyez d’abord combien de passages seront envoyés, et le coût estimé.
+modèle sur votre ordinateur. Vous voyez d’abord combien de passages seront envoyés, et le coût estimé. **Ne plus attendre** renonce à une réponse
+trop lente : si elle arrive quand même, elle est gardée, et redemander ne coûte rien.
 
 Kalamu vérifie la réponse face aux passages. Il indique combien de phrases ne reposent sur aucune citation retrouvée, et laisse de côté les citations
 qu’il n’a pas pu vérifier. Cochez **Comparer les tensions et contre-exemples (contre-lecture)** pour faire chercher aussi les désaccords et les cas
-contraires.
+contraires. La dernière ligne dit quel modèle l’a écrite, et quand ; elle part avec ce que vous copiez.
 
 ## Préparer le prochain entretien
 

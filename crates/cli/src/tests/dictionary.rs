@@ -9,7 +9,7 @@
 use kalamu_core::{
     AnalysisSchema, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, Job,
     JobId, JobSettings, JobStore, OutputSettings, PieceRef, PieceState, PieceStatus, ProjectId,
-    ProjectStore, PromptSnapshot, Setup, SetupId, SetupOptions, SourceFile, StoredResult,
+    ProjectStore, PromptSnapshot, Reach, Setup, SetupId, SetupOptions, SourceFile, StoredResult,
 };
 use kalamu_dictionary::DictionaryView;
 
@@ -21,6 +21,7 @@ const LETTER: &str = "Amadou Diallo wrote to Fatou Sow from Kankan. Signed: A. D
 /// A company's service standing in for Gemini that answers a request for proposals with one
 /// group, the first two rows, counting its calls.
 struct Proposer {
+    id: &'static str,
     calls: AtomicU32,
 }
 
@@ -37,7 +38,15 @@ fn answer(key: &str, value: FieldValue) -> FieldAnswer {
 #[async_trait::async_trait]
 impl Provider for Proposer {
     fn id(&self) -> ProviderId {
-        ProviderId::new("gemini")
+        ProviderId::new(self.id)
+    }
+
+    fn reach(&self) -> Reach {
+        if self.id == "gemini" {
+            Reach::Cloud
+        } else {
+            Reach::ThisComputer
+        }
     }
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
@@ -76,17 +85,24 @@ impl Provider for Proposer {
 struct Set {
     f: Folder,
     proposer: Arc<Proposer>,
+    /// A model on this computer, as the catalogue lists it.
+    here: Arc<Proposer>,
 }
 
 impl Set {
     fn new() -> Self {
         let f = Folder::new();
         std::fs::write(f.dir.path().join("letter.txt"), LETTER).unwrap();
+        let proposer = |id| {
+            Arc::new(Proposer {
+                id,
+                calls: AtomicU32::new(0),
+            })
+        };
         Self {
             f,
-            proposer: Arc::new(Proposer {
-                calls: AtomicU32::new(0),
-            }),
+            proposer: proposer("gemini"),
+            here: proposer("local-llm"),
         }
     }
 
@@ -95,7 +111,7 @@ impl Set {
             self.f.data(),
             None,
             Wiring {
-                providers: Some(vec![self.proposer.clone()]),
+                providers: Some(vec![self.proposer.clone(), self.here.clone()]),
                 keys: Arc::new(CliKeys::given(&[("gemini", "k")])),
             },
         )
@@ -450,6 +466,32 @@ async fn the_same_names_in_two_fields_are_two_proposals_with_a_reference_each() 
         .map(|x| x.namespace.as_str())
         .collect();
     assert_eq!((proposals.len(), dismissed), (2, vec!["authors"]));
+}
+
+/// A long field of a project kept on this computer can be asked of a model on it, in as many
+/// requests as that model needs to read it: the job was refused, as a text too long. It waits
+/// here for its model, which this folder does not hold.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_field_is_asked_of_a_model_on_this_computer_in_several_requests() {
+    let s = Set::new();
+    let shell = s.shell();
+    let (p, letter) = s.letters(&shell);
+    let names: Vec<String> = (0..900)
+        .map(|n| format!("Moussa Ouédraogo of quarter {n} in the town of Ouahigouya"))
+        .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+    let source = projects.view(p).unwrap().documents[0]
+        .document
+        .source
+        .clone();
+    analysis(&shell, letter, &source, &names);
+    ok(&shell, &["keep", "letters"]);
+    let propose = ["dictionary", "letters", "propose", "--model", "gemma-4-e4b"];
+    assert_eq!(code(&shell, &propose), Code::Error);
+    let requests = dict(&shell).proposals(p).unwrap().requests;
+    assert_eq!((requests[0].groups, requests[0].answered), (6, 0));
+    assert_eq!(s.calls() + s.here.calls.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test(flavor = "multi_thread")]

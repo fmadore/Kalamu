@@ -332,6 +332,27 @@ fn the_map_places_one_point_per_document_the_same_each_time() {
 }
 
 #[test]
+fn the_map_says_why_each_document_it_leaves_out_is() {
+    let (f, docs) = map_fixture();
+    f.prepare();
+    // One corrected since it was prepared, one added since, one that nothing has read.
+    let corrected = f.document("Corrected", InputKind::Pdf);
+    let job = f.extraction(&corrected, &[MOSQUE]);
+    f.prepare();
+    let text = "A mosque was opened, says the corrected text.";
+    f.correct(&job, 0, 0, Some(text), false);
+    f.extraction(&f.document("Added later", InputKind::Pdf), &[MOSQUE]);
+    f.document("Not read", InputKind::Pdf);
+
+    let map = f
+        .search
+        .meaning_map(f.project, &space(), MAX_CHARS, &never)
+        .unwrap();
+    assert_eq!((map.documents, map.placed), (9, docs.len() as u32));
+    assert_eq!((map.changed, map.not_prepared, map.unread), (1, 1, 1));
+}
+
+#[test]
 fn too_few_documents_give_no_map_and_a_deleted_job_takes_its_vectors_away() {
     let (f, docs) = map_fixture();
     f.prepare();

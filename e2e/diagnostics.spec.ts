@@ -22,7 +22,7 @@ test('the diagnostics file lists what it holds, then is saved where chosen', asy
 	await expect(dialog).toContainText('What Kalamu wrote when it crashed');
 	// Each name and its size read on one line, under the file's description (#388: the size
 	// stood on a line of its own after a stray comma).
-	const lines = await dialog.locator('.files li > span:nth-child(2)').evaluateAll((spans) =>
+	const lines = await dialog.locator('.bulleted li > span:nth-child(2)').evaluateAll((spans) =>
 		spans.map((span) => {
 			const height = span.getBoundingClientRect().height;
 			const style = getComputedStyle(span);

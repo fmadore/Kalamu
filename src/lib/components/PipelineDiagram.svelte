@@ -184,8 +184,6 @@
 		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		gap: var(--space-5);
 		margin: var(--space-2) 0 0;
-		padding: 0;
-		list-style: none;
 	}
 
 	/* An analysis and a quick decision have three steps, and their table needs the room. */
@@ -231,15 +229,12 @@
 	}
 
 	.caption {
-		margin: 0;
-		font-size: var(--type-xs);
 		line-height: 1.4;
 		color: var(--text-secondary);
 		text-align: center;
 	}
 
 	.note {
-		margin: 0;
 		font-size: 0.75rem;
 		line-height: 1.4;
 		color: var(--text-muted);
@@ -247,7 +242,6 @@
 	}
 
 	.detail {
-		margin: 0;
 		overflow: hidden;
 		font-size: 0.75rem;
 		color: var(--text-muted);

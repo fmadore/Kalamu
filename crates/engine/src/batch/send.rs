@@ -16,6 +16,7 @@ use crate::gate::Told;
 use crate::in_flight::Reservation;
 use crate::piece::UNREACHABLE_IN_A_ROW;
 use crate::retry::{Retry, wait_unless_stopped};
+use crate::served::AskedOf;
 use crate::{Engine, EngineError, source_stem};
 
 impl Engine {
@@ -64,15 +65,7 @@ impl Engine {
     ) -> Result<ToGather, EngineError> {
         // Kept under a key of its own when a cut-off answer is read again ([`crate::served`]):
         // the batch's answer is stored under the piece's key.
-        let (key, cached) = self.served(
-            job.task,
-            &setup.provider,
-            &setup.model,
-            setup.options.reasoning.as_deref(),
-            key,
-            self.digest_of(job.id, &setup.provider, &setup.model)
-                .as_deref(),
-        )?;
+        let (key, cached) = self.served_in(job.id, AskedOf::setup(job.task, setup), key)?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
             self.take_cached(state, &cached)?;

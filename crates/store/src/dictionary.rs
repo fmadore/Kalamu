@@ -9,7 +9,7 @@ use kalamu_core::{
 };
 use rusqlite::params;
 
-use super::{Cached, SqliteStore, corrupt, db, to_json};
+use super::{Cached, SqliteStore, corrupt, db, json_rows, to_json};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE dictionary_entries (
@@ -91,6 +91,27 @@ where
     T::Err: std::fmt::Display,
 {
     s.parse::<T>().map_err(corrupt)
+}
+
+/// The texts each request sent, by the SHA-256 of each, with the project they were written of.
+pub(crate) fn texts(store: &SqliteStore) -> Result<Vec<(ProjectId, String)>, StoreError> {
+    let conn = store.conn();
+    let mut stmt = conn
+        .prepare(
+            "SELECT r.project_id, json_extract(g.value, '$.sha256')
+             FROM dictionary_requests r, json_each(r.data, '$.groups') g
+             WHERE json_extract(g.value, '$.sha256') IS NOT NULL
+             ORDER BY r.created_at, r.rowid",
+        )
+        .map_err(db)?;
+    let rows = stmt
+        .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))
+        .map_err(db)?;
+    rows.map(|row| {
+        let (project, sha256) = row.map_err(db)?;
+        Ok((parse(&project)?, sha256))
+    })
+    .collect()
 }
 
 impl DictionaryStore for SqliteStore {
@@ -234,21 +255,12 @@ impl DictionaryStore for SqliteStore {
     }
 
     fn requests(&self, project: ProjectId) -> Result<Vec<ProposalRequest>, StoreError> {
-        let conn = self.conn();
-        let mut stmt = conn
-            .prepare(
-                "SELECT data FROM dictionary_requests WHERE project_id = ?1
-                 ORDER BY created_at, rowid",
-            )
-            .map_err(db)?;
-        let rows = stmt
-            .query_map([project.to_string()], |row| row.get::<_, String>(0))
-            .map_err(db)?;
-        let mut requests = Vec::new();
-        for row in rows {
-            requests.push(serde_json::from_str(&row.map_err(db)?).map_err(corrupt)?);
-        }
-        Ok(requests)
+        json_rows(
+            &self.conn(),
+            "SELECT data FROM dictionary_requests WHERE project_id = ?1
+             ORDER BY created_at, rowid",
+            [project.to_string()],
+        )
     }
 
     fn delete_request(&self, id: &str) -> Result<(), StoreError> {

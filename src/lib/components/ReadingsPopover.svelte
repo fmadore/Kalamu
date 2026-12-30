@@ -297,9 +297,6 @@
 		background: var(--wash);
 	}
 	.options {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-control);
 		/* Where the pane is too short for every reading, they scroll here, the head and the

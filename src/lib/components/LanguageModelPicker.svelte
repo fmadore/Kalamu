@@ -74,17 +74,16 @@
 	bind:open
 	label={m.settings.findLanguageModel}
 	placeholder={m.settings.findLanguageModel}
-	items="button"
 	width="34rem"
 	clipX
 	reveal
 	onenter={takeFirst}
 >
 	{#if disabled}
-		<p class="muted note">{m.settings.oneDownload}</p>
+		<p class="muted caption">{m.settings.oneDownload}</p>
 	{/if}
 	{#if found.length === 0}
-		<p class="muted note">{m.settings.noLanguageModelFound}</p>
+		<p class="muted caption">{m.settings.noLanguageModelFound}</p>
 	{:else}
 		{#each groups as [ramGb, tierItems] (ramGb)}
 			<div class="tier">
@@ -92,7 +91,7 @@
 				<ul>
 					{#each tierItems as item (item.id)}
 						<li>
-							<button {disabled} onclick={() => pick(item.id)}>
+							<button class="find-item" {disabled} onclick={() => pick(item.id)}>
 								<span class="main">
 									<span class="top">
 										<span class="name">{item.name}</span>
@@ -125,37 +124,6 @@
 		font-weight: 600;
 		color: var(--text-muted);
 	}
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	button {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: 0;
-		background: none;
-		cursor: pointer;
-		color: var(--text-body);
-		font-size: var(--type-sm);
-		text-align: left;
-	}
-	button:hover:not(:disabled) {
-		background: var(--wash);
-		color: var(--text-bright);
-	}
-	button:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-		color: var(--text-bright);
-	}
-	button:disabled {
-		color: var(--text-muted);
-		cursor: default;
-	}
 	.main {
 		flex: 1;
 		min-width: 0;
@@ -179,9 +147,5 @@
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 		white-space: nowrap;
-	}
-	.note {
-		margin: var(--space-2) var(--space-3);
-		font-size: var(--type-xs);
 	}
 </style>

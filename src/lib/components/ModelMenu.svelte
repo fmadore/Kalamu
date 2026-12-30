@@ -353,7 +353,6 @@
 	.popup {
 		position: fixed;
 		inset: auto;
-		margin: 0;
 		padding: 0;
 		border: 0;
 		border-radius: var(--radius-card);
@@ -401,7 +400,6 @@
 		padding: var(--space-1);
 	}
 	.none {
-		margin: 0;
 		padding: var(--space-3);
 		font-size: var(--type-sm);
 		color: var(--text-muted);

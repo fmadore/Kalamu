@@ -96,6 +96,11 @@ impl FakeEmbedder {
         lock(&self.failures).extend(errors);
     }
 
+    /// How many of those errors are still to be answered.
+    pub fn failures_left(&self) -> usize {
+        lock(&self.failures).len()
+    }
+
     /// Runs `hook` after each successful call, with its number from 1.
     pub fn after_call(&self, hook: impl Fn(usize) + Send + Sync + 'static) {
         *lock(&self.after_call) = Some(Arc::new(hook));

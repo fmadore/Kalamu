@@ -70,7 +70,7 @@ async function readProjectsAgain(): Promise<void> {
  * are asked about first, as leaving a screen does; once left, what runs, or the app quits. */
 function onCloseRequested(work: AtWork) {
 	leaveThen(() => {
-		if (work.jobs || work.preparing.length > 0) app.closeRequested = work;
+		if (work.jobs || work.preparing.length > 0 || work.answers > 0) app.closeRequested = work;
 		else
 			void api
 				.quitApp()

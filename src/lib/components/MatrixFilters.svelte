@@ -153,7 +153,4 @@
 		white-space: normal;
 		text-align: start;
 	}
-	.hint {
-		margin: 0;
-	}
 </style>

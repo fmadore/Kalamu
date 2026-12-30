@@ -30,14 +30,3 @@
 		</button>
 	</div>
 {/if}
-
-<style>
-	.more-rows {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--type-sm);
-	}
-</style>

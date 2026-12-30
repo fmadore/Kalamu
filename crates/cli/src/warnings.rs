@@ -51,9 +51,9 @@ pub(crate) fn of_job(engine: &Engine, job: &Job, out: Out) -> Result<Vec<Said>, 
 }
 
 fn said(job: &Job, warning: &PieceWarning) -> Said {
-    let source = job.sources.iter().find(|s| s.id == warning.source_id);
+    let source = job.source(warning.source_id);
     let file = source.map_or("?", |s| s.file_name.as_str());
-    let setup = job.setups.iter().find(|s| s.id == warning.setup_id);
+    let setup = job.setup(warning.setup_id);
     let setup = setup.map_or("?", |s| s.label.as_str());
     let piece = warning.piece.label();
     let message = words(warning);

@@ -60,6 +60,7 @@ mod project_call;
 mod qda;
 mod realign;
 mod record;
+mod recorded;
 mod recording;
 mod reference;
 mod references;
@@ -77,6 +78,7 @@ mod sent;
 mod served;
 mod setup;
 mod sides;
+mod single;
 mod snapshot;
 mod spending;
 mod starts;
@@ -101,7 +103,6 @@ use kalamu_media::{Ffmpeg, OpenSource, Playback};
 use kalamu_prompts::PromptLibrary;
 use tokio::sync::broadcast;
 
-pub use asked::PassageEstimate;
 pub use batched::AtOnce;
 pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
@@ -127,6 +128,7 @@ pub use imported::{
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};
+pub use kept::{ReadFrom, SharedDocument};
 pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
 pub use meaning::{
@@ -149,6 +151,7 @@ pub use scores::{
     PageComparison, SamePages, SetupScore, SourceScores, TaskScores,
 };
 pub use setup::{ImageDocument, NewJob};
+pub use single::AskEstimate;
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;
 pub use starts::{
@@ -272,8 +275,8 @@ pub struct Engine {
     pub(crate) gates: Mutex<gate::Gates>,
     /// What may be spent and what is being spent ([`spending::Spending`]).
     pub(crate) spending: spending::Spending,
-    /// The call under way for each project call's cache key ([`project_call`]).
-    pub(crate) project_calls: project_call::InFlightCalls,
+    /// The calls made outside a job's run, now ([`single::SingleCalls`]).
+    pub(crate) single: single::SingleCalls,
 }
 
 impl Engine {
@@ -307,7 +310,7 @@ impl Engine {
             waiting: asked::WaitingCalls::default(),
             gates: Mutex::default(),
             spending: spending::Spending::default(),
-            project_calls: Mutex::default(),
+            single: single::SingleCalls::default(),
         })
     }
 

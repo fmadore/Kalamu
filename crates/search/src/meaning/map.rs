@@ -12,7 +12,9 @@
 
 use std::collections::HashMap;
 
-use kalamu_core::{DocumentId, EmbeddingSpace, Memberships, ProjectId};
+use kalamu_core::{
+    Document, DocumentId, EmbeddingSpace, JobId, Memberships, ProjectId, SetupId, SourceId,
+};
 
 use super::cache::dot;
 use super::scope::Status;
@@ -168,29 +170,24 @@ impl Search {
             without_preference: docs.scope.without_preference.len() as u32,
             shown: 0.0,
         };
-        // Why each document left out is.
-        for d in &docs.scope.documents {
-            if placed.contains_key(&d.id) {
-                continue;
-            }
-            let reading = docs.scope.chosen.iter().find(|r| r.document_id == d.id);
-            let pieces: Vec<_> = docs
-                .states
-                .pieces
-                .iter()
-                .filter(|p| {
-                    reading.is_some_and(|r| {
-                        (p.key.job_id, p.key.setup_id, p.key.source_id)
-                            == (r.job_id, r.setup_id, r.source_id)
-                    })
-                })
-                .collect();
-            if pieces.is_empty() {
-                view.unread += 1;
-            } else if pieces.iter().any(|p| p.status == Status::Changed) {
-                view.changed += 1;
-            } else {
-                view.not_prepared += 1;
+        // Why each document left out is, by the reading chosen for it: whether that has a text,
+        // and whether some of it changed since it was prepared.
+        let mut changed: HashMap<(JobId, SetupId, SourceId), bool> = HashMap::new();
+        for piece in &docs.states.pieces {
+            let reading = (piece.key.job_id, piece.key.setup_id, piece.key.source_id);
+            *changed.entry(reading).or_default() |= piece.status == Status::Changed;
+        }
+        let mut chosen: HashMap<DocumentId, (JobId, SetupId, SourceId)> = HashMap::new();
+        for r in &docs.scope.chosen {
+            let reading = (r.job_id, r.setup_id, r.source_id);
+            chosen.entry(r.document_id).or_insert(reading);
+        }
+        let documents = &docs.scope.documents;
+        for d in documents.iter().filter(|d| !placed.contains_key(&d.id)) {
+            match chosen.get(&d.id).and_then(|reading| changed.get(reading)) {
+                None => view.unread += 1,
+                Some(true) => view.changed += 1,
+                Some(false) => view.not_prepared += 1,
             }
         }
         if placed.len() < MIN_MAP {
@@ -200,8 +197,10 @@ impl Search {
         let vectors: Vec<Vec<f32>> = docs.vectors.iter().map(|(_, v, _)| v.clone()).collect();
         let (points, shown) = project_2d(&vectors);
         view.shown = shown;
+        let documents: HashMap<DocumentId, &Document> =
+            documents.iter().map(|d| (d.id, d)).collect();
         for ((document_id, _, chunks), (x, y)) in docs.vectors.iter().zip(points) {
-            let document = docs.scope.documents.iter().find(|d| d.id == *document_id);
+            let document = documents.get(document_id);
             view.points.push(MapPoint {
                 document_id: *document_id,
                 title: document.map(|d| d.title.clone()).unwrap_or_default(),

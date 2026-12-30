@@ -77,7 +77,7 @@
 			{#if search.cut_short}<p>{t.cutShort}</p>{/if}
 			{#if search.found.length > 0}
 				<h3>{t.found(search.found.length)}</h3>
-				<ul>
+				<ul class="bulleted">
 					{#each search.found as f (f.path)}
 						<li class="path">{t.foundAt(f.documents.join(', '), f.found)}</li>
 					{/each}
@@ -88,7 +88,7 @@
 			{#if search.different.length > 0}
 				<h3>{t.different}</h3>
 				<p class="muted">{t.differentHint}</p>
-				<ul>
+				<ul class="bulleted">
 					{#each search.different as d (d.found)}
 						<li class="path">{t.foundAt(d.documents.join(', '), d.found)}</li>
 					{/each}
@@ -96,7 +96,7 @@
 			{/if}
 			{#if search.missing.length > 0}
 				<h3>{t.missing(search.missing.length)}</h3>
-				<ul>
+				<ul class="bulleted">
 					{#each search.missing as m (m.path)}
 						<li class="path">{t.foundAt(m.documents.join(', '), m.file_name)}</li>
 					{/each}
@@ -137,10 +137,6 @@
 	.report h3 {
 		font-size: var(--type-md);
 		margin-top: var(--space-2);
-	}
-	.report ul {
-		margin: 0;
-		padding-left: var(--space-4);
 	}
 	.path {
 		font-size: var(--type-sm);

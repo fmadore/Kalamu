@@ -68,6 +68,7 @@ function answer(over: Partial<ProjectAnswer> = {}): ProjectAnswer {
 		],
 		unchecked: ['Le recteur a refusé.'],
 		left_out: 1,
+		written_by: { provider: 'openai', model: 'm', written_at: Date.UTC(2026, 11, 30, 12) },
 		cost_usd: 0.002,
 		cached: false,
 		...over
@@ -101,7 +102,7 @@ describe('an answer from the passages found', () => {
 		expect(text).toContain('[3] Rapport, Page 3: “a promis de répondre”');
 		expect(text).not.toContain('Lettre');
 		expect(text).not.toContain('refusé');
-		expect(text).toContain(en.meaningAnswer.copyNote);
+		expect(text).toMatch(/\nWritten by Gemma 4 E2B, [^\n]*2026\. The model read only these/);
 	});
 
 	it('copies an answer the passages do not give as said, in the interface’s language', () => {
@@ -112,6 +113,7 @@ describe('an answer from the passages found', () => {
 		);
 		expect(text).toContain('Selon Gemma 4 E2B, les passages trouvés ne répondent pas');
 		expect(text).not.toContain(fr.meaningAnswer.copyPassages);
+		expect(text).toMatch(/\nTexte écrit par Gemma 4 E2B, le [^\n]*2026\.$/);
 	});
 
 	it('tells an answer whose quotations all failed the check apart from the model’s no', () => {

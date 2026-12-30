@@ -16,7 +16,7 @@ const SEGMENTATION_REPO: &str = "https://huggingface.co/csukuangfj/sherpa-onnx-p
 const EMBEDDING_REPO: &str = "https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/f0c48c298fd835726c27956a5d617bad7115627e";
 
 /// Segmentation ONNX model, paired with the WeSpeaker embedding model below.
-pub const SEGMENTATION_MODEL: ModelFile = ModelFile {
+const SEGMENTATION_MODEL: ModelFile = ModelFile {
     id: "pyannote-segmentation-3.0",
     file: "model.onnx",
     bytes: 5_992_913,

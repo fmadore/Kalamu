@@ -14,8 +14,8 @@ use ts_rs::TS;
 
 use crate::proposal::{Lifecycle, Proposal};
 use crate::{
-    Correction, DrawnRegion, JobId, PageHalf, PromptSnapshot, ProposalStatus, ProviderId,
-    RequestSetting, SetupId, SourceId, Timestamp,
+    Correction, CutReason, DrawnRegion, JobId, PageHalf, PromptSnapshot, ProposalStatus,
+    ProviderId, RequestSetting, SetupId, SourceId, Timestamp, WrittenBy,
 };
 
 /// Where an accepted reading goes.
@@ -85,8 +85,18 @@ pub struct RegionReading {
     /// The key of the stored answer: the same for the same picture, model and prompt. Empty when
     /// the reading was stopped before its picture was cut.
     pub cache_key: String,
+    /// What wrote the answer, and when; none before it, and for a request made before Kalamu kept
+    /// it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub written_by: Option<WrittenBy>,
     /// The model's reading, as a text extraction stores it.
     pub answer: Option<String>,
+    /// Why the reading stopped before its end, for one that did: offered all the same, as a
+    /// page's is, and said to be cut off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cut_off: Option<CutReason>,
     /// What this request cost; none when the answer came from the cache or has no price.
     pub cost_usd: Option<f64>,
     /// The answer was one already stored: asking cost nothing.
@@ -109,6 +119,8 @@ impl Proposal for RegionReading {
         Lifecycle {
             status: &mut self.status,
             request: &mut self.request,
+            cache_key: &mut self.cache_key,
+            written_by: &mut self.written_by,
             cost_usd: &mut self.cost_usd,
             cached: &mut self.cached,
             error: &mut self.error,

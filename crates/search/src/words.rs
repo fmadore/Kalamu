@@ -42,7 +42,7 @@ pub(crate) fn shown(text: &str) -> Vec<char> {
 /// Some of a text's characters ([`shown`]) as they are read, on one line.
 pub(crate) fn line(text: &[char]) -> String {
     let read: String = text.iter().filter(|c| **c != JOINER).collect();
-    read.split_whitespace().collect::<Vec<_>>().join(" ")
+    kalamu_core::one_line(&read)
 }
 
 /// The words of a text ([`shown`]), in order.

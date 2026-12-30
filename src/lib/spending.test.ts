@@ -5,7 +5,6 @@ import {
 	ceilingShown,
 	formatCeilingInput,
 	monthName,
-	parseCeiling,
 	parseCeilingInCurrency,
 	totalOf
 } from './spending.js';
@@ -62,14 +61,14 @@ describe('the spending ledger by month', () => {
 	});
 
 	it('reads a ceiling to the cent, or none', () => {
-		expect(parseCeiling('')).toBeNull();
-		expect(parseCeiling('0')).toBeNull();
-		expect(parseCeiling('-2')).toBeNull();
-		expect(parseCeiling('many')).toBeNull();
-		expect(parseCeiling(null)).toBeNull();
-		expect(parseCeiling('2,5')).toBe(2.5);
-		expect(parseCeiling(' 3.456 ')).toBe(3.46);
-		expect(parseCeiling(0.001)).toBe(0.01);
+		expect(parseCeilingInCurrency('')).toBeNull();
+		expect(parseCeilingInCurrency('0')).toBeNull();
+		expect(parseCeilingInCurrency('-2')).toBeNull();
+		expect(parseCeilingInCurrency('many')).toBeNull();
+		expect(parseCeilingInCurrency(null)).toBeNull();
+		expect(parseCeilingInCurrency('2,5')).toBe(2.5);
+		expect(parseCeilingInCurrency(' 3.456 ')).toBe(3.46);
+		expect(parseCeilingInCurrency(0.001)).toBe(0.01);
 	});
 
 	it('converts ceilings between USD and the display currency', () => {

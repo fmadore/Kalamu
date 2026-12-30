@@ -69,11 +69,11 @@
 	</h3>
 	<p class="hint">{s.hint}</p>
 	<form class="draw" onsubmit={submit}>
-		<label>
+		<label class="labelled">
 			<span>{s.size}</span>
 			<input type="number" min="1" max={MAX} step="1" bind:value={size} />
 		</label>
-		<label>
+		<label class="labelled">
 			<span>{s.seedField}</span>
 			<input
 				class="num"
@@ -133,12 +133,9 @@
 		margin-top: var(--space-3);
 	}
 	h3 {
-		margin: 0;
 		font-size: var(--type-sm);
-		font-weight: 600;
 	}
 	.hint {
-		margin: 0;
 		max-width: 48rem;
 	}
 	.draw {
@@ -148,12 +145,6 @@
 		gap: var(--space-2);
 		font-size: var(--type-sm);
 	}
-	.draw label {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		color: var(--text-secondary);
-	}
 	.draw input {
 		width: 6rem;
 	}
@@ -162,21 +153,16 @@
 	}
 	.chip.danger {
 		justify-self: start;
-		margin: 0;
 	}
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-4);
-		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
 	}
 	.items {
 		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		border-top: 1px solid var(--line);
 	}
 </style>

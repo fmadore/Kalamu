@@ -137,7 +137,7 @@ pub(super) fn whole(text: &str, f: &[Folded]) -> String {
         out.extend(seen.map(|c| if c.is_whitespace() { ' ' } else { c }));
         to = to.max(c.end);
     }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::one_line(&out)
 }
 
 /// A spelling found, to be shown: as the text writes it, or as it was looked for where a line's

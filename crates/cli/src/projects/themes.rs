@@ -9,12 +9,13 @@
 use std::path::PathBuf;
 
 use clap::Subcommand;
+use kalamu_core::project_answer::AnswerOutcome;
 use kalamu_core::{ProjectId, ProviderId};
 use kalamu_engine::{CrossInterviewEstimate, NextInterviewRequest, ThemeSynthesisRequest};
 use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
 use serde_json::json;
 
-use super::search::wait;
+use super::answered::{own_id, wait_for_answer, written_by};
 use super::{Ctx, find};
 use crate::choose;
 use crate::commands::confirmed;
@@ -288,11 +289,7 @@ pub(super) fn agree_to_send(
     }
     if !allow_send {
         let catalog = shell.engine.catalog();
-        let name = catalog
-            .providers
-            .iter()
-            .find(|p| p.id == *provider)
-            .map_or_else(|| provider.as_str().to_string(), |p| p.name.clone());
+        let name = catalog.provider_name(provider);
         if !confirmed(
             out,
             &format!("This sends {what} to {name}. Send it? [y/N] "),
@@ -325,24 +322,9 @@ fn estimated(estimate: &CrossInterviewEstimate, items: &str, out: Out) {
     );
 }
 
-/// The checks before a project's call is sent, the app's order: a project kept on this
-/// computer, then consent. The engine asks the first again on its one path.
-fn may_send(
-    shell: &Shell,
-    project: ProjectId,
-    provider: &ProviderId,
-    what: &str,
-    allow_send: bool,
-    out: Out,
-) -> Result<(), CliError> {
-    shell
-        .engine
-        .check_kept_project_provider(project, provider)?;
-    agree_to_send(shell, provider, what, allow_send, out)
-}
-
-/// A theme synthesised across interviews: its estimate, then, unless `estimate_only`, the call
-/// once it may be sent.
+/// A theme synthesised across interviews: its estimate, which the engine refuses when what the
+/// quotations were read from is kept on this computer, then, unless `estimate_only`, the call
+/// once the researcher agrees to send it.
 pub(crate) fn synthesise(
     shell: &Shell,
     request: ThemeSynthesisRequest,
@@ -355,17 +337,34 @@ pub(crate) fn synthesise(
     if estimate_only {
         return Ok(Code::Done);
     }
-    may_send(
+    agree_to_send(
         shell,
-        request.project_id,
         &request.provider,
         "the theme's quotations",
         allow_send,
         out,
     )?;
-    let result = wait(shell.engine.synthesise_theme(request))?;
+    let id = own_id();
+    let result = wait_for_answer(
+        shell,
+        shell.engine.synthesise_theme(&id, request),
+        || shell.engine.cancel_cross_interview(&id),
+        out,
+    )??;
     for sentence in &result.sentences {
         out.note(&sentence.text);
+    }
+    match result.outcome {
+        AnswerOutcome::Answered => {}
+        AnswerOutcome::ModelSaidNo => {
+            out.note(
+                "The model said that these quotations do not allow a synthesis of this theme.",
+            );
+        }
+        AnswerOutcome::NoneChecked => out.note(
+            "The model wrote a synthesis, but none of its quotations stands word for word in the \
+             passages, so none of it is shown.",
+        ),
     }
     if !result.unchecked.is_empty() {
         out.note(format!(
@@ -373,6 +372,7 @@ pub(crate) fn synthesise(
             result.unchecked.len()
         ));
     }
+    out.note(written_by(shell, &result.written_by));
     out.say(
         format!(
             "Synthesis of “{}”: {} sentence(s) checked, cost {}{}",
@@ -390,8 +390,8 @@ pub(crate) fn synthesise(
     Ok(Code::Done)
 }
 
-/// The next interview's brief: its estimate, then, unless `estimate_only`, the call once it
-/// may be sent.
+/// The next interview's brief: its estimate, refused as a synthesis's is, then, unless
+/// `estimate_only`, the call once the researcher agrees to send it.
 pub(crate) fn brief(
     shell: &Shell,
     request: NextInterviewRequest,
@@ -404,15 +404,20 @@ pub(crate) fn brief(
     if estimate_only {
         return Ok(Code::Done);
     }
-    may_send(
+    agree_to_send(
         shell,
-        request.project_id,
         &request.provider,
         "the project's themes and your leads",
         allow_send,
         out,
     )?;
-    let brief = wait(shell.engine.next_interview_brief(request))?;
+    let id = own_id();
+    let brief = wait_for_answer(
+        shell,
+        shell.engine.next_interview_brief(&id, request),
+        || shell.engine.cancel_cross_interview(&id),
+        out,
+    )??;
     out.note(&brief.summary);
     for (heading, items) in [
         ("Well covered", &brief.well_covered),
@@ -427,6 +432,7 @@ pub(crate) fn brief(
             }
         }
     }
+    out.note(written_by(shell, &brief.written_by));
     out.say(
         format!(
             "Brief for the next interview written, cost {}{}",

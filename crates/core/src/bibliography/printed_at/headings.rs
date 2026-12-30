@@ -5,6 +5,8 @@ use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use crate::one_line;
+
 /// The headings, as [`folded`] writes them, in the languages a list of references is most often
 /// printed under.
 const HEADINGS: &[&str] = &[
@@ -211,7 +213,7 @@ pub(super) fn read(line: &str) -> Option<String> {
         [words.as_str(), without_number(&words)]
             .into_iter()
             .any(begins)
-            .then(|| spaced(line))
+            .then(|| one_line(line))
     })
 }
 
@@ -253,7 +255,7 @@ fn known(line: &str, words: &str) -> Option<String> {
     [words, without_number(words)]
         .into_iter()
         .any(|words| HEADINGS.contains(&words))
-        .then(|| spaced(line))
+        .then(|| one_line(line))
 }
 
 /// A line without the number a chapter's title begins with, a Roman one or a letter.
@@ -263,10 +265,6 @@ fn without_number(words: &str) -> &str {
         .split_once(' ')
         .filter(|(first, _)| roman(first) || first.len() == 1)
         .map_or(words, |(_, rest)| rest)
-}
-
-fn spaced(line: &str) -> String {
-    line.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn is_arabic(c: char) -> bool {

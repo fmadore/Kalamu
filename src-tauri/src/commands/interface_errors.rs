@@ -153,7 +153,7 @@ fn message(text: &str) -> String {
         out.push(if c.is_control() { ' ' } else { c });
         i += 1;
     }
-    let one_line = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    let one_line = kalamu_core::one_line(&out);
     cut(&one_line, MESSAGE_MAX)
 }
 

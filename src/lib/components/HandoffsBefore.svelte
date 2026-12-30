@@ -166,16 +166,9 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	ul {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	li {
 		display: grid;
@@ -210,7 +203,6 @@
 		border-inline-start: 1px solid var(--line);
 	}
 	.record p {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 </style>

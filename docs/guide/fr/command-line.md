@@ -191,9 +191,11 @@ de lecture se terminent et sont gardées, et la commande s’arrête avec le cod
 second appui arrête aussitôt le travail sur cet ordinateur ou sur un serveur à vous ; une page
 interrompue là est relue depuis le début à la reprise. Un téléchargement, la récupération des pages
 d’une bibliothèque ou la préparation d’une recherche par le sens s’arrêtent de la même façon, en
-gardant ce qui est arrivé. Un traitement que fait l’application ouverte se met en pause ou s’annule
-depuis n’importe quel terminal, avec
-[`pause` et `cancel`](command-line-jobs.md#arreter-un-traitement), et
+gardant ce qui est arrivé. Une réponse demandée par un projet (à partir des passages trouvés, une
+synthèse, une préparation d’entretien) est payée dès qu’elle est envoyée : la commande l’attend et
+la garde, et la redemander ne coûte rien ; un second appui arrête aussitôt. Un traitement que fait
+l’application ouverte se met en pause ou s’annule depuis n’importe quel terminal, avec [`pause` et
+`cancel`](command-line-jobs.md#arreter-un-traitement), et
 [`delete`](command-line-jobs.md#renommer-et-supprimer) est la façon de se défaire d’un traitement.
 
 **Ce qu’elle consigne.** Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne

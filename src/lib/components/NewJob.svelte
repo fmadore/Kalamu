@@ -349,6 +349,7 @@
 				chosen={choices.drafts[0]?.questionSet}
 				model={choices.models[0]}
 				single={oneModel}
+				choices={choices.taskChoices}
 				resolution={choices.drafts[0]?.resolution}
 				seen={detailOf(choices.mode, sources)}
 				onchoose={(set) => choices.askQuestions(set)}

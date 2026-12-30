@@ -7,10 +7,10 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 
-use kalamu_core::StoreError;
-use rusqlite::ErrorCode;
+use kalamu_core::{JobId, StoreError};
+use rusqlite::{Connection, ErrorCode};
 
-use super::db;
+use super::{corrupt, db};
 
 /// What becomes of an index file SQLite cannot read before a new one is made in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,13 +25,21 @@ pub(crate) enum Unreadable {
 /// The suffix of a file set aside.
 pub(crate) const ASIDE: &str = ".unreadable";
 
-/// Opens the file at `path` with `open`; when SQLite says it is not a database or is damaged,
-/// deletes it or sets it aside as `unreadable` says, with its log, and opens it anew.
+/// Opens the file at `path` and makes the index of it with `init`, which reads its schema; when
+/// SQLite says it is not a database or is damaged, deletes it or sets it aside as `unreadable`
+/// says, with its log, and opens it anew.
 pub(crate) fn open_index<T>(
     path: &Path,
     unreadable: Unreadable,
-    open: impl Fn(&Path) -> rusqlite::Result<T>,
+    init: impl Fn(Connection) -> rusqlite::Result<T>,
 ) -> Result<T, StoreError> {
+    let open = |path: &Path| {
+        let conn = Connection::open(path)?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        crate::forget_deleted(&conn)?;
+        init(conn)
+    };
     match open(path) {
         Ok(index) => Ok(index),
         Err(e) if cannot_be_read(&e) => {
@@ -45,6 +53,25 @@ pub(crate) fn open_index<T>(
         }
         Err(e) => Err(db(e)),
     }
+}
+
+/// A private index in memory, for tests.
+pub(crate) fn in_memory<T>(
+    init: impl Fn(Connection) -> rusqlite::Result<T>,
+) -> Result<T, StoreError> {
+    Connection::open_in_memory().and_then(init).map_err(db)
+}
+
+/// The jobs an index holds something of, in its `table`.
+pub(crate) fn jobs_of(conn: &Connection, table: &str) -> Result<Vec<JobId>, StoreError> {
+    let mut stmt = conn
+        .prepare(&format!("SELECT DISTINCT job_id FROM {table}"))
+        .map_err(db)?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(db)?;
+    rows.map(|row| row.map_err(db)?.parse().map_err(corrupt))
+        .collect()
 }
 
 /// Whether SQLite's error says the file is no database it can read, as the project file's

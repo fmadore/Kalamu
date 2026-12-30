@@ -218,6 +218,9 @@ ailleurs sur le réseau, y compris celui d’une université, l’est aussi.
   relancé, une chaîne de traitement, un passage redemandé dans la relecture. Il reconnaît un document à son contenu : le même fichier sous un autre nom, ajouté
   depuis un autre dossier, est refusé lui aussi. Les images d’un document qui en réunit plusieurs le sont également,
   chacune seule ou dans un autre ordre.
+- **Ses documents sont gardés dans vos autres projets aussi.** Quand un document de ce projet est aussi dans un autre, cet autre projet ne peut pas
+  l’envoyer non plus, ni ce qui en a été lu : une synthèse entre plusieurs entretiens, une réponse rédigée à partir des passages trouvés, des noms
+  proposés pour le dictionnaire ou la recherche par le sens. Kalamu nomme le document et dit quel projet le garde.
 - **Ce qui est en cours s’arrête.** Un traitement en train d’envoyer les documents du projet se met en pause, et la préparation de la recherche par le sens
   s’arrête. Ce qui était déjà parti ne peut pas être rappelé : les réponses reçues sont conservées.
 - **C’est consigné.** Le `provenance.json` de chaque résultat dit que le projet était gardé, et depuis quand. Un projet enregistré dans un fichier s’ouvre

@@ -151,7 +151,6 @@
 		gap: var(--space-3);
 	}
 	.about {
-		margin: 0;
 		max-width: 60rem;
 		font-size: var(--type-sm);
 		color: var(--text-muted);
@@ -161,11 +160,6 @@
 		overflow-x: auto;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--type-sm);
 	}
 	th,
 	td {

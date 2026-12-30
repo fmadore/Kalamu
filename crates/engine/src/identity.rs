@@ -1,9 +1,10 @@
 //! The exact model behind each of a job's set-ups (#372, [`kalamu_core::identity`]): asked of
 //! its provider once as the job starts and at each resume, kept while the run lasts, and
 //! recorded with every result read in that run, with the server as it stood
-//! ([`kalamu_core::ReadOn`]). Its digest is what the cache serves by ([`crate::served`]). A
-//! provider that says nothing (every company's service, every engine inside Kalamu) leaves the
-//! results as they were.
+//! ([`kalamu_core::ReadOn`]). Its digest is what the cache serves by ([`crate::served`]). A call
+//! outside a job asks it as it is made ([`crate::single`]). A provider that says nothing (every
+//! company's service, the engines inside Kalamu whose files have one version) leaves the results
+//! as they were.
 
 use std::collections::HashMap;
 
@@ -26,16 +27,22 @@ impl Engine {
             if said.contains_key(&wanted) {
                 continue;
             }
-            let (Ok(provider), Ok(key)) =
-                (self.provider(step.provider), self.key_for(step.provider))
-            else {
-                continue;
-            };
-            if let Some(identity) = provider.identity(&key, step.model).await {
+            if let Some(identity) = self.identity_now(step.provider, step.model).await {
                 said.insert(wanted, identity);
             }
         }
         lock(&self.runs.identities).insert(job.id, said);
+    }
+
+    /// What `provider` says now of the model it serves as `model`; nothing where it says nothing
+    /// or cannot be asked.
+    pub(crate) async fn identity_now(
+        &self,
+        provider: &ProviderId,
+        model: &str,
+    ) -> Option<ModelIdentity> {
+        let (found, key) = (self.provider(provider).ok()?, self.key_for(provider).ok()?);
+        found.identity(&key, model).await
     }
 
     /// What `provider` said of `model` at the start of `job`'s run, if anything.

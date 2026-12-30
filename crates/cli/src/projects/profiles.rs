@@ -160,20 +160,8 @@ pub(crate) fn named(shell: &Shell, asked: &str) -> Result<ExportProfile, CliErro
 }
 
 fn find(library: &ProfileLibrary, asked: &str) -> Result<ExportProfile, CliError> {
-    let all = library.list();
-    let wanted = asked.trim();
-    all.iter()
-        .find(|p| p.id == wanted)
-        .or_else(|| {
-            all.iter()
-                .find(|p| p.name.to_lowercase() == wanted.to_lowercase())
-        })
-        .cloned()
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no export profile “{asked}”: `kalamu-cli profiles` lists them"
-            ))
-        })
+    let sought = ("export profile", "profiles");
+    crate::choose::saved(&library.list(), asked, |p| (&p.id, &p.name), sought)
 }
 
 fn list(shell: &Shell, out: Out) -> Result<Code, CliError> {
@@ -376,11 +364,7 @@ fn delete(shell: &Shell, asked: &str, yes: bool, out: Out) -> Result<Code, CliEr
         "Delete the profile “{}”? Files already exported stay as they are. [y/N] ",
         profile.name
     );
-    if !yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, yes, &question)?;
     library
         .delete(&profile.id)
         .map_err(|e| CliError::Other(format!("the profile cannot be deleted: {e}")))?;

@@ -408,7 +408,6 @@
 		border-top: 1px solid var(--line-soft);
 	}
 	.concepts-lead {
-		margin: 0;
 		color: var(--text-muted);
 		font-size: var(--type-xs);
 	}
@@ -436,9 +435,6 @@
 		line-height: 1.45;
 	}
 	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		border-top: 1px solid var(--line);
 	}
@@ -482,14 +478,10 @@
 		color: var(--text-body);
 	}
 	.hint {
-		margin: 0;
 		font-size: var(--type-sm);
 	}
 	/* As many examples a row as fit, each at least wide enough for its diagram's steps. */
 	.examples {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
 		gap: var(--space-4) var(--space-5);
@@ -512,7 +504,6 @@
 		font-size: var(--type-md);
 	}
 	.about {
-		margin: 0;
 		font-size: var(--type-sm);
 		color: var(--text-secondary);
 	}

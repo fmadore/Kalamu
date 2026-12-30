@@ -2,6 +2,7 @@
 //! failure tried again, a job stopped or interrupted taken up where it was.
 
 use super::*;
+use crate::recorded::Recorded;
 
 #[tokio::test]
 async fn a_job_processes_every_page_and_writes_outputs_with_provenance() {
@@ -324,30 +325,27 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
         start_ms,
         end_ms,
     };
-    let recorded = |cuts: &[(u64, u64)]| -> crate::plan::Existing {
-        cuts.iter()
-            .enumerate()
-            .map(|(i, (start, end))| {
-                let index = i as u32;
-                let state = kalamu_core::PieceState {
-                    job_id: job.id,
-                    setup_id: job.setups[0].id,
-                    source_id: source.id,
-                    index,
-                    piece: segment(index, *start, *end),
-                    status: PieceStatus::Pending,
-                    cache_key: None,
-                    error: None,
-                    reason: None,
-                    attempts: 0,
-                    updated_at: Timestamp(0),
-                    alone: false,
-                };
-                ((state.setup_id, state.source_id, index), state)
-            })
-            .collect()
+    let recorded = |cuts: &[(u64, u64)], status: PieceStatus| -> Recorded {
+        let cut = |(i, (start, end)): (usize, &(u64, u64))| {
+            let index = i as u32;
+            kalamu_core::PieceState {
+                job_id: job.id,
+                setup_id: job.setups[0].id,
+                source_id: source.id,
+                index,
+                piece: segment(index, *start, *end),
+                status,
+                cache_key: None,
+                error: None,
+                reason: None,
+                attempts: 0,
+                updated_at: Timestamp(0),
+                alone: false,
+            }
+        };
+        Recorded::new(cuts.iter().enumerate().map(cut).collect())
     };
-    let plan = |existing: crate::plan::Existing| {
+    let plan = |existing: Recorded| {
         let (engine, job, source, opened) = (&f.engine, &job, &source, &opened);
         async move {
             engine
@@ -362,20 +360,19 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
 
     // Only the first of two pieces was recorded: the recording is planned again, whole.
     assert_eq!(
-        plan(recorded(&[(0, 400)])).await,
+        plan(recorded(&[(0, 400)], PieceStatus::Pending)).await,
         vec![segment(0, 0, 1_000)]
     );
     // Recorded to its end: the cuts are kept, not moved under results already stored.
     assert_eq!(
-        plan(recorded(&[(0, 400), (400, 1_000)])).await,
+        plan(recorded(&[(0, 400), (400, 1_000)], PieceStatus::Pending)).await,
         vec![segment(0, 0, 400), segment(1, 400, 1_000)]
     );
 
     // Read as far as it was recorded, a recording with a cut missing still has something left to
     // read; one read to its end has nothing.
     let read_whole = |segments: &[(u64, u64)]| {
-        let mut pieces: Vec<kalamu_core::PieceState> = recorded(segments).into_values().collect();
-        pieces.iter_mut().for_each(|p| p.status = PieceStatus::Done);
+        let pieces = recorded(segments, PieceStatus::Done);
         crate::plan::read_whole(&job, &pieces).contains(&source.id)
     };
     assert!(!read_whole(&[(0, 400)]));
@@ -385,7 +382,7 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
     let pieces = vec![segment(0, 0, 400), segment(1, 400, 1_000)];
     let work = f
         .engine
-        .record_pieces(&job, &source, &pieces, &crate::plan::Existing::new(), None)
+        .record_pieces(&job, &source, &pieces, &Recorded::default(), None)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(work.len(), 2);
     let stored = f.store.pieces(job.id).unwrap_or_default();

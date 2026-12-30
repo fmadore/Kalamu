@@ -141,8 +141,9 @@ export const meaningAnswer = {
 	copied: 'The answer and its passages are copied.',
 	copyQuestion: (question: string) => `Question: ${question}`,
 	copyPassages: 'Passages',
+	/** The end of what is copied, after who wrote it. */
 	copyNote:
-		'Written by a model only from these passages, each quotation checked by Kalamu to stand in its passage.'
+		'The model read only these passages; Kalamu checked that each quotation stands in its passage.'
 };
 
 export const meaning = {

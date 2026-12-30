@@ -279,9 +279,7 @@ impl Engine {
     ) -> Result<(Job, SourceFile), EngineError> {
         let job = self.store.job(job_id)?;
         let source = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .cloned()
             .ok_or(EngineError::Store(StoreError::NotFound))?;
         Ok((job, source))

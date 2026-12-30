@@ -41,6 +41,49 @@ pub(super) fn document(project: &Project, job: &Job) -> Document {
     }
 }
 
+/// Whose names each text a dictionary's proposals sent holds, for the check of a project kept
+/// on this computer: told once per text, and gone with its project.
+#[test]
+fn the_texts_written_of_a_dictionary_are_told_with_their_project() -> Result<(), StoreError> {
+    use kalamu_core::{DictionaryStore, ProposalGroup, ProposalRequest};
+
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let (letters, press) = (project("Letters"), project("Press"));
+    for (at, of, texts) in [
+        (2, &press, &["c"][..]),
+        (1, &letters, &["a", "b"]),
+        (3, &letters, &[]),
+    ] {
+        store.put_project(of)?;
+        store.put_request(&ProposalRequest {
+            id: ProposalRequest::new_id(),
+            project_id: of.id,
+            namespace: "people".into(),
+            collection: None,
+            job_id: job.id,
+            groups: texts
+                .iter()
+                .map(|sha256| ProposalGroup {
+                    sha256: (*sha256).into(),
+                    rows: Vec::new(),
+                })
+                .collect(),
+            rows: 2,
+            created_at: Timestamp(at),
+        })?;
+    }
+    let of = |project: &Project, sha256: &str| (project.id, sha256.to_string());
+    assert_eq!(
+        store.dictionary_texts()?,
+        [of(&letters, "a"), of(&letters, "b"), of(&press, "c")]
+    );
+    store.delete_project(letters.id)?;
+    assert_eq!(store.dictionary_texts()?, [of(&press, "c")]);
+    Ok(())
+}
+
 #[test]
 fn a_project_keeps_its_documents_collections_links_and_choices() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;

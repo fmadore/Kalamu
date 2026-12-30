@@ -82,8 +82,8 @@
 		</div>
 	{:else}
 		<section aria-labelledby="project-file-in">
-			<h3 id="project-file-in">{t.inFile}</h3>
-			<ul>
+			<h3 class="subhead" id="project-file-in">{t.inFile}</h3>
+			<ul class="bulleted">
 				<li>{t.documents(plan.documents, plan.jobs)}</li>
 				<li>{t.yourWork}</li>
 			</ul>
@@ -125,13 +125,8 @@
 </Dialog>
 
 <style>
-	h3 {
-		font-size: var(--type-sm);
-		margin: var(--space-3) 0 var(--space-1);
-	}
 	ul {
 		margin: 0 0 var(--space-2);
-		padding-left: var(--space-4);
 	}
 	.choice {
 		display: flex;

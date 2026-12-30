@@ -101,16 +101,12 @@
 		font-size: var(--type-sm);
 	}
 	p {
-		margin: 0;
 		max-width: 70ch;
 		line-height: 1.5;
 	}
 	.rests {
 		display: grid;
 		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	li {
 		display: flex;

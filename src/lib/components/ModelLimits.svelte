@@ -147,10 +147,6 @@
 {/if}
 
 <style>
-	/* As the form's own paragraphs. */
-	.limits p {
-		margin: 0;
-	}
 	.err {
 		color: var(--danger);
 	}

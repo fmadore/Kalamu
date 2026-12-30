@@ -27,6 +27,8 @@ struct Reader {
     slow: AtomicBool,
     /// Refuses, billed for what it read.
     refuse: AtomicBool,
+    /// Its answer stops at its length limit.
+    cut: AtomicBool,
 }
 
 impl Reader {
@@ -39,6 +41,7 @@ impl Reader {
             answer: Mutex::new("Note en marge : vu le 3 mai 1956".into()),
             slow: AtomicBool::new(false),
             refuse: AtomicBool::new(false),
+            cut: AtomicBool::new(false),
         })
     }
 }
@@ -97,6 +100,7 @@ impl Provider for Reader {
         Ok(ProcessOutput {
             text: format!("  {text}\n"),
             usage,
+            truncated: self.cut.load(Ordering::SeqCst),
             ..ProcessOutput::default()
         })
     }

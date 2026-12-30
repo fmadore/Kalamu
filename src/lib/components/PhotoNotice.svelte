@@ -101,7 +101,6 @@
 		font-size: var(--type-xs);
 	}
 	.photo p {
-		margin: 0;
 		max-width: 75ch;
 	}
 	.title {

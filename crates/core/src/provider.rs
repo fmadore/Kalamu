@@ -15,7 +15,8 @@ pub use tuning::Tuning;
 
 pub use crate::stop::StopSignal;
 use crate::{
-    AnalysisSchema, LanguageChoice, PieceRef, ProcessOutput, ProviderId, SetupOptions, Task,
+    AnalysisSchema, LanguageChoice, PieceRef, ProcessOutput, ProviderId, SetupOptions,
+    StoredResult, Task,
 };
 
 /// An API key, kept out of `Debug` output and logs.
@@ -239,6 +240,16 @@ pub trait Provider: Send + Sync {
     fn sent_settings(&self, request: &ProcessRequest<'_>, batched: bool) -> Vec<RequestSetting> {
         let _ = batched;
         self.request_settings(request.task, request.model, request.tuning)
+    }
+
+    /// Whether `earlier`, an answer kept from an earlier version of Kalamu, lacks something this
+    /// provider would give to the same request now, as its record and its text show. Another job
+    /// that makes the request then has it answered again, under a key of its own
+    /// ([`crate::CacheKey::renewed`]); the jobs that hold the earlier answer keep it. Never, by
+    /// default.
+    fn gives_more_now(&self, earlier: &StoredResult) -> bool {
+        let _ = earlier;
+        false
     }
 
     async fn process(

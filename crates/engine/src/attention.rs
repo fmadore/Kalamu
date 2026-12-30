@@ -191,7 +191,7 @@ pub(crate) fn assess(
     mut pool: Option<&mut Pool>,
 ) -> bool {
     let job = &loaded.job;
-    let Some(setup) = job.setups.iter().find(|s| s.id == target.setup_id) else {
+    let Some(setup) = job.setup(target.setup_id) else {
         return false;
     };
     let pieces: Vec<&PieceState> = loaded.reading.of(setup.id, target.source_id).collect();
@@ -358,7 +358,7 @@ fn without_words(
     result: &StoredResult,
     correction: Option<&Correction>,
 ) -> Option<Signal> {
-    let source = job.sources.iter().find(|s| s.id == source);
+    let source = job.source(source);
     let stretches = left_wordless(job, source, &piece.piece, result, correction);
     let longest = stretches
         .iter()

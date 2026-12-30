@@ -15,7 +15,7 @@
 		<p>
 			{exported.written ? m.qda.savedWithout(exported.left_out.length) : m.qda.nothingSaved}
 		</p>
-		<ul>
+		<ul class="bulleted">
 			{#each lines as line (line)}<li>{line}</li>{/each}
 		</ul>
 	{/if}
@@ -27,12 +27,5 @@
 	}
 	.left-out:empty {
 		display: none;
-	}
-	p,
-	ul {
-		margin: 0;
-	}
-	ul {
-		padding-inline-start: var(--space-4);
 	}
 </style>

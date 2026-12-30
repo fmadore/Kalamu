@@ -14,6 +14,7 @@
 //!   accepts a JSON object carrying a `text` string field, so a dedicated speech server is
 //!   recognised without requiring a spoken word in any particular language.
 
+use kalamu_core::timed::join_turns;
 use kalamu_core::{
     ApiKey, LanguageChoice, PieceRef, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
     Segment, SetupOptions, Usage,
@@ -23,7 +24,7 @@ use serde_json::Value;
 
 use super::OwnServer;
 use crate::http::file_part;
-use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, secs_to_ms, speaker_label};
 
 /// Audio MIME types accepted by OpenAI-compatible transcription servers.
 pub(super) const AUDIO_INPUTS: [&str; 6] = [

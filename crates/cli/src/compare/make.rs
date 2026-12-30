@@ -205,8 +205,8 @@ fn say_estimate(
     }
     if estimate.read_again_pieces > 0 {
         out.note(format!(
-            "  {} piece(s) read before are no longer kept: read again with the earlier model and \
-             paid for, on top of the price above",
+            "  {} piece(s) read before are no longer kept, or lack something: read again with the \
+             earlier model, at its own price, on top of the price above",
             estimate.read_again_pieces
         ));
     }

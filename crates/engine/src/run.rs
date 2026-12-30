@@ -3,18 +3,18 @@
 //! time across the whole job ([`opened`]). In economy mode, the pieces of set-ups whose provider has a batch service are gathered
 //! into batches instead ([`crate::batch`]) and collected once every source has been read.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
     Job, JobHold, JobId, JobStatus, Pace, ProgressEvent, ProviderError, ProviderId, Setup, SetupId,
-    Task,
+    SourceId, Task,
 };
 
 use crate::control::lock;
 use crate::output::{Found, OutputNames};
 use crate::piece::Outcome;
-use crate::plan::Existing;
+use crate::recorded::Recorded;
 use crate::{Control, Engine, EngineError};
 
 mod opened;
@@ -115,6 +115,48 @@ impl Engine {
         })
     }
 
+    /// Whether `setup` of `job` could be sent to now: its providers known, with their keys and
+    /// their models ready.
+    pub(crate) fn could_send(&self, job: &Job, setup: &Setup) -> bool {
+        self.first_unready(job, setup).is_none()
+    }
+
+    /// The first thing that keeps the job from being sent, in the order of its set-ups. A set-up
+    /// whose pieces are all in the cache sends nothing and needs no provider (a comparison whose
+    /// earlier server was removed, #497); what the cache holds is looked at only for one that
+    /// could not be sent to as it is: the usual start, with every provider ready, reads none.
+    fn unready_to_send(&self, job: &Job) -> Result<Option<Unready>, EngineError> {
+        let mut pieces: Option<Recorded> = None;
+        for setup in &job.setups {
+            let Some(unready) = self.first_unready(job, setup) else {
+                continue;
+            };
+            let read = match pieces.take() {
+                Some(read) => read,
+                None => Recorded::new(self.store.pieces(job.id)?),
+            };
+            if !self.setup_all_cached(job, &read, setup) {
+                return Ok(Some(unready));
+            }
+            pieces = Some(read);
+        }
+        Ok(None)
+    }
+
+    /// The set-ups sent as batches; the others, and every set-up of a fast job, go one by one. A
+    /// quick decision never goes in a batch: no decision service has one, and its answers are
+    /// checked against its questions as each comes back.
+    fn sent_as_batches(&self, job: &Job) -> HashSet<SetupId> {
+        if job.settings.pace != Pace::Economy || job.task == Task::QuickDecision {
+            return HashSet::new();
+        }
+        let batches = |setup: &&Setup| {
+            self.provider(&setup.provider)
+                .is_ok_and(|p| p.batches(job.task, &setup.model))
+        };
+        job.setups.iter().filter(batches).map(|s| s.id).collect()
+    }
+
     pub(crate) async fn run(
         self: &Arc<Self>,
         job_id: JobId,
@@ -122,39 +164,27 @@ impl Engine {
     ) -> Result<JobStatus, EngineError> {
         let job = Arc::new(self.store.job(job_id)?);
         let stop = lock(&control).stop.clone();
-        let existing_pieces = self.store.pieces(job_id)?;
-        // Check keys and offline models before touching anything, so a missing key or an
-        // undownloaded model is reported at once. A set-up whose pieces are already wholly cached
-        // sends nothing and needs no provider (for example a comparison whose earlier server was
-        // removed, #497).
-        // The answers held are read only for a set-up that could not be sent to as it is: the
-        // usual start, with every provider ready, reads none of them.
-        for setup in &job.setups {
-            let Some(unready) = self.first_unready(&job, setup) else {
-                continue;
-            };
-            if self.setup_all_cached(&job, &existing_pieces, setup) {
-                continue;
+        // Before anything is touched, so that a missing key or a model not downloaded is said
+        // at once.
+        match self.unready_to_send(&job)? {
+            None => {}
+            Some(Unready::Unknown(e)) => return Err(e),
+            Some(Unready::NoKey(provider)) => {
+                return Err(EngineError::MissingKey(provider.to_string()));
             }
-            match unready {
-                Unready::Unknown(e) => return Err(e),
-                Unready::NoKey(provider) => {
-                    return Err(EngineError::MissingKey(provider.to_string()));
+            // A model not downloaded: paused saying which, rather than stopped with no word of
+            // why (#379); Start goes on once it is downloaded.
+            Some(Unready::Refused(provider, ProviderError::NotInstalled(model))) => {
+                let hold = JobHold::NotDownloaded {
+                    provider,
+                    model: model.clone(),
+                };
+                if self.hold_job(job_id, hold, &stop) {
+                    return Ok(JobStatus::Paused);
                 }
-                // A model not downloaded: paused saying which, rather than stopped with no
-                // word of why (#379); Start goes on once it is downloaded.
-                Unready::Refused(provider, ProviderError::NotInstalled(model)) => {
-                    let hold = JobHold::NotDownloaded {
-                        provider,
-                        model: model.clone(),
-                    };
-                    if self.hold_job(job_id, hold, &stop) {
-                        return Ok(JobStatus::Paused);
-                    }
-                    return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
-                }
-                Unready::Refused(_, e) => return Err(EngineError::NotReady(e)),
+                return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
             }
+            Some(Unready::Refused(_, e)) => return Err(EngineError::NotReady(e)),
         }
         // A disk too full to work on: paused before anything is sent, saying how much is free.
         if let Some(hold) = self.short_of_room(&job)
@@ -176,36 +206,13 @@ impl Engine {
         };
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
-        // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one. A
-        // quick decision never goes in a batch: no decision service has one, and its answers
-        // are checked against its questions as each comes back.
-        let batched: HashSet<SetupId> =
-            if job.settings.pace == Pace::Economy && job.task != kalamu_core::Task::QuickDecision {
-                let mut batched = HashSet::new();
-                for setup in &job.setups {
-                    if self
-                        .provider(&setup.provider)
-                        .is_ok_and(|p| p.batches(job.task, &setup.model))
-                    {
-                        batched.insert(setup.id);
-                    }
-                }
-                batched
-            } else {
-                HashSet::new()
-            };
+        let batched = self.sent_as_batches(&job);
         let found = Arc::new(Found::of(self.store.as_ref(), &job)?);
         let existing = &found.pieces;
-        let opened: Vec<kalamu_core::SourceId> = existing
-            .keys()
-            .map(|(_, source_id, _)| *source_id)
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .collect();
-        let finished_before = existing.values().filter(|p| p.status.is_finished()).count();
+        let finished_before = existing.all().filter(|p| p.status.is_finished()).count();
         self.emit(ProgressEvent::JobStarted {
             job_id,
-            pieces_total: job.pieces_total(existing.len() as u32, &opened),
+            pieces_total: job.pieces_total(existing.all().count() as u32, &existing.sources()),
             pieces_finished: finished_before as u32,
         });
 
@@ -226,7 +233,7 @@ impl Engine {
         let setups = crate::plan::shared_setups(&job);
         // Model by model where changing model is costly ([`passes`]); otherwise one pass.
         for (n, pass) in self.passes(&job).iter().enumerate() {
-            let fresh: Existing;
+            let fresh: Recorded;
             let existing = if n == 0 {
                 existing
             } else {
@@ -234,12 +241,7 @@ impl Engine {
                     break;
                 }
                 // The pieces the first pass recorded for this one's set-ups, waiting.
-                fresh = self
-                    .store
-                    .pieces(job_id)?
-                    .into_iter()
-                    .map(|p| ((p.setup_id, p.source_id, p.index), p))
-                    .collect();
+                fresh = Recorded::new(self.store.pieces(job_id)?);
                 &fresh
             };
             let run = Shared {
@@ -361,26 +363,18 @@ impl Engine {
         spent: &Arc<Mutex<f64>>,
         stop: &kalamu_core::StopSignal,
     ) -> Result<(bool, bool), EngineError> {
-        let pending: Vec<kalamu_core::PieceState> = self
-            .store
-            .pieces(job.id)?
-            .into_iter()
-            .filter(|p| p.status == kalamu_core::PieceStatus::Pending && p.alone)
-            .collect();
-        if pending.is_empty() {
-            return Ok((false, false));
+        let mut pending: HashMap<SourceId, Vec<kalamu_core::PieceState>> = HashMap::new();
+        for piece in self.store.pieces(job.id)? {
+            if piece.status == kalamu_core::PieceStatus::Pending && piece.alone {
+                pending.entry(piece.source_id).or_default().push(piece);
+            }
         }
         let mut failed = false;
         let mut interrupted = false;
         for source in &job.sources {
-            let mine: Vec<_> = pending
-                .iter()
-                .filter(|p| p.source_id == source.id)
-                .cloned()
-                .collect();
-            if mine.is_empty() {
+            let Some(mine) = pending.remove(&source.id) else {
                 continue;
-            }
+            };
             let opened = {
                 let (task, source, stop, ffmpeg) = (
                     job.task,
@@ -426,7 +420,7 @@ impl Engine {
                     interrupted = true;
                     break;
                 }
-                let Some(setup) = job.setups.iter().find(|s| s.id == state.setup_id) else {
+                let Some(setup) = job.setup(state.setup_id) else {
                     continue;
                 };
                 let key = kalamu_core::CacheKey(state.cache_key.clone().unwrap_or_default());

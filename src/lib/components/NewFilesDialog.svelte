@@ -206,14 +206,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-1);
 	}
-	h3 {
-		font-size: var(--type-md);
-	}
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
 	li {
 		display: flex;
 		align-items: start;

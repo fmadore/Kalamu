@@ -1,5 +1,8 @@
 # 2026-12-14 · Offline and institutional speaker diarisation
 
+*Superseded in part on 30 December 2026: RTen runs the two networks, not tract
+([decision](2026-12-30-speaker-labels-by-rten.md)).*
+
 ## Context
 
 Issue #310 asks for speaker diarisation without sending recordings to a commercial cloud: sensitive

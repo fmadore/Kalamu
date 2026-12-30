@@ -10,6 +10,7 @@
 	// not shown included, and *Do the same for the other photos* for every other photo in New
 	// job's list, or those lying on their side as this one does; *Undo* puts each page back as it
 	// was.
+	import BoxGrips from './BoxGrips.svelte';
 	import Dialog from './Dialog.svelte';
 	import PageImage from './PageImage.svelte';
 	import type { PhotoToPrepare } from '#lib/bindings/PhotoToPrepare.js';
@@ -250,7 +251,6 @@
 	}
 
 	const pct = (v: number) => `${v * 100}%`;
-	const GRIPS: Grip[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 	const kept = $derived(draft?.crop ?? { x: 0, y: 0, width: 1, height: 1 });
 	const foldAt = $derived(draft?.fold === null || !draft ? null : kept.x + draft.fold * kept.width);
 	const shift = isMac ? '⇧' : m.keys.shift;
@@ -304,16 +304,7 @@
 					onpointerup={letGo}
 					onpointercancel={letGo}
 				>
-					{#each GRIPS as g (g)}
-						<span
-							class="grip {g}"
-							aria-hidden="true"
-							onpointerdown={(e) => take(e, g)}
-							onpointermove={moveHeld}
-							onpointerup={letGo}
-							onpointercancel={letGo}
-						></span>
-					{/each}
+					<BoxGrips {take} />
 				</div>
 			{/if}
 			{#if foldAt !== null}
@@ -483,13 +474,6 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
 	/* The photograph on the review's lightbox, dark in both themes. */
 	.desk {
 		display: grid;
@@ -537,61 +521,6 @@
 		transform: translateX(-1px);
 		pointer-events: none;
 	}
-	.grip {
-		position: absolute;
-		width: 24px;
-		height: 24px;
-		margin: -12px 0 0 -12px;
-		touch-action: none;
-	}
-	.grip::after {
-		content: '';
-		position: absolute;
-		inset: 7px;
-		border: 2px solid var(--hand-on-page);
-		border-radius: 2px;
-		background: white;
-	}
-	.nw {
-		left: 0;
-		top: 0;
-		cursor: nwse-resize;
-	}
-	.n {
-		left: 50%;
-		top: 0;
-		cursor: ns-resize;
-	}
-	.ne {
-		left: 100%;
-		top: 0;
-		cursor: nesw-resize;
-	}
-	.e {
-		left: 100%;
-		top: 50%;
-		cursor: ew-resize;
-	}
-	.se {
-		left: 100%;
-		top: 100%;
-		cursor: nwse-resize;
-	}
-	.s {
-		left: 50%;
-		top: 100%;
-		cursor: ns-resize;
-	}
-	.sw {
-		left: 0;
-		top: 100%;
-		cursor: nesw-resize;
-	}
-	.w {
-		left: 0;
-		top: 50%;
-		cursor: ew-resize;
-	}
 	/* A contrast theme: the box and the fold in the system's highlight, what is cut off hatched
 	   so it is told by its pattern, not a shade alone. */
 	@media (forced-colors: active) {
@@ -603,10 +532,6 @@
 			forced-color-adjust: none;
 			background: repeating-linear-gradient(45deg, Canvas 0 4px, CanvasText 4px 6px);
 			opacity: 0.6;
-		}
-		.grip::after {
-			border-color: Highlight;
-			background: Canvas;
 		}
 	}
 </style>

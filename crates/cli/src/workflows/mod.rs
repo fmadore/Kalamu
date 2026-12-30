@@ -281,11 +281,7 @@ pub fn delete(shell: &Shell, asked: &str, yes: bool, out: Out) -> Result<Code, C
         "Delete the workflow “{}”? Its runs, their jobs and results stay. [y/N] ",
         workflow.name
     );
-    if !yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, yes, &question)?;
     library
         .delete(&workflow.id)
         .map_err(|e| CliError::Other(format!("the workflow cannot be deleted: {e}")))?;
@@ -353,20 +349,8 @@ pub fn import(shell: &Shell, file: &Path, out: Out) -> Result<Code, CliError> {
 
 /// The saved workflow with the id `asked`, or named so, ignoring case.
 pub(crate) fn find(library: &WorkflowLibrary, asked: &str) -> Result<Workflow, CliError> {
-    let all = library.list();
-    let wanted = asked.trim();
-    all.iter()
-        .find(|w| w.id == wanted)
-        .or_else(|| {
-            all.iter()
-                .find(|w| w.name.to_lowercase() == wanted.to_lowercase())
-        })
-        .cloned()
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no saved workflow “{asked}”: `kalamu-cli workflows` lists them"
-            ))
-        })
+    let sought = ("saved workflow", "workflows");
+    crate::choose::saved(&library.list(), asked, |w| (&w.id, &w.name), sought)
 }
 
 /// Refuses a workflow from a file whose steps name a model the catalogue lacks or a prompt not

@@ -138,7 +138,6 @@
 	select {
 		width: 100%;
 		min-width: 0;
-		text-overflow: ellipsis;
 	}
 	.data-table {
 		table-layout: fixed;

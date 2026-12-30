@@ -78,8 +78,18 @@ export const error = {
 	'project.not_found': 'This project, or what it refers to, no longer exists.',
 	'project.elsewhere': 'This belongs to another project, or no longer exists.',
 	'project.no_name': 'Give it a name.',
-	'project.kept_here': (p: Record<string, string>) =>
-		`“${p.project}” is kept on this computer: ${p.provider} would send its files elsewhere. Choose an engine on this computer, or lift the lock in the project. Nothing has been sent.`,
+	'project.kept_here': (p: Record<string, string>) => {
+		if (!p.project)
+			return 'This project, or one that has a document of it too, is kept on this computer: its text cannot be sent elsewhere. Choose a model on this computer, or lift the lock.';
+		if (!p.document)
+			return `“${p.project}” is kept on this computer: ${p.provider} would send its files elsewhere. Choose an engine on this computer, or lift the lock in the project. Nothing has been sent.`;
+		const more = Number(p.others ?? 0);
+		const [also, them] =
+			more === 0
+				? ['is', 'it']
+				: [more === 1 ? 'and one more document are' : `and ${more} more documents are`, 'them'];
+		return `“${p.document}” ${also} also in “${p.project}”, which is kept on this computer: ${p.provider} would be sent text read from ${them}. Choose an engine on this computer, take ${them} out of one of the two projects, or lift the lock in “${p.project}”. Nothing has been sent.`;
+	},
 	'project.no_tag': 'Type the tag to add.',
 	'project.seed': 'A seed is a number of six digits at most.',
 	'project.export': 'The export could not be written.',
@@ -421,7 +431,7 @@ export const error = {
 		'Kalamu opens only the kinds of file it reads, and this file is of another kind, so it was not opened.',
 	'app.internal': 'Something went wrong inside the app.',
 	'app.jobs_running':
-		'Not while a job runs or a project is prepared for the search by meaning: pause it or wait for it to finish.',
+		'Not while a job runs, a project is prepared for the search by meaning or an answer you asked for is awaited: wait for it to finish, or pause it.',
 	'app.notDesktop': 'This works only in the desktop app.',
 	'project.file_not_kalamu': 'This file is not a Kalamu project file.',
 	'project.file_damaged':

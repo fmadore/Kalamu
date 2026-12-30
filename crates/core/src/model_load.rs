@@ -86,11 +86,6 @@ impl ModelLoad {
             graphics_percent,
         }
     }
-
-    /// Whether it is not wholly in the graphics memory, which is what makes a page slow.
-    pub fn slowed(&self) -> bool {
-        self.place != LoadPlace::Graphics
-    }
 }
 
 /// Where an answer's time went, as the provider measured it, in milliseconds. Kept with the
@@ -221,10 +216,8 @@ mod tests {
             (whole.place, whole.graphics_percent),
             (LoadPlace::Graphics, 100)
         );
-        assert!(!whole.slowed());
         let part = ModelLoad::new("gemma3:12b", 9_000, 6_000, None, None);
         assert_eq!((part.place, part.graphics_percent), (LoadPlace::Partly, 66));
-        assert!(part.slowed());
         // The maintainer's Windows ARM64 PC of 9 December: everything on the processor.
         let none = ModelLoad::new("gemma3:4b", 3_100, 0, Some(32_768), None);
         assert_eq!(

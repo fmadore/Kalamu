@@ -21,7 +21,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, InputKind, PieceRef, Task};
+use kalamu_core::{
+    ExportDocument, ExportError, ExportFormat, Exporter, InputKind, PieceRef, Task, one_line,
+};
 
 use crate::emphasis::{Emphasis, emphasised};
 use crate::html_table::{Stretch, stretches};
@@ -112,10 +114,6 @@ fn placed_lines(laid: &LaidPage) -> Vec<(usize, usize, String)> {
     out
 }
 
-fn squeezed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn pages(doc: &ExportDocument) -> Vec<Page> {
     let mut texts: BTreeMap<u32, Vec<String>> = BTreeMap::new();
     for part in &doc.parts {
@@ -123,7 +121,7 @@ fn pages(doc: &ExportDocument) -> Vec<Page> {
             texts.entry(number).or_default().extend(
                 part.text
                     .lines()
-                    .map(squeezed)
+                    .map(one_line)
                     .filter(|line| !line.is_empty()),
             );
         }
@@ -142,7 +140,7 @@ fn pages(doc: &ExportDocument) -> Vec<Page> {
                     && !lines.is_empty()
                     && placed_lines(laid)
                         .iter()
-                        .map(|(_, _, words)| squeezed(words))
+                        .map(|(_, _, words)| one_line(words))
                         .eq(lines.iter().cloned())
             });
             Page {

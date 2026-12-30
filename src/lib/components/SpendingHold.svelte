@@ -111,21 +111,9 @@
 {/if}
 
 <style>
-	/* As the job page's other notices. */
-	.banner {
-		margin: 0;
-		padding: var(--space-3) var(--space-5);
-		background: var(--warn-wash);
-		border-bottom: 1px solid var(--warn-border);
-		color: var(--warn-text);
-		font-size: var(--type-sm);
-	}
 	.hold {
 		display: grid;
 		gap: var(--space-2);
-	}
-	.hold p {
-		margin: 0;
 	}
 	.again {
 		display: flex;

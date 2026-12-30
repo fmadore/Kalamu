@@ -8,7 +8,9 @@
 //! written once; a list is its items, each once; two different choices are both given. An entry
 //! continues only where the page says so and the page before was read and has a last row.
 
-use kalamu_core::{CsvCells, ExportDocument, Field, FieldAnswer, FieldKind, FieldValue, Table};
+use kalamu_core::{
+    CsvCells, ExportDocument, Field, FieldAnswer, FieldKind, FieldValue, Table, each_once,
+};
 use serde_json::{Value, json};
 
 use super::{continues, corrected, inferred_columns, inferred_page, rows};
@@ -51,18 +53,6 @@ fn answer<'a>(doc: &'a ExportDocument, (at, index): Place, key: &str) -> Option<
         .find(|a| a.key == key)
 }
 
-/// `parts` in their order, the empty ones and the repeated ones left out.
-fn once(parts: impl IntoIterator<Item = String>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for part in parts {
-        let part = part.trim();
-        if !part.is_empty() && !out.iter().any(|o| o.to_lowercase() == part.to_lowercase()) {
-            out.push(part.to_string());
-        }
-    }
-    out
-}
-
 /// One column of an entry, its parts put together.
 fn value(doc: &ExportDocument, entry: &[Place], column: &Field) -> FieldValue {
     let answers = || {
@@ -73,21 +63,21 @@ fn value(doc: &ExportDocument, entry: &[Place], column: &Field) -> FieldValue {
     };
     match column.kind {
         FieldKind::List { .. } | FieldKind::Choices { .. } => {
-            FieldValue::List(once(answers().flat_map(|v| match v {
+            FieldValue::List(each_once(answers().flat_map(|v| match v {
                 FieldValue::List(items) => items.clone(),
                 other => vec![other.joined()],
             })))
         }
         FieldKind::Choice { .. } => {
-            FieldValue::Text(once(answers().map(FieldValue::joined)).join("; "))
+            FieldValue::Text(each_once(answers().map(FieldValue::joined)).join("; "))
         }
-        _ => FieldValue::Text(once(answers().map(FieldValue::joined)).join(" ")),
+        _ => FieldValue::Text(each_once(answers().map(FieldValue::joined)).join(" ")),
     }
 }
 
 /// The reasons a column's answers gave, each once.
 fn reason(doc: &ExportDocument, entry: &[Place], column: &Field) -> String {
-    once(
+    each_once(
         entry
             .iter()
             .filter_map(|p| answer(doc, *p, &column.key)?.reason.clone()),
@@ -140,7 +130,7 @@ pub(crate) fn table(doc: &ExportDocument, columns: &[Field]) -> Table {
     let row = |entry: &[Place]| {
         let mut row = vec![doc.source.file_name.clone(), labels(doc, entry).join("; ")];
         if labelled {
-            row.push(once(page_labels(doc, entry)).join("; "));
+            row.push(each_once(page_labels(doc, entry)).join("; "));
         }
         let positions: Vec<String> = entry.iter().map(|(_, i)| (i + 1).to_string()).collect();
         row.push(positions.join("; "));
@@ -156,7 +146,7 @@ pub(crate) fn table(doc: &ExportDocument, columns: &[Field]) -> Table {
                 .iter()
                 .filter_map(|p| Some((p.0, answer(doc, *p, &column.key)?.inferred.as_ref()?)))
                 .collect();
-            row.push(once(found.iter().map(|(_, v)| v.value.clone())).join(" "));
+            row.push(each_once(found.iter().map(|(_, v)| v.value.clone())).join(" "));
             from.extend(found.iter().map(|(at, v)| {
                 format!(
                     "{}: page {}, “{}”",

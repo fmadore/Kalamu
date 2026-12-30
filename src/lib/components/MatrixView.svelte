@@ -121,7 +121,7 @@
 		{:else if page.kept === 0 && compared.length > 0}
 			<p class="muted">{t.noMatch}</p>
 		{:else if compared.length === 0}
-			<div class="empty">
+			<div class="empty-state">
 				<p>
 					{t.empty(presetName('analysis.literature_evidence', 'Evidence for a literature review'))}
 				</p>
@@ -160,23 +160,8 @@
 	.head {
 		align-items: flex-start;
 	}
-	h2 {
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
 	.about {
 		display: grid;
 		gap: var(--space-2);
-	}
-	.lede {
-		max-width: 75ch;
-	}
-	.empty {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-3);
-		max-width: 65ch;
 	}
 </style>

@@ -27,10 +27,12 @@ Two interviews rarely name a theme in the same words. Gather *land*, *plots* and
 ## A synthesis of one theme
 
 **Synthesise across interviews…** asks a model to compare what the interviews say of one theme. It can be an online model, or one on your
-own computer. You see how many passages will be sent and the estimated cost first.
+own computer. You see how many passages will be sent and the estimated cost first. **Stop waiting** gives up on a slow answer: if it still
+comes, it is kept, and asking again costs nothing.
 
 Kalamu checks the answer against the passages. It says how many sentences rest on no quotation it could find, and leaves out the citations
 it could not verify. Tick **Contrast and check tensions (counter-reading)** to have disagreements and counter-examples looked for as well.
+The last line says which model wrote it, and when; it goes with what you copy.
 
 ## Prepare the next interview
 

@@ -2,6 +2,7 @@
 // pseudonymised snapshots in browser development preview (`?mock`). Never shipped in release
 // builds.
 
+import type { BriefAsk } from '../bindings/BriefAsk.js';
 import type { CrossInterviewEstimate } from '../bindings/CrossInterviewEstimate.js';
 import type { CrossPassage } from '../bindings/CrossPassage.js';
 import type { Memo } from '../bindings/Memo.js';
@@ -9,6 +10,7 @@ import type { MemoTarget } from '../bindings/MemoTarget.js';
 import type { NextInterviewBrief } from '../bindings/NextInterviewBrief.js';
 import type { QdaExported } from '../bindings/QdaExported.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
+import type { SynthesisAsk } from '../bindings/SynthesisAsk.js';
 import type { ThemeMatrix } from '../bindings/ThemeMatrix.js';
 import type { ThemeSynthesisResult } from '../bindings/ThemeSynthesisResult.js';
 import { interviewText } from './mockInterview.js';
@@ -174,16 +176,17 @@ function samplePassages(projectId: string, theme: string): CrossPassage[] {
 }
 
 /** What the sample brief covers, from the sample matrix and the leads typed. */
-function sampleBrief(a: Record<string, unknown>) {
-	const matrix = sampleMatrix(String(a.project ?? ''));
+function sampleBrief(ask: BriefAsk) {
+	const matrix = sampleMatrix(ask.project);
 	return {
 		covered: matrix.themes.map((r): [string, number] => [r.name, r.document_count]),
 		absent: Object.keys(matrix.absent_guide_themes),
-		leads: String(a.leads ?? '')
+		leads: ask.leads
 			.split('\n')
 			.map((l) => l.trim())
 			.filter(Boolean),
-		provider: String(a.provider ?? '')
+		provider: ask.provider,
+		model: ask.model
 	};
 }
 
@@ -213,8 +216,8 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return exported;
 		}
 		case 'estimate_theme_synthesis': {
-			const passages = samplePassages(String(a.project ?? ''), String(a.theme ?? ''));
-			const provider = String(a.provider ?? '');
+			const { project, theme, provider } = a.ask as SynthesisAsk;
+			const passages = samplePassages(project, theme);
 			const estimate: CrossInterviewEstimate = {
 				items: passages.length,
 				chars: passages.reduce((n, p) => n + p.quote.length + (p.description?.length ?? 0), 0),
@@ -225,9 +228,8 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return estimate;
 		}
 		case 'synthesise_theme': {
-			const theme = String(a.theme ?? '');
-			const passages = samplePassages(String(a.project ?? ''), theme);
-			const provider = String(a.provider ?? '');
+			const { project, theme, provider, model } = a.ask as SynthesisAsk;
+			const passages = samplePassages(project, theme);
 			const first = passages[0];
 			const result: ThemeSynthesisResult = {
 				theme,
@@ -251,13 +253,14 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 					: [],
 				unchecked: [],
 				left_out: 0,
+				written_by: { provider, model, written_at: Date.now() },
 				cost_usd: provider === 'ollama' ? undefined : 0.004,
 				cached: false
 			};
 			return result;
 		}
 		case 'estimate_next_interview': {
-			const brief = sampleBrief(a);
+			const brief = sampleBrief(a.ask as BriefAsk);
 			const estimate: CrossInterviewEstimate = {
 				items: brief.covered.length + brief.absent.length + brief.leads.length,
 				chars: 1200,
@@ -268,7 +271,7 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return estimate;
 		}
 		case 'next_interview_brief': {
-			const { covered, absent, leads, provider } = sampleBrief(a);
+			const { covered, absent, leads, provider, model } = sampleBrief(a.ask as BriefAsk);
 			const brief: NextInterviewBrief = {
 				summary:
 					covered.length > 0
@@ -280,11 +283,14 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 					(t) => `Ask what role ${t.toLowerCase()} plays in day-to-day choices.`
 				),
 				emergent_leads: leads,
+				written_by: { provider, model, written_at: Date.now() },
 				cost_usd: provider === 'ollama' ? undefined : 0.002,
 				cached: false
 			};
 			return brief;
 		}
+		case 'cancel_cross_interview':
+			return null;
 		case 'list_memos': {
 			const projectId = String(a.project ?? '');
 			const list = memosByProject.get(projectId) ?? [];

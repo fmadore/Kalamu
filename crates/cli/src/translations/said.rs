@@ -125,7 +125,7 @@ fn passages(doubt: &LookedDoubt) -> String {
 
 /// The words on one line, cut where they are long.
 fn begun(words: &str) -> String {
-    let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let words = kalamu_core::one_line(words);
     match words.char_indices().nth(SHOWN) {
         Some((end, _)) => format!("{}…", words[..end].trim_end()),
         None => words,

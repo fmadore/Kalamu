@@ -102,15 +102,8 @@
 		position: relative;
 		display: inline-block;
 	}
-	summary {
-		list-style: none;
-		display: inline-flex;
-		align-items: center;
+	summary.btn {
 		gap: var(--space-1);
-		cursor: pointer;
-	}
-	summary::-webkit-details-marker {
-		display: none;
 	}
 	.use-text[open] summary :global(svg) {
 		transform: rotate(90deg);
@@ -121,9 +114,7 @@
 		top: calc(100% + 4px);
 		z-index: 30;
 		width: 20rem;
-		margin: 0;
 		padding: var(--space-1);
-		list-style: none;
 		background: var(--surface-2);
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-card);
@@ -159,8 +150,6 @@
 	.label {
 		display: block;
 		color: var(--text-bright);
-		font-size: var(--type-sm);
-		font-weight: 500;
 	}
 	.sub {
 		display: block;

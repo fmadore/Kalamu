@@ -9,13 +9,13 @@
 	import { onDestroy } from 'svelte';
 	import Dialog from './Dialog.svelte';
 	import LanguageStep from './LanguageStep.svelte';
+	import ModelBlocked from './ModelBlocked.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { formatUsd, listNames, messages } from '#lib/i18n/index.js';
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate, nothingToPay } from '#lib/newJobEstimate.svelte.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
-	import { go } from '#lib/nav.svelte.js';
 	import { type FromProject } from '#lib/state.svelte.js';
 	import { defaultForProvider, offeredModels, onReadinessChange } from '#lib/taskChoices.svelte.js';
 	import { api } from '#lib/tauri.js';
@@ -132,23 +132,7 @@
 	{#if s.promptChanged}
 		<p class="notice" role="status">{t.promptChanged}</p>
 	{/if}
-	{#if !s.keyed}
-		<p class="notice" role="status">
-			{m.newJob.noKey(s.providerName)}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-				{m.newJob.summary.openKeys}
-			</button>
-		</p>
-	{:else if s.cannot === 'unavailable'}
-		<p class="notice" role="status">{m.newJob.cannotRunHere}</p>
-	{:else if s.draft.model && !s.installed}
-		<p class="notice" role="status">
-			{m.newJob.notDownloaded}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-				{m.newJob.openSettings}
-			</button>
-		</p>
-	{/if}
+	<ModelBlocked cannot={s.cannot} provider={s.providerName} />
 
 	<details data-more>
 		<summary>{t.more}</summary>
@@ -184,24 +168,10 @@
 </Dialog>
 
 <style>
-	h2 {
-		margin: 0;
-		font-size: var(--type-lg);
-	}
-	p {
-		margin: 0;
-	}
-	.lede {
-		color: var(--text-secondary);
-		font-size: var(--type-sm);
-		line-height: 1.5;
-		max-width: 60ch;
-	}
 	textarea {
 		width: 100%;
 		font-size: var(--type-md);
 		line-height: 1.5;
-		resize: vertical;
 	}
 	.count {
 		font-size: var(--type-sm);
@@ -220,14 +190,6 @@
 	}
 	.cost {
 		color: var(--text-secondary);
-	}
-	.notice {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--warn-text);
 	}
 	/* New job's language step, here one choice among others: no step number, a field's label. */
 	.choices :global(.step) {

@@ -15,7 +15,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 /// What a request for proposals would send: the rows in one text, or in groups when they are
-/// too many for one request, as the sources of a job, for its estimate.
+/// too many for one request to the model chosen, as the sources of a job, for its estimate.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct ProposalPlan {
@@ -45,15 +45,19 @@ impl From<EngineError> for NotProposed {
 }
 
 /// The groups of a field's rows written as texts the engine reads, the same texts each time
-/// for the same rows.
-pub fn prepared(
+/// for the same rows and a model that reads as much at once as `setup`'s.
+fn prepared(
     dictionary: &Dictionary,
     engine: &Engine,
     project: ProjectId,
     collection: Option<CollectionId>,
     namespace: &str,
+    setup: &SetupRequest,
 ) -> Result<(Prepared, Vec<SourceFile>), NotProposed> {
-    let prepared = dictionary.prepare_proposals(project, collection, namespace)?;
+    let catalog = engine.catalog();
+    let model = catalog.model(&setup.provider, &setup.model);
+    let reads = model.and_then(|m| m.limits.max_input_tokens);
+    let prepared = dictionary.prepare_proposals(project, collection, namespace, reads)?;
     let texts: Vec<(String, String)> = prepared
         .groups
         .iter()
@@ -63,15 +67,17 @@ pub fn prepared(
     Ok((prepared, sources))
 }
 
-/// What asking for proposals among `namespace`'s rows would send, for its estimate.
+/// What asking `setup`'s model for proposals among `namespace`'s rows would send it, for its
+/// estimate.
 pub fn plan(
     dictionary: &Dictionary,
     engine: &Engine,
     project: ProjectId,
     collection: Option<CollectionId>,
     namespace: &str,
+    setup: &SetupRequest,
 ) -> Result<ProposalPlan, NotProposed> {
-    let (prepared, sources) = prepared(dictionary, engine, project, collection, namespace)?;
+    let (prepared, sources) = prepared(dictionary, engine, project, collection, namespace, setup)?;
     Ok(ProposalPlan {
         sources,
         rows: prepared.rows,
@@ -96,7 +102,7 @@ pub fn proposal_job(
     setup: SetupRequest,
     pace: Pace,
 ) -> Result<Job, NotProposed> {
-    let (prepared, sources) = prepared(dictionary, engine, project, collection, namespace)?;
+    let (prepared, sources) = prepared(dictionary, engine, project, collection, namespace, &setup)?;
     let sha256: Vec<String> = sources.iter().map(|s| s.sha256.clone()).collect();
     let folder = data
         .join("dictionary")

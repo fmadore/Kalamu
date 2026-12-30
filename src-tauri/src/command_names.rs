@@ -352,6 +352,7 @@ pub const COMMANDS: &[&str] = &[
     "synthesise_theme",
     "estimate_next_interview",
     "next_interview_brief",
+    "cancel_cross_interview",
     "list_memos",
     "save_memo",
     "delete_memo",

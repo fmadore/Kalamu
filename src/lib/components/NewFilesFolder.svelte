@@ -120,7 +120,6 @@
 	}
 	h3 {
 		min-width: 0;
-		font-size: var(--type-md);
 		overflow-wrap: anywhere;
 	}
 	.data-table {

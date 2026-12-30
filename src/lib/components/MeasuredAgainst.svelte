@@ -28,7 +28,7 @@
 
 <p>{@render sentence(first)}</p>
 {#if each.length > 0}
-	<ul>
+	<ul class="bulleted">
 		{#each each as line, i (i)}
 			<li>{@render sentence(line)}</li>
 		{/each}
@@ -36,12 +36,8 @@
 {/if}
 
 <style>
-	p {
-		margin: 0;
-	}
 	ul {
 		margin: var(--space-1) 0 0;
-		padding-left: var(--space-4);
 	}
 	.text-link {
 		display: inline;

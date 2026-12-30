@@ -85,15 +85,9 @@
 <p class="hint">{t.chosenHint}</p>
 
 <style>
-	p {
-		margin: 0;
-	}
 	ul {
 		display: grid;
 		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	li {
 		display: flex;

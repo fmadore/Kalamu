@@ -236,11 +236,7 @@ pub fn delete(
         ),
         (false, _) => format!("Delete your prompt “{}”? [y/N] ", prompt.name),
     };
-    if !yes && !crate::commands::confirmed(out, &question) {
-        return Err(CliError::Usage(
-            "nothing deleted: run again with --yes to delete without being asked".into(),
-        ));
-    }
+    crate::commands::may_delete(out, yes, &question)?;
     shell
         .engine
         .with_prompts(|l| l.delete(&prompt.id))

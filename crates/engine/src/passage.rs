@@ -11,12 +11,13 @@
 //! settings give the languages; the job's task need only write text.
 
 use kalamu_core::{
-    CacheKey, Correction, Job, JobSettings, JobStore, LineBreaks, PassageAsk, PassageError,
-    PassageProposal, PieceState, PreparedInput, Proposal, ProposalStatus, SetupRequest, StoreError,
-    Task, Timestamp,
+    CacheKey, Correction, Job, JobId, JobSettings, JobStore, LineBreaks, PassageAsk, PassageError,
+    PassageProposal, PieceState, PreparedInput, Proposal, ProposalStatus, ProviderId, SetupRequest,
+    SourceId, StoreError, StoredResult, Task, Timestamp,
 };
 
-use crate::asked::{Asked, Call, PassageEstimate, Waiting, kept};
+use crate::asked::{Asked, Call, Waiting, kept};
+use crate::single::AskEstimate;
 use crate::{Engine, EngineError};
 
 pub(crate) mod rules;
@@ -32,6 +33,10 @@ impl Asked for PassageProposal {
         store.put_passage(self, effect)
     }
 
+    fn about(&self) -> (JobId, SourceId, &ProviderId) {
+        (self.ask.job_id, self.ask.source_id, &self.ask.provider)
+    }
+
     /// An answer that is not a correction of the passage: empty, or too far from its length.
     fn refusal(&self, answer: &str) -> Option<String> {
         let ask = &self.ask;
@@ -41,9 +46,8 @@ impl Asked for PassageProposal {
     }
 
     /// Offered when it passes, failed when not.
-    fn answered(&mut self, answer: &str) {
-        self.answered_at = Some(Timestamp::now());
-        let ask = &self.ask;
+    fn answered(&mut self, answer: &StoredResult) {
+        let (ask, answer) = (&self.ask, &answer.output.text);
         match rules::read_answer(&ask.before, &ask.passage, &ask.after, answer) {
             Ok((text, notes)) => {
                 self.status = ProposalStatus::Answered;
@@ -54,6 +58,9 @@ impl Asked for PassageProposal {
         }
     }
 }
+
+/// A passage is corrected as a page's text is.
+const TASK: Task = Task::TextCorrection;
 
 /// The passage's request, answered or not, before it is recorded.
 struct Prepared {
@@ -81,16 +88,15 @@ impl Engine {
             return Err(EngineError::Passage(PassageError::Changed));
         }
         let catalog = self.current_catalog();
-        let task = Task::TextCorrection;
         if let Some(model) = catalog.model(&ask.provider, &ask.model) {
             if model.retired {
                 return Err(EngineError::RetiredModel(model.name.clone()));
             }
-            if !model.does(task) {
+            if !model.does(TASK) {
                 return Err(EngineError::UnsupportedModel(ask.model.clone()));
             }
         }
-        if self.accepted_for(task, ask)?.is_empty() {
+        if self.accepted_for(ask)?.is_empty() {
             return Err(EngineError::UnsupportedModel(ask.model.clone()));
         }
         // The lines of the passage are kept, so that it fits back where it was taken from.
@@ -109,7 +115,7 @@ impl Engine {
             merge: None,
         };
         let mut setup = self
-            .freeze_setups(&catalog, task, &settings, std::slice::from_ref(&request))?
+            .freeze_setups(&catalog, TASK, &settings, std::slice::from_ref(&request))?
             .into_iter()
             .next()
             .ok_or(EngineError::EmptyJob)?;
@@ -134,22 +140,22 @@ impl Engine {
     }
 
     /// The formats the provider takes for a correction from this model: text alone.
-    fn accepted_for(&self, task: Task, ask: &PassageAsk) -> Result<Vec<&'static str>, EngineError> {
+    fn accepted_for(&self, ask: &PassageAsk) -> Result<Vec<&'static str>, EngineError> {
         let provider = self.provider(&ask.provider)?;
         let catalog = self.current_catalog();
         let model = catalog.model(&ask.provider, &ask.model);
         Ok(crate::piece::accepted_inputs(
             provider.as_ref(),
             model,
-            task,
+            TASK,
         ))
     }
 
     /// What asking would cost: the passage, its context and the prompt read, the passage
     /// written back, at the model's prices; nothing when the answer is stored already.
-    pub fn passage_estimate(&self, ask: &PassageAsk) -> Result<PassageEstimate, EngineError> {
+    pub fn passage_estimate(&self, ask: &PassageAsk) -> Result<AskEstimate, EngineError> {
         let prepared = self.prepare_passage(ask)?;
-        self.estimated(&ask.provider, &prepared.key, |catalog| {
+        self.estimated(TASK, &prepared.setup, &prepared.key, |catalog| {
             let m = catalog.model(&ask.provider, &ask.model)?;
             let (input, output) = (m.pricing.input_per_mtok?, m.pricing.output_per_mtok?);
             let read = (prepared.setup.prompt.text.len()
@@ -178,13 +184,13 @@ impl Engine {
             input,
             key,
         } = self.prepare_passage(&ask)?;
-        let api_key = self.ready_key(&ask.provider, &setup.model, &job.settings.languages)?;
-        let mut proposal = PassageProposal {
+        let proposal = PassageProposal {
             ask: ask.clone(),
             status: ProposalStatus::Asked,
             prompt: setup.prompt.clone(),
             request: Vec::new(),
             cache_key: key.0.clone(),
+            written_by: None,
             answer: None,
             notes: Vec::new(),
             cost_usd: None,
@@ -195,16 +201,8 @@ impl Engine {
             answered_at: None,
             decided_at: None,
         };
-        if self.store.cached_result(&key)?.is_none()
-            && self.month_ceiling_blocks(&ask.provider, &setup.model)
-        {
-            return Err(EngineError::MonthCeiling);
-        }
-        if self.asked_or_cached(&mut proposal, &key)? {
-            return Ok(proposal);
-        }
         let waiting = Waiting::new(&self.waiting.passages, &ask.id);
-        job.task = Task::TextCorrection;
+        job.task = TASK;
         let input = PreparedInput {
             piece: state.piece.clone(),
             mime: "text/plain".into(),
@@ -217,9 +215,8 @@ impl Engine {
             charged: state,
             input,
             key,
-            api_key,
         };
-        self.call_raced(proposal, call, &waiting.stop).await
+        self.answer_asked(proposal, call, &waiting.stop).await
     }
 
     /// Stops waiting for a passage's answer; nothing when it is not waiting.
@@ -297,8 +294,9 @@ impl Engine {
             .map(|p| kalamu_core::provenance::ProvenancePassage {
                 piece: p.ask.index + 1,
                 provider: p.ask.provider.clone(),
-                server: self.server_of(&p.ask.provider),
+                server: self.server_then(p.written_by.as_ref(), &p.ask.provider),
                 model: p.ask.model.clone(),
+                model_version: p.written_by.as_ref().and_then(|w| w.version.clone()),
                 prompt: kalamu_core::provenance::ProvenancePrompt::from_snapshot(&p.prompt),
                 request: p.request.clone(),
                 passage_chars: p.ask.passage.chars().count() as u32,

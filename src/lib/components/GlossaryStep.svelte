@@ -85,7 +85,6 @@
 	textarea {
 		width: 100%;
 		max-width: 60ch;
-		resize: vertical;
 	}
 	.hint {
 		max-width: 60ch;

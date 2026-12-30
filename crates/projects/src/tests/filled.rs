@@ -125,6 +125,48 @@ fn a_fill_is_planned_then_written_keeping_what_the_researcher_wrote() {
 }
 
 #[test]
+fn a_document_filled_twice_at_once_is_filled_the_second_time_from_what_the_first_wrote() {
+    let f = fixture();
+    let p = f.projects.create("Readings", "").unwrap();
+    let docs = f
+        .projects
+        .add_documents(
+            p.id,
+            vec![f.file("traore.pdf", "a"), f.file("other.pdf", "b")],
+            None,
+        )
+        .unwrap();
+    let shelved = |document| Fill {
+        document,
+        description: description(&[(F::Repository, "Another library"), (F::Shelfmark, "4 E 12")]),
+        title: Some("Another title".into()),
+        reference: None,
+    };
+    let fills = [
+        reference_fill(docs[0]),
+        shelved(docs[1]),
+        shelved(docs[0]),
+        shelved(docs[0]),
+    ];
+
+    let filled = f.projects.fill_descriptions(p.id, &fills).unwrap();
+    let of: Vec<_> = filled.iter().map(|f| f.document).collect();
+    assert_eq!(of, [docs[0], docs[1], docs[0]], "the last changed nothing");
+    assert_eq!(filled[2].parts, description(&[(F::Shelfmark, "4 E 12")]));
+    assert_eq!(filled[2].title, None, "named by the first");
+    let doc = f.projects.document(p.id, docs[0]).unwrap().document;
+    assert_eq!(doc.title, "Islam and the State");
+    assert_eq!(doc.source_description[&F::Date], "2019");
+    assert_eq!(doc.source_description[&F::Shelfmark], "4 E 12");
+    assert_eq!(f.projects.unfill_descriptions(p.id, &filled).unwrap(), 3);
+    let doc = f.projects.document(p.id, docs[0]).unwrap().document;
+    assert_eq!(
+        (doc.title.as_str(), doc.source_description.len()),
+        ("traore", 0)
+    );
+}
+
+#[test]
 fn undo_takes_back_only_what_is_still_as_written() {
     let f = fixture();
     let p = f.projects.create("Readings", "").unwrap();

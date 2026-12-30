@@ -19,10 +19,10 @@ use std::path::Path;
 
 use kalamu_core::handoff::{Shown, compare, digest};
 use kalamu_core::{
-    AskedOf, CannotReadWhy, CollectionId, DecidedBy, Document, DocumentId, Handoff,
-    HandoffCollection, HandoffCounts, HandoffDocument, HandoffId, HandoffPipeline, HandoffQuestion,
-    HandoffReads, HandoffSort, InputKind, Job, JobId, Outcome, OutputDestination, ProjectId,
-    SetupId, SinceEarlier, SourceId, TagDecision, Timestamp,
+    CannotReadWhy, CollectionId, DecidedBy, Document, DocumentId, Handoff, HandoffCollection,
+    HandoffCounts, HandoffDocument, HandoffId, HandoffPipeline, HandoffQuestion, HandoffReads,
+    HandoffSort, InputKind, Job, JobId, Outcome, OutputDestination, ProjectId, SetupId,
+    SinceEarlier, SourceId, TagDecision, Timestamp,
 };
 use kalamu_engine::{Engine, EngineError, Estimate, ModelMissing, NewJob, ResultText};
 use kalamu_projects::{DecisionWords, Projects, Reviewed};
@@ -449,7 +449,9 @@ fn blockers(
     }
     match engine.check_kept_new(new, Some(project)) {
         Ok(()) => {}
-        Err(EngineError::KeptHere { project, provider }) => {
+        Err(EngineError::KeptHere {
+            project, provider, ..
+        }) => {
             out.push(HandoffBlocker::KeptHere { project, provider });
         }
         Err(e) => return Err(e),
@@ -497,9 +499,4 @@ fn sent_first(
                 .any(|provider| engine.leaves(provider))
     };
     documents.iter().filter(first).count() as u32
-}
-
-/// Whether a document was answered, and not decided on: what a preview says of those undecided.
-pub fn waits_for_a_decision(document: &HandoffDocument) -> bool {
-    document.outcome == Outcome::Undecided && document.asked.as_ref().is_some_and(AskedOf::answered)
 }

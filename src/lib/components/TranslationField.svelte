@@ -47,7 +47,7 @@
 	}
 </script>
 
-<h3>{m.dictionary.translations.title}</h3>
+<h3 class="subhead">{m.dictionary.translations.title}</h3>
 {#if kept.length > 0}
 	<ul>
 		{#each kept as [code, text] (code)}
@@ -91,15 +91,11 @@
 <p class="hint">{m.dictionary.translations.hint}</p>
 
 <style>
-	h3 {
-		margin: var(--space-3) 0 var(--space-1);
-		font-size: var(--type-sm);
+	.subhead {
 		color: var(--text-secondary);
 	}
 	ul {
-		list-style: none;
 		margin: 0 0 var(--space-2);
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
@@ -112,17 +108,6 @@
 	}
 	select {
 		max-width: 14rem;
-	}
-	.untie {
-		display: inline-flex;
-		padding: 0 2px;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.untie:hover {
-		color: var(--text-bright);
 	}
 	.hint {
 		margin: var(--space-1) 0 0;

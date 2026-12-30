@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kalamu_core::ahead;
 use kalamu_core::{
-    CacheKey, Job, JobHold, JobId, JobStatus, PieceState, PieceStatus, ProgressEvent, ProviderId,
-    RunId, Setup, StopSignal, Timestamp,
+    Job, JobHold, JobId, JobStatus, PieceState, PieceStatus, ProgressEvent, ProviderId, RunId,
+    Setup, StopSignal, Timestamp,
 };
 
+use crate::recorded::Recorded;
 use crate::{Engine, EngineError};
 
 /// Pause and cancel requests for a running job, checked between pieces. `stop` reaches every
@@ -146,9 +147,11 @@ impl Engine {
     }
 
     /// Pauses every running job whose files are now of a project kept on this computer and
-    /// would leave it: asked when the researcher keeps a project, or puts a file or a job in
-    /// one that is kept, since a job started before was allowed to send them.
+    /// would leave it, and stops the requests from the review that would: asked when the
+    /// researcher keeps a project, or puts a file or a job in one that is kept, since what was
+    /// started before was allowed to send them.
     pub fn pause_kept_jobs(&self) {
+        self.stop_kept_asks();
         for id in self.running_jobs() {
             if let Err(e) = self.pause_if_refused(id) {
                 tracing::warn!(job = %id, error = %e, "whether the job may go on is not known");
@@ -248,51 +251,34 @@ impl Engine {
         lock(&self.runs.running).remove(&id);
     }
 
-    /// Whether every source of `job` already has all of `setup`'s pieces finished and still held
-    /// in the cache: starting or resuming `job` will send nothing to `setup`'s provider (#497).
-    pub(crate) fn setup_all_cached(&self, job: &Job, pieces: &[PieceState], setup: &Setup) -> bool {
-        if job.sources.is_empty() {
-            return false;
-        }
+    /// Whether starting or resuming `job` will send nothing to `setup`'s provider (#497): every
+    /// source has all of the set-up's pieces, each finished with its answer kept, or still to do
+    /// with one the cache would serve it. A finished piece is not read again by its own job,
+    /// whatever an earlier version left out of its answer.
+    pub(crate) fn setup_all_cached(&self, job: &Job, pieces: &Recorded, setup: &Setup) -> bool {
         // What the pieces' rows say alone, first: a source with no piece yet, a piece failed or
         // under way, or one with no key, and no stored answer is read.
-        for source in &job.sources {
-            let mut own = pieces
-                .iter()
-                .filter(|p| p.setup_id == setup.id && p.source_id == source.id)
-                .peekable();
-            if own.peek().is_none() {
-                return false;
-            }
-            if own.any(|p| {
-                p.cache_key.is_none()
-                    || !(p.status.is_finished() || p.status == PieceStatus::Pending)
-            }) {
-                return false;
-            }
+        let may_be = |p: &PieceState| {
+            p.cache_key.is_some() && (p.status.is_finished() || p.status == PieceStatus::Pending)
+        };
+        let own = || job.sources.iter().map(|s| pieces.of(setup.id, s.id));
+        if job.sources.is_empty() || !own().all(|of| !of.is_empty() && of.iter().all(may_be)) {
+            return false;
         }
         // Then the answers, which reading costs: the pieces still to do before the finished
         // ones, as a job stopped part-way most often has theirs missing.
-        let held = |piece: &PieceState| {
-            piece.cache_key.as_ref().is_some_and(|key| {
-                self.would_serve(
-                    job.task,
-                    &setup.provider,
-                    &setup.model,
-                    setup.options.reasoning.as_deref(),
-                    &CacheKey(key.clone()),
-                )
-                .unwrap_or(false)
-            })
-        };
-        let own = || {
-            pieces.iter().filter(|p| {
-                p.setup_id == setup.id && job.sources.iter().any(|s| s.id == p.source_id)
-            })
+        let held = |p: &PieceState| {
+            let held = if p.status.is_finished() {
+                self.answered(p)
+            } else {
+                self.holds(job.task, setup, p)
+            };
+            held.unwrap_or(false)
         };
         own()
+            .flatten()
             .filter(|p| !p.status.is_finished())
-            .chain(own().filter(|p| p.status.is_finished()))
+            .chain(own().flatten().filter(|p| p.status.is_finished()))
             .all(held)
     }
 
@@ -304,7 +290,7 @@ impl Engine {
     pub fn providers_ahead(&self, id: JobId) -> Result<Vec<ProviderId>, EngineError> {
         let job = self.store.job(id)?;
         crate::imported::read_by_a_model(&job)?;
-        let pieces = self.store.pieces(id)?;
+        let pieces = Recorded::new(self.store.pieces(id)?);
         let mut out: Vec<ProviderId> = Vec::new();
         for setup in &job.setups {
             if self.setup_all_cached(&job, &pieces, setup) {

@@ -20,6 +20,17 @@ pub(crate) fn confirmed(out: Out, question: &str) -> bool {
     matches!(answer.trim(), "y" | "Y" | "yes" | "Yes")
 }
 
+/// Refuses to delete anything unless `yes` (`--yes`) or, at a terminal, the researcher's answer
+/// to `question` agrees.
+pub(crate) fn may_delete(out: Out, yes: bool, question: &str) -> Result<(), CliError> {
+    if yes || confirmed(out, question) {
+        return Ok(());
+    }
+    Err(CliError::Usage(
+        "nothing deleted: run again with --yes to delete without being asked".into(),
+    ))
+}
+
 /// Refuses work that would send files to a provider the researcher has not agreed to, unless
 /// `allow_send` (`--allow-send`, `--yes`) or, at a terminal, their answer agrees for this run;
 /// or that names a provider the engine does not know (a server since removed). Consent given in
@@ -65,14 +76,6 @@ pub(crate) fn beside_agreed(
 /// The providers' names as the catalogue gives them, a server of one's own by its name.
 pub(crate) fn provider_names(engine: &Engine, ids: &[ProviderId]) -> String {
     let catalog = engine.catalog();
-    ids.iter()
-        .map(|id| {
-            catalog
-                .providers
-                .iter()
-                .find(|p| p.id == *id)
-                .map_or_else(|| id.as_str().to_string(), |p| p.name.clone())
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+    let names: Vec<&str> = ids.iter().map(|id| catalog.provider_name(id)).collect();
+    names.join(", ")
 }

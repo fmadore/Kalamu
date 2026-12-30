@@ -133,7 +133,4 @@
 		font-size: var(--type-md);
 		margin: var(--space-2) 0 0;
 	}
-	p {
-		margin: 0;
-	}
 </style>

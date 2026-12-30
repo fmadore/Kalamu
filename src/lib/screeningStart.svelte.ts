@@ -129,10 +129,6 @@ export class Screening {
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
 	/** Why the model chosen cannot run now, as Rust said of those it offers (`task_choices`). */
 	readonly cannot = $derived(whyNot(this.taskChoices, this.draft.provider, this.draft.model));
-	/** The provider can be sent the text: its key is saved. */
-	readonly keyed = $derived(this.cannot !== 'key_missing');
-	/** The model can run: an offline one is downloaded (#379). */
-	readonly installed = $derived(this.cannot !== 'not_downloaded');
 	/** The model is offered and can run now. */
 	readonly runs = $derived(runsNow(this.taskChoices, this.draft.provider, this.draft.model));
 	/** The texts the job will read: those the model chosen can read. */

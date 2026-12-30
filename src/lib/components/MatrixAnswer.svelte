@@ -146,7 +146,7 @@
 					{/each}
 				</ol>
 			{:else if items}
-				<ul class="items">
+				<ul class="items bulleted">
 					{#each items as item, i (i)}
 						<li class="own-direction">{choiceLabel(field, item)}</li>
 					{/each}
@@ -207,9 +207,6 @@
 	.quotes {
 		display: grid;
 		gap: var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 	.entries > li {
 		display: grid;
@@ -221,10 +218,6 @@
 	}
 	.quotes {
 		gap: var(--space-3);
-	}
-	.items {
-		margin: 0;
-		padding-inline-start: var(--space-5);
 	}
 	.notes {
 		display: flex;

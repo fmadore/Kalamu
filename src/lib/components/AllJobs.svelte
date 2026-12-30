@@ -212,7 +212,7 @@
 					<option value={s}>{m.status[s]}</option>
 				{/each}
 			</select>
-			<label class="sort">
+			<label class="labelled">
 				<span>{m.allJobs.sortBy}</span>
 				<select bind:value={sort}>
 					<option value="newest">{m.allJobs.sortNewest}</option>
@@ -395,13 +395,6 @@
 		display: grid;
 		justify-items: start;
 		gap: var(--space-3);
-	}
-	.sort {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
 	}
 	.selection-bar select {
 		min-height: var(--control-sm);

@@ -509,6 +509,7 @@ async fn a_synthesis_across_interviews_and_a_brief_are_refused_without_consent()
     let engine = f.meaning.engine.clone();
     let synthesis = || crate::ThemeSynthesisRequest {
         project_id: f.project,
+        read_from: crate::ReadFrom::Project,
         theme: "Land".into(),
         passages: vec![crate::CrossPassage {
             document_name: "Awa".into(),
@@ -524,6 +525,7 @@ async fn a_synthesis_across_interviews_and_a_brief_are_refused_without_consent()
     };
     let brief = || crate::NextInterviewRequest {
         project_id: f.project,
+        read_from: crate::ReadFrom::Project,
         research_question: None,
         guide: None,
         covered_themes: vec![("Land".into(), 1)],
@@ -536,13 +538,13 @@ async fn a_synthesis_across_interviews_and_a_brief_are_refused_without_consent()
     f.files.only(&[]);
     // The estimate sends nothing and is not refused; the call is.
     assert!(engine.estimate_theme_synthesis(&synthesis()).is_ok());
-    refused(engine.synthesise_theme(synthesis()).await);
-    refused(engine.next_interview_brief(brief()).await);
+    refused(engine.synthesise_theme("ask", synthesis()).await);
+    refused(engine.next_interview_brief("ask", brief()).await);
     assert_eq!(cloud.calls(), 0);
 
     f.files.only(&["answers"]);
-    assert!(passed(&engine.synthesise_theme(synthesis()).await));
-    assert!(passed(&engine.next_interview_brief(brief()).await));
+    assert!(passed(&engine.synthesise_theme("ask", synthesis()).await));
+    assert!(passed(&engine.next_interview_brief("ask", brief()).await));
     // Each was sent, however its stand-in's answer was then read.
     assert!(cloud.calls() >= 2, "{}", cloud.calls());
 }

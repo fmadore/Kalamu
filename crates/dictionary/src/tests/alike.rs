@@ -476,7 +476,7 @@ fn a_field_that_fits_one_request_is_sent_as_before_byte_for_byte() {
     );
     let prepared = f
         .dictionary
-        .prepare_proposals(f.project, None, "people")
+        .prepare_proposals(f.project, None, "people", None)
         .unwrap();
     assert_eq!(prepared.groups.len(), 1);
     assert_eq!(prepared.groups[0].file_name, "people.txt");

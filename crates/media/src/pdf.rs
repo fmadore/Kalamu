@@ -342,22 +342,19 @@ impl PdfSource {
         }
         let mut pages = Vec::new();
         for &(number, half) in chosen {
-            let page_id = self.page_id(number)?;
-            let mut page = self.page_dict(number)?;
-            for key in SKIPPED {
-                page.remove(key);
-            }
-            if let Some(half) = half
-                && let Some(bounds) = self.page_box(&page)
-            {
-                let cut = half_box(bounds, Self::rotation(&page), half);
-                let array =
-                    Object::Array(cut.iter().map(|v| Object::Real(f64::from(*v))).collect());
-                page.set("MediaBox", array.clone());
-                page.set("CropBox", array);
-            }
+            let (page_id, page, _) = self.cut_page(number, half, None)?;
             pages.push((page_id, page));
         }
+        self.standalone(pages, images)
+    }
+
+    /// A PDF of these pages alone, in the order given: each with everything it refers to, but
+    /// no other page, nor any image unless `images`.
+    fn standalone(
+        &self,
+        pages: Vec<(ObjectId, Dictionary)>,
+        images: bool,
+    ) -> Result<Vec<u8>, MediaError> {
         let ids: BTreeSet<ObjectId> = pages.iter().map(|(id, _)| *id).collect();
         let mut keep = BTreeSet::new();
         let mut stack: Vec<ObjectId> = Vec::new();
@@ -438,42 +435,31 @@ impl PdfSource {
         Ok((bytes, if rotation % 180 == 90 { (h, w) } else { (w, h) }))
     }
 
-    /// One page, cut to a half and then to a region of what remains when asked; returns the
-    /// box it was cut to, if any.
+    /// A PDF of one page alone, cut as [`PdfSource::cut_page`] cuts it, and the box it was cut
+    /// to, if any.
     fn one_page_pdf(
         &self,
         number: u32,
         half: Option<PageHalf>,
         region: Option<[f32; 4]>,
     ) -> Result<(Vec<u8>, Option<[f32; 4]>), MediaError> {
+        let (page_id, page, cut) = self.cut_page(number, half, region)?;
+        Ok((self.standalone(vec![(page_id, page)], true)?, cut))
+    }
+
+    /// One page's dictionary as it is copied, its boxes narrowed to a half and then to a region
+    /// of what remains when asked; and the box it was cut to, if any.
+    fn cut_page(
+        &self,
+        number: u32,
+        half: Option<PageHalf>,
+        region: Option<[f32; 4]>,
+    ) -> Result<(ObjectId, Dictionary, Option<[f32; 4]>), MediaError> {
         let page_id = self.page_id(number)?;
         let mut page = self.page_dict(number)?;
         for key in SKIPPED {
             page.remove(key);
         }
-
-        // Everything the page refers to, transitively, except back-references into the tree.
-        let mut keep = BTreeSet::new();
-        let mut stack: Vec<ObjectId> = Vec::new();
-        collect_refs(&Object::Dictionary(page.clone()), &mut stack);
-        while let Some(id) = stack.pop() {
-            if id == page_id || !keep.insert(id) {
-                continue;
-            }
-            if let Ok(object) = self.doc.get_object(id) {
-                collect_refs(object, &mut stack);
-            }
-        }
-
-        let mut out = Document::with_version(self.doc.version.clone());
-        for id in &keep {
-            if let Ok(object) = self.doc.get_object(*id) {
-                out.objects.insert(*id, strip(object.clone()));
-            }
-        }
-        out.max_id = self.doc.max_id;
-        let pages_id = out.new_object_id();
-
         let rotation = Self::rotation(&page);
         let cut = self.page_box(&page).and_then(|bounds| {
             let bounds = half.map_or(bounds, |half| half_box(bounds, rotation, half));
@@ -485,25 +471,7 @@ impl PdfSource {
             page.set("MediaBox", array.clone());
             page.set("CropBox", array);
         }
-        page.set("Parent", Object::Reference(pages_id));
-        out.objects.insert(page_id, Object::Dictionary(page));
-        out.objects.insert(
-            pages_id,
-            Object::Dictionary(Dictionary::from_iter([
-                ("Type", Object::Name(b"Pages".to_vec())),
-                ("Kids", Object::Array(vec![Object::Reference(page_id)])),
-                ("Count", Object::Integer(1)),
-            ])),
-        );
-        let catalog_id = out.add_object(Dictionary::from_iter([
-            ("Type", Object::Name(b"Catalog".to_vec())),
-            ("Pages", Object::Reference(pages_id)),
-        ]));
-        out.trailer.set("Root", Object::Reference(catalog_id));
-        let mut bytes = Vec::new();
-        out.save_to(&mut bytes)
-            .map_err(|e| MediaError::Pdf(e.to_string()))?;
-        Ok((bytes, cut))
+        Ok((page_id, page, cut))
     }
 }
 

@@ -107,7 +107,7 @@
 	<div class="actions">
 		{#if ondecide}
 			<button
-				class={['btn sm', { on: now === 'keep' }]}
+				class="btn sm"
 				aria-pressed={now === 'keep'}
 				aria-label={t.keepThis(file.file_name)}
 				disabled={busy}
@@ -116,7 +116,7 @@
 				{t.keep}
 			</button>
 			<button
-				class={['btn sm', { on: now === 'set_aside' }]}
+				class="btn sm"
 				aria-pressed={now === 'set_aside'}
 				aria-label={t.setAsideThis(file.file_name)}
 				disabled={busy}
@@ -150,7 +150,6 @@
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 		background: var(--surface-2);
-		list-style: none;
 	}
 	.picture {
 		grid-row: span 2;
@@ -158,7 +157,6 @@
 	.text {
 		width: 7rem;
 		aspect-ratio: 3 / 4;
-		margin: 0;
 		padding: var(--space-2);
 		overflow: hidden;
 		font-size: var(--type-xs);
@@ -201,12 +199,6 @@
 	}
 	.actions {
 		align-self: end;
-	}
-	/* As the documents' table marks a decision given. */
-	.btn.on {
-		background: var(--wash);
-		color: var(--text-bright);
-		font-weight: 500;
 	}
 	.pieces {
 		grid-column: 1 / -1;

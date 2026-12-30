@@ -13,6 +13,7 @@
 //!   field per entry. They share Voxtral's context with the audio, and a request over it fails
 //!   whole, so no more than [`CONTEXT_BIAS_CHARS`] characters of them are sent.
 
+use kalamu_core::timed::join_turns;
 use kalamu_core::{
     LanguageChoice, LanguageCode, PieceRef, ProcessOutput, ProcessRequest, ProviderError,
     RequestSetting, Segment, SetupOptions, Usage,
@@ -21,7 +22,7 @@ use reqwest::multipart::Form;
 use serde_json::{Value, json};
 
 use crate::http::file_part;
-use crate::turns::{check_transcript, join_turns, secs_to_ms, speaker_label};
+use crate::turns::{check_transcript, secs_to_ms, speaker_label};
 
 /// The most characters of names and words sent as `context_bias`: about 2,000 tokens at three
 /// characters a token, which accented names rarely beat. With a piece of at most 16 minutes

@@ -40,8 +40,6 @@
 <style>
 	/* The projects under Projects, indented under its icon; a long list scrolls on its own. */
 	.projects-list {
-		list-style: none;
-		margin: 0;
 		padding: 0 0 0 1.625rem;
 		display: grid;
 		gap: 2px;

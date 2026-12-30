@@ -60,7 +60,4 @@
 		gap: var(--space-1);
 		font-size: var(--type-sm);
 	}
-	.made p {
-		margin: 0;
-	}
 </style>

@@ -87,7 +87,7 @@
 	{#if step === 'no_models'}
 		<p class="muted">{s.noModels}</p>
 	{:else}
-		<label class="pick">
+		<label class="labelled">
 			<span>{s.model}</span>
 			<select
 				value={chosenValue}
@@ -201,7 +201,7 @@
 			{:else}
 				<div class="estimate">
 					<h3>{s.estimate}</h3>
-					<ul class="num">
+					<ul class="bulleted num">
 						<li>{s.pieces(counts.pieces)}</li>
 						{#if counts.prepared > 0}<li>{s.prepared(counts.prepared)}</li>{/if}
 						{#if counts.missing > 0}<li>{s.missing(counts.missing)}</li>{/if}
@@ -333,17 +333,6 @@
 		border-top: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
 	}
-	.pick {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--type-sm);
-		color: var(--text-secondary);
-	}
-	.pick select {
-		max-width: 100%;
-	}
 	.model-facts,
 	.consent,
 	.estimate,
@@ -368,8 +357,6 @@
 	.estimate ul,
 	.runs,
 	.spaces {
-		margin: 0;
-		padding-left: 1.1rem;
 		font-size: var(--type-sm);
 	}
 	.runs li,
@@ -378,13 +365,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		align-items: center;
-	}
-	.spaces {
-		list-style: none;
-		padding: 0;
-	}
-	.notice {
-		font-size: var(--type-sm);
 	}
 	.ok-line {
 		font-size: var(--type-sm);

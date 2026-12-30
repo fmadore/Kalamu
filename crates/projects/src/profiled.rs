@@ -109,8 +109,9 @@ fn cell(
     }
 }
 
-/// A value's line breaks, and the spaces around them, made one space.
-fn one_line(value: &str) -> String {
+/// A value's line breaks, and the spaces around them, made one space; the spaces inside a line
+/// stay as they are.
+fn on_one_line(value: &str) -> String {
     value
         .lines()
         .map(str::trim)
@@ -191,9 +192,9 @@ impl Projects {
                 let cell =
                     read.unwrap_or_else(|| cell(&c.value, d, names, &listed.project.name, &parts));
                 row.push(match cell {
-                    Cell::Text(t) if profile.join_lines => Cell::Text(one_line(&t)),
+                    Cell::Text(t) if profile.join_lines => Cell::Text(on_one_line(&t)),
                     Cell::List(items) if profile.join_lines => {
-                        Cell::List(items.iter().map(|i| one_line(i)).collect())
+                        Cell::List(items.iter().map(|i| on_one_line(i)).collect())
                     }
                     other => other,
                 });

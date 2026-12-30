@@ -36,7 +36,7 @@ pub struct Scope {
     /// Only the documents dated up to this date.
     #[arg(long, value_name = "DATE")]
     to: Option<String>,
-    /// The text of this task (translation, summary…) instead of the documents' own words.
+    /// The text of this task (translation, correction…) instead of the documents' own words.
     #[arg(long)]
     task: Option<String>,
     /// Only pages reviewed, or only pages not reviewed.

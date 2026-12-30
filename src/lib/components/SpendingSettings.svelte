@@ -388,10 +388,7 @@
 		font-weight: 500;
 	}
 	.months {
-		border-collapse: collapse;
-		width: 100%;
 		max-width: 40rem;
-		font-size: var(--type-sm);
 	}
 	.months th,
 	.months td {
@@ -421,9 +418,6 @@
 		padding: var(--space-2) 0;
 	}
 	.shares ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}

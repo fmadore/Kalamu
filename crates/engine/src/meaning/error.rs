@@ -4,6 +4,8 @@ use kalamu_core::{ProviderError, StoreError};
 use kalamu_search::SearchError;
 use thiserror::Error;
 
+use crate::SharedDocument;
+
 #[derive(Debug, Error)]
 pub enum MeaningError {
     #[error(transparent)]
@@ -43,13 +45,17 @@ pub enum MeaningError {
     /// Vectors of another length than the model's, or not one per text.
     #[error("The model's answer could not be read")]
     BadAnswer,
-    /// A model off this computer for a project kept on it (#282): the project's name and the
-    /// model's provider.
+    /// A model off this computer for a project kept on it (#282), or for text read from a
+    /// document such a project has too: as [`crate::EngineError::KeptHere`].
     #[error(
-        "“{project}” is kept on this computer: {provider} would receive its text. Choose a \
-         model on this computer, or lift the lock in the project"
+        "{}",
+        crate::kept::refusal(project, provider, document.as_ref(), "receive its text")
     )]
-    KeptHere { project: String, provider: String },
+    KeptHere {
+        project: String,
+        provider: String,
+        document: Option<SharedDocument>,
+    },
     /// An answer asked of a search by meaning whose passages are no longer kept, or that listed
     /// none (#323).
     #[error("Search for this question again, then ask for an answer")]
@@ -79,6 +85,20 @@ pub enum MeaningError {
 }
 
 impl MeaningError {
+    /// What a run that ended with this keeps beside the error's id, which the interface has a
+    /// sentence of its own for: the technical detail, or, for text of a kept project, the
+    /// document that keeps it and that project, when it is another's.
+    pub(super) fn detail(&self) -> Option<String> {
+        match self {
+            Self::KeptHere {
+                project, document, ..
+            } => document
+                .as_ref()
+                .map(|d| format!("“{}”, “{project}”", d.title)),
+            e => Some(e.to_string()),
+        }
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             Self::Search(e) => e.code(),

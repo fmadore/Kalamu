@@ -216,11 +216,11 @@
 			<button class="btn ghost" onclick={onclose}>{t.cancel}</button>
 		</div>
 	{:else if volume}
-		<h3 class="label">{volume.label}</h3>
+		<h3>{volume.label}</h3>
 		{#if volume.summary}<p class="muted">{volume.summary}</p>{/if}
 
 		<section aria-labelledby="library-rights" class="rights">
-			<h3 id="library-rights">{t.rightsTitle}</h3>
+			<h3 class="subhead" id="library-rights">{t.rightsTitle}</h3>
 			{#if volume.rights.statement}
 				<p>
 					<strong>{volume.rights.statement.label || t.attribution}</strong>{m.common.colon}
@@ -239,7 +239,7 @@
 
 		{#if describe && volume.offered.length > 0}
 			<section aria-labelledby="library-described">
-				<h3 id="library-described">{t.descriptionTitle}</h3>
+				<h3 class="subhead" id="library-described">{t.descriptionTitle}</h3>
 				<p class="muted caption">{t.useDescription}</p>
 				<ul class="offered">
 					{#each volume.offered as offered (offered.field)}
@@ -263,7 +263,7 @@
 		{/if}
 
 		<section aria-labelledby="library-pages">
-			<h3 id="library-pages">{t.pagesTitle(volume.pages.length)}</h3>
+			<h3 class="subhead" id="library-pages">{t.pagesTitle(volume.pages.length)}</h3>
 			<div class="choice" role="radiogroup" aria-labelledby="library-pages">
 				<label><input type="radio" bind:group={all} value={true} />{t.all}</label>
 				<label>
@@ -324,9 +324,9 @@
 		{#if result}
 			{#if result.stopped}<p class="muted" role="status">{t.stopped}</p>{/if}
 			{#if result.failed.length > 0}
-				<div class="failed" role="alert">
+				<div role="alert">
 					<p>{t.failed(result.failed.length)}</p>
-					<ul>
+					<ul class="bulleted">
 						{#each result.failed as failed (failed.index)}
 							<li>
 								{t.failedPage(failed.label)}{m.common.colon}
@@ -378,22 +378,12 @@
 		flex: 1;
 		min-width: 0;
 	}
-	h3 {
-		font-size: var(--type-sm);
-		margin: var(--space-3) 0 var(--space-1);
-	}
-	h3.label {
-		font-size: var(--type-md, 1rem);
-	}
 	.rights p,
 	.offered span {
 		overflow-wrap: anywhere;
 	}
 	.parts,
 	.offered {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
@@ -413,9 +403,6 @@
 		width: 5.5em;
 	}
 	.pages {
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		max-height: 40vh;
 		overflow-y: auto;
 		display: grid;
@@ -443,7 +430,6 @@
 	.num {
 		min-width: 2.5em;
 		text-align: right;
-		font-variant-numeric: tabular-nums;
 	}
 	.page-label {
 		flex: 1;
@@ -453,10 +439,6 @@
 		display: flex;
 		gap: var(--space-2);
 		margin-top: var(--space-2);
-	}
-	.failed ul {
-		margin: 0;
-		padding-left: var(--space-4);
 	}
 	.actions {
 		margin-top: var(--space-4);

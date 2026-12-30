@@ -196,7 +196,7 @@ impl Engine {
     ) -> Result<Vec<PieceView>, EngineError> {
         let job = self.store.job(job_id)?;
         let speakers = self.store.speakers(job_id)?;
-        let source = job.sources.iter().find(|s| s.id == source_id);
+        let source = job.source(source_id);
         let before = self.text_before(&job, source);
         let mut corrections = Vec::new();
         let mut read: Vec<(PieceState, Option<StoredResult>)> = Vec::new();
@@ -364,7 +364,7 @@ impl Engine {
             return Ok(LinesLeft::default());
         };
         let (lines, times_lost) = timed(job.task, &result, corrected, names);
-        let source = job.sources.iter().find(|s| s.id == kept.source_id);
+        let source = job.source(kept.source_id);
         let wordless = match times_lost.is_none() && !kept.reviewed {
             true => unsaid(&job, source, &piece.piece, &result, &lines),
             false => Vec::new(),
@@ -389,9 +389,7 @@ impl Engine {
     ) -> Result<Option<PieceAsLeft>, EngineError> {
         let job = self.store.job(job_id)?;
         let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
+            .setup(setup_id)
             .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
         let pieces = self.store.source_pieces(job_id, setup_id, source_id)?;
         let Some(piece) = pieces.iter().find(|p| p.index == index) else {
@@ -586,9 +584,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let job = self.store.job(job_id)?;
         let schema = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
+            .setup(setup_id)
             .and_then(|s| s.prompt.schema.as_ref())
             .filter(|schema| !kalamu_core::bibliography::is_bibliography(schema))
             .ok_or(EngineError::Rows(kalamu_core::RowError::NotRecords))?;

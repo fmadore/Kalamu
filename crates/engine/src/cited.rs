@@ -364,9 +364,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let job = self.store.job(job_id)?;
         let schema = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
+            .setup(setup_id)
             .and_then(|s| s.prompt.schema.as_ref())
             .ok_or_else(|| EngineError::Cited(CitedError::NotCited(key.to_string())))?;
         let pieces = self.store.source_pieces(job_id, setup_id, source_id)?;
@@ -380,9 +378,7 @@ impl Engine {
             .answers(piece, &corrections)?
             .ok_or(EngineError::NothingRead)?;
         let read = job
-            .sources
-            .iter()
-            .find(|s| s.id == source_id)
+            .source(source_id)
             .and_then(|s| self.quotable_text(s).ok());
         let fields = cited::edit_in(
             &schema.fields,
@@ -418,9 +414,7 @@ impl Engine {
         };
         let job = self.store.job(correction.job_id)?;
         let Some(schema) = job
-            .setups
-            .iter()
-            .find(|s| s.id == correction.setup_id)
+            .setup(correction.setup_id)
             .and_then(|s| s.prompt.schema.as_ref())
             .filter(|s| cited::has_cited(&s.fields))
         else {
@@ -440,9 +434,7 @@ impl Engine {
             None => Vec::new(),
         };
         let text = job
-            .sources
-            .iter()
-            .find(|s| s.id == correction.source_id)
+            .source(correction.source_id)
             .and_then(|s| self.quotable_text(s).ok());
         cited::keeps_evidence_in(
             &schema.fields,

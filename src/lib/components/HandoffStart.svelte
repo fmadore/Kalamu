@@ -150,10 +150,6 @@
 		gap: var(--space-4);
 		max-width: 44rem;
 	}
-	h3 {
-		margin: 0;
-		font-size: var(--type-md);
-	}
 	.facts {
 		display: grid;
 		gap: var(--space-2);
@@ -194,9 +190,6 @@
 	}
 	.fields .ceiling {
 		flex: 1 1 12rem;
-	}
-	.notice {
-		margin: 0;
 	}
 	.check {
 		display: flex;

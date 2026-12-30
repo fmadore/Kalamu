@@ -43,41 +43,13 @@
 		<button
 			type="button"
 			role="menuitem"
-			class="item"
+			class="menu-item"
 			onclick={() => {
 				menu?.close();
 				action.run();
 			}}
 		>
-			{#if action.icon}<IconGlyph name={action.icon} size={14} />{/if}{action.label}
+			{#if action.icon}<IconGlyph name={action.icon} size={14} />{/if}<span>{action.label}</span>
 		</button>
 	{/each}
 </ContextMenu>
-
-<style>
-	.item {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: 2rem;
-		padding: 0 var(--space-2);
-		border: 0;
-		border-radius: var(--radius-control);
-		background: transparent;
-		color: var(--text-bright);
-		font: inherit;
-		text-align: left;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		cursor: pointer;
-	}
-	.item:hover {
-		background: var(--wash);
-	}
-	.item:focus-visible {
-		outline: var(--focus-width) solid var(--focus);
-		outline-offset: calc(-1 * var(--focus-width));
-	}
-</style>

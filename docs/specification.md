@@ -46,13 +46,13 @@ Where Kalamu departs from these projects, the reason is written down in
 | Task | Input | Output |
 | --- | --- | --- |
 | **Extract text** (printed and handwritten) | PDF, JPEG, PNG, TIFF, or several images read as the pages of one document | Text per page, its lines kept as on the page or joined into running text |
-| **Transcribe audio or video** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
-| **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
+| **Transcribe audio** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
+| **Analyse texts** | Text, Word, LibreOffice, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
 | **Extract bibliographic references** | The bibliography of an article, a book or a thesis: the pages of a PDF or of a scan, a text, Word or LibreOffice file, the text of an earlier result | One reference for each work cited, checked beside its page, then one BibTeX, RIS or CSL JSON file for them all |
 | **Correct existing text** | A PDF's text layer, or a text, Word or LibreOffice file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
 | **Translate a text** | A PDF's text layer, a text, Word or LibreOffice file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
-| **Quick decision** | Pictures, PDFs and text files, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
+| **Quick decision** | Pictures, PDFs, text files, recordings, video files and YouTube links, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
 
 **OCR and HTR are one task.** Current vision models read print and handwriting with the same
 call, so the app has a single **Extract text** task and the difference lies in the prompt:
@@ -66,11 +66,12 @@ report with handwritten notes, needs no separate pass.
 **YouTube videos are read from their link, sound and picture.** New job offers *Read a YouTube
 video* beside *Transcribe audio*: paste one or more watch, `youtu.be`, Shorts or live links, then
 choose under *What to ask of the video*: *Transcript*, *Transcript with visual notes*, *Visual
-description* or *Summary*. The first two are transcripts, reviewed against the video and exported
-in the same formats as a recording's; the last two are analyses, fields reviewed and exported as
-any analysis is. Each choice starts from a ready-made prompt the researcher can change
-(*Transcript with visual notes*, *Visual description, scene by scene*, *Video summary, with its
-main parts*). A visual note is a timed line of its own, `[hh:mm:ss] [Visual: …]`, kept in the
+description*, *Summary* or *Closed questions*. The first two are transcripts, reviewed against the
+video and exported in the same formats as a recording's; the next two are analyses, fields
+reviewed and exported as any analysis is; the last is a quick decision, asked with a question set.
+The other choices start from a ready-made prompt the researcher can change (*Transcript with
+visual notes*, *Visual description, scene by scene*, *Video summary, with its main parts*). A
+visual note is a timed line of its own, `[hh:mm:ss] [Visual: …]`, kept in the
 English mark in every language: subtitles (SRT, VTT) leave notes out, and every other format
 keeps them. Whatever is asked, Gemini fetches the video itself, sound and picture, in one call, so
 it is never downloaded or stored, which also keeps within YouTube's terms; New job says so, and
@@ -172,7 +173,8 @@ such as "continued on page 5", the researcher's fields for that part); then a mo
 text combines the pages into one entry per article or item, with every page it is on. Reading
 the pages is the hard part and combining them the easy one, so the second step can run on a
 smaller, cheaper model, from any provider: Gemini Pro may read and Mistral combine. New job
-offers the reading provider's cheapest model by default, so one key is enough. For an archival
+offers the reading provider's cheapest model by default, so one key is enough; offline or on a
+server of the researcher's own, the model that reads the pages, when it can. For an archival
 file this does not hold: its documents have no headlines, a new one is marked by a letterhead, a
 date line or a salutation and a continuation by their absence, and a combining model that groups
 the pages misses boundaries (three in ten on one measured folder). The proposal there is that
@@ -201,11 +203,12 @@ item's pages as a PDF with a list of the items as an Excel workbook, CSV and JSO
 **A result's text can go into a new round.** *Use this text in a new job* on an extraction, a
 transcription, a correction or a translation, on the job's page or among a project document's
 results, freezes the text as the researcher left it, corrections and speaker names included
-(from a document, only that document's), and opens an analysis of it, a correction or a
-translation of it, or Workflows to run a
-saved workflow or an example on it: nothing is read again or exported and imported. Workflows
-that start by reading scans or recordings are shown but cannot be chosen for text. The frozen copy never changes, so a correction made afterwards does not
-alter what the analysis read; the analysis is marked out of date, with a way to analyse the
+(from a document, only that document's), and opens an analysis, a correction or a translation
+of it, the extraction of its bibliographic references (except from a transcription), or
+Workflows to run a saved workflow or an example on it: nothing is read again or exported and
+imported. Workflows that start by reading scans or recordings are shown but cannot be chosen
+for text. The frozen copy never changes, so a correction made afterwards does not alter what
+the analysis read; the analysis is marked out of date, with a way to analyse the
 corrected text, whose answers are new ones beside the old
 ([decision](decisions/2026-10-31-reviewed-text-snapshots.md),
 [#47](https://github.com/fmadore/Kalamu/issues/47)). Pages that could not be read are left
@@ -218,9 +221,9 @@ or two or left empty, and one button; another model and the language of the answ
 worth quoting. A theme or a passage is an **entry that quotes the text**, a kind of field any
 analysis prompt may use beside its others: each entry has its own small fields and one or more
 quotations. The transcript is sent with its turns numbered; the model names the turn and gives
-the words; Kalamu looks for those words in that turn, then in the nearest, and keeps a
-quotation only when it finds it word for word, forgiving nothing but spacing, the kind of
-apostrophe or quotation mark, how an accented letter is written, an ellipsis, a note's call
+the words; Kalamu looks for those words in that turn, then in the nearest, over up to four turns in
+a row, and keeps a quotation only when it finds it word for word, forgiving nothing but spacing, the
+kind of apostrophe or quotation mark, how an accented letter is written, an ellipsis, a note's call
 (`[^1]`) and what a model wraps a quotation in. What is kept
 is the transcript's own text with its place in it; the speaker and the time are the turn's,
 copied by Kalamu and never taken from the model. A quotation found nowhere is left out and
@@ -246,7 +249,7 @@ counted. The dialog says so beside the cost, *This interview is long: it will be
 parts, then brought together*, the cost counting every part and the step after them; the review
 says *it was read in 3 parts* in one line above the answers. A part that could not be read
 leaves the others brought together and is named by its minutes, *The part from 01:02:10 to
-01:20:00 could not be read: its themes and quotations are missing*, with *Read it again*, which
+01:20:00 could not be read: the answers leave it out*, with *Read it again*, which
 sends that part alone and brings the parts together again; the files name it where it stands
 and `provenance.json` lists the turns read and not read. Each part and the step after them are
 pieces, cached and resumed as any: stopping part-way sends no part already read again. A
@@ -270,11 +273,12 @@ found*, rather than backed with weak quotations. The guide is recorded with the 
 options in `provenance.json`. **A quotation added by the
 researcher.** A passage selected in the transcript beside the answers has, from its menu (a
 right click, the menu key or Shift+F10), one action, *Add as a quotation*, listing the entries
-it can go to; Kalamu finds the passage in the text, within one turn, its speaker and time the
-turn's, and keeps it in the researcher's corrections, the model's answer unchanged. It is
-marked as theirs, in their blue rule and *Added by you*, removed as any quotation and taken
-back from its toast, and written in every file as added by the researcher. A correction holding
-one is kept only while the text holds it there, exactly. **A research description is kept with a
+it can go to, then *New entry with this passage…*; Kalamu finds the passage in the text,
+over up to six turns in a row, its speaker and time its turns', and keeps it in the
+researcher's corrections, the model's answer unchanged. It is marked as theirs, in their
+blue rule and *Added by you*, removed as any quotation and taken back from its toast, and
+written in every file as added by the researcher. A correction holding one is kept only
+while the text holds it there, exactly. **A research description is kept with a
 prompt.** Under the box, *Keep this for my next interviews* saves what was typed, under a
 name, as a prompt of the researcher's own: the interview prompt with the description. Once
 one is kept, the dialog lists them above the box, the last one used chosen, beside *A new
@@ -304,10 +308,10 @@ export names the documents it leaves out, and why: no answer from the analysis, 
 text yet, read more than once with no reading preferred, or a file changed since or that can no
 longer be read ([decision](decisions/2026-12-26-eight-faults-a-second-audit-found.md)).
 Interviews also have five specialist presets alongside optional counter-reading
-passes, speaker roles, multi-turn quotations (`CitedEdit::AddEntry`), fieldwork metadata, pseudonymised
-copy analysis/indirect-identifier checks (respecting *Keep on this computer*), and verified
-cross-interview syntheses and next-interview briefs through `Engine`
-([decision](decisions/2026-12-13-anthropological-interview-analysis.md)).
+passes, speaker roles, quotations over several turns, entries the researcher adds
+(`CitedEdit::AddEntry`), fieldwork metadata, pseudonymised copy analysis/indirect-identifier checks
+(respecting *Keep on this computer*), and verified cross-interview syntheses and next-interview
+briefs through `Engine` ([decision](decisions/2026-12-13-anthropological-interview-analysis.md)).
 
 **Documents read against a research question.** A researcher with 400 scanned pages or 150
 articles already read into text asks which of them speak of their question, why, and where.
@@ -417,7 +421,7 @@ keeps iwac-ai-pipelines' OCR-correction rules, those for newspapers included. A 
 read from where its letters stand on the page, so its words are apart and its Arabic in the order it
 is read, whatever the file does
 ([decision](decisions/2026-12-28-the-text-a-pdf-carries.md)). For a placed
-extraction (Tesseract, LightOnOCR-3 or Mistral OCR), frozen snapshots keep each page's boxes so
+extraction (Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), frozen snapshots keep each page's boxes so
 the correction can still export ALTO XML, PAGE XML and a searchable PDF ([#262](https://github.com/fmadore/Kalamu/issues/262),
 [decision](decisions/2026-11-24-correction-keeps-alto.md)): the **OCR correction keeping the
 layout** preset sends numbered lines and keeps every line in its place, and ticking **Send each
@@ -444,7 +448,8 @@ unsure reading `[word?]`; keeps paragraphs, headings and a transcript's speaker 
 times exactly; adds no notes of its own; and, since the source may be machine-read, translates
 what is meant where a misreading is obvious and never invents. The translation follows the
 layout of the text it reads, so it offers no choice of lines. It is a result of its own, never
-replacing the source, written as `<name>.translated.<code>` in the formats of a correction; the
+replacing the source, written as `<name>.translated.<code>` in the formats of a correction but
+those that place text on a page, and as SRT and WebVTT when it is of a transcript with times; the
 review shows each page of the source beside its translation (for a PDF, its page or, at a click,
 the text the model read), which is corrected as any text is,
 with no differences view between two languages. Its text yields a text: it can be analysed, or
@@ -616,24 +621,25 @@ offers `nemotron-3.5-decision-8b` (`ggml-org/NVIDIA-Nemotron-3.5-Decision-8B-GGU
 5.8 GB single-file GGUF, pinned by commit and SHA-256, upstream permissive OpenMDW-1.1 licence) for
 text-only offline quick decisions on 16 GB+ computers (~7.5 GB working memory, up to ~4,000 words /
 6,000 input tokens per document, up to 64 questions), running natively inside the bundled
-`llama-server` v1.2.0 (`ggml-org/llama.cpp#33620`) without `--mmproj`. Because OpenMDW-1.1 is
+`llama-server` (`ggml-org/llama.cpp#33620`) without `--mmproj`. Because OpenMDW-1.1 is
 permissive, the non-free `LFM Open License v1.0` download notice applies only to `d1-2b` and
 `d1-omni-2b`.
 
 ## Choosing and starting a job
 
-- **One file or a whole folder.** Choose files from the PC or drop a folder; the app processes
-  them one by one, shows progress, and picks up where it stopped after an interruption. Files
+- **One file or a whole folder.** Choose files from the PC or drop a folder; the app reads a
+  few of them at a time, shows progress, and picks up where it stopped after an interruption. Files
   the task chosen does not read, and folders holding none it reads, are named rather than
   dropped unseen, with the task that reads them offered instead. The file picker offers
   the current task's formats and *All supported files*. Files and the drop hint precede
   the task catalogue. Choosing a suggested task is explicit and never starts a job.
 - **Several images, one document** ([#52](https://github.com/fmadore/Kalamu/issues/52),
   [decision](decisions/2026-11-11-ordered-image-documents.md)). With two images or more, an
-  extraction or a table of contents asks whether they are separate documents (as before) or the
-  pages of one: the photographs of a letter, a register, an archival file. As one, the document
-  is named (the folder's name unless changed; the name of its result files, kept to what Windows
-  and macOS both accept) and its pages are put in the natural order of their names: numbers read
+  extraction, a table of contents or an analysis with one row per entry asks whether
+  they are separate documents (as before) or the pages of one: the photographs of a
+  letter, a register, an archival file. As one, the document is named (the folder's name
+  unless changed; the name of its result files, kept to what Windows and macOS both
+  accept) and its pages are put in the natural order of their names: numbers read
   as numbers (page 2 before page 10, `p001` with `p9`), capitals ignored, spaces, `_`, `-` and
   `.` taken alike, digits of other scripts compared as letters. Numbers that skip or repeat in
   the names are pointed out beside their page, never fixed. Pages move with buttons, which the
@@ -643,8 +649,8 @@ permissive, the non-free `LFM Open License v1.0` download notice applies only to
   in their new order. The order and the files are kept with the job, after a restart too; the
   images are never copied, moved or changed, and a page whose file was moved, deleted or
   replaced since fails alone, named, the others read. The document is read page by page as a
-  PDF is, with the same sample of pages; its pages go one per call. An analysis reads
-  each image as a document of its own. Each page can be given a label of its own beside its
+  PDF is, with the same sample of pages; its pages go one per call. Any other analysis reads each
+  image as a document of its own. Each page can be given a label of its own beside its
   file (`f. 12v`, `p. iii`, `plate 4`), and the pages after one numbered from its label
   (folios recto then verso, numbers, Roman figures), with Undo; the labels are kept with the
   job, read nothing again, name the pages in the review (*Page 3 · f. 12v*) and in the markers
@@ -652,19 +658,21 @@ permissive, the non-free `LFM Open License v1.0` download notice applies only to
   it (a `page_label` column and field, ALTO's `PRINTED_IMG_NR`, a PAGE XML `MetadataItem`), never
   in an id or a file name ([formats](formats.md)). Reordering a job already made and pairing
   existing transcriptions with the scans come later.
-- **Choice of provider.** Google Gemini, OpenAI, Anthropic Claude, Mistral, offline Whisper,
-  Tesseract, OCR models and language models, and any server of the researcher's own the
-  researcher adds: Ollama, or a server that speaks like OpenAI's, OpenRouter's open-weights
+- **Choice of provider.** Google Gemini, OpenAI, Anthropic Claude, Mistral, offline
+  speech models (Whisper, Cohere Transcribe 2, GigaAM, Omnilingual ASR), Tesseract, OCR
+  models and language models, and any server of the researcher's own the researcher
+  adds: Ollama, or a server that speaks like OpenAI's, OpenRouter's open-weights
   models included (see [A server of the researcher's own](#a-server-of-the-researchers-own)).
   The app shows only the providers and models that can handle the chosen task: Claude, for
   instance, reads documents but does not accept audio.
 - **Language choice with auto-detect.** Extraction and transcription list only the languages
-  the chosen model supports, with **Auto-detect** as the default; several can be chosen for
-  material that mixes languages (French and Mooré, say). Tesseract offers no Auto-detect: its
-  languages are chosen, and their data downloaded once in Settings › Offline models. Where a provider publishes no list
-  (GPT Transcribe, Voxtral), every language is offered and the model's description says so.
-  New job says when a model's API takes fewer than were chosen: Whisper, Voxtral and OpenAI's
-  diarizing model take one, so with several they detect the language (Voxtral takes it with
+  the chosen model supports, with *Detect automatically* as the default; several can be chosen for
+  material that mixes languages (French and Mooré, say). Tesseract cannot detect one: its
+  languages are chosen, and their data downloaded once in Settings › Offline models. Where a
+  provider publishes no list that Kalamu could check (GPT Transcribe, Voxtral), every language is
+  offered and the model's description says what is known. New job says when a model's API takes
+  fewer than were chosen: Whisper, Cohere Transcribe 2, GigaAM, Voxtral and OpenAI's diarizing
+  model take one, so with several they detect the language (Voxtral takes it with
   speakers and times too, and is asked to say the language it detected when none is given);
   OpenAI's speech-to-text takes only two-letter codes and the few longer ones OpenAI documents
   (`yue`, `zh-tw`), Voxtral only two-letter codes, so Mooré is not passed on
@@ -839,10 +847,12 @@ paying twice.
   the background from the notification area (the menu bar on a Mac, where closing the window
   never quits and ⌘Q asks first too). Changes not saved (a correction, a prompt, a workflow)
   are asked about first, as leaving their screen asks, whenever closing the window, quitting or
-  restarting would lose them (not when the red button only hides the window on a Mac). Quitting pauses the jobs and waits for the pieces
-  already sent, which are paid for, to come back and be stored, saying how many; "Quit now"
-  stops waiting. A pause or cancel also ends a wait between retries, so no further attempt is
-  sent.
+  restarting would lose them (not when the red button only hides the window on a Mac). Quitting
+  pauses the jobs and waits for the pieces already sent, which are paid for, to come back and be
+  stored, saying how many; "Quit now" stops waiting. An answer asked for outside a job (a passage
+  corrected, a region read again, an answer from the passages found, a synthesis, a brief) is asked
+  about and waited for in the same way, whether or not its panel still waits for it. A pause or
+  cancel also ends a wait between retries, so no further attempt is sent.
 - **Pause finishes the pieces in flight.** Pause starts nothing new (no piece sent or started,
   no retry, no source opened) and lets every piece already being worked on finish and be stored:
   an offline model's page, an answer from a server of the researcher's own and a cloud call
@@ -972,13 +982,14 @@ with short tips where they are relevant, and checks each file before a job start
 | **A blurred photograph**, beside the others of the batch or on its own | Characters are misread | Leave it out and retake it, or keep it |
 | **PDF that already contains text** | Extraction may not be needed | Use the existing text, or extract anyway |
 | **Very long or very quiet recordings, long silences** | Transcription drifts or skips quiet speech | Even out the volume; recordings are split at pauses |
-| **Auto-detect on short or mixed recordings** | Detection is unreliable on little speech | Choose the language(s) explicitly |
+| ***Detect automatically* on short or mixed recordings** | Detection is unreliable on little speech | Choose the language(s) explicitly |
 | **Several documents in one file, or one document over several files** (analyses) | An analysis reads each file whole, however many pages, and gives it one set of answers, so keywords and names mix or split | One file per document; a tip says so, as it cannot be checked. A file that holds many documents (an issue, an archival file) suits a detailed table of contents |
 | **A scan without a text layer** (correction, translation) | There is no text to correct or translate | Extract text instead; the page is reported with that advice |
 | **A text file not saved as UTF-8** | Older Windows programs save Western European text as Windows-1252, whose accents are not UTF-8: read as UTF-8, every one of them was lost | Read as Windows-1252, its accents kept, and its row says so, since another language needs the file saved again as UTF-8; UTF-16 is told by its mark. A bibliography file is read the same way. The job keeps how each text was read, which enters its cache keys and `provenance.json`; a job made before that goes on reading its files as it did, since its quotations are places in that text |
 | **A text layer that cannot be read** (correction, translation) | Wrong font encoding, words run together, garbled earlier OCR, or letters drawn as vector shapes would be paid for and turned into fluent nonsense | Checked locally per page (replacement or private-use characters, unusual symbols, non-word token share, letters or vowel signs where no word has them, words run together, or dense vector paths without text, by the same rules in every script, with its own marks and signs); names the pages and offers **Extract text** instead |
 
-Checks never block a job: users can dismiss a warning. Fixes are applied to working copies,
+Checks never block a job: a warning stays on its file's row, and *Start* works all the same (one on
+photographs goes once the researcher has said which to keep). Fixes are applied to working copies,
 never to the originals, and recorded in `provenance.json`. A photograph turned or cropped with
 *Turn or crop…* is checked as it will be read, from its size and its preparation without
 decoding it: a spread split at its fold, or kept whole on purpose, is no longer a spread; a page
@@ -1017,17 +1028,18 @@ together, so that a researcher knows what is sent and what comes back:
 - **Extract text**: a PDF or images split one piece per page (double pages in two first), each
   page read by the model, joined into one text per file with its page numbers. When a chosen
   model reports where text sits on the page (Tesseract, Mistral OCR, LightOnOCR-3, Soma-1X Lite), its pages are drawn with their
-  blocks boxed and a second result follows, joined by a plus rather than an arrow: ALTO XML with
-  each word in its place, and the original PDF with an invisible text layer, for PDF files
-  only. With models that return text only (the language models), a note under the reading says
-  so, and that they give no searchable PDF or ALTO. The
+  blocks boxed and a second result follows, joined by a plus rather than an arrow: ALTO XML and
+  PAGE XML with each word in its place, and the original PDF with an invisible text layer, for
+  PDF files only. With models that return text only (the language models), a note under the
+  reading says so, and that they give no searchable PDF, ALTO or PAGE XML. The
   diagram follows the same capability in the catalogue as the formats offered, never the
   provider's name.
 - **Analyse texts**: each document read whole, as one piece; the model fills in the prompt's
   fields; one row of answers per document, as in the CSV export.
-- **Transcribe audio**: a recording cut at pauses into pieces of at most 20 minutes (four
-  fifths of a model's limit when it is shorter), each transcribed, joined with timestamps;
-  speaker labels may differ between pieces. A model may be sent longer pieces when no speakers are
+- **Transcribe audio**: a recording cut at pauses into pieces of 20 minutes at most, the
+  last up to a quarter longer rather than leave a scrap (four fifths of a model's limit
+  when it is shorter), each transcribed, joined with timestamps; speaker labels may
+  differ between pieces. A model may be sent longer pieces when no speakers are
   asked (`max_audio_minutes_without_speakers`) and the pieces are written in Opus; none is today,
   since Gemini Transcribe 1 leaves minutes out of a long one and is sent 12 minutes either way
   ([decision](decisions/2026-12-29-minutes-a-model-leaves-out.md),
@@ -1045,7 +1057,8 @@ together, so that a researcher knows what is sent and what comes back:
   New job's diagram and its note on a recording of more than two hours count the pieces at the
   length the set-ups chosen will be cut at, which the estimate gives (`recording_pieces`).
 - **Read a YouTube video**: only the link leaves the PC; Gemini watches the whole video, sound
-  and picture, at once; the last stage is a transcript, or fields for a description or a summary.
+  and picture, at once; the last stage is a transcript, fields for a description or a summary, or
+  a table of probabilities for closed questions.
 - **Detailed table of contents**: each page read for its articles or items, their titles marked
   and an article continued overleaf followed; the pages combined by the second model, named;
   a table of entries with their pages and the prompt's fields.
@@ -1085,9 +1098,9 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   emphasis marks (`*` or `_` once, twice for bold) in italics or bold without their marks;
   only marks in pairs that wrap whole words count, so a footnote's asterisk, an underscore
   inside a word or an asterisk beside a space stays as written
-  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). The Word file sets the
-  same words in italics or bold by the same rule, its marks left out; every other file keeps
-  the text as stored ([decision](decisions/2026-12-13-word-sets-emphasis.md)).
+  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). The Word and TEI
+  files set the same words in italics or bold by the same rule, the marks left out; every other
+  file keeps them as stored ([decision](decisions/2026-12-13-word-sets-emphasis.md)).
 - **A table is a table.** Mistral OCR, LightOnOCR-3 and Soma-1X Lite write a page's tables in HTML. The
   stored text, the correction editor, Markdown and JSON keep it; the review, Word and TEI set a table;
   the text file parts its cells with tabs. A comparison, the error rates and the search read its words
@@ -1109,8 +1122,8 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block
-  Mistral OCR or LightOnOCR-3 placed whole, lines and words are estimated as ALTO estimates
-  them and drawn dashed. The regions are one tab stop, walked in reading order with the
+  Mistral OCR, LightOnOCR-3 or Soma-1X Lite placed whole, lines and words are estimated as ALTO
+  estimates them and drawn dashed. The regions are one tab stop, walked in reading order with the
   arrows, each named by its text. A region chosen shows its own text and marks its place in
   the page's text only where that place is certain: by position when the text is the regions'
   words in order, otherwise only where its words stand exactly once in the model's text and
@@ -1179,8 +1192,10 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
 - **Audio too**: a player next to the transcript, which is shown once, as the text read and
   corrected; under the player its turns (time, speaker, opening words) say where to listen
   from, and clicking one plays from it. The passage being heard is marked in the text and kept
-  in view while it plays. A piece plays at once, from the recording itself (MP3, M4A,
-  AAC, WAV, Ogg, Opus, FLAC, WebM, MP4); other formats are converted once and the copy kept. When a model labelled speakers, the researcher can give each
+  in view while it plays. A piece plays at once, from the recording itself, in
+  every format each system's own player reads (on Windows MP3, M4A, AAC, WAV, Ogg, Opus, FLAC, WebM
+  and MP4; a Mac does without Ogg, Opus and WebM, Linux without M4A, AAC, WebM and MP4); the others
+  are converted once and the copy kept. When a model labelled speakers, the researcher can give each
   label a name ("Speaker 2" → "Imam Ouédraogo"); names replace the labels in the review and in
   every file, and the model's own output keeps its labels.
 - **A corrected transcript keeps its times.** Where a model gives its lines apart from its text, the
@@ -1260,7 +1275,7 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   parts with the user's folder named `(user)`, keys, quoted passages and text fields, local and
   own servers' addresses, the user name), and the dialog lists what the file holds before it is
   saved ([decision](decisions/2026-11-28-diagnostics-file.md)). The bug form asks for the
-  system (Windows x64, Windows ARM64, macOS), where the copy came from, and the file.
+  system (Windows x64, Windows ARM64, macOS, Linux), where the copy came from, and the file.
 - **Mark as reviewed** (Ctrl Enter), so long jobs can be checked in several sittings and
   progress shows what has been verified, not only what has been processed.
 - **Error rates after review.** Every page or part the researcher corrected, or marked as
@@ -1383,8 +1398,10 @@ results together.
   The earlier set-ups are copied as they ran and come from the cache, a model its provider no
   longer serves included (a page of it the cache no longer holds is marked as not read, saying
   why, never sent), so the estimate is the new set-up's alone. An earlier page the cache no
-  longer holds, of a model still served, is read again and paid for; the dialog says how many
-  before *Start*, beside the new model's price and that the earlier results cost nothing. The earlier job's
+  longer holds, or that lacks what an earlier version of Kalamu lost of it, is read again at the price of its
+  model, when that is still served; the dialog says how many before *Start*, beside the new model's price and
+  that the earlier results cost nothing. One that only lacks something is taken as it is when its model may not
+  be asked: no key, no consent, or a project kept on this computer since. The earlier job's
   corrections and reviewed pages on those documents are frozen as the comparison's reference
   when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
   marked reviewed in the comparison never replaces it; the comparison's own corrections serve
@@ -1404,8 +1421,8 @@ results together.
   (`OutputSettings::labelled`), so a resume or a new export never renames. When the labelled
   names are taken too (a comparison of the same models as an earlier one, or a third job of one
   model), the job takes the first number that frees them, after the label
-  (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
-  (`OutputSettings::numbered`); a job's page lists only the files under its own names.
+  (`issue.gemini-helium (2).txt`), settled and kept the same way (`OutputSettings::numbered`); a
+  job's page lists only the files under its own names.
 - **Built on the cache.** Adding a third model to an existing comparison only runs the new one.
 
 ## Progress
@@ -1457,9 +1474,9 @@ analysed, compared. A **project** keeps it together
 ([decision](decisions/2026-10-31-project-workspaces.md), [#57](https://github.com/fmadore/Kalamu/issues/57)).
 
 - **Documents, not files.** A document is a research item: its original, referenced where it
-  lies on the PC (never copied, moved or changed), its title, and every result read from it.
-  The same file at the same place is added once, and a folder's files all together or not at
-  all; two files with the same content are pointed
+  lies on the PC (never moved or changed, and copied only when a project file that holds it is
+  opened), its title, and every result read from it. The same file at the same place is added once,
+  and a folder's files all together or not at all; two files with the same content are pointed
   out but stay two documents until the researcher merges them, since a copy and a second item
   can share their bytes; merged, the one kept takes the other's results, collections, tags and
   memos, and its description for the parts it leaves empty. Two files one set-up read in one job
@@ -1508,7 +1525,9 @@ analysed, compared. A **project** keeps it together
   [decision](decisions/2026-11-20-screening-long-documents-rows-question.md)).
 - **A source's description** is the researcher's, as an archive or library gives it: the
   repository, the fonds or collection, the series, the box or folder, the shelfmark, the
-  creator, the date as written, a web address, how to cite it and its rights. The project holds
+  creator, the date as written, a web address, how to cite it and its rights; and, for an
+  interview, who speaks and in what role, the place and the setting, the languages, the
+  interpreter, the consent given and the interview's number. The project holds
   the parts its documents share (the repository, the fonds) and each document its own, a part
   it leaves empty taking the project's; the document's page shows which is which. Written by
   the researcher only: no model reads or writes it and no result changes it. *Export
@@ -1683,10 +1702,11 @@ analysed, compared. A **project** keeps it together
   for material promised confidentiality. *Keep on this computer* in a project's header takes
   effect at once; a notice under its title says since when and what it means, and its card in
   the list of projects reads *On this computer only*. From then on its documents are read only
-  by engines on this computer: Tesseract, Whisper, the vision and language models Kalamu
-  downloads, and a server of the researcher's own at an address on this computer. A company's
-  service and a server elsewhere on the network, a university's included, are refused. New job
-  opened from the project, the screening dialog, the dictionary's proposals, the search by
+  by engines on this computer: Tesseract, the speech, vision and language models Kalamu
+  downloads, and a server of the researcher's own at an address on this computer, unless
+  the researcher said that it leads to another. A company's service and a server
+  elsewhere on the network, a university's included, are refused. New job opened from
+  the project, the screening dialog, the dictionary's proposals, the search by
   meaning, a passage or region asked from the review and a sample's next steps offer nothing
   else (saying so, and saying when no engine on this computer can do the work), and a saved
   workflow started from the project whose steps leave the computer cannot be started there;
@@ -1696,8 +1716,13 @@ analysed, compared. A **project** keeps it together
   asked, every preparation or question of the search by meaning, and every sample's next step
   that would send a kept project's document elsewhere. A document is told by its link to the
   project, by its bytes (the same file wherever it lies, however the job was made, and each
-  picture of a document made of several), and through every text frozen from its results; a job
-  of a kept and an open project's documents is refused. A job linked to a kept project after it
+  picture of a document made of several), by the recording paired with an imported transcript, and
+  through every text frozen from its results; a job
+  of a kept and an open project's documents is refused. So is what an open project sends outside
+  a job (a synthesis, a brief, an answer from the passages found, its search by meaning
+  prepared) or sums up in one (its dictionary's proposals) when some of it was read from a
+  document the kept project has too, in a sentence naming that document: what was read from its
+  other documents goes on. A job linked to a kept project after it
   was made can no longer send; what was read before the lock stays. A job sending a project's
   documents when it is kept pauses, the calls in flight kept, and a preparation for the search by
   meaning stops after the batch in flight.
@@ -1718,8 +1743,8 @@ analysed, compared. A **project** keeps it together
   indexes, which are made again. The original files go in only when *Include the original files
   (scans, recordings)* is ticked; the dialog says what the file will weigh either way, how many
   originals cannot be found, shows the progress, and says where the file is once written, with
-  a button to show it in File Explorer or the Finder. *Open a project file…* on the list of
-  projects brings it in as a new project beside the others, every identifier new, never merged
+  a button to show it in File Explorer, the Finder or the file manager. *Open a project file…* on the
+  list of projects brings it in as a new project beside the others, every identifier new, never merged
   and never written over; a name already used takes the date the file was saved. Its jobs
   resume and its results export without a call to a provider. A new job on its documents asks
   its own model, and is paid for: nothing in a file shows that a model gave the answers it holds
@@ -1750,7 +1775,8 @@ The names and terms a project's analyses listed, gathered for the researcher to 
 ([#48](https://github.com/fmadore/Kalamu/issues/48)).
 
 - **Read from the results, never written into them.** The dictionary is gathered from the list
-  fields (people, places, keywords) of every analysis tied to the project's documents, through
+  fields (people, places, keywords) of every analysis tied to the project's documents, but those
+  kept out of it, and from the themes and local terms of its interviews, through
   the researcher's corrected answers where there are some. It maps the forms the models wrote,
   kept as written, to entries; the answers themselves are never changed.
 - **One field, one namespace.** People are never mixed with places, even when spelled alike;
@@ -1777,10 +1803,10 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   is cached, resumed, costed and recorded in provenance as any job, in economy mode where the
   model has one. Each row goes as a reference (`R1`) with its label, its other spellings, the
   titles of up to three documents naming it, and the pairs kept apart. The whole field goes in
-  one request up to about 100,000 tokens of input (two to three thousand rows), which every
-  model offered for analyses reads. A larger field is cut into requests of that size in
-  alphabetical order (accents and capitals set aside), each sharing a tenth of its rows with the
-  next. The alphabet then sets apart rows that may be one name (`Ouédraogo, Moussa` and
+  one request up to about 100,000 tokens of input (two to three thousand rows), or what the model
+  chosen reads when that is less: a model on this computer takes a few hundred rows at a time. A
+  larger field is cut into requests of that size in alphabetical order (accents and capitals set
+  aside), each sharing a tenth of its rows with the next. The alphabet then sets apart rows that may be one name (`Ouédraogo, Moussa` and
   `Moussa Ouédraogo`, a name and its initials, two transliterations), so those are sent again
   together, in groups of their own: rows that share the whole name in any order, a name
   written as one word or several, a word with the initials of the others, or one word, each
@@ -1883,8 +1909,8 @@ document and opened where it stands
   beside the words every match must hold (`imam OR marabout Koupéla`). Quoted phrases can be
   alternatives; OR between quotes, and *or* and *ou* in small letters, are ordinary words.
   Each match is marked and opened on the alternative found.
-- **Read text apart from written text.** Extractions, transcriptions and corrections are
-  searched; analyses' answers and reasons and tables of contents' entries, which models wrote
+- **Read text apart from written text.** Extractions, transcriptions, corrections and translations
+  are searched; analyses' answers and reasons and tables of contents' entries, which models wrote
   about the documents, only on request, each match naming its field.
 - **Which readings.** By default the preferred result of each task where the researcher chose
   one, and every result where none is preferred, which the view counts; or every reading. Two
@@ -1914,8 +1940,8 @@ Four ways to read a project's texts as a whole, on this computer and with no mod
 - **One reading per document.** A count takes each document once: its preferred reading, or the
   only one it has. Several readings with none preferred leave the document out, and it is named. By
   default the documents' own words are read (a correction before the extraction it corrects); a
-  translation, a summary or another task's text can be read instead. What was not read is said with
-  every result.
+  translation, or the text of any one task, can be read instead; an analysis's answers cannot. What
+  was not read is said with every result.
 - **Words in context** ([#479](https://github.com/fmadore/Kalamu/issues/479)): every occurrence of a
   word or of words side by side, whole words, accents and all, with `*` for any letters, `OR`
   between alternatives, words near each other, accents or capitals set aside or not, and the
@@ -1926,15 +1952,16 @@ Four ways to read a project's texts as a whole, on this computer and with no mod
 - **Quotations** ([#478](https://github.com/fmadore/Kalamu/issues/478)): one quotation typed, or all
   those of a Word or LibreOffice draft (between quotation marks, five words or more, or paragraphs set apart; text
   and notes), found in the corrected text and graded exact, close, different or not found, with the
-  words that differ and, where the draft cites a page, whether it agrees. Several documents that
-  hold the same words are all named, and one that quotes them itself is said to. The draft is read,
+  words that differ and, where the draft cites a page, whether it agrees. Up to five other documents
+  that hold the same words are named, and one that quotes them itself is said to. The draft is read,
   never written, never kept. The list and a Word report are exported.
 - **Reused passages** ([#672](https://github.com/fmadore/Kalamu/issues/672),
   [decision](decisions/2026-12-30-reprints-and-reused-passages.md)): what a document, or words
   selected in its review, shares with the project's other documents, 25 words or more unless asked
-  otherwise, over changed, misread, added and missing words and over page breaks. Each passage is
-  shown as both texts write it, side by side, what differs marked alike in the two, the words before
-  and after it muted, each side opening its review there. The tolerances are said above the list.
+  otherwise (half of a shorter selection, 8 at least), over changed, misread, added and
+  missing words and over page breaks. Each passage is shown as both texts write it, side
+  by side, what differs marked alike in the two, the words before and after it muted,
+  each side opening its review there. The tolerances are said above the list.
   The researcher says what it is: likely reuse, boilerplate, unrelated or undecided, with a note.
   Both wordings are kept with that decision, and once one of the texts reads otherwise there it is
   said to have been made on another text. What was called boilerplate is listed last from then on.
@@ -1944,9 +1971,10 @@ Four ways to read a project's texts as a whole, on this computer and with no mod
   passages; a document whose date cannot be read is then left out, and counted.
 - **The timeline** ([#482](https://github.com/fmadore/Kalamu/issues/482)): the documents by the date
   of their descriptions, by year or decade, up to five collections, tags or the
-  documents of a search or a concordance compared. A date is read as written (day, month, year, decade, century, range; French
-  and English; other calendars recognised, not converted) or listed as not read; it is never
-  guessed. Uncertain dates are drawn lighter, ranges longer than a bar apart.
+  documents of a search or a concordance compared. A date is read as written (day, month, year,
+  decade, century, range; French, English, German and Arabic; other calendars recognised, not
+  converted) or listed as not read; it is never guessed. Uncertain dates are drawn lighter, ranges
+  longer than a bar apart.
 
 ### Search by meaning and the map
 
@@ -1968,8 +1996,9 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   from: another one closes it, the same question with other filters included. The answer is kept
   in the result cache, so the same question over the same passages with the same model costs
   nothing; it has an `answer` line in the spending ledger, is stopped by the month's ceiling, and
-  is refused for a project kept on this computer unless the model runs here. It is not yet kept
-  with the project, listed or exported
+  is refused for a project kept on this computer unless the model runs here. It names the model
+  that wrote it, with its exact version where that is known, and the day, on screen and when it is
+  copied, as a synthesis and a brief do. It is not yet kept with the project, listed or exported
   ([decision](decisions/2026-12-02-ask-a-project-a-question.md),
   [#323](https://github.com/fmadore/Kalamu/issues/323)).
 
@@ -2042,7 +2071,7 @@ is remembered per task. Details are in [formats.md](formats.md).
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
 | **References** | `.bib`, `.ris` and `.csl.json`, each with every reference kept; `.xlsx` and `.csv` (one row per reference, those left out included), `.json`; `.txt`, `.md` and `.docx` as an analysis |
 | **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3, Soma-1X Lite or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
-| **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
+| **Translation** | As a correction but those that place text on a page, and SRT and WebVTT for a transcript translated with its times |
 
 **TEI, made by rule.** The `.tei.xml` of a text is TEI P5 written from what Kalamu holds: pages,
 paragraphs, tables and lines, with a line's place where the engine gave it and the text still reads
@@ -2084,9 +2113,9 @@ workbook by default. The same table gives the same workbook, byte for byte
   fields the columns of a repeating group (text, one choice, several choices, a list), for a
   directory, a register, a membership list or a ledger. The group is then the analysis's only
   field, and there is one. Such an analysis reads a PDF, images or a document of images page by
-  page, as an extraction does (a text file whole), and answers each page with its entries in
-  reading order, held to the columns by the provider's structured output. Whether it does is
-  read from its fields, never its name; a comparison cannot mix it with an analysis read once
+  page, as an extraction does (a text file whole, but for a bibliography), and answers each page with
+  its entries in reading order, held to the columns by the provider's structured output. Whether it
+  does is read from its fields, never its name; a comparison cannot mix it with an analysis read once
   per document. The review lists the page's rows beside the scan: a cell is corrected, a row
   added or removed, in the correction layer, each change made in Rust and the model's rows
   kept; a page that failed or was cut off says so and shows no rows. In the exported table and
@@ -2094,11 +2123,12 @@ workbook by default. The same table gives the same workbook, byte for byte
   added, found by lining the page's rows up with the model's by their cells, so a row removed
   above marks none below it; `reviewed` stays the page's. Two ready-made examples,
   a directory and a register, keep what is written (ditto marks included) and carry nothing
-  down from a heading ([decision](decisions/2026-11-15-records-regions-batch-files.md)).
-  *Read each page with the page before*, in New job, is offered for records only and is off
-  until asked for. Each page after a document's first is then sent with the last entry the
-  model read on the page before, as text and as context, never as instructions; the box says
-  what it adds (about 360 tokens a page, and its price for the job). An entry cut by the page
+  down from a heading ([decision](decisions/2026-11-15-records-regions-batch-files.md)); a third reads
+  [the works a publication cites](#tasks). *Read each page with the page before*, in New job, is
+  offered for records only and is off until asked for; a bibliography's pages are always read so. Each
+  page after a document's first is then sent with the last entry the model read on the page before, as
+  text and as context, never as instructions; the box says what it adds (about 2,100
+  tokens a page, sent and written, and its price for the job). An entry cut by the page
   break is marked as continuing, and a value such as "the 14th of the said month" is
   completed beside what is written, never in its place, with the words it rests on, which
   Kalamu must find in the entry sent or in the page's other rows, or the value is left out
@@ -2138,8 +2168,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   releases one that improves on it at the same price (Voxtral 3.1 on 3,
   [decision](decisions/2026-12-21-claude-5-6-and-voxtral-3-1.md)), the older entry stays in the
   catalogue with a `successor` and is no longer offered for new work; models of separate lines (Gemini 4
-  Carbon, Neon and Hydrogen, Claude Opus and Sonnet) are all offered. A pipeline, comparison, workflow or
-  job that names a replaced model keeps it, shows its name, and runs it while its provider
+  Carbon and Neon, Gemini Helium, Claude Opus and Sonnet) are all offered. A pipeline, comparison,
+  workflow or job that names a replaced model keeps it, shows its name, and runs it while its provider
   serves it, so its results stay comparable; New job marks it and offers its replacement in one
   click, never switching on its own. A model its provider no longer serves is marked `retired`:
   a job naming it is refused before anything is sent. No entry is ever removed, and an id the
@@ -2182,8 +2212,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   in a window it judged silent are dropped. A line is folded into the one before only from the
   third time it comes, in the same speaker's voice, with no pause over two seconds and up to
   thirty seconds in all, so the same reply given by several people, or again later, stays at its
-  time. Pausing stops a transcription within one pass of the model. Provenance records each of
-  these settings and the device.
+  time. A pause lets the piece being transcribed finish; a stop at once ends it within one pass of
+  the model. Provenance records each of these settings and the device.
 - **Audio transcription with Cohere Transcribe 2** (`transcribe-cpp`), as a second offline
   speech engine beside Whisper ([decision](decisions/2026-12-14-cohere-transcribe-2.md)): Nano
   (528 MB, Q8_0, default) and 2B (1.4 GB, Q4_K_M), downloaded once from Hugging Face from
@@ -2210,20 +2240,21 @@ workbook by default. The same table gives the same workbook, byte for byte
   nobody speaks for longest; a silence of three seconds or more is left out. It
   writes neither capitals nor punctuation, so a line ends at a pause or where another voice begins. No
   vocabulary list, no translation. Provenance records its device (`cpu`), VAD and runtime.
-- **Offline speaker diarisation** (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`,
-  33 MB together, downloaded once from Hugging Face in Settings › Offline models and verified
-  against their pinned SHA-256 digests), shared by the offline speech models
-  ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)). Runs in pure Rust through
-  `tract-onnx` and `rustfft` on the processor (no Python, no native ONNX Runtime libraries to
-  bundle, identical across Windows x64/ARM64, macOS Apple Silicon standalone and Store builds, and
-  Linux x86-64). When *Label speakers* is ticked in New job, segmentation runs on overlapping
-  10-second windows, WeSpeaker 256-dim embeddings are extracted in parallel across processor cores
-  and clustered across the entire recording piece with average-linkage AHC, and segments are
-  aligned, numbered `Speaker 1`, `Speaker 2`, … in order of first appearance, and joined into
-  turns. If the diarisation model is not downloaded yet, New job disables Start with a **Download
-  in Settings** button (or the researcher can turn off *Label speakers*), and a job whose
-  diarisation model was removed pauses with *Paused by Kalamu*. Provenance records `diarize`,
-  `diarisation_model`, `diarisation_device` (`cpu`), and `speakers` when explicitly specified.
+- **Offline speaker diarisation** (`pyannote-segmentation-3.0` +
+  `wespeaker-voxceleb-resnet34-LM`, 33 MB together, downloaded once from Hugging Face in Settings
+  › Offline models and verified against their pinned SHA-256 digests), shared by the offline
+  speech models ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)). Runs in pure
+  Rust through RTen and `rustfft` on the processor (no Python, no native ONNX Runtime libraries
+  to bundle, identical across Windows x64/ARM64, macOS Apple Silicon standalone and Store builds,
+  and Linux x86-64; [decision](decisions/2026-12-30-speaker-labels-by-rten.md)). When *Label
+  speakers* is ticked in New job, segmentation runs on overlapping 10-second windows, WeSpeaker
+  256-dim embeddings are extracted, both in parallel across processor cores, and clustered across
+  the entire recording piece with average-linkage AHC, and segments are aligned, numbered
+  `Speaker 1`, `Speaker 2`, … in order of first appearance, and joined into turns. If the
+  diarisation model is not downloaded yet, New job disables Start with a **Download in Settings**
+  button (or the researcher can turn off *Label speakers*), and a job whose diarisation model was
+  removed pauses with *Paused by Kalamu*. Provenance records `diarize`, `diarisation_model`,
+  `diarisation_device` (`cpu`), and `speakers` when explicitly specified.
 - **Text extraction with Tesseract** (Tesseract 5, built into the app), for clean print: PDFs
   and images read page by page on the computer, each word with its place on the page, so ALTO
   and a searchable PDF come from it too. Its language data is downloaded once per language from
@@ -2234,9 +2265,9 @@ workbook by default. The same table gives the same workbook, byte for byte
   job asks for it. It has data for Kazakh, Kyrgyz, Uzbek (in either alphabet), Tajik, Uyghur,
   Mongolian and Pashto among others, and, beside Hebrew, for Hebrew in older print (HeOCR R8b, from
   a pinned revision on Hugging Face), a language only Tesseract offers. Its speed depends on the computer's processor, from about a second to
-  several seconds a page, and Settings and the model's description say so. Handwriting presets
-  are offered with cloud models only
-  ([decision](decisions/2026-11-04-tesseract.md)).
+  several seconds a page, and Settings and the model's description say so. It takes no prompt, and
+  neither do the OCR models below: the handwriting presets, as any prompt, go to the cloud's models
+  and to those of a server of the researcher's own ([decision](decisions/2026-11-04-tesseract.md)).
 - **Text extraction with OCR vision models** (LightOnOCR-3 1B and 4B, GLM-OCR, Soma-1X Lite 2B), for print
   Tesseract reads badly: degraded type, old newspapers in columns, mixed layouts, tables,
   African-language diacritics and historical handwriting. Each
@@ -2273,8 +2304,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   else: Historic German Handwriting 1B (1.5 GB, handwriting mostly of the 19th century, with the
   writer's deletions and insertions marked by signs kept as written), Nuqta OCR 0.8B (1.1 GB,
   printed Arabic) and Urdu Nastaliq OCR 2B (2.7 GB, modern print); they return the text alone
-  ([decision](decisions/2026-12-23-specialist-ocr-models.md)). Pausing ends the page being read,
-  which is read again on resuming
+  ([decision](decisions/2026-12-23-specialist-ocr-models.md)). A pause lets the page
+  being read finish; a stop at once ends it, and it is read again on resuming
   ([decision](decisions/2026-11-06-ocr-vision-models.md),
   [#105](https://github.com/fmadore/Kalamu/issues/105)).
 
@@ -2296,7 +2327,7 @@ workbook by default. The same table gives the same workbook, byte for byte
   revision on Hugging Face and verified by size and SHA-256 before use (hashed when installed, and
   again only when the file's length or write time has changed since). Settings and `kalamu-cli offline` read this
   computer's physical RAM and detected graphics-processor memory locally and label each offline
-  model with a green (*Good fit*), yellow (*Slow or tight*), or red (*Likely too large*) usability
+  model with a green (*Comfortable*), yellow (*Slow or tight*), or red (*Too large*) usability
   indicator, asking confirmation before downloading a red-tier model. Every offline model opens on
   one line, *Good for:*, naming the material and languages it suits (the catalogue's `good_for`), in
   Settings, in New job and in `kalamu-cli models`. All offline language models
@@ -2305,8 +2336,9 @@ workbook by default. The same table gives the same workbook, byte for byte
   pieces of a job and unloading after idle time or when removed. Structured analyses send the
   JSON schema directly via `response_format` (`json_schema`, strict), greedy decoding, thinking
   off; page images are sent inline as base64 data URLs. They read a text of up to about 11,000
-  words at once (a context of 32K tokens), and New job names a longer text above Start, which
-  stays off; a PDF is analysed once its text is extracted. On a Mac they run on Metal; on Windows
+  words at once (a context of 32K tokens). An analysis that quotes the text reads a longer
+  one in parts; for any other, New job names it above Start, which stays off; a PDF is
+  analysed once its text is extracted. On a Mac they run on Metal; on Windows
   and Linux they follow the OCR models' graphics processor and Settings choice through
   `llama-server-vulkan`, with `--fit on` placing as many layers on the graphics processor as its
   memory holds and the rest on the processor. Snapdragon's Adreno runs them on the processor until
@@ -2321,8 +2353,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   (`mmproj-embeddinggemma-2-Q8_0.gguf`, in the same 768-dimension space), both run by llama.cpp's
   `llama-server` on `127.0.0.1`, the texts' kept loaded between two questions
   ([decision](decisions/2026-12-22-text-embeddings-in-the-warm-server.md)), to embed images, PDF
-  pages, audio windows and sampled video frames on this computer without re-embedding existing
-  text vectors
+  pages and windows of sound on this computer without re-embedding existing text vectors (a
+  video's sound too: the FFmpeg Kalamu carries takes no pictures from a video)
   ([decision](decisions/2026-12-19-embeddinggemma-2-multimodal.md)): on the processor on Windows,
   through Metal on a Mac, taking turns with the
   OCR and language models. A passage is 2,000 characters at most
@@ -2343,7 +2375,7 @@ Nothing else is described by hand. Once added, the server is a provider like the
 workflows and every dialog, under its name, usable at once without a restart.
 
 - **Kalamu finds what the server is.** An address that answers Ollama's `/api/version` is
-  Ollama; one that lists models at `/models`, or else at `/v1/models`, is an OpenAI-style
+  Ollama; one that lists models at `/v1/models`, or else at `/models`, is an OpenAI-style
   server (vLLM, llama.cpp, LM Studio, a university's gateway, OpenRouter). Otherwise the
   failure is said in plain words: nothing answers there, something answers that is not such a
   server, or the server asks for a key or refuses the one given. One that is not ready, as a
@@ -2352,10 +2384,11 @@ workflows and every dialog, under its name, usable at once without a restart.
   its size on disk and in parameters, its quantisation, and whether it reads images. Those
   Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
   chosen: an address on this computer must not send a page to a company unseen, and their
-  details are never asked for. A model the server says writes no answer (a speech model or
-  another without Ollama's `completion`) is listed apart, with what it is, and cannot be
-  chosen. An embedding model (Ollama's `embedding` without `completion`) can be chosen for the
-  search by meaning alone: its trial is one short text, which must come back as a vector of the
+  details are never asked for. A model the server says writes no answer is listed apart,
+  with what it is, and cannot be chosen, unless Kalamu has a trial for what it does: a speech model
+  of an OpenAI-style server, for transcriptions (below); a decision model, for quick decisions; an
+  embedding model of Ollama's (`embedding` without `completion`), for the search by meaning alone,
+  whose trial is one short text, which must come back as a vector of the
   length the server says, finite and not all zeros
   ([decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)).
 - **Each model chosen is tried before it is offered**, with a few small requests that carry
@@ -2364,8 +2397,8 @@ workflows and every dialog, under its name, usable at once without a restart.
   fields about one sentence, which must come back filled with the right values. A model is
   offered for reading pages (text extraction, a region read again) only if it read the picture,
   and for analyses, corrections and translations of text only if it filled the form; an
-  analysis of images and the pages of a table of contents need both. A model that did neither
-  is not added. Where Ollama says a model reads no pictures, the picture is not sent and the
+  analysis of images and the pages of a table of contents need both. A model that did none of what it
+  was asked is not added. Where Ollama says a model reads no pictures, the picture is not sent and the
   answer is no; where it says the model reads them, a model that answers nothing to the
   question is still shown the picture, and if it reads it is offered for reading pages only.
 - **A model that says where its text sits is known by its trial too.** One that looked at the
@@ -2610,7 +2643,8 @@ same engine, never a second way of doing the work:
   project's text sent for its search by meaning: the engine holds that agreement for the run
   beside the recorded one and records nothing.
 - **Keys** from `KALAMU_<PROVIDER>_API_KEY` (for example `KALAMU_GEMINI_API_KEY`), then the
-  keychain's entry Settings saved; never printed, logged or written.
+  keychain's entry Settings saved; never printed, logged or written. A command the open app runs
+  uses the app's own keys, and says that the environment's is not read.
 - **One engine per data folder, shared with the open app.** When the desktop app is closed,
   `kalamu-cli` holds `kalamu-cli.lock` and `kalamu.lock` and runs standalone (another `kalamu-cli`
   or an app launch waits or refuses with exit 3). When the desktop app is already open on the data
@@ -2618,7 +2652,8 @@ same engine, never a second way of doing the work:
   ([decision](decisions/2026-12-19-app-and-command-line-together.md)): `kalamu-cli` hands its
   command, working directory, piped input and `Ctrl+C` over that local channel to the running app's
   live engine so jobs appear live in the window and cache, rate gates and ceilings stay unified.
-- **Provenance** records `"interface": "command line"` in the generator of the files it writes.
+- **Provenance** records `"interface": "command line"` in the generator of the files it writes;
+  those the open app writes for it are the app's.
 - **`export` writes through the engine** (`Engine::export_to`): one format of a job's stored
   results into the chosen folder, named as the job's own files are (the task's ending, a
   comparison's labels, sources whose names meet there numbered), with the job's rule for formats
@@ -2644,10 +2679,10 @@ same engine, never a second way of doing the work:
   provider), 8 a job, pipeline or file not found, 9 a workflow run waiting for the researcher to
   approve a step, or a selection that changed before it was approved, 130 interrupted.
 - **Not in this version:** the review itself (correcting beside the source, regions drawn on a
-  page, the player); a photograph prepared; a workflow step made from a prompt alone (pending
-  `#498`'s shared model-choice rules); running a workflow straight from an exported file without
-  importing its prompts first; a background daemon. Consent to send is never saved from the
-  command line, and the data folder is never moved by it. The app's own launch duties (the day's
+  page, the player); a photograph cropped, or only some of a job's pages turned (`--turn`,
+  `--split-double-pages` and `--fold` act on every image); running a workflow straight from an exported
+  file without importing its prompts first; a background daemon. Consent to send is never saved from
+  the command line, and the data folder is never moved by it. The app's own launch duties (the day's
   copy of the database, batches collected, the catalogue refreshed) stay the app's.
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows (installer) its folder added to or
@@ -2722,7 +2757,8 @@ listening can be cleared there. Deleted text is overwritten in the job database,
 index and the vectors as it is deleted (SQLite's `secure_delete`), so it is not left in the
 file's free pages; it stays in the safety copies until they are replaced, three days of
 launches for the daily ones. Deleting a job deletes its corrections; the answers it was given
-stay in the store for later jobs until *Clear unused results* removes them.
+stay in the store for later jobs until *Clear unused results* removes them, with those a project
+asked for outside a job.
 
 **A copy in a second place.** The safety copies are on the computer and are lost with it. Under
 Settings › Storage › *Safety copies*, *Also keep a copy in another folder…* has Kalamu put the
@@ -2833,18 +2869,20 @@ Providers accept different inputs, so the app prepares each file for the chosen 
 never convert anything themselves. What a model is sent is what both its provider and its own
 catalogue entry accept: a text-only model behind a provider that takes PDFs and images is sent
 text alone, and a scan has its text extracted first. The tools ship inside the app for Windows
-(x64 and ARM64) and macOS (Apple Silicon).
+(x64 and ARM64), macOS (Apple Silicon) and Linux (x86-64).
 
 - **PDF to images** with [hayro](https://github.com/LaurenzV/hayro), a PDF rasterizer written
   in Rust, page by page at 300 dpi, or less for a page whose longest side would pass 7,000
   pixels, for engines that read images only (Tesseract, the offline OCR models); the drawn
   page states its resolution, which Tesseract's result records and ALTO measures by; previews are
   drawn in the interface with pdf.js.
-- **Image preparation**: multi-page TIFFs split, HEIC, WebP and BMP converted, oversized scans
-  resized, orientation fixed from EXIF data or from a TIFF's mark of how its page lies, unless the
-  researcher turned the page.
+- **Image preparation**: multi-page TIFFs split, WebP and BMP converted when the model does not read
+  them, oversized scans resized, orientation fixed from EXIF data or from a TIFF's mark of how its
+  page lies, unless the researcher turned the page. A HEIC photograph is sent as it is, which only
+  Gemini reads.
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
-  format the provider accepts, and long recordings split at silences with a short overlap.
+  format the provider accepts, and long recordings split at silences, where the pieces only touch;
+  without a silence to cut at, two seconds are heard twice.
 - **Reading inputs** for analyses: Word, LibreOffice (`.odt`), PDF, Markdown, CSV and plain text, and a
   photographed page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A word
   processor's file is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a
@@ -2856,7 +2894,7 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party
 notices, and Tesseract's language data is Apache 2.0. llama.cpp (MIT) is our own build of its
-multimodal program, shipped beside the app with its licence and those of the libraries it builds
+programs, shipped beside the app with its licence and those of the libraries it builds
 in (cpp-httplib, nlohmann/json and rotate-bits, MIT; xxHash, BSD-2-Clause; Wuffs, MIT or Apache
 2.0); on Windows and Linux also its
 Vulkan build, with Vulkan's headers, MIT, compiled in and Shaderc, glslang and SPIRV-Tools
@@ -2880,12 +2918,13 @@ Microsoft's standard terms forbid the reverse engineering the LGPL must allow. D
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) 5, through
   [kreuzberg-tesseract](https://crates.io/crates/kreuzberg-tesseract), for offline text
   extraction, and [hayro](https://crates.io/crates/hayro) to draw PDF pages for it.
-- [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-mtmd-cli`, built from a pinned
-  release and run as a separate program, for the offline OCR models; on Windows and Linux a
-  second build of it with Vulkan for the graphics processor, and on Windows ARM64 a third with OpenCL for
+- [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`, built from a pinned
+  release and run as a separate program that only this computer reaches, for the offline OCR,
+  language, embedding and decision models; on Windows and Linux a second build of it with Vulkan
+  for the graphics processor; and `llama-mtmd-cli` with OpenCL, on Windows ARM64, for GLM-OCR on
   Snapdragon's Adreno.
-- Native builds for Windows x64 and ARM64, and macOS on Apple Silicon. What differs between the
-  systems lives in one place per layer ([AGENTS.md](../AGENTS.md)).
+- Native builds for Windows x64 and ARM64, macOS on Apple Silicon and Linux x86-64. What differs
+  between the systems lives in one place per layer ([AGENTS.md](../AGENTS.md)).
 
 The crate layout, modularity rules and architecture reviews are in [AGENTS.md](../AGENTS.md).
 
@@ -2908,14 +2947,12 @@ On macOS (Apple Silicon, macOS 14 and later), a disk image attached to each GitH
 with FFmpeg and every licence inside. From 1.4.0 it is signed with an Apple Developer ID and notarised, so
 Gatekeeper opens it without a detour through System Settings
 ([decision](decisions/2026-11-04-macos-notarisation.md)). Keys are
-kept in the Keychain. A Mac App Store build of the same code is being prepared: it runs in the
-App Sandbox, keeps the folders and files the researcher grants as security-scoped bookmarks,
-asks for a source's folder before writing results beside it, and has no support link
+kept in the Keychain. A Mac App Store build of the same code, sent to Apple and not in the store
+yet, runs in the App Sandbox, keeps the folders and files the researcher grants as security-scoped
+bookmarks, asks for a source's folder before writing results beside it, and has no support link
 ([feasibility](decisions/2026-11-04-mac-app-store-feasibility.md),
-[build](decisions/2026-11-04-mac-app-store-build.md)). The first version sent was 1.6.0, then
-withdrawn; 1.10.1 is the first in App Review (see the [roadmap](roadmap.md));
-the setup at Apple, the answers in App Store Connect and the steps are in
-[mac-app-store.md](mac-app-store.md).
+[build](decisions/2026-11-04-mac-app-store-build.md)). Which version is in review, the setup at
+Apple, the answers in App Store Connect and the steps are in [mac-app-store.md](mac-app-store.md).
 
 The command line is carried by the direct installers: the Windows installer (x64 and ARM64) puts
 `kalamu-cli.exe` in a `cli` folder of the app's own, the macOS disk image signs and notarises it
