@@ -286,10 +286,12 @@ runs:
         foreach ($snippet in @(
           'Executable="cli\kalamu-cli.exe"',
           'Category="windows.appExecutionAlias"',
-          'Alias="kalamu-cli.exe"'
+          'Alias="kalamu-cli.exe"',
+          '<Resource Language="en-us"',
+          '<Resource Language="fr"'
         )) {
           if ($manifest -notlike "*$snippet*") {
-            throw "AppxManifest.xml in the MSIX package is missing expected CLI declaration: $snippet"
+            throw "AppxManifest.xml in the MSIX package is missing expected declaration: $snippet"
           }
         }
         # Partner Center refuses an application hidden from the Start list without a waiver.

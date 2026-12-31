@@ -30,8 +30,12 @@
       MaxVersionTested="10.0.26226.0" />
   </Dependencies>
 
+  <!-- en-us stays first (the default MakePri language and Partner Center's existing English
+       listing); fr matches Partner Center's French listing so Partner Center picks it up from the
+       package and displays French among Supported languages on the Store page. -->
   <Resources>
     <Resource Language="en-us" />
+    <Resource Language="fr" />
   </Resources>
 
   <Applications>

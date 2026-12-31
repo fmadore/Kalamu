@@ -20,9 +20,10 @@ characters each. Short description accepts 1,000 characters, but only the first 
 some views; the one below fits. Keywords allow up to 7 entries of at most 40 characters, with
 no more than 21 words across all of them.
 
-**Languages.** English (United States) and, from 1.5.0, French (France), with the French
-screenshots in [store/screenshots/windows/fr/](store/screenshots/windows/fr/). In Partner Center,
-add French (France) under **Store listings** → *Manage additional languages*, then fill it from
+**Languages.** English (United States) (`en-us`) and French (`fr`), both declared in
+`src-tauri/gen/windows/AppxManifest.xml.template` so Partner Center lists them under *Languages
+supported in packages*, with the French screenshots in
+[store/screenshots/windows/fr/](store/screenshots/windows/fr/) and the French text under
 [French (France)](#french-france) below. German follows once the interface is translated.
 
 *What's new* holds two texts. 2.4.0's covers what came since 2.3.0. 2.3.0's leaves this page once
