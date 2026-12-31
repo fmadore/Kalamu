@@ -218,13 +218,12 @@ package identity changes where data is kept and how the window is drawn.
 5. **Packages**: upload the single unsigned `.msixbundle` from the GitHub release; nothing else.
    The Store signs accepted packages. For later submissions, delete every package already
    listed before uploading, so no architecture ships stale.
-6. **Store listings** → English (United States): paste each block from
-   [store-listing.md](store-listing.md), upload the screenshots with their captions (after
-   reading each one word by word, as the listing guide says), and under
-   **Additional license terms** paste [store-license-terms.md](store-license-terms.md). From
-   1.5.0, add French (France) under *Manage additional languages* and fill it the same way from
-   [its section](store-listing.md#french-france), with the French screenshots and captions; the
-   license terms are pasted in English there too.
+6. **Store listings** → English (United States) and French (both picked up from the package's
+   `<Resources>`): paste each block from [store-listing.md](store-listing.md) (and
+   [its French section](store-listing.md#french-france)), upload the screenshots with their
+   captions (after reading each one word by word, as the listing guide says), and under
+   **Additional license terms** paste [store-license-terms.md](store-license-terms.md) (in English
+   for both listings).
 7. **Submission options** → **Notes for certification**: paste the notes from
    [store-listing.md](store-listing.md#notes-for-certification), with the test key if one is
    given. **Restricted capabilities**: justify `runFullTrust`:
