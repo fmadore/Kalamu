@@ -197,8 +197,9 @@ still hold, with these:
   their page. Works cited only in footnotes are not read.
 - **A PDF's text**: columns come in the order the file writes them, and New job looks at the first ten pages.
   Where the file's font names other letters than it draws, only *Extract text* can read the page.
-- **Omnilingual ASR 1B and Sunflower 9B** were tried on a processor, under Linux: not yet on Windows, on a
-  Mac or on a graphics card. The first knows no names, and takes no list of names to spell.
+- **Omnilingual ASR 1B and Sunflower 9B** were tried under Linux and on Windows (Sunflower 9B on an
+  Intel Arc graphics card too), not yet on a Mac. The first knows no names, and takes no list of
+  names to spell.
 - **Reused passages** misses a text in which every few words are misread. When a project holds whole issues
   of a small periodical, mastheads and standing notices crowd the list: *Boilerplate* moves them to the end.
 - **A translation's list** says nothing of a paragraph shorter than 60 characters, and little about numbers
