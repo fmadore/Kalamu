@@ -6,12 +6,12 @@ why it is built as it is in the [decisions](decisions/). A finished item leaves 
 
 ## Where things stand
 
-On 30 December 2026:
+On 31 December 2026:
 
 | Where | Version |
 | --- | --- |
-| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.3.0](release-2.3.0.md), since 27 December |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 2.2.0; 2.3.0 submitted |
+| [GitHub releases](https://github.com/fmadore/Kalamu/releases) (Windows x64 and ARM64, macOS on Apple Silicon, Linux x86-64) and Homebrew (`fmadore/tap/kalamu`) | [2.4.0](release-2.4.0.md), since 31 December |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 2.4.0 |
 | Mac App Store | No version yet; 2.2.0 submitted on 23 December |
 
 What was tried by hand on real machines is in the test passes for
@@ -24,11 +24,8 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate
 
-- **Version 2.4.0**: its [notes](release-2.4.0.md) and the stores' texts are ready. The candidate, what
-  is [tried by hand](hand-test.md) on it, the final tag and its approval are the maintainer's
-  ([steps](development.md#releases)).
-- **The stores**: follow Microsoft's certification of 2.3.0 and Apple's review of 2.2.0, sent on
-  23 December, then submit 2.4.0 to both ([store-listing.md](store-listing.md)).
+- **The stores**: follow Apple's review of 2.2.0, sent on 23 December, then submit 2.4.0 to the
+  Mac App Store ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
   automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
   price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
@@ -96,7 +93,8 @@ what its row lists gets an issue of its own when the work is taken up.
 | Ordered image documents | Reordering/editing pages on existing jobs, multi-image analyses, adding image documents to projects before a job, pairing existing transcriptions with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) (closed) |
 | Persistent image preparation | PDF page preparation, moving a fold from the review, manual deskew, automatic crop/deskew | [#53](https://github.com/fmadore/Kalamu/issues/53) (closed) |
 | Context-aware processing | Next-page/image/corrected-row context, normalised & inferred dates/places beside literal values, economy mode | [#54](https://github.com/fmadore/Kalamu/issues/54) |
-| Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, imported ALTO/PAGE alignment | [#84](https://github.com/fmadore/Kalamu/issues/84) |
+| Source-linked review | Moved-block estimated lines in review, reading IDs in XML, linking analysis/TOC/record items to regions, document-scoped drawn regions, aligning LLM text to existing OCR geometry | [#84](https://github.com/fmadore/Kalamu/issues/84) |
+| Imported PAGE & ALTO XML | Import PAGE XML (Kraken, eScriptorium, Transkribus) and ALTO XML (digital libraries) as placed extractions, with optional scan pairing | [#699](https://github.com/fmadore/Kalamu/issues/699) |
 | Quality review queue | Optional versioned field validation rules | [#85](https://github.com/fmadore/Kalamu/issues/85) (closed) |
 | Translation | Offline translation models, economy batches for timed transcripts, preserving times after segment edits, a quotation in translation set beside its source ([#478](https://github.com/fmadore/Kalamu/issues/478)), the guide on where small offline models fail (variant readings, verse) | [#167](https://github.com/fmadore/Kalamu/issues/167) (closed) |
 | Project file | Merging a colleague's corrections, workflow runs in `.kalamu`, OS file association, Windows ↔ macOS round-trip | [#213](https://github.com/fmadore/Kalamu/issues/213) (closed) |

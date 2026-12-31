@@ -12,7 +12,7 @@ feature sends and keeps is documented in the [privacy policy](privacy.html).
 
 ## 2.4.0
 
-Not published yet, but already described in the [guide](guide/index.md) · [Full notes](release-2.4.0.md)
+31 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v2.4.0)
 
 Follows a literature review from the screening to the bibliography: answers with the passages that show
 them, a comparison table, and the works a publication cites, ready for Zotero. Finds articles reprinted
