@@ -105,7 +105,7 @@ test('a model on this computer says nothing to pay rather than $0.000', async ({
 
 	await page
 		.getByRole('navigation')
-		.getByRole('button', { name: /Missions in French West Africa/ })
+		.getByRole('button', { name: /^Missions in French West Africa/ })
 		.click();
 	const main = page.getByRole('main');
 	await expect(main.getByRole('table')).toBeVisible();

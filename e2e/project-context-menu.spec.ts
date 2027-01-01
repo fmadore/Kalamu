@@ -78,7 +78,7 @@ test('sidebar and Projects home context menus rename, archive, restore, save and
 	await homeMore.click();
 	await page.getByRole('menuitem', { name: 'Save to a file…' }).click();
 	const saveDialog = page.getByRole('dialog', { name: 'Save this project to a file' });
-	await expect(saveDialog).toBeVisible();
+	await expect(saveDialog.getByRole('button', { name: 'Save…' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(saveDialog).toBeHidden();
 	await expect(homeMore).toBeFocused();
