@@ -97,7 +97,7 @@ export type View =
 			/** What the search opens on: the passages a document shares with the others. */
 			reuse?: ReuseAsk;
 	  }
-	| { name: 'jobs'; jobId?: string }
+	| { name: 'jobs'; jobId?: string; look?: 'table' | 'sort' }
 	/** Every job in a table, found, filtered and sorted. */
 	| { name: 'allJobs' }
 	| {

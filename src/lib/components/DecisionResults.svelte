@@ -12,12 +12,20 @@
 	import { api } from '#lib/tauri.js';
 	import { Action } from '#lib/action.svelte.js';
 
-	let { jobId, answered }: { jobId: string; answered: number } = $props();
+	let {
+		jobId,
+		answered,
+		opening
+	}: { jobId: string; answered: number; opening?: 'table' | 'sort' } = $props();
 	const m = messages();
 	const t = m.decisions;
 
 	let table = $state.raw<Table | null>(null);
-	let look = $state<'table' | 'sort'>('table');
+	// svelte-ignore state_referenced_locally
+	let look = $state<'table' | 'sort'>(opening ?? 'table');
+	$effect(() => {
+		if (opening) look = opening;
+	});
 	const looks = [
 		{ value: 'table' as const, label: t.looks.table.label, hint: t.looks.table.hint },
 		{ value: 'sort' as const, label: t.looks.sort.label, hint: t.looks.sort.hint }

@@ -437,3 +437,31 @@ async fn only_the_answers_of_the_documents_chosen_are_read() {
     assert_eq!(read.load(Ordering::SeqCst) - before, 4);
     assert_eq!((q.items.len(), q.counts.reasons.disagrees), (2, 2));
 }
+
+#[tokio::test]
+async fn quick_decisions_never_flag_not_reviewed_or_enter_a_sample_but_report_failures() {
+    let f = fixture();
+    let questions = super::decisions::page_questions();
+    let scan = f.pdf("register.pdf", 2);
+    f.fake
+        .fail(2, vec![ProviderError::Transient("busy".into()); 3]);
+    let job = f
+        .engine
+        .create_job(super::decisions::decision_job(
+            vec![scan.clone()],
+            questions,
+        ))
+        .unwrap_or_else(|e| panic!("create job: {e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
+
+    let targets = vec![target(&job, 0, &scan, DocumentId::new())];
+    let q = sampled(&f, &targets, 1957, 10);
+    // Page 1 finished: not reviewable, so never NotReviewed and never drawn into a sample.
+    // Page 2 failed: still reported as a processing failure.
+    assert_eq!(q.counts.reasons.not_reviewed, 0);
+    assert_eq!(q.counts.reasons.failed, 1);
+    assert_eq!(q.items.len(), 1);
+    assert_eq!(q.items[0].index, Some(1));
+    assert!(q.items[0].processing && q.items[0].open);
+    assert_eq!(q.sample.map(|s| (s.candidates, s.drawn)), Some((0, 0)));
+}

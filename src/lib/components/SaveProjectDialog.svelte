@@ -59,7 +59,11 @@
 	}
 </script>
 
-<Dialog labelledby="project-file-title" size="medium" onescape={action.busy ? undefined : onclose}>
+<Dialog
+	labelledby="project-file-title"
+	size="medium"
+	onescape={plan && action.busy ? undefined : onclose}
+>
 	<h2 id="project-file-title">{t.title}</h2>
 	<p class="muted">{t.lede}</p>
 

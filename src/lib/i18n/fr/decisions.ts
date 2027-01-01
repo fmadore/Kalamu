@@ -191,5 +191,18 @@ export const decisions: Messages['decisions'] = {
 			? ' Une décision prise à la main est restée telle quelle.'
 			: left > 1
 				? ` ${left} décisions prises à la main sont restées telles quelles.`
-				: '')
+				: ''),
+
+	review: {
+		paneLabel: 'Réponses de la décision rapide',
+		pieceAnswers: (piece: string) => `Réponses (${piece})`,
+		wholeDocument: 'Document entier',
+		goToPiece: (piece: string) => `Aller à ${piece}`,
+		comparing: (n: number) => `${n} modèles comparés`,
+		openTable: 'Tableau des réponses',
+		inProject: (names: string) => `Décision dans ${names}`,
+		detail: (level: string) => `Détail : ${level}`,
+		estimateNote: 'Les probabilités sont l’avis du modèle, pas une certitude.',
+		noAnswers: 'Pas encore de réponse de décision rapide pour ce document.'
+	}
 };

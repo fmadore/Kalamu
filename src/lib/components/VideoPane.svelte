@@ -32,6 +32,7 @@
 		title,
 		segments,
 		seek = null,
+		transcript = true,
 		onheard
 	}: {
 		url: string;
@@ -39,6 +40,8 @@
 		segments: Segment[];
 		/** Play from this time into the video; a new `id` plays again. */
 		seek?: { ms: number; id: number } | null;
+		/** Whether timed transcript lines (and click-a-line hints) are shown under the player. */
+		transcript?: boolean;
 		/** Told the line being heard (its place in `segments`, -1 for none) and whether the
 		 * video plays, each time either changes. */
 		onheard?: (line: number, playing: boolean) => void;
@@ -130,7 +133,7 @@
 </script>
 
 <div class="box">
-	<div class="video">
+	<div class={['video', { bare: !transcript }]}>
 		<div class="stage">
 			<div class="screen">
 				{#if blocked}
@@ -161,21 +164,27 @@
 				{/if}
 			</div>
 		</div>
-		<div class="under">
-			<span class="muted small">{blocked ? m.review.videoHintOpen : m.review.videoHint}</span>
-			{#if !blocked}
-				<button class="btn sm ghost" onclick={() => openAt(now * 1000)}>
-					{m.review.openVideo}
-				</button>
-			{/if}
-		</div>
-		<div class="transcript">
-			{#if segments.length > 0}
-				<TranscriptLines {segments} offsetMs={0} {current} follow={playing} onpick={jump} />
-			{:else}
-				<p class="muted small pad">{m.review.noTimings}</p>
-			{/if}
-		</div>
+		{#if transcript || !blocked}
+			<div class="under">
+				{#if transcript}
+					<span class="muted small">{blocked ? m.review.videoHintOpen : m.review.videoHint}</span>
+				{/if}
+				{#if !blocked}
+					<button class="btn sm ghost" onclick={() => openAt(now * 1000)}>
+						{m.review.openVideo}
+					</button>
+				{/if}
+			</div>
+		{/if}
+		{#if transcript}
+			<div class="transcript">
+				{#if segments.length > 0}
+					<TranscriptLines {segments} offsetMs={0} {current} follow={playing} onpick={jump} />
+				{:else}
+					<p class="muted small pad">{m.review.noTimings}</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -195,6 +204,10 @@
 		gap: var(--space-3);
 		height: 100%;
 		min-height: 0;
+	}
+	.video.bare {
+		grid-template-rows: auto auto;
+		align-content: start;
 	}
 	.stage {
 		display: grid;

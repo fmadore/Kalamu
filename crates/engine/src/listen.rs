@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use kalamu_core::fingerprint::{is_sha256, sha256_hex};
-use kalamu_core::{JobId, PieceRef, SetupId, SourceId, StoreError};
+use kalamu_core::{InputKind, JobId, PieceRef, SetupId, SourceId, StoreError};
 use kalamu_media::{MediaError, OpenSource};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -65,11 +65,20 @@ impl Engine {
             .find(|p| p.index == index)
             .map(|p| p.piece)
             .ok_or(EngineError::Store(StoreError::NotFound))?;
-        let PieceRef::Segment {
-            start_ms, end_ms, ..
-        } = piece
-        else {
-            return Err(MediaError::NoSuchPage(piece.label()).into());
+        let (start_ms, end_ms, listen_piece) = match piece {
+            PieceRef::Segment {
+                start_ms, end_ms, ..
+            } => (start_ms, end_ms, piece),
+            PieceRef::Whole if matches!(source.kind, InputKind::Audio | InputKind::Video) => (
+                0,
+                0,
+                PieceRef::Segment {
+                    index: 0,
+                    start_ms: 0,
+                    end_ms: 0,
+                },
+            ),
+            other => return Err(MediaError::NoSuchPage(other.label()).into()),
         };
         if !convert && self.config.playback.plays(Path::new(&source.path)) {
             return Ok(PieceAudio {
@@ -93,7 +102,7 @@ impl Engine {
             Some(path) => path,
             None => {
                 let opened = OpenSource::open(source, self.config.ffmpeg.as_ref())?;
-                let copy = opened.listening_copy(&piece, &self.config.playback)?;
+                let copy = opened.listening_copy(&listen_piece, &self.config.playback)?;
                 let ext = Path::new(&copy.file_name)
                     .extension()
                     .and_then(|e| e.to_str())

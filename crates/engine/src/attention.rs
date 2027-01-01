@@ -260,7 +260,11 @@ pub(crate) fn assess(
     let doubted = references_to_check(loaded, setup, &pieces);
     let mut any_read = false;
     for piece in &pieces {
-        let reviewable = job.task != Task::Contents || piece.piece == PieceRef::Whole;
+        let reviewable = match job.task {
+            Task::QuickDecision => false,
+            Task::Contents => piece.piece == PieceRef::Whole,
+            _ => true,
+        };
         let reviewed = if reviewable {
             loaded.reading.correction(piece).is_some_and(|c| c.reviewed)
         } else {

@@ -270,6 +270,39 @@ fn a_document_not_yet_read_is_counted_but_reads_nothing() {
 }
 
 #[test]
+fn quick_decisions_are_left_out_of_the_review_queue_plan() {
+    let f = fixture();
+    let p = f.projects.create("Box 1932", "").unwrap();
+    let file = f.file("register.pdf", "register");
+    f.projects
+        .add_documents(p.id, vec![file.clone()], None)
+        .unwrap();
+    let decision = f.job(Task::QuickDecision, vec![file.clone()]);
+    f.projects.link_job(p.id, decision.id, None).unwrap();
+
+    // A document read only by a quick decision has nothing to mark reviewed in the queue.
+    let plan = f
+        .projects
+        .queue_plan(p.id, &QueueSelection::Project)
+        .unwrap();
+    assert_eq!(plan.scope.documents, 1);
+    assert!(plan.scope.targets.is_empty());
+    assert!(plan.choices.is_empty());
+
+    // Once extracted, only the reviewable task enters the queue plan.
+    let extraction = f.job(Task::TextExtraction, vec![file]);
+    f.projects.link_job(p.id, extraction.id, None).unwrap();
+    let plan = f
+        .projects
+        .queue_plan(p.id, &QueueSelection::Project)
+        .unwrap();
+    assert_eq!(plan.scope.targets.len(), 1);
+    assert_eq!(plan.scope.targets[0].job_id, extraction.id);
+    assert_eq!(plan.choices.len(), 1);
+    assert_eq!(plan.choices[0].task, Task::TextExtraction);
+}
+
+#[test]
 fn each_scope_keeps_its_own_sample_until_drawn_again_or_removed() {
     let f = fixture();
     let p = f.projects.create("Letters", "").unwrap();

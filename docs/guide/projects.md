@@ -16,6 +16,8 @@ Around the documents, a project has its own [descriptions](describe-sources.md),
 [dictionary](dictionary.md) and [themes](themes.md), and says [which model reads it
 best](review.md#the-models-of-a-project). It can be [saved as one file](project-files.md), to move it or to share it.
 
+Each project in the sidebar and on the **Projects** page has a **⋯** menu (also opened by a right-click, Control-click on a Mac, or Shift+F10): **Rename** changes its name inline, **Archive** (or **Restore** when archived projects are shown) hides or brings it back, **Save to a file…** packs it into one file, and **Delete project** removes it after asking. Nothing is sent.
+
 ## Documents and collections
 
 ![A new project with no documents yet: the button Add files, the menu Add, and what each is for](images/en/empty-project.png)
@@ -78,7 +80,9 @@ Removing a document asks first. Your original file, the jobs and their results a
 
 A document read twice keeps both readings. Choose **Make preferred** for the one you rely on, and the search, the analyses and
 the exports use it. A newer reading never takes its place by itself. **Open review**, under the document's title, opens the
-preferred reading, or else one you have started to check, and **All results** lists them all.
+preferred reading, or else one you have started to check, and **All results** lists them all. For a [Quick
+decision](quick-decision.md), the results table lists **View answers** beside **Job page** (without **Reviewed** counts or
+**Make preferred**), opening the source beside the model's answers and probabilities.
 
 To try a newer model on documents you have already corrected, tick them and choose **Compare with another model**. Only the
 new model is paid for. It works when their text was read by one job: [Compare a finished job with another
@@ -274,8 +278,9 @@ The dates come from the [descriptions](describe-sources.md), which a Zotero file
 | **Not reviewed** | Nobody has marked it as reviewed yet |
 
 Each line opens its review at the right page, and **Back to the list** takes you back to where you were. **Keep aside** sets a
-page apart for later, with a note to yourself: *ask the archivist*, *compare with the 1932 register*. The list sends nothing and
-costs nothing.
+page apart for later, with a note to yourself: *ask the archivist*, *compare with the 1932 register*. Quick decisions are not
+listed here, as they have no text to mark as reviewed; check them from their job's **Answers** table or **Sort and decide**,
+or from **View answers** on the document's page. The list sends nothing and costs nothing.
 
 ### Review a sample
 

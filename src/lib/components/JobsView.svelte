@@ -6,7 +6,7 @@
 	import { go } from '#lib/nav.svelte.js';
 	import { app } from '#lib/state.svelte.js';
 
-	let { jobId }: { jobId?: string } = $props();
+	let { jobId, look }: { jobId?: string; look?: 'table' | 'sort' } = $props();
 	const m = messages();
 
 	const selected = $derived(jobId ?? app.jobs[0]?.id);
@@ -14,7 +14,7 @@
 
 {#if selected}
 	{#key selected}
-		<JobDetail jobId={selected} />
+		<JobDetail jobId={selected} {look} />
 	{/key}
 {:else}
 	<header class="masthead">

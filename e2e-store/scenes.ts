@@ -109,9 +109,10 @@ async function lookAt(stage: Stage, at: { zoom: number; x: number; y: number }):
 }
 
 async function openProject(stage: Stage): Promise<void> {
+	const name = stage.material.project.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	await sidebar(stage)
 		.getByRole('list', { name: stage.m.nav.projects })
-		.getByRole('button', { name: stage.material.project })
+		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.click();
 	await shown(main(stage.page).getByRole('heading', { level: 1, name: stage.material.project }));
 	// A project opens on the pane it was left on.

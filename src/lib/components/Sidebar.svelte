@@ -72,6 +72,8 @@
 	/** Prompts, the first of the foot's tools: where the focus goes when a job resumed from the
 	 * foot leaves it with nothing nearer to take it. */
 	let firstTool = $state<HTMLElement | null>(null);
+	/** Projects nav button: where focus goes when the last project leaves the sidebar list. */
+	let projectsButton = $state<HTMLButtonElement | null>(null);
 
 	/** Hides the release line; the focus, lost with its button, goes to the tools above it. */
 	function hideRelease(e: MouseEvent, version: string) {
@@ -148,6 +150,7 @@
 	<div class="nav-group">
 		<div class="tool-row">
 			<button
+				bind:this={projectsButton}
 				class={['tool', { current: app.view.name === 'projects' && !openProject }]}
 				aria-current={app.view.name === 'projects' && !openProject ? 'page' : undefined}
 				aria-label={collapsed ? m.nav.projects : undefined}
@@ -170,7 +173,7 @@
 			{/if}
 		</div>
 		{#if !collapsed && showProjects && listed.length > 0}
-			<SidebarProjects projects={listed} {drag} />
+			<SidebarProjects projects={listed} {drag} fallback={() => projectsButton} />
 		{/if}
 	</div>
 	<button

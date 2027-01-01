@@ -59,21 +59,27 @@ export async function deleteJob(id: string): Promise<boolean> {
 }
 
 /**
- * A job renamed in its row of a list: Enter or leaving the box renames it, Escape gives up. What
- * goes wrong is said in a toast, the list staying as it was. Finishing from the keyboard returns
- * focus to the control `restore` names for that job, unless focus has already moved elsewhere.
+ * An item renamed in its row of a list (a job or a project): Enter or leaving the box renames it,
+ * Escape gives up. What goes wrong is said in a toast, the list staying as it was. Finishing from
+ * the keyboard returns focus to the control `restore` names for that item, unless focus has
+ * already moved elsewhere.
  */
 export class RowRename {
-	/** The job being renamed, and the name typed so far. */
+	/** The item being renamed, and the name typed so far. */
 	editing = $state<{ id: string; name: string } | null>(null);
 	readonly #restore: (id: string) => HTMLElement | null;
+	readonly #save: (id: string, name: string) => Promise<boolean>;
 
-	constructor(restore: (id: string) => HTMLElement | null) {
+	constructor(
+		restore: (id: string) => HTMLElement | null,
+		save: (id: string, name: string) => Promise<boolean> = renameJob
+	) {
 		this.#restore = restore;
+		this.#save = save;
 	}
 
-	start(job: JobSummary): void {
-		this.editing = { id: job.id, name: job.name };
+	start(item: { id: string; name: string }): void {
+		this.editing = { id: item.id, name: item.name };
 	}
 
 	commit = async (): Promise<void> => {
@@ -81,7 +87,7 @@ export class RowRename {
 		this.editing = null;
 		if (!typed) return;
 		try {
-			await renameJob(typed.id, typed.name);
+			await this.#save(typed.id, typed.name);
 		} catch (e) {
 			toast(describeError(e, messages()), { kind: 'error' });
 		}

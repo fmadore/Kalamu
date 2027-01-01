@@ -25,6 +25,8 @@ export const projects: Messages['projects'] = {
 	back: 'Projets',
 	projectMenu: 'Projet',
 	projectMenuLabel: (name: string) => `Actions du projet « ${name} »`,
+	rename: 'Renommer',
+	nameLabel: 'Nom du projet',
 	edit: 'Modifier',
 	archive: 'Archiver',
 	restore: 'Restaurer',
@@ -357,6 +359,7 @@ export const projects: Messages['projects'] = {
 		preferHint:
 			'Le résultat sur lequel vous vous appuyez pour cette tâche. Un traitement plus récent ne le remplace jamais.',
 		open: 'Relire',
+		openDecision: 'Voir les réponses',
 		openJob: 'Page du traitement',
 		readingRegion: 'Relecture',
 		openReading: 'Ouvrir la relecture',
