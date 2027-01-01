@@ -148,6 +148,14 @@
 	const project = $derived(view?.project);
 	const collection = $derived(view?.collections.find((c) => c.collection.id === collectionId));
 
+	// Renamed from the sidebar while open: follow the sidebar's updated name immediately.
+	$effect(() => {
+		const listed = app.projects.find((p) => p.project.id === projectId)?.project;
+		if (view && listed && view.project.name !== listed.name) {
+			view.project.name = listed.name;
+		}
+	});
+
 	/** Whether the project was read once already: the sidebar read the projects as it opened. */
 	let read = false;
 

@@ -18,7 +18,13 @@ import { DOCUMENT_ID, PROJECT_ID } from './mockProjects.js';
 import { scanAnalysisJob } from './mockDrawn.js';
 import { recordsJob, recordsSource } from './mockRecords.js';
 import { articleSource, BIBLIOGRAPHY_JOB, chapterSource } from './mockBibliography.js';
-import { decisionJob } from './mockDecisions.js';
+import {
+	DECISION_AUDIO_SOURCE,
+	DECISION_TEXT_SOURCE,
+	DECISION_VIDEO_SOURCE,
+	DECISION_YOUTUBE_SOURCE,
+	decisionJob
+} from './mockDecisions.js';
 import { EVIDENCE_JOB, evidenceJob } from './mockEvidence.js';
 import { INTERVIEW_JOB, interviewJob } from './mockInterview.js';
 import { report, TRANSLATION_JOB } from './mockTranslated.js';
@@ -48,6 +54,16 @@ export function mockView(): View | null {
 			return { name: 'jobs', jobId: analysisJob.id };
 		case 'jobs-decision':
 			return { name: 'jobs', jobId: decisionJob.id };
+		case 'review-decision':
+			return { name: 'review', jobId: decisionJob.id, sourceId: decisionJob.sources[0].id };
+		case 'review-decision-text':
+			return { name: 'review', jobId: decisionJob.id, sourceId: DECISION_TEXT_SOURCE };
+		case 'review-decision-audio':
+			return { name: 'review', jobId: decisionJob.id, sourceId: DECISION_AUDIO_SOURCE };
+		case 'review-decision-video':
+			return { name: 'review', jobId: decisionJob.id, sourceId: DECISION_VIDEO_SOURCE };
+		case 'review-decision-youtube':
+			return { name: 'review', jobId: decisionJob.id, sourceId: DECISION_YOUTUBE_SOURCE };
 		case 'review':
 			return { name: 'review', jobId: job.id, sourceId: source.id };
 		case 'review-audio':

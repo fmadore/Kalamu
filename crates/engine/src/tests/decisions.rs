@@ -383,6 +383,17 @@ async fn quick_decision_runs_on_audio_video_and_youtube_and_prices_them() {
         PieceRef::Whole
     );
 
+    // Local video files in quick decisions are whole-source pieces and can still be played back
+    // in DecisionReview through piece_audio.
+    let video_playback = f
+        .engine
+        .piece_audio(job.id, job.setups[0].id, video.id, 0, false)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(video_playback.path, video.path);
+    assert_eq!(video_playback.start_ms, 0);
+    assert_eq!(video_playback.end_ms, 0);
+    assert!(video_playback.original);
+
     // Estimates: 2-minute video on Gemini Decision 2 is priced higher at high than medium,
     // and recording_pieces ignores video files in quick decisions.
     let req = |resolution: &str, sources: Vec<SourceFile>| EstimateRequest {

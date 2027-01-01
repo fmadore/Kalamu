@@ -214,5 +214,19 @@ export const decisions = {
 			? ' One decision you gave by hand was left as it was.'
 			: left > 1
 				? ` ${left} decisions you gave by hand were left as they were.`
-				: '')
+				: ''),
+
+	/** Document review of a quick decision: source beside its questions, answers and probabilities. */
+	review: {
+		paneLabel: 'Quick decision answers',
+		pieceAnswers: (piece: string) => `Answers for ${piece}`,
+		wholeDocument: 'Whole document',
+		goToPiece: (piece: string) => `Go to ${piece}`,
+		comparing: (n: number) => `${n} models compared`,
+		openTable: 'Answers table',
+		inProject: (names: string) => `Decision in ${names}`,
+		detail: (level: string) => `Detail: ${level}`,
+		estimateNote: 'Probabilities are the model’s own estimate, not a certainty.',
+		noAnswers: 'No quick decision answers for this document yet.'
+	}
 };

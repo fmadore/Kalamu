@@ -46,7 +46,7 @@
 	import { languageDataOf } from '#lib/readiness.js';
 	import { app, refreshJobs } from '#lib/state.svelte.js';
 
-	let { jobId }: { jobId: string } = $props();
+	let { jobId, look }: { jobId: string; look?: 'table' | 'sort' } = $props();
 	const m = messages();
 
 	let job = $state<Job | null>(null);
@@ -555,6 +555,7 @@
 			<!-- Read again as each page is answered, and when the job ends. -->
 			<DecisionResults
 				{jobId}
+				opening={look}
 				answered={summary.pieces_finished +
 					Object.values(live?.pieces ?? {}).filter((p) =>
 						['done', 'cached', 'failed'].includes(p.status)

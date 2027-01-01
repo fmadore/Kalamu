@@ -55,9 +55,10 @@
 	{/if}
 	{#each byTask as [task, read] (task)}
 		{const shown = $derived(shownReading(task, kind))}
+		{const isDecision = $derived(task === 'quick_decision')}
 		<div class="task">
 			<h3><Icon name={shown} size={14} />{m.task[shown]}</h3>
-			<!-- In a window narrowed (or zoomed) past its seven columns, the table scrolls in its
+			<!-- In a window narrowed (or zoomed) past its columns, the table scrolls in its
 			     own frame rather than push the page sideways. -->
 			<div class="results-frame">
 				<table class="data-table">
@@ -66,16 +67,24 @@
 							<th>{m.projects.document.job}</th>
 							<th>{m.projects.document.setup}</th>
 							<th>{m.projects.document.progress}</th>
-							<th>{m.projects.document.reviewed}</th>
+							{#if !isDecision}
+								<th>{m.projects.document.reviewed}</th>
+							{/if}
 							<th>{m.projects.document.cost}</th>
-							<th><span class="sr-only">{m.projects.document.preferred}</span></th>
-							<th><span class="sr-only">{m.projects.document.open}</span></th>
+							{#if !isDecision}
+								<th><span class="sr-only">{m.projects.document.preferred}</span></th>
+							{/if}
+							<th>
+								<span class="sr-only">
+									{isDecision ? m.projects.document.openDecision : m.projects.document.open}
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each read as r (resultKey(r))}
 							{const file = $derived(fileToldApart(r, read))}
-							<tr class={{ preferred: r.preferred }}>
+							<tr class={{ preferred: !isDecision && r.preferred }}>
 								<td>
 									<span class="job">{r.job_name}</span>
 									{#if file}<span class="file muted caption">{file}</span>{/if}
@@ -87,27 +96,31 @@
 								<td class="num">
 									{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
 								</td>
-								<td class="num">
-									{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
-								</td>
+								{#if !isDecision}
+									<td class="num">
+										{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
+									</td>
+								{/if}
 								<td class="num">
 									{#if r.cost_usd !== null}{formatUsd(r.cost_usd)}{:else}<Missing />{/if}
 								</td>
-								<td>
-									<button
-										class="btn ghost sm"
-										aria-pressed={r.preferred}
-										title={m.projects.document.preferHint}
-										onclick={() => onprefer(r)}
-									>
-										<Icon name="star" size={14} filled={r.preferred} />{r.preferred
-											? m.projects.document.preferred
-											: m.projects.document.prefer}
-									</button>
-								</td>
+								{#if !isDecision}
+									<td>
+										<button
+											class="btn ghost sm"
+											aria-pressed={r.preferred}
+											title={m.projects.document.preferHint}
+											onclick={() => onprefer(r)}
+										>
+											<Icon name="star" size={14} filled={r.preferred} />{r.preferred
+												? m.projects.document.preferred
+												: m.projects.document.prefer}
+										</button>
+									</td>
+								{/if}
 								<td class="open">
 									<button class="btn sm" onclick={() => onopen(r)}>
-										{m.projects.document.open}
+										{isDecision ? m.projects.document.openDecision : m.projects.document.open}
 									</button>
 									<button
 										class="btn ghost sm"

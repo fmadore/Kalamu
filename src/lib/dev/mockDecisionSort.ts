@@ -27,7 +27,7 @@ const params = () =>
 	typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 
 /** Whether the job's files are a project's documents in this preview. */
-export const inProject = () => params().has('decisionProject');
+export const inProject = () => params().has('decisionProject') || params().has('projectDecision');
 /** The exact models the preview's answers came from. */
 export const modelsOf = () =>
 	params().has('decisionModels')

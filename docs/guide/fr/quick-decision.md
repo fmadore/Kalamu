@@ -60,6 +60,8 @@ Au-delà de 200 fichiers, le tableau montre les 200 premiers, et **Afficher 200 
 
 Ce nombre est l’avis du modèle lui-même, pas une certitude. Une page en échec, ou que Google a refusée, le dit au lieu de donner une réponse.
 
+Sur la page d’un document dans un projet, **Voir les réponses** ouvre la source (scan, texte, enregistrement ou vidéo) en regard de chaque question, de la réponse retenue, de la certitude et de la répartition complète des probabilités pour chaque option ou niveau. Pour un document de plusieurs pages, les probabilités de la page affichée apparaissent au-dessus du résumé **Document entier**, avec un lien direct vers la page nommée pour un oui ou non ; en comparaison, les réponses de chaque modèle figurent ensemble. Quand le document appartient à un projet, **Garder** et **Écarter** sont placés juste au-dessus des réponses, et **Trier et décider** comme **Tableau des réponses** ouvrent les vues du traitement. L’ouvrir n’envoie rien et ne coûte rien.
+
 **Exporter les réponses** écrit le tableau en CSV, en Excel ou en JSON. Kalamu demande avant de remplacer un fichier déjà présent dans le dossier que vous choisissez.
 
 ## Trier et décider {#trier-et-decider}

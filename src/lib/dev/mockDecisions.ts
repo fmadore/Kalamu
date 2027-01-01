@@ -60,8 +60,21 @@ const QUESTIONS: Question[] = [
 ];
 
 const SETUP_ID = '00000000-0000-0000-0000-0000000000da';
+const SETUP_ID_B = '00000000-0000-0000-0000-0000000000db';
 const sourceIds = ['d1', 'd2', 'd3'].map((n) => `00000000-0000-0000-0000-0000000000${n}`);
 const files = ['register-1932.pdf', 'letter-04.jpg', 'circular-12.jpg'];
+export const DECISION_TEXT_SOURCE = '00000000-0000-0000-0000-0000000000d4';
+export const DECISION_AUDIO_SOURCE = '00000000-0000-0000-0000-0000000000d5';
+export const DECISION_VIDEO_SOURCE = '00000000-0000-0000-0000-0000000000d6';
+export const DECISION_YOUTUBE_SOURCE = '00000000-0000-0000-0000-0000000000d7';
+
+const queryParams = () =>
+	typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+const withExtraMedia = () => {
+	const p = queryParams();
+	return (p.get('view') ?? '').startsWith('review-decision-') || p.has('decisionMedia');
+};
+const withCompare = () => queryParams().has('decisionCompare');
 
 export const decisionJob: Job = {
 	id: '00000000-0000-0000-0000-0000000000dj',
@@ -130,11 +143,76 @@ function more<T extends { file_name: string }>(
 	});
 }
 
-/** The job with the files `?rows=` adds. */
+const extraMediaFiles: SourceFile[] = [
+	{
+		id: DECISION_TEXT_SOURCE,
+		path: 'C:\\Archives\\Box 1932\\notes-1932.txt',
+		file_name: 'notes-1932.txt',
+		sha256: '4'.repeat(64),
+		size_bytes: 2_400,
+		kind: 'text',
+		page_count: null,
+		duration_ms: null,
+		split_spreads: false,
+		even_out_volume: false
+	},
+	{
+		id: DECISION_AUDIO_SOURCE,
+		path: 'C:\\Archives\\Box 1932\\interview-1932.wav',
+		file_name: 'interview-1932.wav',
+		sha256: '5'.repeat(64),
+		size_bytes: 420_000,
+		kind: 'audio',
+		page_count: null,
+		duration_ms: 9_000,
+		split_spreads: false,
+		even_out_volume: false
+	},
+	{
+		id: DECISION_VIDEO_SOURCE,
+		path: 'C:\\Archives\\Box 1932\\clip-1932.mp4',
+		file_name: 'clip-1932.mp4',
+		sha256: '6'.repeat(64),
+		size_bytes: 1_800_000,
+		kind: 'video',
+		page_count: null,
+		duration_ms: 9_000,
+		split_spreads: false,
+		even_out_volume: false
+	},
+	{
+		id: DECISION_YOUTUBE_SOURCE,
+		path: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+		file_name: 'Conférence Dakar 1958 [dQw4w9WgXcQ]',
+		title: 'Conférence Dakar 1958',
+		sha256: '7'.repeat(64),
+		size_bytes: 0,
+		kind: 'youtube',
+		page_count: null,
+		duration_ms: 120_000,
+		split_spreads: false,
+		even_out_volume: false
+	}
+];
+
+/** The job with the files `?rows=` (or extra review media / comparison) adds. */
 const wholeJob = (): Job => ({
 	...decisionJob,
+	setups: withCompare()
+		? [
+				...decisionJob.setups,
+				{
+					...decisionJob.setups[0],
+					id: SETUP_ID_B,
+					label: 'd1-2b',
+					provider: 'decision',
+					model: 'd1-2b'
+				}
+			]
+		: decisionJob.setups,
 	sources: [
 		...decisionJob.sources,
+		...(withExtraMedia() ? extraMediaFiles : []),
 		...more<SourceFile>(decisionJob.sources, (id, file_name) => ({
 			id,
 			file_name,
@@ -143,11 +221,16 @@ const wholeJob = (): Job => ({
 	]
 });
 
-/** Listed under `?decision` alone, so the other previews keep their lists. */
+/** Listed under `?decision`, `?projectDecision` or decision views, so other previews keep their lists. */
 export function decisionListed(like: JobSummary | undefined): JobSummary[] {
 	const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+	const view = params?.get('view') ?? '';
 	const shown =
-		params !== null && (params.has('decision') || params.get('view') === 'jobs-decision');
+		params !== null &&
+		(params.has('decision') ||
+			params.has('projectDecision') ||
+			view === 'jobs-decision' ||
+			view.startsWith('review-decision'));
 	return shown && like
 		? [
 				{
@@ -157,13 +240,13 @@ export function decisionListed(like: JobSummary | undefined): JobSummary[] {
 					task: 'quick_decision',
 					status: 'completed_with_errors',
 					source_count: 3,
-					setup_count: 1,
+					setup_count: withCompare() ? 2 : 1,
 					pieces_total: 5,
 					pieces_finished: 4,
 					pieces_failed: 1,
 					pieces_truncated: 0,
 					cost_usd: 0.0004,
-					models: ['gemini-decision-2'],
+					models: withCompare() ? ['gemini-decision-2', 'd1-2b'] : ['gemini-decision-2'],
 					workflow: null
 				}
 			]
@@ -253,23 +336,135 @@ const sources: SourceDecisions[] = [
 	onePage(2, answers(yesNo(0.04), choice([0.05, 0.15, 0.8]), scale([0.01, 0.09, 0.9])))
 ];
 
+const extraMediaDecisions: SourceDecisions[] = [
+	{
+		source_id: DECISION_TEXT_SOURCE,
+		file_name: 'notes-1932.txt',
+		read: {
+			answers: answers(yesNo(0.08), choice([0.1, 0.85, 0.05]), scale([0.02, 0.08, 0.9])),
+			pieces: [
+				{
+					index: 0,
+					piece: { kind: 'whole' },
+					standing: 'read',
+					answers: answers(yesNo(0.08), choice([0.1, 0.85, 0.05]), scale([0.02, 0.08, 0.9]))
+				}
+			]
+		}
+	},
+	{
+		source_id: DECISION_AUDIO_SOURCE,
+		file_name: 'interview-1932.wav',
+		read: {
+			answers: answers(yesNo(0.15), choice([0.2, 0.72, 0.08]), scale([0.1, 0.3, 0.6])),
+			pieces: [
+				{
+					index: 0,
+					piece: { kind: 'segment', index: 0, start_ms: 0, end_ms: 9_000 },
+					standing: 'read',
+					answers: answers(yesNo(0.15), choice([0.2, 0.72, 0.08]), scale([0.1, 0.3, 0.6]))
+				}
+			]
+		}
+	},
+	{
+		source_id: DECISION_VIDEO_SOURCE,
+		file_name: 'clip-1932.mp4',
+		read: {
+			answers: answers(yesNo(0.62), choice([0.12, 0.78, 0.1]), scale([0.08, 0.42, 0.5])),
+			pieces: [
+				{
+					index: 0,
+					piece: { kind: 'whole' },
+					standing: 'read',
+					answers: answers(yesNo(0.62), choice([0.12, 0.78, 0.1]), scale([0.08, 0.42, 0.5]))
+				}
+			]
+		}
+	},
+	{
+		source_id: DECISION_YOUTUBE_SOURCE,
+		file_name: 'Conférence Dakar 1958 [dQw4w9WgXcQ]',
+		read: {
+			answers: answers(yesNo(0.05), choice([0.06, 0.86, 0.08]), scale([0.04, 0.16, 0.8])),
+			pieces: [
+				{
+					index: 0,
+					piece: { kind: 'whole' },
+					standing: 'read',
+					answers: answers(yesNo(0.05), choice([0.06, 0.86, 0.08]), scale([0.04, 0.16, 0.8]))
+				}
+			]
+		}
+	}
+];
+
+const compareRegisterPieces: PieceRead[] = [
+	{
+		index: 0,
+		piece: page(1),
+		standing: 'read',
+		answers: answers(yesNo(0.24), choice([0.18, 0.72, 0.1]), scale([0.1, 0.3, 0.6]))
+	},
+	{
+		index: 1,
+		piece: page(2),
+		standing: 'read',
+		answers: answers(yesNo(0.79), choice([0.45, 0.45, 0.1]), scale([0.15, 0.55, 0.3]))
+	},
+	{
+		index: 2,
+		piece: page(3),
+		standing: 'read',
+		answers: answers(yesNo(0.31), choice([0.2, 0.65, 0.15]), scale([0.2, 0.5, 0.3]))
+	}
+];
+
 export function decisionTable(): DecisionTable {
+	const allSources = [
+		...sources,
+		...(withExtraMedia() ? extraMediaDecisions : []),
+		...more<SourceDecisions>(sources, (source_id, file_name) => ({ source_id, file_name }))
+	];
+	const first = {
+		setup_id: SETUP_ID,
+		label: 'gemini-decision-2',
+		question_set: SORTING_PAGES,
+		resolution: 'medium',
+		models: modelsOf(),
+		questions: QUESTIONS,
+		sources: allSources
+	};
 	return {
 		job_id: decisionJob.id,
-		setups: [
-			{
-				setup_id: SETUP_ID,
-				label: 'gemini-decision-2',
-				question_set: SORTING_PAGES,
-				resolution: 'medium',
-				models: modelsOf(),
-				questions: QUESTIONS,
-				sources: [
-					...sources,
-					...more<SourceDecisions>(sources, (source_id, file_name) => ({ source_id, file_name }))
+		setups: withCompare()
+			? [
+					first,
+					{
+						setup_id: SETUP_ID_B,
+						label: 'd1-2b',
+						question_set: SORTING_PAGES,
+						resolution: 'medium',
+						models: ['d1-2b'],
+						questions: QUESTIONS,
+						sources: allSources.map((s) =>
+							s.source_id === sourceIds[0]
+								? {
+										...s,
+										read: {
+											answers: [
+												{ key: 'handwritten', said: yesNo(0.79), piece: page(2) },
+												{ key: 'kind', said: choice([0.28, 0.61, 0.11]) },
+												{ key: 'legible', said: scale([0.15, 0.45, 0.4]) }
+											],
+											pieces: compareRegisterPieces
+										}
+									}
+								: s
+						)
+					}
 				]
-			}
-		]
+			: [first]
 	};
 }
 
@@ -287,6 +482,10 @@ export function decisionCommand(cmd: string, a: Record<string, unknown>): unknow
 	switch (cmd) {
 		case 'get_job':
 			return a.id === decisionJob.id ? wholeJob() : undefined;
+		case 'source_text':
+			return a.jobId === decisionJob.id
+				? 'Brazzaville, le 14 mars 1932.\nRapport annuel de la mission sur les écoles et dispensaires.'
+				: undefined;
 		case 'decision_table':
 			return a.jobId === decisionJob.id ? decisionTable() : { job_id: a.jobId, setups: [] };
 		case 'export_job_to': {

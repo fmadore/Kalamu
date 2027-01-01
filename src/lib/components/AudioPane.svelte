@@ -23,6 +23,8 @@
 		offsetMs,
 		segments,
 		seek = null,
+		transcript = true,
+		video = false,
 		onheard
 	}: {
 		jobId: string;
@@ -35,6 +37,10 @@
 		segments: Segment[];
 		/** Play from this time into the piece; a new `id` plays again. */
 		seek?: { ms: number; id: number } | null;
+		/** Whether timed transcript lines (or a no-timings note) are shown under the player. */
+		transcript?: boolean;
+		/** Show a local video element when the original file plays directly. */
+		video?: boolean;
 		/** Told the line being heard (its place in `segments`, -1 for none) and whether the
 		 * recording plays, each time either changes. */
 		onheard?: (line: number, playing: boolean) => void;
@@ -150,8 +156,20 @@
 	const done = $derived(length > 0 ? (100 * now) / length : 0);
 </script>
 
-<div class="audio">
-	{#if url}
+<div class={['audio', { bare: !transcript }]}>
+	{#if url && video && audio?.original}
+		<div class="stage">
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video
+				class="video-player"
+				src={url}
+				controls
+				preload="metadata"
+				onloadedmetadata={ready}
+				onerror={unplayable}
+			></video>
+		</div>
+	{:else if url}
 		<audio
 			src={url}
 			preload="metadata"
@@ -194,10 +212,12 @@
 	{:else}
 		<p class="muted pad">{m.common.loading}</p>
 	{/if}
-	{#if segments.length > 0}
-		<TranscriptLines {segments} {offsetMs} current={playing} follow={!paused} onpick={jump} />
-	{:else}
-		<p class="muted pad small">{m.review.noTimings}</p>
+	{#if transcript}
+		{#if segments.length > 0}
+			<TranscriptLines {segments} {offsetMs} current={playing} follow={!paused} onpick={jump} />
+		{:else}
+			<p class="muted pad small">{m.review.noTimings}</p>
+		{/if}
 	{/if}
 </div>
 
@@ -208,6 +228,24 @@
 		gap: var(--space-3);
 		min-height: 0;
 		height: 100%;
+	}
+	.audio.bare {
+		grid-template-rows: auto;
+		align-content: start;
+	}
+	.stage {
+		display: grid;
+		place-items: center;
+		padding: var(--space-3);
+		border-radius: var(--radius-card);
+		background: var(--stage);
+	}
+	.video-player {
+		display: block;
+		width: 100%;
+		max-height: min(32rem, 65vh);
+		border-radius: var(--radius-control);
+		background: var(--stage-raised);
 	}
 	/* The player: a round ink button, mono times and a thin track filled in ink. */
 	.player {

@@ -16,6 +16,8 @@ Autour des documents, un projet a ses propres [descriptions](describe-sources.md
 [dictionnaire](dictionary.md) et ses [thèmes](themes.md), et il dit [quel modèle le lit le
 mieux](review.md#modeles-d-un-projet). Il s’[enregistre dans un seul fichier](project-files.md), pour l’emporter ou le partager.
 
+Chaque projet dans la barre latérale et sur la page **Projets** dispose d’un menu **⋯** (ouvert aussi par clic droit, Contrôle-clic sur Mac ou Maj+F10) : **Renommer** change son nom sur place, **Archiver** (ou **Restaurer** lorsque les projets archivés sont affichés) le retire de la liste ou l’y ramène, **Enregistrer dans un fichier…** le regroupe en un fichier, et **Supprimer le projet** le supprime après confirmation. Rien n’est envoyé.
+
 ## Documents et collections
 
 ![Un nouveau projet encore sans documents : le bouton Ajouter des fichiers, le menu Ajouter, et à quoi sert chacun](../images/fr/empty-project.png)
@@ -79,7 +81,9 @@ demande confirmation. Votre fichier d’origine, les traitements et leurs résul
 
 Un document lu deux fois garde ses deux lectures. Choisissez **Retenir** pour celle à laquelle vous vous fiez : la recherche, les analyses et les
 exports l’utilisent alors. Une lecture plus récente ne prend jamais sa place d’elle-même. **Ouvrir la relecture**, sous le titre du document, ouvre la
-lecture retenue, ou sinon celle que vous avez commencé à vérifier, et **Tous les résultats** les montre toutes.
+lecture retenue, ou sinon celle que vous avez commencé à vérifier, et **Tous les résultats** les montre toutes. Pour une [Décision
+rapide](quick-decision.md), le tableau des résultats propose **Voir les réponses** à côté de **Page du traitement** (sans colonne **Relu** ni bouton
+**Retenir**), ouvrant la source en regard des réponses et des probabilités du modèle.
 
 Pour essayer un modèle plus récent sur des documents déjà corrigés, cochez-les et choisissez **Comparer avec un autre modèle**. Seul le nouveau modèle
 est payé. Il faut que leur texte ait été lu par un même traitement : [Comparer un traitement terminé avec un autre
@@ -270,7 +274,9 @@ motifs :
 | **Non relu** | Personne ne l’a encore marqué comme relu |
 
 Chaque ligne ouvre sa relecture à la bonne page, et **Retour à la liste** vous ramène où vous étiez. **Mettre de côté** réserve une page pour plus tard, avec
-une note pour vous : *demander à l’archiviste*, *comparer avec le registre de 1932*. La liste n’envoie rien et ne coûte rien.
+une note pour vous : *demander à l’archiviste*, *comparer avec le registre de 1932*. Les décisions rapides ne figurent pas dans cette liste, car elles
+n’ont pas de texte à marquer comme relu : consultez-les dans le tableau **Réponses** ou dans **Trier et décider** sur la page du traitement, ou depuis
+**Voir les réponses** sur la page du document. La liste n’envoie rien et ne coûte rien.
 
 ### Relire un échantillon
 

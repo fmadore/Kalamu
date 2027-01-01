@@ -135,6 +135,11 @@
 					{m.projects.document.allResults(results.length)}
 				</button>
 			{:else if reading.kind === 'unreviewable'}
+				{#if results.length === 1}
+					<button type="button" class="btn sm" onclick={() => onopen(results[0])}>
+						{m.projects.document.openDecision}
+					</button>
+				{/if}
 				<button type="button" class="btn ghost sm" onclick={onall}>
 					{m.projects.document.seeResults(results.length)}
 				</button>

@@ -19,6 +19,7 @@ import type { QueueView } from '../bindings/QueueView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import { FIELDS, kept, type Draft } from '../described.js';
 import { decideTags, decisionOfTags } from './mockDecided.js';
+import { decisionJob } from './mockDecisions.js';
 import { literature, literatureProject } from './mockLiterature.js';
 import { dictionaryCommand } from './mockDictionary.js';
 import { BULLETIN_TITLE, INTERVIEW_TITLE, say } from './mockNames.js';
@@ -119,7 +120,11 @@ function described(document: Document): Described[] {
 export function seedProjects(sample: MockJobs): void {
 	if (documents.length > 0) return;
 	if (literature()) return seedLiterature();
-	jobs = [sample.job, sample.audioJob, sample.analysisJob];
+	const withDecision =
+		typeof location !== 'undefined' && new URLSearchParams(location.search).has('projectDecision');
+	jobs = withDecision
+		? [sample.job, sample.audioJob, sample.analysisJob, decisionJob]
+		: [sample.job, sample.audioJob, sample.analysisJob];
 	const doc = (id: string, title: string, source: SourceFile, age: number): Document => ({
 		id,
 		project_id: PROJECT_ID,
@@ -150,6 +155,9 @@ export function seedProjects(sample: MockJobs): void {
 	links = [
 		[DOCUMENT_ID, sample.job.id, sample.job.sources[0].id],
 		[DOCUMENT_ID, sample.analysisJob.id, sample.analysisJob.sources[0].id],
+		...(withDecision
+			? ([[DOCUMENT_ID, decisionJob.id, decisionJob.sources[0].id]] as [string, string, string][])
+			: []),
 		[documents[1].id, sample.audioJob.id, sample.audioJob.sources[0].id],
 		// The job's other files, whose documents were merged into the bulletin's (`?merged`).
 		...sample.job.sources
@@ -249,6 +257,28 @@ export function results(documentId: string): DocumentResult[] {
 		.flatMap(([, jobId, sourceId]) => {
 			const job = jobs.find((j) => j.id === jobId);
 			if (!job) return [];
+			if (job.task === 'quick_decision') {
+				return job.setups.map((setup) => ({
+					job_id: job.id,
+					job_name: job.name,
+					job_status: job.status,
+					task: job.task,
+					created_at: job.created_at,
+					source_id: sourceId,
+					file_name: job.sources.find((s) => s.id === sourceId)?.file_name ?? '',
+					setup_id: setup.id,
+					setup_label: setup.label,
+					provider: setup.provider,
+					model: setup.model,
+					pieces: 3,
+					finished: 2,
+					failed: 1,
+					reviewed: 0,
+					corrected: 0,
+					cost_usd: 0.0004,
+					preferred: false
+				}));
+			}
 			return job.setups.map((setup, i) => ({
 				job_id: job.id,
 				job_name: job.name,

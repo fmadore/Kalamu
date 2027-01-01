@@ -4,6 +4,7 @@
 	import AllJobs from '#lib/components/AllJobs.svelte';
 	import AnalysisReview from '#lib/components/AnalysisReview.svelte';
 	import ContentsReview from '#lib/components/ContentsReview.svelte';
+	import DecisionReview from '#lib/components/DecisionReview.svelte';
 	import CloseDialog from '#lib/components/CloseDialog.svelte';
 	import JobsView from '#lib/components/JobsView.svelte';
 	import NewJob from '#lib/components/NewJob.svelte';
@@ -237,7 +238,7 @@
 						<NewJob opening={app.view} />
 					{/key}
 				{:else if app.view.name === 'jobs'}
-					<JobsView jobId={app.view.jobId} />
+					<JobsView jobId={app.view.jobId} look={app.view.look} />
 				{:else if app.view.name === 'allJobs'}
 					<AllJobs />
 				{:else if app.view.name === 'review'}
@@ -250,6 +251,8 @@
 							<AnalysisReview {jobId} {sourceId} start={index} lead={setupId} {find} {answer} />
 						{:else if task === 'contents'}
 							<ContentsReview {jobId} {sourceId} start={index} lead={setupId} {find} />
+						{:else if task === 'quick_decision'}
+							<DecisionReview {jobId} {sourceId} start={index} lead={setupId} />
 						{:else}
 							<ReviewView {jobId} {sourceId} start={index} lead={setupId} {find} {at} />
 						{/if}

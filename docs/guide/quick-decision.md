@@ -60,6 +60,8 @@ With more than 200 files, the table shows the first 200, and **Show 200 more** a
 
 The figure is the model's own estimate, not a certainty. A page that failed, or that Google refused, says so instead of giving an answer.
 
+On a document's page in a project, **View answers** opens the source (scan, text, recording or video) beside each question's answer, confidence and full probability breakdown across every option or level. For multi-page documents, each page's probabilities sit above the **Whole document** summary, with direct jumps to the page named for a yes or no; for comparisons, every model's answers appear together. When the document belongs to a project, **Keep** and **Set aside** sit right above the answers, and **Sort and decide** and **Answers table** open the job's views. Opening it sends nothing and costs nothing.
+
 **Export the answers** writes the table as CSV, Excel or JSON. Kalamu asks before it replaces a file already in the folder you choose.
 
 ## Sorting and deciding

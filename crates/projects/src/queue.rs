@@ -138,6 +138,11 @@ impl Projects {
         let mut through_preferred: HashSet<(DocumentId, Task)> = HashSet::new();
         for document in &documents {
             for task in tied.tasks(document.id) {
+                // Quick decisions have no text to correct or mark reviewed; their files are sorted
+                // and checked in the job's own *Sort and decide* view.
+                if task == Task::QuickDecision {
+                    continue;
+                }
                 // The preferred result, while its job and set-up still exist.
                 if let Some(chosen) = tied.preferred(document.id, task) {
                     through_preferred.insert((document.id, task));

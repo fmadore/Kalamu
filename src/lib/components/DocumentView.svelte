@@ -29,6 +29,14 @@
 
 	let detail = $state<DocumentDetail | null>(null);
 	const project = $derived(detail?.project.project);
+
+	// Renamed from the sidebar while open: update the project name in the back link.
+	$effect(() => {
+		const listed = app.projects.find((p) => p.project.id === projectId)?.project;
+		if (detail && listed && detail.project.project.name !== listed.name) {
+			detail.project.project.name = listed.name;
+		}
+	});
 	const action = new Action({
 		after: async () => {
 			await load();
