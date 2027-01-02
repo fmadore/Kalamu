@@ -188,7 +188,7 @@ export const home: typeof en = french({
 
 	get: {
 		heading: 'Obtenir Kalamu',
-		lede: 'Gratuit et libre, en français et en anglais. Pas de compte et rien à configurer : avec un modèle téléchargé, vous commencez sans clé.',
+		lede: 'Gratuit et libre, en français, en anglais et en allemand. Pas de compte et rien à configurer : avec un modèle téléchargé, vous commencez sans clé.',
 		more: 'Tous les téléchargements et la configuration requise',
 		first: 'Votre premier traitement, pas à pas',
 		repeat: `Vous travaillez sur des milliers de fichiers ? Enregistrez la suite des étapes en <a href="${chapter('workflows', 'fr')}">chaîne de traitement</a>, ou lancez-la depuis un terminal avec <a href="${chapter('command-line', 'fr')}"><code>kalamu-cli</code></a>.`

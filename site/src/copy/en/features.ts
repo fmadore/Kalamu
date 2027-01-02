@@ -470,6 +470,6 @@ export const features = {
 
 	get: {
 		heading: 'Get Kalamu',
-		lede: 'Free, in English and French, in a light or a dark theme, with the text as large as you need and a glossary for the words of AI.'
+		lede: 'Free, in English, French and German, in a light or a dark theme, with the text as large as you need and a glossary for the words of AI.'
 	}
 };

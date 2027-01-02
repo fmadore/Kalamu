@@ -87,7 +87,7 @@ Depuis un terminal, `kalamu-cli diagnostics save` écrit le même fichier : voy
 
 **Kalamu est-il vraiment gratuit ?** Oui. Il est gratuit et libre, avec toutes ses fonctions. Vous ne payez que le fournisseur que vous choisissez, si vous en choisissez un.
 
-**Dans quelles langues fonctionne-t-il ?** L’interface est en anglais et en français. Vos documents peuvent être dans n’importe quelle langue que le modèle sait lire.
+**Dans quelles langues fonctionne-t-il ?** L’interface est en anglais, en français et en allemand. Vos documents peuvent être dans n’importe quelle langue que le modèle sait lire.
 
 **Puis-je me fier au résultat ?** Autant que vous l’avez vérifié. Kalamu rend la vérification rapide et en garde la trace. Il ne peut pas rendre un modèle fiable.
 

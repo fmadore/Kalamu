@@ -464,6 +464,6 @@ export const features: typeof en = french({
 
 	get: {
 		heading: 'Obtenir Kalamu',
-		lede: 'Gratuit, en français et en anglais, en thème clair ou sombre, avec un texte aussi grand qu’il vous le faut et un glossaire pour les mots de l’IA.'
+		lede: 'Gratuit, en français, en anglais et en allemand, en thème clair ou sombre, avec un texte aussi grand qu’il vous le faut et un glossaire pour les mots de l’IA.'
 	}
 });
