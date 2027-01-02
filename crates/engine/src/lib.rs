@@ -67,6 +67,7 @@ mod reference;
 mod references;
 mod region_reading;
 mod regions;
+mod register_checks;
 mod rest;
 mod retry;
 mod review;

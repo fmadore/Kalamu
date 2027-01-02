@@ -565,6 +565,64 @@ pub trait JobStore: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// The register check set attached (opt-in) to one set-up of a job (#678), if any.
+    fn attached_check_set(
+        &self,
+        _job: JobId,
+        _setup: SetupId,
+    ) -> Result<Option<crate::AttachedCheckSet>, StoreError> {
+        Ok(None)
+    }
+    /// Every register check set attached to a job, across its set-ups.
+    fn attached_check_sets(&self, _job: JobId) -> Result<Vec<crate::AttachedCheckSet>, StoreError> {
+        Ok(Vec::new())
+    }
+    /// Attaches or updates a register check set on one set-up of a job.
+    fn put_attached_check_set(
+        &self,
+        _attached: &crate::AttachedCheckSet,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no register checks".into(),
+        ))
+    }
+    /// Detaches any register check set from one set-up of a job (recorded decisions stay kept in
+    /// case the set is attached again).
+    fn remove_attached_check_set(&self, _job: JobId, _setup: SetupId) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no register checks".into(),
+        ))
+    }
+    /// Records the researcher's decision (acknowledged with note, or deferred) on one register
+    /// check finding, keyed by `(job_id, setup_id, finding_key)`.
+    fn put_register_check_decision(
+        &self,
+        _decision: &crate::FindingDecision,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no register check decisions".into(),
+        ))
+    }
+    /// Reopens a finding by removing any decision recorded for `finding_key`.
+    fn delete_register_check_decision(
+        &self,
+        _job: JobId,
+        _setup: SetupId,
+        _finding_key: &str,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no register check decisions".into(),
+        ))
+    }
+    /// Recorded register check decisions for a job (or one set-up when given).
+    fn register_check_decisions(
+        &self,
+        _job: JobId,
+        _setup: Option<SetupId>,
+    ) -> Result<Vec<crate::FindingDecision>, StoreError> {
+        Ok(Vec::new())
+    }
+
     /// Stores a region the researcher drew or adjusted, or its change, by its id, and marks its
     /// source's files out of date under every set-up that read the source, in one transaction:
     /// `provenance.json` lists the region. Deleting its job deletes it. A store that keeps no

@@ -81,6 +81,17 @@ fn files(
         let joined = write(&crate::records::joined::table(doc, columns))?;
         files.push(ExportFile::new(format!("joined.{extension}"), joined));
     }
+    if doc.references.is_none()
+        && crate::cited::fields(doc).is_none()
+        && crate::records::columns(doc).is_some()
+        && let Some(report) = &doc.register_checks
+    {
+        let exceptions = crate::records::exceptions::table(report);
+        files.push(ExportFile {
+            only_over: exceptions.rows.is_empty(),
+            ..ExportFile::new(format!("exceptions.{extension}"), write(&exceptions)?)
+        });
+    }
     Ok(files)
 }
 

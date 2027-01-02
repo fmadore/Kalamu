@@ -199,6 +199,12 @@ pub use provider::{
     ApiKey, Batching, Dialect, PCM_16K_MONO, PreparedInput, ProcessRequest, Provider,
     ProviderError, Reach, RequestSetting, ServerRecord, StopSignal, Tuning,
 };
+pub use records::checks::{
+    AttachedCheckSet, CheckCounts, CheckFinding, CheckPageInput, CheckPreview, CheckRowRef,
+    CheckRule, CheckSetError, CheckSourceInput, CheckView, ColumnMapping, FindingCategory,
+    FindingDecision, FindingDecisionKind, FindingKind, FindingStatus, RegisterCheckReport,
+    RegisterCheckSet, RoundingMode,
+};
 pub use records::{RowEdit, RowError};
 pub use reference::DocumentReference;
 pub use region_reading::{

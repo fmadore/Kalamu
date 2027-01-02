@@ -647,6 +647,56 @@ impl JobStore for SqliteStore {
         accepted_doubts::of_job(self, job)
     }
 
+    fn attached_check_set(
+        &self,
+        job: JobId,
+        setup: SetupId,
+    ) -> Result<Option<kalamu_core::AttachedCheckSet>, StoreError> {
+        register_checks::attached(self, job, setup)
+    }
+
+    fn attached_check_sets(
+        &self,
+        job: JobId,
+    ) -> Result<Vec<kalamu_core::AttachedCheckSet>, StoreError> {
+        register_checks::attached_of_job(self, job)
+    }
+
+    fn put_attached_check_set(
+        &self,
+        attached: &kalamu_core::AttachedCheckSet,
+    ) -> Result<(), StoreError> {
+        register_checks::put_attached(self, attached)
+    }
+
+    fn remove_attached_check_set(&self, job: JobId, setup: SetupId) -> Result<(), StoreError> {
+        register_checks::remove_attached(self, job, setup)
+    }
+
+    fn put_register_check_decision(
+        &self,
+        decision: &kalamu_core::FindingDecision,
+    ) -> Result<(), StoreError> {
+        register_checks::put_decision(self, decision)
+    }
+
+    fn delete_register_check_decision(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        finding_key: &str,
+    ) -> Result<(), StoreError> {
+        register_checks::delete_decision(self, job, setup, finding_key)
+    }
+
+    fn register_check_decisions(
+        &self,
+        job: JobId,
+        setup: Option<SetupId>,
+    ) -> Result<Vec<kalamu_core::FindingDecision>, StoreError> {
+        register_checks::decisions(self, job, setup)
+    }
+
     fn put_region(&self, region: &kalamu_core::DrawnRegion) -> Result<(), StoreError> {
         regions::put(self, region)
     }
@@ -803,6 +853,7 @@ mod proposals;
 pub mod protect;
 mod region_readings;
 mod regions;
+mod register_checks;
 pub mod relocate;
 mod results;
 mod reuse_decisions;

@@ -183,3 +183,29 @@ What it costs, and sends:
   one before.
 - A page read again after a failure has the next one read again only if its last entry changed. A page
   already read with the same entry before it costs nothing.
+
+### Check register rows before export {#register-checks}
+
+Under **Register checks** on a register job's page, you can attach an opt-in named **Check set** to
+flag possible errors before exporting to a spreadsheet — without sending anything to a model or
+changing historical data automatically:
+
+- **Rules**: required cells, allowed values, unique keys within a group (preserving exact literal
+  identifiers such as `001` vs `1`), serial numbering sequences with explicit group and reset
+  boundaries (for example, restarting at 1 each year or per parish), and opt-in subtotals with an
+  explicit group, unit and rounding rule (`Exact`, `Half up`, `Half to even`, `Truncate` or
+  `Tolerance`).
+- **Preview mapping**: shows how column names match your schema, whether checks evaluate **Original
+  rows (page by page)** or **Joined logical entries (across page breaks)**, how many unread pages
+  exist, and how many cells carry inferred values — confirming that checks read literal corrected
+  values only and never substitute inferred values or treat blank cells as zero.
+- **Review and decisions**: open findings appear in **Register checks**, on each flagged page in the
+  review, and in **To check**, keeping broken rules separate from incomplete input (such as unread
+  pages or blank keys). Every fragment of a continued row links back to its original page. You can
+  correct the cells, **Acknowledge as written** (with a required note), **Defer**, or **Reopen**.
+  Re-running unchanged checks preserves acknowledgements; editing a relevant cell, changing a
+  page-break join, or modifying a rule reopens the affected finding.
+- **Export**: **Export exceptions…** writes a JSON report beside `.xlsx` and `.csv` exception
+  tables. Normal CSV, Excel and JSON exports of a job with attached checks also write
+  `.exceptions.csv` / `.exceptions.xlsx` beside the register table. From a terminal,
+  `kalamu-cli checks` runs the same checks: see [Register checks (`checks`)](command-line-jobs.md#register-checks).

@@ -557,5 +557,22 @@ export const error: Messages['error'] = {
 	'server.in_use': (p: Record<string, string>) =>
 		`« ${p.server} » est utilisé par un traitement en cours, ou par une préparation de la recherche par le sens. Mettez-le en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
 	'server.removed':
-		'Ceci utilise un serveur retiré dans Paramètres › Ollama et autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.'
+		'Ceci utilise un serveur retiré dans Paramètres › Ollama et autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.',
+	'register_checks.unnamed': 'Donnez un nom au jeu de contrôles.',
+	'register_checks.empty': 'Ajoutez au moins une règle au jeu de contrôles.',
+	'register_checks.unnamed_rule': 'Donnez un libellé à chaque règle.',
+	'register_checks.duplicate_rule': 'Deux règles partagent le même identifiant.',
+	'register_checks.missing_column': 'Indiquez une colonne pour chaque règle.',
+	'register_checks.empty_allowed': 'Indiquez au moins une valeur autorisée.',
+	'register_checks.invalid_step': 'Le pas d’une suite doit être supérieur ou égal à 1.',
+	'register_checks.sequence_empty':
+		'Une règle de suite doit vérifier les sauts, les doublons ou les deux.',
+	'register_checks.subtotal_marker':
+		'Une règle de sous-total demande à la fois une colonne de type de ligne et un marqueur de total, ou ni l’un ni l’autre.',
+	'register_checks.missing_unit': 'Indiquez une unité explicite pour chaque règle de sous-total.',
+	'register_checks.too_many_decimals': 'Un sous-total accepte au plus 9 décimales.',
+	'register_checks.invalid_tolerance': 'Indiquez une tolérance positive ou nulle.',
+	'register_checks.note_required':
+		'Ajoutez une courte note expliquant pourquoi cette valeur est conservée telle quelle.',
+	'register_checks.invalid_file': 'Ce fichier n’est pas un fichier de contrôles de registre Kalamu.'
 };

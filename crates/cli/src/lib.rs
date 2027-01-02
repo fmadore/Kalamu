@@ -33,6 +33,7 @@ mod pipelines;
 mod projects;
 mod prompts;
 mod questions;
+mod register_checks;
 mod sample;
 mod servers;
 mod session;
@@ -296,6 +297,10 @@ enum Command {
     /// What a library's IIIF manifest address holds: a volume's pages and description, or a
     /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
     Library(library::LibraryArgs),
+    /// Pre-export consistency checks on register rows and extracted tables: manage named check
+    /// sets, preview field mappings, run locally, record acknowledgements/deferrals, and export
+    /// exceptions. Nothing is sent.
+    Checks(register_checks::ChecksArgs),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -455,6 +460,7 @@ fn side_effects(command: &Command) -> ipc::Changed {
         workflows: matches!(command, Command::Workflows { action: Some(_) }),
         profiles: matches!(command, Command::Profiles { action: Some(_) }),
         questions: matches!(command, Command::Questions { action: Some(_) }),
+        register_checks: matches!(command, Command::Checks(asked) if asked.changes_sets()),
         kept: matches!(command, Command::Projects(asked) if asked.changes_kept()),
         jobs: match command {
             Command::Rename { .. } | Command::Delete(_) => true,
@@ -550,6 +556,7 @@ async fn dispatch_with_shell(
         Command::Transcripts(asked) => transcripts::dispatch(shell, asked, out),
         Command::Ocr(asked) => ocr::dispatch(shell, asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
+        Command::Checks(asked) => register_checks::dispatch(shell, asked, out),
     }
 }
 

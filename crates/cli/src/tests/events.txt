@@ -10,6 +10,17 @@ applied
 bibliographies
 bibliography
 catalog
+check_finding
+check_finding_decided
+check_finding_reopened
+check_preview
+check_report
+check_set
+check_set_deleted
+check_set_detached
+check_set_imported
+check_set_saved
+check_sets_exported
 cited_reference
 cited_reference_gone
 collected

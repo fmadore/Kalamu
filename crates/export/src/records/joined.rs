@@ -8,42 +8,28 @@
 //! written once; a list is its items, each once; two different choices are both given. An entry
 //! continues only where the page says so and the page before was read and has a last row.
 
-use kalamu_core::{
-    CsvCells, ExportDocument, Field, FieldAnswer, FieldKind, FieldValue, Table, each_once,
-};
+use kalamu_core::records::joined::{PageShape, RowPlace, group_entries, join_column};
+use kalamu_core::{CsvCells, ExportDocument, Field, FieldAnswer, FieldValue, Table, each_once};
 use serde_json::{Value, json};
 
 use super::{continues, corrected, inferred_columns, inferred_page, rows};
 
 /// Where a row stands: the document's part, and its place on that page from 0.
-type Place = (usize, usize);
+type Place = RowPlace;
 
 /// The rows of each entry, in reading order; one place for an entry on one page.
 fn entries(doc: &ExportDocument) -> Vec<Vec<Place>> {
-    let mut out: Vec<Vec<Place>> = Vec::new();
-    for (at, part) in doc.parts.iter().enumerate() {
-        if part.failed.is_some() {
-            continue;
-        }
-        for index in 0..rows(doc, part).len() {
-            let place = (at, index);
-            let before = at.checked_sub(1).and_then(|before| {
-                let last = rows(doc, &doc.parts[before]).len().checked_sub(1)?;
-                (doc.parts[before].failed.is_none()).then_some((before, last))
-            });
-            match out.last_mut() {
-                Some(entry)
-                    if before.is_some()
-                        && entry.last().copied() == before
-                        && continues(doc, at, index).is_some() =>
-                {
-                    entry.push(place);
-                }
-                _ => out.push(vec![place]),
-            }
-        }
-    }
-    out
+    let shapes: Vec<PageShape> = doc
+        .parts
+        .iter()
+        .enumerate()
+        .map(|(at, part)| PageShape {
+            failed: part.failed.is_some(),
+            rows: rows(doc, part).len(),
+            continues: continues(doc, at, 0).is_some(),
+        })
+        .collect();
+    group_entries(&shapes)
 }
 
 fn answer<'a>(doc: &'a ExportDocument, (at, index): Place, key: &str) -> Option<&'a FieldAnswer> {
@@ -55,24 +41,11 @@ fn answer<'a>(doc: &'a ExportDocument, (at, index): Place, key: &str) -> Option<
 
 /// One column of an entry, its parts put together.
 fn value(doc: &ExportDocument, entry: &[Place], column: &Field) -> FieldValue {
-    let answers = || {
-        entry
-            .iter()
-            .filter_map(|p| answer(doc, *p, &column.key))
-            .map(|a| &a.value)
-    };
-    match column.kind {
-        FieldKind::List { .. } | FieldKind::Choices { .. } => {
-            FieldValue::List(each_once(answers().flat_map(|v| match v {
-                FieldValue::List(items) => items.clone(),
-                other => vec![other.joined()],
-            })))
-        }
-        FieldKind::Choice { .. } => {
-            FieldValue::Text(each_once(answers().map(FieldValue::joined)).join("; "))
-        }
-        _ => FieldValue::Text(each_once(answers().map(FieldValue::joined)).join(" ")),
-    }
+    let answers = entry
+        .iter()
+        .filter_map(|p| answer(doc, *p, &column.key))
+        .map(|a| &a.value);
+    join_column(answers, column)
 }
 
 /// The reasons a column's answers gave, each once.

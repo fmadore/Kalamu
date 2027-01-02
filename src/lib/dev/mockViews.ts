@@ -87,6 +87,8 @@ export function mockView(): View | null {
 			return { name: 'jobs', jobId: INTERVIEW_JOB };
 		case 'jobs-audio':
 			return { name: 'jobs', jobId: audioJob.id };
+		case 'jobs-records':
+			return { name: 'jobs', jobId: recordsJob.id };
 		case 'review-records':
 			return { name: 'review', jobId: recordsJob.id, sourceId: recordsSource.id };
 		case 'review-references':

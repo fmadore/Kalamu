@@ -371,6 +371,19 @@
     "allow-save-memo",
     "allow-delete-memo",
     "allow-export-memos-markdown",
-    "allow-create-pseudonymised-snapshot"
+    "allow-create-pseudonymised-snapshot",
+    "allow-list-register-check-sets",
+    "allow-save-register-check-set",
+    "allow-duplicate-register-check-set",
+    "allow-delete-register-check-set",
+    "allow-export-register-check-sets",
+    "allow-import-register-check-sets",
+    "allow-preview-register-checks",
+    "allow-attach-register-checks",
+    "allow-detach-register-checks",
+    "allow-register-check-report",
+    "allow-decide-register-finding",
+    "allow-reopen-register-finding",
+    "allow-export-register-exceptions"
   ]
 }

@@ -173,6 +173,7 @@ commande qui échoue.
 | `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
+| `checks` | `check_set`, `check_set_saved`, `check_set_deleted`, `check_sets_exported`, `check_set_imported`, `check_preview`, `check_report`, `check_finding`, `check_set_detached`, `check_finding_decided`, `check_finding_reopened`, `written` |
 | `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `titled`, `paired` |
 | `ocr` | `ocr_xml`, `not_read`, `imported`, `tied`, `titled`, `paired` |
 | `models` | `model`, `catalog` |

@@ -194,3 +194,30 @@ Ce que cela coûte, et envoie :
   réponse de celle d’avant.
 - Une page relue après un échec n’entraîne la relecture de la suivante que si sa dernière entrée a
   changé. Une page déjà lue avec la même entrée avant elle ne coûte rien.
+
+### Contrôler les lignes d’un registre avant l’export {#controles-de-registre}
+
+Sous **Contrôles de registre**, sur la page d’un traitement de registre, vous pouvez attacher un **Jeu
+de contrôles** facultatif pour repérer d’éventuelles anomalies avant l’export en tableur — sans rien
+envoyer à un modèle et sans jamais modifier automatiquement une irrégularité historique :
+
+- **Règles** : cellules obligatoires, valeurs autorisées, clés uniques par groupe (en conservant les
+  identifiants littéraux tels que `001` et `1` distincts), suites numérotées avec groupes et seuils
+  de réinitialisation explicites (par exemple une reprise à 1 chaque année ou par paroisse), et
+  sous-totaux facultatifs avec groupe, unité et règle d’arrondi explicites.
+- **Aperçu de la correspondance** : montre la correspondance entre les colonnes et votre schéma, si
+  les contrôles portent sur les **Lignes d’origine (page par page)** ou les **Entrées logiques
+  réunies (à travers les sauts de page)**, le nombre de pages non lues et le nombre de cellules
+  portant une valeur déduite — en rappelant que les contrôles ne lisent que les valeurs littérales
+  corrigées et ne remplacent jamais une cellule vide par zéro ni par une valeur déduite.
+- **Relecture et décisions** : les anomalies ouvertes figurent dans **Contrôles de registre**, sur
+  chaque page concernée de la relecture et dans **À vérifier**, en séparant les règles enfreintes
+  des données incomplètes (pages non lues, clés vides ou nombres illisibles). Chaque morceau d’une
+  entrée coupée par un saut de page renvoie vers sa page d’origine. Vous pouvez corriger les
+  cellules, **Accepter tel qu’écrit** (avec une note obligatoire), **Reporter** ou **Rouvrir**.
+  Relancer des contrôles inchangés conserve les acceptations ; modifier une valeur concernée, une
+  continuation de page ou une règle rouvre l’anomalie correspondante.
+- **Export** : **Exporter les anomalies…** écrit un rapport JSON accompagné de tableaux `.xlsx` et
+  `.csv`. Les exports CSV, Excel et JSON habituels d’un traitement muni de contrôles écrivent aussi
+  `.exceptions.csv` / `.exceptions.xlsx` à côté du tableau. Depuis un terminal, `kalamu-cli checks`
+  exécute les mêmes contrôles : voir [Contrôles de registre (`checks`)](command-line-jobs.md#controles-de-registre).

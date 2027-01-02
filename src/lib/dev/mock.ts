@@ -55,6 +55,7 @@ import { reuseCommand } from './mockReuse.js';
 import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { translationCommand } from './mockTranslated.js';
+import { registerChecksCommand } from './mockRegisterChecks.js';
 import { importedCommand, isSubtitles } from './mockImported.js';
 import { importedOcrCommand, isOcrXml } from './mockImportedOcr.js';
 import { unitCommand } from './mockUnits.js';
@@ -249,6 +250,8 @@ export function installMock(): void {
 		if (started !== undefined) return started;
 		const questioned = questionsCommand(cmd, a);
 		if (questioned !== undefined) return questioned;
+		const checked = registerChecksCommand(cmd, a);
+		if (checked !== undefined) return checked;
 		const decided = decisionCommand(cmd, a);
 		if (decided !== undefined) return decided;
 		const labelled = labelledJobCommand(cmd, a);

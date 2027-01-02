@@ -45,6 +45,7 @@ export const queue: Messages['queue'] = {
 		passages: 'Passages à vérifier',
 		references: 'Références à vérifier',
 		translation: 'Traduction à vérifier',
+		register_checks: 'Contrôles de registre',
 		disagrees: 'Les modèles divergent',
 		stale: 'Source modifiée',
 		not_reviewed: 'Non relu'
@@ -92,6 +93,10 @@ export const queue: Messages['queue'] = {
 			n === 1 ? '1 terme du glossaire non employé' : `${n} termes du glossaire non employés`,
 		length: (percent: number) =>
 			percent === 0 ? 'Une traduction vide' : `${percent} % de la longueur habituelle`,
+		registerBroken: (n: number) =>
+			n === 1 ? '1 règle de registre enfreinte' : `${n} règles de registre enfreintes`,
+		registerIncomplete: (n: number) =>
+			n === 1 ? '1 donnée de registre incomplète' : `${n} données de registre incomplètes`,
 		disagreesWords: (labels: string, words: number) =>
 			`Lit autrement que ${labels} : ${words <= 1 ? `${words} mot` : `${words} mots`}`,
 		disagreesFields: (labels: string, fields: string) =>

@@ -2164,6 +2164,16 @@ workbook by default. The same table gives the same workbook, byte for byte
   one row, its parts in the pages' order and nothing mended
   ([decision](decisions/2026-12-23-finishing-shipped-features.md)). A job without it sends the same requests as before
   ([decision](decisions/2026-12-02-neighbouring-pages-context.md)).
+  Opt-in named register check sets (#678) run locally on corrected literal values (never substituting
+  inferred values, coercing zero-padded identifiers to integers, or treating blank cells as zero),
+  supporting required cells, allowed values, grouped unique keys, serial numbering sequences with
+  explicit reset boundaries, and opt-in subtotals with explicit group, unit and rounding rules.
+  Findings separate broken rules from incomplete input (such as unread pages or blank keys), link
+  every fragment of a continued entry back to its original page, surface in *To check* and review,
+  record rule version, row identities, reading version and researcher decisions (acknowledge with a
+  note, defer or reopen) without rewriting historical irregularities, and export exceptions beside
+  the normal table and through `kalamu-cli checks`
+  ([decision](decisions/2027-01-02-register-checks.md)).
 - **Share** prompts and analyses by exporting and importing them as small JSON files.
 - **Recorded in provenance.** Each output's `provenance.json` stores the full prompt text and
   the analysis's fields, so results stay reproducible after a preset is edited.

@@ -182,7 +182,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Registres et annuaires',
-				'Une ligne par entrée, dans vos colonnes, même quand une entrée passe d’une page à l’autre.',
+				'Une ligne par entrée, dans vos colonnes, même quand une entrée passe d’une page à l’autre. Des contrôles locaux facultatifs signalent cellules manquantes, doublons, sauts de numérotation et sous-totaux avant l’export sans réécrire les irrégularités historiques.',
 				guide('analyse', 'un-registre-ou-un-annuaire-en-tableau')
 			],
 			[

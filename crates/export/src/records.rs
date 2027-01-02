@@ -20,6 +20,7 @@ use kalamu_core::{
 };
 use serde_json::{Value, json};
 
+pub(crate) mod exceptions;
 pub(crate) mod joined;
 
 /// The group's columns, for a records analysis; `None` for every other document.

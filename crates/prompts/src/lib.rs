@@ -16,6 +16,7 @@ mod profiles;
 mod question_edit;
 mod questions;
 mod record;
+mod register_checks;
 mod render;
 mod snapshot;
 mod workflow_file;
@@ -35,6 +36,7 @@ pub use questions::{
     QuestionLibrary, SavedQuestions, questions_in, read_file as read_questions_file,
 };
 pub use record::{PipelineFile, SetupRecord};
+pub use register_checks::{RegisterCheckLibrary, check_set_in, read_file as read_check_sets_file};
 pub use render::{RenderContext, describe, render};
 pub use snapshot::MERGE_REQUEST;
 pub use workflow_file::WorkflowFile;
@@ -147,6 +149,11 @@ pub enum PromptError {
     /// An edit of a question set the editor would not offer.
     #[error(transparent)]
     QuestionEdit(#[from] QuestionEditError),
+    /// A register check set that fails validation.
+    #[error(transparent)]
+    CheckSet(#[from] kalamu_core::CheckSetError),
+    #[error("This is not a Kalamu register checks file: {0}")]
+    NotCheckSets(String),
 }
 
 impl PromptError {
@@ -173,6 +180,8 @@ impl PromptError {
             Self::Decision(_) | Self::QuestionEdit(_) => "questions.invalid",
             Self::IncompleteQuestions => "questions.unnamed",
             Self::NotQuestions(_) => "questions.invalid_file",
+            Self::CheckSet(e) => e.code(),
+            Self::NotCheckSets(_) => "register_checks.invalid_file",
             _ => "prompt.invalid",
         }
     }

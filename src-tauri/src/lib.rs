@@ -534,6 +534,19 @@ pub fn run() {
             commands::memos::delete_memo,
             commands::memos::export_memos_markdown,
             commands::pseudonyms::create_pseudonymised_snapshot,
+            commands::register_checks::list_register_check_sets,
+            commands::register_checks::save_register_check_set,
+            commands::register_checks::duplicate_register_check_set,
+            commands::register_checks::delete_register_check_set,
+            commands::register_checks::export_register_check_sets,
+            commands::register_checks::import_register_check_sets,
+            commands::register_checks::preview_register_checks,
+            commands::register_checks::attach_register_checks,
+            commands::register_checks::detach_register_checks,
+            commands::register_checks::register_check_report,
+            commands::register_checks::decide_register_finding,
+            commands::register_checks::reopen_register_finding,
+            commands::register_checks::export_register_exceptions,
         ])
         .build(context)
         .map(|app| {

@@ -54,6 +54,8 @@ pub(crate) struct Loaded {
     pub freshness: HashMap<SourceId, (Freshness, bool)>,
     /// The translated pages to read against their originals, by set-up, source and place.
     pub translation: HashMap<(SetupId, SourceId, u32), Signal>,
+    /// Open register-check findings per page, by set-up, source and place.
+    pub register_checks: HashMap<(SetupId, SourceId, u32), Signal>,
 }
 
 impl Loaded {
@@ -140,12 +142,14 @@ impl Engine {
             .map(|d| (d.source_id, (d.freshness, d.from.unit.is_some())))
             .collect();
         let translation = self.translation_signals(&job, sources, &reading, &results)?;
+        let register_checks = self.register_check_signals(&job, sources, &reading, &results)?;
         Ok(Some(Loaded {
             job,
             reading,
             results,
             freshness,
             translation,
+            register_checks,
         }))
     }
 
@@ -312,6 +316,7 @@ pub(crate) fn assess(
                     }
                     let at = (setup.id, target.source_id, piece.index);
                     signals.extend(loaded.translation.get(&at).cloned());
+                    signals.extend(loaded.register_checks.get(&at).cloned());
                     if let Some(signal) = others.disagreement(setup, piece, result) {
                         signals.push(signal);
                     }
