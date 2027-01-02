@@ -111,7 +111,7 @@ export const newJob = {
 		folders: (names: string, task: string) =>
 			`Nothing added from ${names}: no file in it that ${task} reads.`,
 		kinds:
-			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, LibreOffice, CSV).',
+			'Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT, Markdown, Word, LibreOffice, RTF, EPUB, HTML, CSV).',
 		youtube:
 			'Here videos are added by their YouTube link. Recordings and video files on this computer are read by “Transcribe audio”.',
 		instead: (task: string) => `${task} instead`,
@@ -789,7 +789,7 @@ export const tips = {
 	correctionCheck:
 		'The review highlights every change against the original text. Check names, numbers and dates, which machine reading gets wrong most often.',
 	translationInput:
-		'Kalamu translates text that already exists: a text, Word or LibreOffice file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
+		'Kalamu translates text that already exists: a text, Word, LibreOffice, RTF, EPUB or HTML file, a PDF’s own text layer, or the text of an earlier extraction, transcription or correction through Use this text in a new job. Correct a machine-read text first: the translation is only as good as the text it reads.',
 	translationCheck:
 		'The review shows each page of the text beside its translation. Check names, figures and dates, and the words the model marked as unsure, such as [word?].'
 };

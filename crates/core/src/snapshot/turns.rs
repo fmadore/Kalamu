@@ -238,6 +238,7 @@ fn cut(reading: Reading, piece: &PieceRef, text: &str) -> Vec<Turn> {
         PieceRef::Page { .. }
         | PieceRef::Whole
         | PieceRef::Passage { .. }
+        | PieceRef::Chapter { .. }
         | PieceRef::Turns { .. } => (0, None),
     };
     let mut out = Vec::new();

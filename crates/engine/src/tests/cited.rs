@@ -338,6 +338,85 @@ async fn a_libreoffice_file_is_read_in_its_paragraphs() {
     read_in_its_paragraphs(&interviews(), "entretien.odt", &odt).await;
 }
 
+#[tokio::test]
+async fn an_rtf_file_is_read_in_its_paragraphs() {
+    let rtf = kalamu_media::sample_rtf(INTERVIEW, "Une caisse commune.");
+    read_in_its_paragraphs(&interviews(), "entretien.rtf", &rtf).await;
+}
+
+#[tokio::test]
+async fn a_saved_web_page_is_read_in_its_paragraphs() {
+    let f = interviews();
+    let html = kalamu_media::sample_html(
+        "Entretien",
+        &[
+            "Nous partions tôt au marché.",
+            "Le soir, on comptait.",
+            "La tontine a payé.",
+        ],
+    );
+    let path = f.dir.path().join("entretien.html");
+    std::fs::write(&path, html).unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    f.model.script(&[serde_json::json!({
+        "summary": "s",
+        "themes": [],
+        "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
+        "quotations": [{"why_it_matters": "w",
+                        "quotes": [{"turn": 4, "words": "La tontine a payé"}]}],
+    })]);
+    let job = f
+        .analysis(vec![source], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let quotations = cited(&f.fields(&job, 0), "quotations");
+    let evidence = &quotations.entries[0].evidence[0];
+    assert_eq!(
+        (evidence.quote.as_str(), evidence.turn),
+        ("La tontine a payé", 4)
+    );
+}
+
+#[tokio::test]
+async fn an_epub_book_cites_each_quotation_with_its_chapter() {
+    let f = interviews();
+    let epub = kalamu_media::sample_epub(&[
+        (
+            "Introduction",
+            "<p>Les sources viennent des archives de Kankan.</p>",
+        ),
+        (
+            "Le pèlerinage",
+            "<p>Les pèlerins partaient à pied jusqu’à Khartoum.</p>",
+        ),
+    ]);
+    let path = f.dir.path().join("ouvrage.epub");
+    std::fs::write(&path, epub).unwrap_or_else(|e| panic!("{e}"));
+    let source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    f.model.script(&[serde_json::json!({
+        "summary": "s",
+        "themes": [],
+        "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
+        "quotations": [{"why_it_matters": "w",
+                        "quotes": [{"turn": 4, "words": "Les pèlerins partaient à pied jusqu’à Khartoum."}]}],
+    })]);
+    let job = f
+        .analysis(vec![source], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let quotations = cited(&f.fields(&job, 0), "quotations");
+    let evidence = &quotations.entries[0].evidence[0];
+    assert_eq!(
+        evidence.page,
+        Some(kalamu_core::PieceRef::chapter(
+            2,
+            Some("Le pèlerinage".into())
+        ))
+    );
+}
+
 /// A job made before Kalamu kept how its files are read numbers a Word file as it did, since its
 /// quotations name those numbers.
 #[tokio::test]

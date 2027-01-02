@@ -106,6 +106,14 @@ async fn a_projects_texts_are_read_as_a_whole_sending_nothing() {
     ok(&shell, &["check-draft", "letters", &odt, "--export", &list]);
     let csv = std::fs::read_to_string(written("of the odt.csv")).unwrap();
     assert!(csv.contains(",close,"), "{csv}");
+    // The same chapter written in RTF.
+    let rtf = written("chapter.rtf");
+    std::fs::write(&rtf, kalamu_media::sample_rtf(text, "Triaud, p. 23.")).unwrap();
+    let list = path("of the rtf.xlsx");
+    let rtf = rtf.display().to_string();
+    ok(&shell, &["check-draft", "letters", &rtf, "--export", &list]);
+    let csv = std::fs::read_to_string(written("of the rtf.csv")).unwrap();
+    assert!(csv.contains(",close,"), "{csv}");
     // The draft is only read, and what is no word processor's file is said to be none.
     assert_eq!(std::fs::read(&draft).unwrap(), bytes);
     assert_eq!(

@@ -834,6 +834,10 @@ export function installMock(): void {
 					md: 'text',
 					docx: 'text',
 					odt: 'text',
+					rtf: 'text',
+					epub: 'text',
+					html: 'text',
+					htm: 'text',
 					csv: 'text'
 				};
 				const reads = (taskRulesJson as TaskRules[]).find((r) => r.task === a.task)?.sources ?? [];
@@ -891,7 +895,7 @@ export function installMock(): void {
 							pieces
 						};
 					}
-					if (/\.(odt|docx)$/.test(path)) return inspectedText(path, id);
+					if (/\.(odt|docx|rtf|epub|html|htm)$/.test(path)) return inspectedText(path, id);
 					const publication = publicationRead(path, id);
 					if (publication) return publication;
 					// A photograph: one page, its own content.

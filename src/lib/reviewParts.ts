@@ -26,6 +26,8 @@ export function samePart(a: PieceRef, b: PieceRef): boolean {
 			return b.kind === 'turns' && a.first === b.first && a.last === b.last;
 		case 'passage':
 			return b.kind === 'passage' && a.number === b.number;
+		case 'chapter':
+			return b.kind === 'chapter' && a.number === b.number && (a.part ?? null) === (b.part ?? null);
 		case 'whole':
 			return b.kind === 'whole';
 	}

@@ -39,6 +39,9 @@ pub(crate) fn reading_order(piece: &PieceRef) -> (u64, u64) {
             start_ms, end_ms, ..
         } => (*start_ms, *end_ms),
         PieceRef::Passage { number } | PieceRef::Turns { number, .. } => (u64::from(*number), 0),
+        PieceRef::Chapter { number, part, .. } => {
+            (u64::from(*number), u64::from(part.unwrap_or(0)))
+        }
         // What brings the others together comes after them.
         PieceRef::Whole => (u64::MAX, 0),
     }
@@ -67,6 +70,14 @@ pub(crate) fn share(a: &PieceRef, b: &PieceRef) -> bool {
         (PieceRef::Page { number: a, half: x }, PieceRef::Page { number: b, half: y }) => {
             a == b && (x.is_none() || y.is_none())
         }
+        (
+            PieceRef::Chapter {
+                number: a, part: x, ..
+            },
+            PieceRef::Chapter {
+                number: b, part: y, ..
+            },
+        ) => a == b && (x.is_none() || y.is_none() || x == y),
         (PieceRef::Whole, _) | (_, PieceRef::Whole) => true,
         _ => false,
     }

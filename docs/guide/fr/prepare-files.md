@@ -21,18 +21,24 @@ Pour les enregistrements : un micro près des personnes qui parlent, une pièce
 entretien.
 
 Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les vidéos et les
-textes (TXT, Markdown, Word, LibreOffice, CSV). **Ajouter des fichiers** prend des fichiers un à un, et
+textes (TXT, Markdown, Word, LibreOffice, RTF, EPUB, pages web enregistrées en HTML, CSV). **Ajouter des fichiers** prend des fichiers un à un, et
 **Ajouter un dossier** un dossier entier. Au-delà de 200 fichiers, la liste montre les 200 premiers, et
 **Afficher 200 de plus** ajoute les suivants ; un fichier que Kalamu ne peut pas lire, ou dont il a quelque
 chose à dire, est montré dès le début. Les fichiers de sous-titres (SRT, WebVTT)
 [s’importent comme transcriptions](transcribe.md#importer-une-transcription).
 
-Un fichier Word (`.docx`) ou LibreOffice (`.odt`) est lu avec ses tableaux, ses zones de texte et ses
+Un fichier Word (`.docx`), LibreOffice (`.odt`) ou RTF (`.rtf`) est lu avec ses tableaux, ses zones de texte et ses
 notes. `[^1]` se trouve là où le texte appelle une note, et les notes suivent le texte, celles de fin de
 document numérotées à la suite de celles de bas de page. Ses images, les commentaires dans ses marges, ses
 en-têtes et ses pieds de page ne sont pas lus ; sa ligne dit combien d’images et de commentaires il contient.
 Pour une analyse qui regarde aussi les images, enregistrez le fichier en PDF et ajoutez celui-ci. Un ancien
-`.doc` ou un `.rtf` est lu une fois enregistré en `.docx` ou en `.odt`.
+`.doc` est lu une fois enregistré en `.docx`, `.odt` ou `.rtf`.
+
+Un livre EPUB (`.epub`) est lu chapitre par chapitre, avec les titres de sa table des matières, ses tableaux
+et ses notes, afin que les citations et résultats indiquent leur chapitre ; les livres protégés par DRM ne
+peuvent pas être lus. Une page web enregistrée (`.html`, `.htm`) est lue pour son article principal, sans les
+menus, colonnes latérales, bandeaux ni pieds de page. Pour les deux, les images sont comptées sur la ligne du
+fichier et ne sont pas lues.
 
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*

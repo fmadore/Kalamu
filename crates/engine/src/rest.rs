@@ -62,7 +62,7 @@ impl Engine {
         for piece in self.store.pieces(sample.id)? {
             let page = matches!(
                 piece.piece,
-                PieceRef::Page { .. } | PieceRef::Passage { .. }
+                PieceRef::Page { .. } | PieceRef::Passage { .. } | PieceRef::Chapter { .. }
             );
             if piece.setup_id != setup || !piece.status.is_finished() || !page {
                 continue;

@@ -28,7 +28,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Textes que vous avez déjà',
-				'Fichiers Word, LibreOffice, texte brut, Markdown et CSV, ou le texte contenu dans un PDF.',
+				'Fichiers Word, LibreOffice, RTF, EPUB, pages web enregistrées, texte brut, Markdown et CSV, ou le texte contenu dans un PDF.',
 				guide('tasks')
 			],
 			[
@@ -275,7 +275,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Citations vérifiées',
-				'Votre brouillon, Word ou LibreOffice, comparé à vos sources, notes comprises, jusqu’au numéro de page.',
+				'Votre brouillon, Word, LibreOffice ou RTF, comparé à vos sources, notes comprises, jusqu’au numéro de page.',
 				guide('search', 'vérifier-vos-citations')
 			],
 			[

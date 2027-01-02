@@ -42,6 +42,8 @@ export const decisions: Messages['decisions'] = {
 	pageHalf: (n: number, half: string) => `page ${n} (${half})`,
 	halves: { left: 'gauche', right: 'droite' },
 	passage: (n: number) => `passage ${n}`,
+	chapter: (n: number, title: string | null) =>
+		title ? `chapitre ${n} (${title})` : `chapitre ${n}`,
 	whole: 'fichier entier',
 	standing: {
 		read: 'Répondu',

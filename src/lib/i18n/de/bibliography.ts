@@ -25,6 +25,7 @@ export const bibliography: Messages['bibliography'] = {
 		'Jede Änderung wird sofort gespeichert, getrennt von dem, was das Modell gelesen hat. Trennen Sie Namen durch Semikolons.',
 	page: (n: string) => `Seite ${n}`,
 	passage: (n: string) => `Textstelle ${n}`,
+	chapter: (n: string) => `Kapitel ${n}`,
 	named: (n: number, start: string) => `Literaturangabe ${n}: ${start}`,
 	printed: (n: number) => `Literaturangabe ${n} wie gedruckt`,
 	printedRest: (n: number, place: string) =>

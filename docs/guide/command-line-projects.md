@@ -292,8 +292,8 @@ kalamu-cli projects concordance interviews laïcité --export laicite.xlsx --exp
 
 ### Quotations (`projects quotation`, `projects check-draft`)
 
-`projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word or
-LibreOffice draft (`.docx`, `.odt`), which is only read. Each is said to be exact, close, different or not
+`projects quotation` looks for one quotation, and `projects check-draft` for every one of a Word,
+LibreOffice or RTF draft (`.docx`, `.odt`, `.rtf`), which is only read. Each is said to be exact, close, different or not
 found, with its place and the words that differ
 ([Check your quotations](search.md#check-your-quotations)). Nothing is sent.
 

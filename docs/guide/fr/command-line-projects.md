@@ -305,8 +305,8 @@ kalamu-cli projects concordance entretiens laïcité --export laicite.xlsx --exp
 
 ### Les citations (`projects quotation`, `projects check-draft`) {#citations}
 
-`projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon Word ou
-LibreOffice (`.docx`, `.odt`), qui est seulement lu. Chacune est dite exacte, proche, différente ou
+`projects quotation` cherche une citation, et `projects check-draft` toutes celles d’un brouillon Word,
+LibreOffice ou RTF (`.docx`, `.odt`, `.rtf`), qui est seulement lu. Chacune est dite exacte, proche, différente ou
 introuvable, avec son endroit et les mots qui diffèrent
 ([Vérifier vos citations](search.md#vérifier-vos-citations)). Rien n’est envoyé.
 

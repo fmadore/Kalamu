@@ -141,6 +141,7 @@ impl Engine {
             PieceRef::Page { .. }
             | PieceRef::Whole
             | PieceRef::Passage { .. }
+            | PieceRef::Chapter { .. }
             | PieceRef::Turns { .. } => None,
         });
         let (previous_end, previous_text) = match &previous_audio {

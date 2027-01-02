@@ -31,6 +31,12 @@ pub enum TextReading {
     WordInFull,
     /// A file of LibreOffice, OpenOffice and the programs that save as they do (`.odt`).
     OpenDocument,
+    /// A Rich Text Format file (`.rtf`), read with its paragraphs, tables and notes (#590).
+    Rtf,
+    /// An EPUB book (`.epub`), read chapter by chapter with its tables and notes (#590).
+    Epub,
+    /// A saved web page (`.html`, `.htm`), its main article text read without navigation Chrome (#590).
+    Html,
     /// A PDF, the letters of its text read from where they stand on the page. Kalamu once took
     /// them in the order the file writes them: words ran together where it writes no space, and
     /// Arabic came from its last letter.
@@ -38,10 +44,18 @@ pub enum TextReading {
 }
 
 impl TextReading {
-    /// A word processor's file, whose text holds one paragraph to a line and no blank line
-    /// between two.
+    /// A word processor's or structured text file, whose text holds one paragraph to a line and
+    /// no blank line between two.
     pub fn a_paragraph_a_line(self) -> bool {
-        matches!(self, Self::Word | Self::WordInFull | Self::OpenDocument)
+        matches!(
+            self,
+            Self::Word
+                | Self::WordInFull
+                | Self::OpenDocument
+                | Self::Rtf
+                | Self::Epub
+                | Self::Html
+        )
     }
 
     /// What the cache key and the provenance file say of it. `None` for what was read the same
@@ -53,6 +67,9 @@ impl TextReading {
             Self::Windows1252 => Some("read_as_windows_1252"),
             Self::WordInFull => Some("word_in_full"),
             Self::OpenDocument => Some("open_document"),
+            Self::Rtf => Some("rtf"),
+            Self::Epub => Some("epub"),
+            Self::Html => Some("html"),
             Self::PdfByPlace => Some("pdf_text_by_place"),
         }
     }
@@ -82,6 +99,9 @@ pub fn read_as(bytes: &[u8], reading: TextReading) -> String {
         | TextReading::Word
         | TextReading::WordInFull
         | TextReading::OpenDocument
+        | TextReading::Rtf
+        | TextReading::Epub
+        | TextReading::Html
         | TextReading::PdfByPlace => as_utf8(bytes),
     }
 }
@@ -202,6 +222,9 @@ mod tests {
         assert_eq!(TextReading::Word.step(), None);
         assert_eq!(TextReading::WordInFull.step(), Some("word_in_full"));
         assert_eq!(TextReading::OpenDocument.step(), Some("open_document"));
+        assert_eq!(TextReading::Rtf.step(), Some("rtf"));
+        assert_eq!(TextReading::Epub.step(), Some("epub"));
+        assert_eq!(TextReading::Html.step(), Some("html"));
         assert_eq!(TextReading::PdfByPlace.step(), Some("pdf_text_by_place"));
         assert_eq!(TextReading::Utf16.step(), Some("read_as_utf_16"));
         assert_eq!(

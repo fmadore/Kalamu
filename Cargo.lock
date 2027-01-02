@@ -2947,6 +2947,7 @@ name = "kalamu-media"
 version = "2.4.0"
 dependencies = [
  "docx-rs",
+ "encoding_rs",
  "hayro",
  "hex",
  "image",

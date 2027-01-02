@@ -60,6 +60,7 @@ pub(super) fn absolute(
         PieceRef::Page { .. }
         | PieceRef::Whole
         | PieceRef::Passage { .. }
+        | PieceRef::Chapter { .. }
         | PieceRef::Turns { .. } => 0,
     };
     let repeated_until = previous_end.filter(|end| *end > offset);

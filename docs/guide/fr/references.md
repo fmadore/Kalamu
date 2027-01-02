@@ -37,8 +37,8 @@ reste une erreur tant que vous ne la corrigez pas.
   ouvrage nommé dans une note peut être pris pour une entrée de la liste.
 - **Chaque page part avec la dernière référence de la page précédente**, pour que celle que le saut de page
   a coupée soit recollée. C’est pourquoi les pages d’un fichier sont lues l’une après l’autre.
-- **Un fichier Word ou LibreOffice ne marque pas ses pages.** Il est lu par passages, et chaque référence dit
-  dans lequel elle se trouve.
+- **Un fichier Word, LibreOffice, RTF ou HTML ne marque pas ses pages.** Il est lu par passages, et chaque référence dit
+  dans lequel elle se trouve. Un EPUB est lu chapitre par chapitre, et chaque référence dit dans lequel elle se trouve.
 - **Si l’impression est pâlie, extrayez d’abord le texte.** Corrigez-le, puis choisissez **Utiliser ce texte
   dans un nouveau traitement** et **En extraire les références**.
 

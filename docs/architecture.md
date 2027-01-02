@@ -173,10 +173,14 @@ entry true in the pull request that changes its crate.
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
-  whose quotations are checked: what the two readers share (`written.rs`: a story and its notes put in
+  whose quotations are checked: what the readers share (`written.rs`: a story and its notes put in
   order, tables, white space, the zip), and what each file says its own way (`word.rs`, its parts found in
-  `word/parts.rs`; `open_document.rs` for LibreOffice). `word/earlier.rs` reads a Word file as jobs made
-  before 2.3 do.
+  `word/parts.rs`; `open_document.rs` for LibreOffice; `rtf.rs` for Rich Text Format). `word/earlier.rs`
+  reads a Word file as jobs made before 2.3 do.
+- EPUB books (`epub.rs`: OPF manifest and spine, EPUB 3 navigation and EPUB 2 NCX table of contents, DRM
+  check, chapters with their titles and notes) and saved web pages (`html.rs`, `html/parse.rs`,
+  `html/article.rs`, `html/entities.rs`: charset sniffing, main-article extraction leaving out site chrome,
+  shared HTML/XHTML reader for EPUB chapters).
 - Input checks (spreads, resolution, skew, audio levels) returning warnings with suggested
   fixes. Whether the text a PDF carries can be read at all is `text_quality.rs`: its characters, and
   how its words are made (`text_quality/words.rs`).

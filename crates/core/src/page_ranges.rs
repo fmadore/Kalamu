@@ -136,9 +136,9 @@ impl PagesRead {
     /// chosen by their numbers too.
     pub fn among(&self, pieces: Vec<PieceRef>) -> Vec<PieceRef> {
         let chosen = |piece: &PieceRef| match piece {
-            PieceRef::Page { number, .. } | PieceRef::Passage { number } => {
-                holds(&self.chosen, *number)
-            }
+            PieceRef::Page { number, .. }
+            | PieceRef::Passage { number }
+            | PieceRef::Chapter { number, .. } => holds(&self.chosen, *number),
             _ => true,
         };
         self.sampled(pieces.into_iter().filter(chosen).collect())

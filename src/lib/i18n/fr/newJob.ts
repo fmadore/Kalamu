@@ -107,7 +107,7 @@ export const newJob: Messages['newJob'] = {
 		folders: (names: string, task: string) =>
 			`Rien n’a été ajouté depuis ${names} : aucun fichier que ${task} sait lire.`,
 		kinds:
-			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, LibreOffice, CSV).',
+			'Kalamu lit les PDF, les images (JPEG, PNG, TIFF, WebP, HEIC), les enregistrements, les fichiers vidéo et les textes (TXT, Markdown, Word, LibreOffice, RTF, EPUB, HTML, CSV).',
 		youtube:
 			'Ici, les vidéos s’ajoutent par leur lien YouTube. Les enregistrements et fichiers vidéo de cet ordinateur se lisent avec « Transcrire un enregistrement ».',
 		instead: (task: string) => `Plutôt : ${task}`,
@@ -755,7 +755,7 @@ export const tips: Messages['tips'] = {
 	correctionCheck:
 		'La relecture met en évidence chaque modification par rapport au texte d’origine. Vérifiez les noms, les chiffres et les dates, que la lecture automatique se trompe le plus souvent à lire.',
 	translationInput:
-		'Kalamu traduit un texte qui existe déjà : un fichier texte, Word ou LibreOffice, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
+		'Kalamu traduit un texte qui existe déjà : un fichier texte, Word, LibreOffice, RTF, EPUB ou HTML, la couche texte d’un PDF, ou le texte d’une extraction, d’une transcription ou d’une correction, avec Utiliser ce texte dans un nouveau traitement. Corrigez d’abord un texte issu d’une lecture automatique : la traduction ne vaut que ce que vaut le texte qu’elle lit.',
 	translationCheck:
 		'La relecture montre chaque page du texte à côté de sa traduction. Vérifiez les noms, les chiffres et les dates, ainsi que les mots que le modèle a marqués comme incertains, par exemple [mot?].'
 };

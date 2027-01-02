@@ -46,6 +46,9 @@ bytes = "1.12.1"
 calamine = { version = "0.41.0", default-features = false }
 csv = "1.4.0"
 docx-rs = "0.4.22"
+# Decodes declared HTML charsets and RTF code pages (Apache-2.0 OR MIT AND BSD-3-Clause); already
+# built for reqwest.
+encoding_rs = "0.8.42"
 futures = "0.3.34"
 # Pure-Rust PDF rasterizer (no unsafe code), with the standard fonts and CMaps built in: page
 # images for engines that read images (Tesseract).

@@ -289,7 +289,7 @@ impl Engine {
                 break;
             }
             let state = match self.to_gather(job, &setup, state, &key)? {
-                ToGather::Send(state) => state,
+                ToGather::Send(state) => *state,
                 ToGather::Settled(outcome) => {
                     tally.batch.merge(outcome);
                     continue;

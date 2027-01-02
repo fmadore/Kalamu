@@ -98,8 +98,8 @@ export const quotations: Messages['quotations'] = {
 	check: 'La vérifier',
 	draft: 'Vérifier un brouillon…',
 	draftHint:
-		'Lit un fichier Word ou LibreOffice (.docx, .odt) : ce qui est entre guillemets, à partir de cinq mots, et les paragraphes détachés comme des citations, dans le texte et dans les notes.',
-	fileType: 'Document Word ou LibreOffice',
+		'Lit un fichier Word, LibreOffice ou RTF (.docx, .odt, .rtf) : ce qui est entre guillemets, à partir de cinq mots, et les paragraphes détachés comme des citations, dans le texte et dans les notes.',
+	fileType: 'Document Word, LibreOffice ou RTF',
 	checking: 'Vérification…',
 	of: (name) => `Citations de ${name}`,
 	noneInDraft:

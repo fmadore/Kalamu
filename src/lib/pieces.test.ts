@@ -29,10 +29,20 @@ describe('the names of pieces', () => {
 		expect(pieceName({ piece }, en)).toBe('Page 3');
 	});
 
-	it('names pages, their halves, passages and whole sources', () => {
+	it('names pages, their halves, passages, chapters and whole sources', () => {
 		expect(pieceLabel({ kind: 'page', number: 3 }, en)).toBe('Page 3');
 		expect(pieceLabel({ kind: 'page', number: 3, half: 'left' }, en)).toBe('Page 3, left half');
 		expect(pieceLabel({ kind: 'passage', number: 2 }, en)).toBe('Passage 2');
+		expect(pieceLabel({ kind: 'chapter', number: 2 }, en)).toBe('Chapter 2');
+		expect(pieceLabel({ kind: 'chapter', number: 2, title: 'Le pèlerinage' }, en)).toBe(
+			'Chapter 2 · Le pèlerinage'
+		);
+		expect(pieceLabel({ kind: 'chapter', number: 2, title: 'Le pèlerinage', part: 1 }, en)).toBe(
+			'Chapter 2 · Le pèlerinage (part 1)'
+		);
+		expect(pieceLabel({ kind: 'chapter', number: 2, title: 'Le pèlerinage' }, fr)).toBe(
+			'Chapitre 2 · Le pèlerinage'
+		);
 		expect(pieceLabel({ kind: 'whole' }, en)).toBe('Whole document');
 		expect(pieceLabel({ kind: 'whole' }, en, true)).toBe('Whole video');
 	});

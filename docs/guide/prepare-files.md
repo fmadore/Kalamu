@@ -20,16 +20,21 @@ photographed:
 For recordings: a microphone close to the speakers, a quiet room, and one file for each interview.
 
 Kalamu reads PDFs, images (JPEG, PNG, TIFF, WebP, HEIC), recordings, video files and texts (TXT,
-Markdown, Word, LibreOffice, CSV). **Add files** takes single files, and **Add a folder** a whole folder.
+Markdown, Word, LibreOffice, RTF, EPUB, saved web pages in HTML, CSV). **Add files** takes single files, and **Add a folder** a whole folder.
 With more than 200 files, the list shows the first 200, and **Show 200 more** adds the next ones; one that
 Kalamu cannot read, or has something to say about, is shown from the start. Subtitle files (SRT, WebVTT) are
 [imported as transcripts](transcribe.md#import-a-transcript-you-already-have).
 
-A Word (`.docx`) or LibreOffice (`.odt`) file is read with its tables, its text boxes and its notes. `[^1]`
+A Word (`.docx`), LibreOffice (`.odt`) or RTF (`.rtf`) file is read with its tables, its text boxes and its notes. `[^1]`
 stands where the text calls a note, and the notes follow the text, the endnotes numbered on from the
 footnotes. Its pictures, the comments in its margins and its headers and footers are not read; its row says
 how many pictures and comments it holds. For an analysis that looks at the pictures too, save the file as a
-PDF and add that. An older `.doc` or an `.rtf` is read once you save it as `.docx` or `.odt`.
+PDF and add that. An older `.doc` is read once you save it as `.docx`, `.odt` or `.rtf`.
+
+An EPUB book (`.epub`) is read chapter by chapter in spine order, with its table-of-contents titles, tables
+and notes, so quotations and results name the chapter they come from; books protected by DRM cannot be read.
+A saved web page (`.html`, `.htm`) is read for its main article text, leaving out menus, sidebars, cookie
+notices and footers. For both, pictures are counted on the file’s row and not read.
 
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*

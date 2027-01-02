@@ -24,6 +24,7 @@ export const bibliography = {
 	/** Where a reference is printed, inside a sentence. */
 	page: (n: string) => `page ${n}`,
 	passage: (n: string) => `passage ${n}`,
+	chapter: (n: string) => `chapter ${n}`,
 	/** A reference by its place in the document and its first words. */
 	named: (n: number, start: string) => `Reference ${n}: ${start}`,
 	printed: (n: number) => `Reference ${n} as printed`,

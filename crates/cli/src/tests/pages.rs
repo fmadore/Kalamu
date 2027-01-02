@@ -413,3 +413,59 @@ async fn what_is_not_read_of_a_libreoffice_file_is_said() {
                             "pictures": 1, "comments": 1 })
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_not_read_of_rtf_epub_and_html_files_is_said() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let files = [
+        (
+            "interview.rtf",
+            kalamu_media::sample_rtf("We left early for the market.", "Kankan, 1987."),
+            1u32,
+            1u32,
+        ),
+        (
+            "book.epub",
+            kalamu_media::sample_epub(&[(
+                "Introduction",
+                r#"<p>We left early.</p><img src="map.png" alt="Map"/>"#,
+            )]),
+            1,
+            0,
+        ),
+        (
+            "article.html",
+            kalamu_media::sample_html("Article", &["We left early."]),
+            1,
+            0,
+        ),
+    ];
+    for (name, bytes, pictures, comments) in files {
+        let path = d.f.dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        let (engine, task) = (&shell.engine, Task::Translation);
+        let asked = crate::commands::Pages::default();
+        let (sources, lines) = printed(async {
+            commands::inspect(
+                engine,
+                std::slice::from_ref(&path),
+                task,
+                &mut asked.of(engine, task),
+                OUT,
+            )
+        })
+        .await;
+        assert_eq!(sources.unwrap().len(), 1, "{name}");
+        assert_eq!(
+            lines[0]["warning"],
+            serde_json::json!({
+                "source_id": lines[0]["warning"]["source_id"],
+                "kind": "only_words",
+                "pictures": pictures,
+                "comments": comments,
+            }),
+            "{name}"
+        );
+    }
+}

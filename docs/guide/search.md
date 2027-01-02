@@ -61,7 +61,7 @@ their pages.
 Before you send off a chapter, let **Quotations** compare what it quotes with your documents. Your draft is only read, on your computer.
 
 - **One quotation**: paste it and press **Check it**. Write `[...]` where it is cut.
-- **A whole draft**: press **Check a draft…** and choose the file, a `.docx` from Word or an `.odt` from LibreOffice. Kalamu checks every passage of five words or more between quotation
+- **A whole draft**: press **Check a draft…** and choose the file, a `.docx` from Word, an `.odt` from LibreOffice or an `.rtf`. Kalamu checks every passage of five words or more between quotation
   marks, and every paragraph set apart as a quotation, in the text, the footnotes and the endnotes.
 
 | Verdict | What it means |

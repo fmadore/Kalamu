@@ -170,6 +170,7 @@ pub fn weight(piece: &PieceRef) -> f64 {
         PieceRef::Page { .. }
         | PieceRef::Whole
         | PieceRef::Passage { .. }
+        | PieceRef::Chapter { .. }
         | PieceRef::Turns { .. } => 1.0,
     }
 }

@@ -110,8 +110,7 @@ what its row lists gets an issue of its own when the work is taken up.
 | Timeline | Dates of records' rows (`#54`) and Hijri dates converted | [#482](https://github.com/fmadore/Kalamu/issues/482) (closed) |
 
 Proposed by the audit, not decided: reading with the researcher's corrected pages as examples
-([#587](https://github.com/fmadore/Kalamu/issues/587)) and, now that LibreOffice files are read, EPUB, saved
-web pages and RTF ([#590](https://github.com/fmadore/Kalamu/issues/590)).
+([#587](https://github.com/fmadore/Kalamu/issues/587)).
 
 ### 5. Smaller open items
 

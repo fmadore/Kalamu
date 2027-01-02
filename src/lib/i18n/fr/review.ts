@@ -12,6 +12,10 @@ export const review: Messages['review'] = {
 		`Page ${n}, moitié ${half === 'left' ? 'gauche' : 'droite'}`,
 	pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'g' : 'd'}`,
 	passage: (n: number) => `Passage ${n}`,
+	chapter: (n: number, title: string | null, part: number | null) => {
+		const base = title ? `Chapitre ${n} · ${title}` : `Chapitre ${n}`;
+		return part ? `${base} (partie ${part})` : base;
+	},
 	turns: (n: number, first: number, last: number) =>
 		`Morceau ${n} (prises de parole ${first} à ${last})`,
 	segment: (label: string) => `À partir de ${label}`,

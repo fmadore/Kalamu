@@ -83,7 +83,7 @@ export const task = {
 		'Public videos from their link, sound and picture: a transcript, a description or a summary. Nothing is downloaded',
 	analysis: 'Analyse texts',
 	analysisHint:
-		'Summaries, people and places, tone: you choose what to find. Texts, Word and LibreOffice files, PDFs and earlier results',
+		'Summaries, people and places, tone: you choose what to find. Texts, Word, LibreOffice, RTF, EPUB and HTML files, PDFs and earlier results',
 	contents: 'Detailed table of contents',
 	contentsHint:
 		'Newspaper and magazine issues, archival files, books: one entry per article or item, with its pages',
@@ -92,10 +92,10 @@ export const task = {
 		'The works that articles, books and theses cite, one row each, checked beside their page and exported for Zotero or LaTeX',
 	text_correction: 'Correct existing text',
 	text_correctionHint:
-		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, LibreOffice, PDF',
+		'Machine-read text from a digital library or a PDF, corrected page by page: TXT, Word, LibreOffice, RTF, EPUB, HTML, PDF',
 	translation: 'Translate a text',
 	translationHint:
-		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, LibreOffice, PDF',
+		'Text you already have, from a file, a PDF or an earlier result, put into another language page by page: TXT, Word, LibreOffice, RTF, EPUB, HTML, PDF',
 	quick_decision: 'Quick decision',
 	quick_decisionHint:
 		'The same short questions asked of every file, answered yes or no, with one choice or on a scale',

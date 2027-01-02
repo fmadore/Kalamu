@@ -181,6 +181,57 @@ async fn a_libreoffice_file_is_sent_with_its_notes_and_the_provenance_says_how_i
 }
 
 #[tokio::test]
+async fn rtf_html_and_epub_files_are_sent_and_record_how_they_were_read() {
+    let t = two();
+
+    let rtf = t.file(
+        "note.rtf",
+        &kalamu_media::sample_rtf("Le Hajj de 1957", "Triaud, p. 23."),
+    );
+    assert_eq!(rtf.read_as, Some(TextReading::Rtf));
+    let job = correction(&t, rtf);
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    assert_eq!(
+        t.reader.inputs(),
+        ["Le Hajj de 1957[^1]\n\n[^1]: Triaud, p. 23."]
+    );
+    let provenance: serde_json::Value =
+        serde_json::from_str(&t.read("note.corrected.provenance.json")).unwrap_or_default();
+    assert_eq!(provenance["preprocessing"], serde_json::json!(["rtf"]));
+
+    let html = t.file(
+        "chronique.html",
+        &kalamu_media::sample_html("Chronique", &["Le convoi quitta Kankan en mars 1957."]),
+    );
+    assert_eq!(html.read_as, Some(TextReading::Html));
+    let job = correction(&t, html);
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    let provenance: serde_json::Value =
+        serde_json::from_str(&t.read("chronique.corrected.provenance.json")).unwrap_or_default();
+    assert_eq!(provenance["preprocessing"], serde_json::json!(["html"]));
+
+    let epub = t.file(
+        "ouvrage.epub",
+        &kalamu_media::sample_epub(&[
+            ("Introduction", "<p>Premier chapitre sur Kankan.</p>"),
+            ("Le pèlerinage", "<p>Deuxième chapitre sur Khartoum.</p>"),
+        ]),
+    );
+    assert_eq!(epub.read_as, Some(TextReading::Epub));
+    let job = correction(&t, epub);
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    let corrected = t.read("ouvrage.corrected.txt");
+    assert!(
+        corrected.contains("--- Chapter 1: Introduction ---")
+            && corrected.contains("--- Chapter 2: Le pèlerinage ---"),
+        "{corrected}"
+    );
+    let provenance: serde_json::Value =
+        serde_json::from_str(&t.read("ouvrage.corrected.provenance.json")).unwrap_or_default();
+    assert_eq!(provenance["preprocessing"], serde_json::json!(["epub"]));
+}
+
+#[tokio::test]
 async fn a_pdf_s_text_is_sent_with_its_words_apart_and_a_job_made_before_goes_on_without() {
     let t = two();
     let bytes = kalamu_media::sample_pdf_of_words(&["Le Hajj de 1957"]);

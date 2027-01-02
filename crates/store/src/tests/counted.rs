@@ -28,6 +28,7 @@ fn one_of_each() -> Vec<PieceRef> {
         },
         PieceRef::Whole,
         PieceRef::Passage { number: 2 },
+        PieceRef::chapter(1, Some("Introduction".into())),
         PieceRef::Turns {
             number: 1,
             first: 1,
@@ -40,6 +41,7 @@ fn one_of_each() -> Vec<PieceRef> {
             | PieceRef::Segment { .. }
             | PieceRef::Whole
             | PieceRef::Passage { .. }
+            | PieceRef::Chapter { .. }
             | PieceRef::Turns { .. } => {}
         }
     }

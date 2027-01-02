@@ -102,8 +102,8 @@ export const quotations: Messages['quotations'] = {
 	check: 'Prüfen',
 	draft: 'Entwurf prüfen…',
 	draftHint:
-		'Liest eine Word- oder LibreOffice-Datei (.docx, .odt): Text zwischen Anführungszeichen ab fünf Wörtern sowie als Zitat abgesetzte Absätze im Haupttext und in den Anmerkungen.',
-	fileType: 'Word- oder LibreOffice-Dokument',
+		'Liest eine Word-, LibreOffice- oder RTF-Datei (.docx, .odt, .rtf): Text zwischen Anführungszeichen ab fünf Wörtern sowie als Zitat abgesetzte Absätze im Haupttext und in den Anmerkungen.',
+	fileType: 'Word-, LibreOffice- oder RTF-Dokument',
 	checking: 'Wird geprüft…',
 	of: (name) => `Zitate in ${name}`,
 	noneInDraft:
