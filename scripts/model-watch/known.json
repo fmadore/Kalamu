@@ -199,43 +199,36 @@
 			"model": "mistral-5-flash",
 			"source": "openrouter",
 			"field": "input_per_mtok",
-			"value": 0.084,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+			"value": 0.168,
+			"why": "OpenRouter's third-party / open-weights figure (80 % of Mistral's direct API rate): Mistral's pricing page, checked on 2027-01-02, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
 		},
 		{
 			"model": "mistral-5-flash",
 			"source": "openrouter",
 			"field": "output_per_mtok",
-			"value": 0.24,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+			"value": 0.48,
+			"why": "OpenRouter's third-party / open-weights figure (80 % of Mistral's direct API rate): Mistral's pricing page, checked on 2027-01-02, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
 		},
 		{
 			"model": "mistral-5-flash",
 			"source": "openrouter",
 			"field": "cached_input_per_mtok",
-			"value": 0.01,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
+			"value": 0.02,
+			"why": "OpenRouter's third-party / open-weights figure (80 % of Mistral's direct API rate): Mistral's pricing page, checked on 2027-01-02, gives $0.21 / $0.60 and $0.025 cached input, which the catalogue has"
 		},
 		{
 			"model": "mistral-5-nano",
 			"source": "openrouter",
 			"field": "input_per_mtok",
-			"value": 0.042,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
+			"value": 0.084,
+			"why": "OpenRouter's third-party / open-weights figure (80 % of Mistral's direct API rate): Mistral's pricing page, checked on 2027-01-02, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
 		},
 		{
 			"model": "mistral-5-nano",
 			"source": "openrouter",
 			"field": "output_per_mtok",
-			"value": 0.12,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
-		},
-		{
-			"model": "mistral-5-nano",
-			"source": "openrouter",
-			"field": "cached_input_per_mtok",
-			"value": 0.005,
-			"why": "OpenRouter's third-party / open-weights figure (40 % of Mistral's direct API rate): Mistral's pricing page, checked on 2026-12-19, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
+			"value": 0.24,
+			"why": "OpenRouter's third-party / open-weights figure (80 % of Mistral's direct API rate): Mistral's pricing page, checked on 2027-01-02, gives $0.105 / $0.30 and $0.0125 cached input, which the catalogue has"
 		}
 	],
 	"retirements": [
