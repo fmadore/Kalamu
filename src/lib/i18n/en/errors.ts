@@ -164,6 +164,8 @@ export const error = {
 		`“${p.name}” was imported from a file: no model read it, so there is nothing to run again or to compare.`,
 	'job.not_imported': (p: Record<string, string>) =>
 		`${p.name} is not an imported transcript: no recording can be paired with it.`,
+	'job.not_imported_ocr': (p: Record<string, string>) =>
+		`${p.name} is not an imported PAGE or ALTO XML extraction: no scan or PDF can be paired with it.`,
 	'job.no_recording': (p: Record<string, string>) =>
 		`No recording is paired with ${p.name}. Pair one to hear it.`,
 	'job.empty': 'Add at least one file and choose a model.',
@@ -181,6 +183,8 @@ export const error = {
 		'This is not a link to a YouTube video. Use a watch, youtu.be, Shorts or live link; playlists and channels cannot be read.',
 	'source.not_a_recording': (p: Record<string, string>) =>
 		`${p.name} is neither a sound file nor a video that Kalamu reads.`,
+	'source.not_a_scan': (p: Record<string, string>) =>
+		`${p.name} is neither a PDF nor an image that Kalamu reads.`,
 	'media.encrypted':
 		'This PDF is password-protected. Remove the password, then add the file again.',
 	'media.unsupported': 'This file type is not supported yet.',
@@ -222,6 +226,8 @@ export const error = {
 		`${p.file ? `${p.file} cannot be imported: ` : ''}the times of subtitle ${p.subtitle}, on line ${p.line} of the file, cannot be read. Correct it in a text editor, then import it again.`,
 	'media.no_captions': (p: Record<string, string>) =>
 		`${p.file ?? 'This file'} cannot be imported: no line of it holds a subtitle’s times.`,
+	'media.ocr_xml': (p: Record<string, string>) =>
+		`${p.file ? `${p.file} cannot be imported: ` : ''}line ${p.line ?? '?'}${p.element ? ` (<${p.element}>)` : ''} is not valid PAGE or ALTO XML.`,
 	'media.no_audio': 'This model cannot read recordings. Choose a model that reads audio.',
 	'media.no_video': 'This model cannot read video files. Choose Gemini Decision 2.',
 	'media.video_format': (p: Record<string, string>) =>

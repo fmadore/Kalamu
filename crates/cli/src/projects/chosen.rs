@@ -269,6 +269,11 @@ pub fn chosen(shell: &Shell, from: &FromProject, out: Out) -> Result<Chosen, Cli
                         "a subtitle file: run its transcript, with --text-of and the job that \
                          imported it",
                     ),
+                    InputKind::OcrXml => (
+                        "ocr_xml",
+                        "an imported PAGE/ALTO XML extraction: run its text, with --text-of and \
+                         the job that imported it",
+                    ),
                     _ => (
                         "missing",
                         "its file is no longer where it was added (`kalamu-cli projects \

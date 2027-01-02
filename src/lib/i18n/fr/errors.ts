@@ -180,6 +180,8 @@ export const error: Messages['error'] = {
 		`« ${p.name} » a été importé d’un fichier : aucun modèle ne l’a lu, il n’y a donc rien à relancer ni à comparer.`,
 	'job.not_imported': (p: Record<string, string>) =>
 		`${p.name} n’est pas une transcription importée : aucun enregistrement ne peut y être associé.`,
+	'job.not_imported_ocr': (p: Record<string, string>) =>
+		`${p.name} n’est pas une extraction PAGE ou ALTO XML importée : aucune numérisation ni aucun PDF ne peut y être associé.`,
 	'job.no_recording': (p: Record<string, string>) =>
 		`Aucun enregistrement n’est associé à ${p.name}. Associez-en un pour l’écouter.`,
 	'job.empty': 'Ajoutez au moins un fichier et choisissez un modèle.',
@@ -197,6 +199,8 @@ export const error: Messages['error'] = {
 		'Ce n’est pas le lien d’une vidéo YouTube. Utilisez un lien watch, youtu.be, Shorts ou en direct ; les playlists et les chaînes ne peuvent pas être lues.',
 	'source.not_a_recording': (p: Record<string, string>) =>
 		`${p.name} n’est ni un fichier audio ni une vidéo que Kalamu sait lire.`,
+	'source.not_a_scan': (p: Record<string, string>) =>
+		`${p.name} n’est ni un PDF ni une image que Kalamu sait lire.`,
 	'media.encrypted':
 		'Ce PDF est protégé par un mot de passe. Retirez le mot de passe, puis ajoutez de nouveau le fichier.',
 	'media.unsupported': 'Ce type de fichier n’est pas encore pris en charge.',
@@ -240,6 +244,8 @@ export const error: Messages['error'] = {
 		`${p.file ? `${p.file} ne peut pas être importé : ` : ''}le minutage du sous-titre ${p.subtitle}, à la ligne ${p.line} du fichier, est illisible. Corrigez-le dans un éditeur de texte, puis importez-le de nouveau.`,
 	'media.no_captions': (p: Record<string, string>) =>
 		`${p.file ?? 'Ce fichier'} ne peut pas être importé : aucune de ses lignes ne donne le minutage d’un sous-titre.`,
+	'media.ocr_xml': (p: Record<string, string>) =>
+		`${p.file ? `${p.file} ne peut pas être importé : ` : ''}la ligne ${p.line ?? '?'}${p.element ? ` (<${p.element}>)` : ''} n’est pas un PAGE ou ALTO XML valide.`,
 	'media.no_audio':
 		'Ce modèle ne peut pas lire les enregistrements audio. Choisissez un modèle qui lit l’audio.',
 	'media.no_video': 'Ce modèle ne peut pas lire les fichiers vidéo. Choisissez Gemini Decision 2.',

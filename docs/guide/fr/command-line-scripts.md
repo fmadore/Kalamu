@@ -174,6 +174,7 @@ commande qui échoue.
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
 | `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `titled`, `paired` |
+| `ocr` | `ocr_xml`, `not_read`, `imported`, `tied`, `titled`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
@@ -218,7 +219,7 @@ Le code de sortie dit à un script comment la commande s’est terminée :
 | `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. Un `watch` attend de pouvoir l’utiliser. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
-| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`, `transcripts check`). |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé ; ou des fichiers n’ont pas pu être lus (`run --only-new`, `projects add` sur un dossier, `projects new-files add`, `transcripts check`, `ocr check`). |
 | `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). Un `watch` finit ainsi à son plafond, ou quand un traitement est en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
 | `9` | Kalamu vous attend : une exécution de chaîne, dont vous vérifiez une étape avant `runs approve` ; ou une sélection qui a changé depuis le code donné à `projects continue --approve`, montrée de nouveau avec son nouveau code. |

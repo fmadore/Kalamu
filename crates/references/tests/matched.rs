@@ -38,6 +38,7 @@ fn document(title: &str, file_name: &str) -> Document {
             origin_path: None,
             chosen_pages: Vec::new(),
             imported: None,
+            imported_ocr: None,
             read_as: None,
         },
         created_at: Timestamp(0),

@@ -83,6 +83,7 @@ impl SourceFile {
             origin_path: None,
             chosen_pages: Vec::new(),
             imported: None,
+            imported_ocr: None,
             read_as: None,
         })
     }

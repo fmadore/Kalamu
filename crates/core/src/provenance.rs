@@ -36,6 +36,11 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub imported: Option<ProvenanceImported>,
+    /// The placed extraction was imported from PAGE XML or ALTO XML (#699): how it was read,
+    /// its creator/tool metadata and any paired scan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub imported_ocr: Option<ProvenanceImportedOcr>,
     #[serde(default = "nobody", skip_serializing_if = "is_nobody")]
     #[ts(optional, as = "Option<ProviderId>")]
     pub provider: ProviderId,
@@ -244,6 +249,74 @@ pub struct ProvenanceRecording {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub duration_ms: Option<u64>,
+}
+
+/// Where an imported PAGE or ALTO XML extraction came from (#699).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceImportedOcr {
+    pub format: crate::OcrXmlFormat,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub schema_version: Option<String>,
+    pub imported_at: Timestamp,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub creator: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub created: Option<String>,
+    pub pages: u32,
+    pub regions: u32,
+    pub lines: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::OcrXmlCount>>")]
+    pub notes: Vec<crate::OcrXmlCount>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scan: Option<ProvenanceScan>,
+}
+
+impl ProvenanceImportedOcr {
+    pub fn of(imported: &crate::ImportedOcr) -> Self {
+        Self {
+            format: imported.format,
+            schema_version: imported.schema_version.clone(),
+            imported_at: imported.imported_at,
+            creator: imported.creator.clone(),
+            created: imported.created.clone(),
+            pages: imported.pages.len() as u32,
+            regions: imported.total_regions(),
+            lines: imported.total_lines(),
+            notes: imported.notes.clone(),
+            scan: imported.scan.as_deref().map(ProvenanceScan::of),
+        }
+    }
+}
+
+/// The scan, PDF or ordered image document paired with an imported PAGE/ALTO XML extraction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceScan {
+    pub file_name: String,
+    pub sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub page_count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ProvenancePage>>")]
+    pub pages: Vec<ProvenancePage>,
+}
+
+impl ProvenanceScan {
+    pub fn of(scan: &crate::SourceFile) -> Self {
+        Self {
+            file_name: scan.file_name.clone(),
+            sha256: scan.sha256.clone(),
+            page_count: scan.page_count,
+            pages: ProvenancePage::of(&scan.pages),
+        }
+    }
 }
 
 /// A file a job wrote, as it was written.

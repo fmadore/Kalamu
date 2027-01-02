@@ -211,7 +211,7 @@
 			job = readJob;
 			table = readTable;
 			const src = readJob.sources.find((s) => s.id === sourceId);
-			if (src?.kind === 'text' || src?.kind === 'captions') {
+			if (src?.kind === 'text' || src?.kind === 'captions' || src?.kind === 'ocr_xml') {
 				text = await api.sourceText(jobId, sourceId).catch(() => null);
 			}
 			const firstSetup = orderedSetups(readTable.setups, leadSetupId)[0];

@@ -6,6 +6,7 @@ import type { ProvenanceCited } from "./ProvenanceCited";
 import type { ProvenanceDocument } from "./ProvenanceDocument";
 import type { ProvenanceFile } from "./ProvenanceFile";
 import type { ProvenanceImported } from "./ProvenanceImported";
+import type { ProvenanceImportedOcr } from "./ProvenanceImportedOcr";
 import type { ProvenanceListed } from "./ProvenanceListed";
 import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
@@ -55,7 +56,12 @@ engine: string,
 /**
  * The transcript was imported from a subtitle file (#674): how the file was read.
  */
-imported?: ProvenanceImported, provider?: ProviderId, 
+imported?: ProvenanceImported, 
+/**
+ * The placed extraction was imported from PAGE XML or ALTO XML (#699): how it was read,
+ * its creator/tool metadata and any paired scan.
+ */
+imported_ocr?: ProvenanceImportedOcr, provider?: ProviderId, 
 /**
  * For a server of the researcher's own, its name and address as they stand when these
  * files are written; [`Provenance::read_on`] gives them as they stood when each piece

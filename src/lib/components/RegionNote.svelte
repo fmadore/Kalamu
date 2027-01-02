@@ -233,6 +233,7 @@
 				<div class="said" role="status">
 					<p class="words own-direction">{onOneLine(r.text)}</p>
 					<p class="status">{status}</p>
+					{#if r.origin === 'imported'}<p class="status">{m.ocrXml.regionImported}</p>{/if}
 					{#if r.origin === 'estimated'}<p class="status">{m.review.regionEstimated}</p>{/if}
 					{#if adjusted}<p class="status">{e.adjusted}</p>{/if}
 				</div>

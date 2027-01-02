@@ -28,11 +28,23 @@
 	} = $props();
 	const m = messages();
 
-	/** The kinds of subtitle files an imported job came from. */
+	/** The original format(s) an imported job came from (SRT/WebVTT or PAGE/ALTO XML). */
 	const formats = $derived([
 		...new Set(
-			job.sources.flatMap(({ imported }) =>
-				imported ? [m.transcripts.formats[imported.captions.format]] : []
+			job.sources.flatMap(({ imported, imported_ocr }) =>
+				imported
+					? [m.transcripts.formats[imported.captions.format]]
+					: imported_ocr
+						? [m.ocrXml.formats[imported_ocr.format]]
+						: []
+			)
+		)
+	]);
+	/** Tools / creators recorded inside imported PAGE/ALTO XML metadata, if any. */
+	const creators = $derived([
+		...new Set(
+			job.sources.flatMap(({ imported_ocr }) =>
+				imported_ocr?.creator ? [imported_ocr.creator] : []
 			)
 		)
 	]);
@@ -49,9 +61,15 @@
 	</div>
 	{#if summary.imported}
 		<div>
-			<dt>{m.transcripts.format}</dt>
+			<dt>{job.task === 'text_extraction' ? m.ocrXml.format : m.transcripts.format}</dt>
 			<dd>{listNames(formats)}</dd>
 		</div>
+		{#if creators.length > 0}
+			<div>
+				<dt>{m.ocrXml.madeBy}</dt>
+				<dd>{listNames(creators)}</dd>
+			</div>
+		{/if}
 	{:else}
 		<div>
 			<dt>{m.jobs.pieces}</dt>

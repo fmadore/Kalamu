@@ -11,6 +11,7 @@ import type { PieceCorrected } from './bindings/PieceCorrected.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { Setup } from './bindings/Setup.js';
+import type { Task } from './bindings/Task.js';
 import { describeError } from './errors.js';
 import { localisePrompt, messages } from './i18n/index.js';
 import { shownLabel } from './importedWords.js';
@@ -24,10 +25,10 @@ import { placeAfter, readingIn, replace, type Place, type Replaced } from './wit
 /** A set-up as the reviews show it: its prompts' fields (a table of contents' combining step's
  * too) in the interface language where they are a default's own, and an imported transcript's
  * label. Only for the screen. */
-export function shownSetup(setup: Setup): Setup {
+export function shownSetup(setup: Setup, task?: Task): Setup {
 	return {
 		...setup,
-		label: shownLabel(setup.label, messages()),
+		label: shownLabel(setup.label, messages(), task),
 		prompt: localisePrompt(setup.prompt),
 		...(setup.merge
 			? { merge: { ...setup.merge, prompt: localisePrompt(setup.merge.prompt) } }
@@ -126,9 +127,15 @@ export class Review {
 	readonly source = $derived(this.job?.sources.find((s) => s.id === this.sourceId));
 	/** The set-ups, a default prompt's fields shown in the interface language (`localiseFields`),
 	 * the one the review was opened for first: it is the one shown, corrected and marked. */
-	readonly setups = $derived.by(() => leading(this.job?.setups ?? [], this.#lead).map(shownSetup));
-	/** A scan or images, shown page by page. */
-	readonly paged = $derived(this.source?.kind === 'pdf' || this.source?.kind === 'image');
+	readonly setups = $derived.by(() =>
+		leading(this.job?.setups ?? [], this.#lead).map((s) => shownSetup(s, this.job?.task))
+	);
+	/** A scan, images, or an imported XML extraction paired with a scan, shown page by page. */
+	readonly paged = $derived(
+		this.source?.kind === 'pdf' ||
+			this.source?.kind === 'image' ||
+			(this.source?.kind === 'ocr_xml' && this.source?.imported_ocr?.scan != null)
+	);
 	readonly #scored: boolean;
 	#page = -1;
 	/** This document's corrections, as an Undo that puts them back whole names them. */
@@ -167,7 +174,13 @@ export class Review {
 		}
 	}
 
-	/** Reads the pieces again, and the error rates they give. */
+	/** Reloads the job and clears cached previews for this source after pairing or unpairing a scan. */
+	async reloadScan(): Promise<void> {
+		pages.forgetSource(this.jobId, this.sourceId);
+		this.preview = null;
+		this.job = await api.getJob(this.jobId);
+		if (this.#page >= 0) this.showPage(this.#page);
+	}
 	async refresh() {
 		this.#rescoring.cancel();
 		this.views = await api.sourcePieces(this.jobId, this.sourceId);
@@ -271,10 +284,12 @@ export class Review {
 	}
 
 	/** Says that a correction was kept and what follows: the result files, but for an imported
-	 * transcript, which has none. */
+	 * transcript or XML extraction, which has none. */
 	#sayKept(): void {
 		const m = messages();
-		toast(this.source?.imported ? m.transcripts.saved : m.review.saved);
+		toast(
+			this.source?.imported || this.source?.imported_ocr ? m.transcripts.saved : m.review.saved
+		);
 	}
 
 	/** Takes reading `text` into a piece's text as a correction, at place `e` of the text `view`

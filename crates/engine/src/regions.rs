@@ -115,9 +115,21 @@ impl Engine {
         } else {
             None
         };
+        let origin = if result.provider.as_str().is_empty() {
+            kalamu_core::regions::RegionOrigin::Imported
+        } else {
+            kalamu_core::regions::RegionOrigin::Provider
+        };
         Ok(PageRegions {
             result: revision,
-            ..PageRegions::of(&result.output.regions, &model, &shown, corrected, aspect)
+            ..PageRegions::of_origin(
+                &result.output.regions,
+                &model,
+                &shown,
+                corrected,
+                aspect,
+                origin,
+            )
         })
     }
 
@@ -130,6 +142,16 @@ impl Engine {
         let PieceRef::Page { number, half } = *piece else {
             return None;
         };
+        if let Some(imported) = source.imported_ocr.as_deref() {
+            if let Some(scan) = imported.scan.as_deref()
+                && let Some(aspect) = self.page_aspect(scan, piece)
+            {
+                return Some(aspect);
+            }
+            let page = imported.pages.iter().find(|p| p.number == number)?;
+            return (page.width > 0 && page.height > 0)
+                .then_some(page.height as f32 / page.width as f32);
+        }
         let sizes = self.read_sizes(source, number)?;
         let (width, height) = match (half, sizes.as_slice()) {
             (None, [page]) => *page,

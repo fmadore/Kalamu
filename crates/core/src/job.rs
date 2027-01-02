@@ -464,11 +464,11 @@ impl Job {
         !self.sources.is_empty() && self.sources.iter().all(|s| s.kind == InputKind::YouTube)
     }
 
-    /// Whether it holds a transcript imported from a subtitle file (#674) rather than what a
-    /// model read: it is finished as it is made, and nothing of it is ever sent to be read
-    /// again.
+    /// Whether it holds an imported transcript (#674) or placed PAGE/ALTO XML extraction (#699)
+    /// rather than what a model read: it is finished as it is made, and nothing of it is ever
+    /// sent to be read again.
     pub fn is_imported(&self) -> bool {
-        self.sources.iter().any(|s| s.kind == InputKind::Captions)
+        self.sources.iter().any(|s| s.kind.is_imported())
     }
 
     /// Whether every one of its set-ups reads the works a publication cites (#664).

@@ -38,6 +38,7 @@ mod handed;
 mod held;
 mod identity;
 mod imported;
+mod imported_ocr;
 mod in_flight;
 mod kept;
 mod later;
@@ -124,6 +125,9 @@ pub use given::Given;
 pub use handed::{ModelMissing, ResultText, prepared_as};
 pub use imported::{
     CaptionsFile, CaptionsFound, CaptionsImport, CaptionsLook, PairedRecording, RecordingLook,
+};
+pub use imported_ocr::{
+    OcrXmlDocumentImport, OcrXmlFound, OcrXmlImport, OcrXmlLook, PairedScan, ScanLook,
 };
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};

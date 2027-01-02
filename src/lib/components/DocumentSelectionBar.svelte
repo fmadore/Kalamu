@@ -18,7 +18,14 @@
 	import type { Action } from '#lib/action.svelte.js';
 	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { isTranscript, selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
+	import {
+		isImportedDocument,
+		isOcrXml,
+		isTranscript,
+		selectionPaths,
+		tagsOf,
+		taskFor
+	} from '#lib/projects.js';
 	import { forgetDocuments, go } from '#lib/nav.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ask } from '#lib/dialogs.js';
@@ -57,8 +64,16 @@
 
 	const chosenTags = $derived(tagsOf(chosen));
 	const paths = $derived(selectionPaths(chosen));
-	/** Why a selection of imported transcripts alone gives a job no file. */
-	const noFiles = $derived(chosen.every(isTranscript) ? m.transcripts.useItsText : undefined);
+	/** Why a selection of imported transcripts or XML extractions alone gives a job no file. */
+	const noFiles = $derived(
+		chosen.every(isTranscript)
+			? m.transcripts.useItsText
+			: chosen.every(isOcrXml)
+				? m.ocrXml.useItsText
+				: chosen.every(isImportedDocument)
+					? m.ocrXml.useItsText
+					: undefined
+	);
 	const ids = () => chosen.map((r) => r.document.id);
 	const project = $derived({ id: projectId, name: projectName, collectionId });
 

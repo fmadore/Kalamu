@@ -410,20 +410,41 @@ pub(crate) fn set_recording(
     source: SourceId,
     recording: Option<&SourceFile>,
 ) -> Result<(), StoreError> {
-    let mut conn = store.conn();
-    let tx = conn.transaction().map_err(db)?;
-    let pair = |source: &mut SourceFile| {
-        let imported = source.imported.as_mut()?;
+    update_paired(store, id, source, |s| {
+        let imported = s.imported.as_mut()?;
         imported.recording = recording.cloned().map(Box::new);
         Some(())
-    };
+    })
+}
+
+pub(crate) fn set_scan(
+    store: &SqliteStore,
+    id: JobId,
+    source: SourceId,
+    scan: Option<&SourceFile>,
+) -> Result<(), StoreError> {
+    update_paired(store, id, source, |s| {
+        let imported = s.imported_ocr.as_mut()?;
+        imported.scan = scan.cloned().map(Box::new);
+        Some(())
+    })
+}
+
+fn update_paired(
+    store: &SqliteStore,
+    id: JobId,
+    source: SourceId,
+    pair: impl Fn(&mut SourceFile) -> Option<()>,
+) -> Result<(), StoreError> {
+    let mut conn = store.conn();
+    let tx = conn.transaction().map_err(db)?;
     let mut paired = None;
     change_job_on(&tx, id, |job| {
         paired = job
             .sources
             .iter_mut()
             .find(|s| s.id == source)
-            .and_then(pair);
+            .and_then(&pair);
     })?;
     paired.ok_or(StoreError::NotFound)?;
     // The documents tied to that file hold it too: what a project file carries, and what is

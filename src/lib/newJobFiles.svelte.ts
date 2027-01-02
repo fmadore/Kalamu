@@ -25,6 +25,7 @@ import { JobPages, withPagesOffered } from './newJobPages.svelte.js';
 import { JobPhotos } from './newJobPhotos.svelte.js';
 import { JobSides, pagedSources, saySideways } from './newJobSides.svelte.js';
 import { app } from './state.svelte.js';
+import { OcrXmlFiles } from './ocrXml.svelte.js';
 import { Subtitles } from './subtitles.svelte.js';
 import { api } from './tauri.js';
 import { splitLinks } from './youtube.js';
@@ -59,6 +60,8 @@ export class JobFiles {
 	setAside = $state<SetAside | null>(null);
 	/** The subtitle files among them, which no task reads: transcripts to import (#674). */
 	readonly subtitles = new Subtitles();
+	/** PAGE/ALTO XML files among them, which no task reads: placed extractions to import (#699). */
+	readonly ocrXml = new OcrXmlFiles();
 	/** Several images: each a document of its own, or the pages of one document (#52). */
 	grouping = $state<Grouping>('separate');
 	/** The document the engine made of the images, in the order the researcher left. */
@@ -129,6 +132,7 @@ export class JobFiles {
 		this.byHand = kept?.byHand ?? false;
 		this.setAside = kept?.setAside ?? null;
 		this.subtitles.aside = kept?.subtitles ?? [];
+		this.ocrXml.aside = kept?.ocrXml ?? [];
 		this.typedLinks = kept?.typedLinks ?? '';
 		for (const addition of kept?.adding ?? []) void this.#take(addition);
 
@@ -246,6 +250,7 @@ export class JobFiles {
 		this.#side.error(null);
 		this.setAside = null;
 		this.subtitles.aside = [];
+		this.ocrXml.aside = [];
 		const expanded = api.expandPaths(paths, this.#side.task());
 		await this.#take({ paths, expanded, inspected: null });
 	}
@@ -280,7 +285,8 @@ export class JobFiles {
 	async #takeFiles(addition: Extract<Addition, { paths: string[] }>): Promise<InspectedFile[]> {
 		const expanded = await addition.expanded;
 		this.subtitles.take(addition.paths, expanded);
-		if (this.subtitles.importing) return [];
+		this.ocrXml.take(addition.paths, expanded);
+		if (this.subtitles.importing || this.ocrXml.importing) return [];
 		// Videos are added by their link: recordings and videos dropped here are offered to
 		// Transcribe audio, which reads them.
 		if (this.#side.mode() === 'youtube') {

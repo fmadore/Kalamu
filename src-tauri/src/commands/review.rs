@@ -222,16 +222,25 @@ async fn page_of(
 ) -> CmdResult<kalamu_core::PreparedInput> {
     let engine = state.engine.clone();
     // The job read and its file looked for, off the window's thread.
-    let (job, source) = off_thread(move || {
+    let (job, source, piece_override) = off_thread(move || {
         let job = engine.job(job_id)?;
-        let source = job
+        let original = job
             .source(source_id)
             .cloned()
             .ok_or_else(|| AppError::new(id::JOB_NOT_FOUND, source_id))?;
+        let piece_override = if original.imported_ocr.is_some() {
+            Some(kalamu_core::PieceRef::Page {
+                number: index + 1,
+                half: None,
+            })
+        } else {
+            None
+        };
+        let source = original.scan().cloned().unwrap_or(original);
         if let Some(file) = missing(source.file_of(&kalamu_core::PieceRef::Whole)) {
             return Err(AppError::new(id::FILE_MISSING, file));
         }
-        Ok((job, source))
+        Ok((job, source, piece_override))
     })
     .await?;
     let cached = crate::lock(&state.preview)
@@ -250,15 +259,20 @@ async fn page_of(
         }
     };
     off_thread(move || {
-        let pieces = opened.pieces(
-            source.split_spreads,
-            job.settings.pages_read(&source),
-            kalamu_media::DEFAULT_PIECE_MS,
-        );
-        let piece = pieces
-            .get(index as usize)
-            .cloned()
-            .ok_or_else(|| media_read(format!("no piece {index}")))?;
+        let piece = match piece_override {
+            Some(p) => p,
+            None => {
+                let pieces = opened.pieces(
+                    source.split_spreads,
+                    job.settings.pages_read(&source),
+                    kalamu_media::DEFAULT_PIECE_MS,
+                );
+                pieces
+                    .get(index as usize)
+                    .cloned()
+                    .ok_or_else(|| media_read(format!("no piece {index}")))?
+            }
+        };
         if let Some(file) = missing(source.file_of(&piece)) {
             return Err(AppError::new(id::FILE_MISSING, file));
         }

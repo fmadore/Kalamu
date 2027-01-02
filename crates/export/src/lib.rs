@@ -31,7 +31,7 @@ mod timeline;
 pub mod units;
 mod word;
 
-use kalamu_core::provenance::ProvenanceImported;
+use kalamu_core::provenance::{ProvenanceImported, ProvenanceImportedOcr};
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
 pub use qdpx::qdpx;
@@ -102,15 +102,18 @@ pub(crate) fn part_text(doc: &ExportDocument, index: usize) -> String {
 /// How the text came to be, as a file written for a person says it under its title: what read
 /// it, with which model and prompt, or the file it was imported from.
 pub(crate) fn made(doc: &ExportDocument) -> String {
-    match &doc.provenance.imported {
-        Some(imported) => imported_from(imported),
-        None => format!(
-            "{} · {} · prompt: {}",
-            doc.provenance.read_by(),
-            doc.setup.model,
-            doc.setup.prompt.preset_name
-        ),
+    if let Some(imported) = &doc.provenance.imported {
+        return imported_from(imported);
     }
+    if let Some(imported) = &doc.provenance.imported_ocr {
+        return imported_ocr_from(imported);
+    }
+    format!(
+        "{} · {} · prompt: {}",
+        doc.provenance.read_by(),
+        doc.setup.model,
+        doc.setup.prompt.preset_name
+    )
 }
 
 fn imported_from(imported: &ProvenanceImported) -> String {
@@ -120,6 +123,17 @@ fn imported_from(imported: &ProvenanceImported) -> String {
     );
     if let Some(recording) = &imported.recording {
         out.push_str(&format!(" · recording: {}", recording.file_name));
+    }
+    out
+}
+
+pub(crate) fn imported_ocr_from(imported: &ProvenanceImportedOcr) -> String {
+    let mut out = format!("imported from {}", imported.format.name());
+    if let Some(creator) = &imported.creator {
+        out.push_str(&format!(" ({creator})"));
+    }
+    if let Some(scan) = &imported.scan {
+        out.push_str(&format!(" · scan: {}", scan.file_name));
     }
     out
 }

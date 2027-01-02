@@ -122,7 +122,8 @@ const TASKS: Record<Shown, true> = {
 	text_correction: true,
 	translation: true,
 	quick_decision: true,
-	imported: true
+	imported: true,
+	imported_ocr: true
 };
 const STATES: Record<JobStatus, true> = {
 	pending: true,

@@ -53,6 +53,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as: None,
     }
 }
@@ -111,6 +112,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         },
         documents: vec![],
         imported: None,
+        imported_ocr: None,
         engine: "cloud".into(),
         provider: setup.provider.clone(),
         server: None,
@@ -1408,4 +1410,34 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
         &units::xlsx(&rows, &fields).unwrap_or_default(),
     );
     check("units.json", &units::json(&rows).unwrap_or_default());
+}
+
+#[test]
+fn golden_alto_and_page_xml_files_parse_cleanly_through_ocr_xml_importer() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("golden");
+    let mut checked = 0usize;
+    for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("read golden dir: {e}")) {
+        let path = entry.unwrap_or_else(|e| panic!("{e}")).path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !name.ends_with(".alto.xml") && !name.ends_with(".page.xml") {
+            continue;
+        }
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {name}: {e}"));
+        let parsed = kalamu_core::ocr_xml::read(&bytes)
+            .unwrap_or_else(|e| panic!("golden {name} failed to parse: {e}"));
+        assert!(
+            !parsed.pages.is_empty(),
+            "golden {name} should yield at least one page"
+        );
+        if name == "pages-labelled.p0001.page.xml" {
+            assert_eq!(parsed.pages[0].label.as_deref(), Some("f. 12v"));
+        }
+        checked += 1;
+    }
+    assert!(
+        checked >= 10,
+        "expected golden ALTO/PAGE XML files, checked {checked}"
+    );
 }

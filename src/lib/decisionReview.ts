@@ -31,7 +31,7 @@ export function orderedSetups(
 
 /** How `ReviewFrame` displays a source of this kind. */
 export function sourceKindOf(kind: InputKind | undefined): 'scan' | 'text' | 'player' {
-	if (kind === 'text' || kind === 'captions') return 'text';
+	if (kind === 'text' || kind === 'captions' || kind === 'ocr_xml') return 'text';
 	if (kind === 'audio' || kind === 'video' || kind === 'youtube') return 'player';
 	return 'scan';
 }

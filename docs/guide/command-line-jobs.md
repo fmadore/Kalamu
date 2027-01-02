@@ -98,7 +98,7 @@ kalamu-cli projects add press --files-from new-articles.txt
   So may any other text or JSON file you give a command.
 - A job made without a pipeline is named after the list.
 
-`projects add`, `runs start`, `transcripts check` and `transcripts import` take `--files-from` too.
+`projects add`, `runs start`, `transcripts check`, `transcripts import`, `ocr check` and `ocr import` take `--files-from` too.
 [`decide --list`](#keeping-and-setting-aside-at-a-threshold-decide) writes such a list of the files
 a quick decision keeps.
 
@@ -733,6 +733,33 @@ kalamu-cli run --text-of e7bcdde3 --pipeline "Interview into English"
   they are instead, and `--no-speakers` leaves every name among the words.
 - `pair <JOB> <RECORDING>` gives a transcript its recording later, and `pair <JOB> --none` takes it away.
   `--source <FILE>` says for which file, when the job has several.
+
+## PAGE and ALTO XML extractions (`ocr`) {#ocr}
+
+`ocr` [imports PAGE XML and ALTO XML extractions](extract-text.md#import-page-alto-xml) offline,
+with optional scan or PDF pairing. No model is asked and nothing is sent.
+
+```bash
+kalamu-cli ocr check folio-01.page.xml folio-02.page.xml
+kalamu-cli ocr import folio-01.page.xml folio-02.page.xml --name "Folio 1" --scan folio.pdf --project "Archive"
+kalamu-cli ocr import issue.alto.xml --scans-beside
+kalamu-cli ocr pair 3f2a91c0 folio.pdf
+kalamu-cli export 3f2a91c0 alto --to out/
+```
+
+- `check <FILE>…` inspects each XML file without storing anything: format and schema version,
+  page/region/line/word counts, creator metadata, reading order and script direction, first and
+  last lines, format-loss notes, and any scan/PDF found beside it (with page-count or proportion
+  warnings). Malformed XML names the element and line (exit `6`).
+- `import <FILE>…` makes one finished placed-extraction job (all or none). Multiple single-page XML
+  files combine into one ordered document by default (pass `--document-name <NAME>` to name it, or
+  `--separate` to keep each file as its own document). `--name <NAME>` names the job, `--language
+  <CODE>` notes languages, and `--project <PROJECT>` / `--collection <COLLECTION>` adds it to a
+  project.
+- `--scan <FILE>` (repeatable for page images) pairs a PDF or scans with the imported document, and
+  `--scans-beside` pairs each document with matching scan(s) found beside the XML.
+- `pair <JOB> <SCAN>…` pairs a scan, PDF or ordered page images later, and `pair <JOB> --none`
+  removes the pairing (`--source <FILE>` picks one document when the job has several).
 
 ## Analysing an interview (`interview`)
 

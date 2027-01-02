@@ -50,6 +50,7 @@
 	import RotateCcwSquare from '@lucide/svelte/icons/rotate-ccw-square';
 	import RotateCwSquare from '@lucide/svelte/icons/rotate-cw-square';
 	import Scale from '@lucide/svelte/icons/scale';
+	import ScanText from '@lucide/svelte/icons/scan-text';
 	import ScrollText from '@lucide/svelte/icons/scroll-text';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -126,6 +127,7 @@
 		translation: Languages,
 		quick_decision: ListChecks,
 		imported: Captions,
+		imported_ocr: ScanText,
 		workflow: WorkflowIcon,
 		'zoom-in': ZoomIn,
 		'zoom-out': ZoomOut

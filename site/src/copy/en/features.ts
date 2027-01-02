@@ -47,6 +47,11 @@ const parts: FeaturePart[] = [
 				guide('transcribe', 'import-a-transcript-you-already-have')
 			],
 			[
+				'PAGE XML and ALTO XML extractions',
+				'Existing OCR or HTR from eScriptorium, Transkribus or digital libraries, imported offline with their regions and reading order. Pair scans or a PDF now or later for overlays and searchable PDFs.',
+				guide('extract-text', 'import-page-alto-xml')
+			],
+			[
 				'Photographs to put right',
 				'Turn a page, crop what lies around it, or cut an open book in two, for one photograph or the whole folder.',
 				guide('prepare-files', 'turning-or-cropping-a-photo')

@@ -510,6 +510,14 @@ fn kept_source(
             .or_else(|| kept.holding(&source.sha256))
             .or_else(|| source.pages.iter().find_map(|p| kept.holding(&p.sha256)))
             .or_else(|| kept.holding(&source.recording()?.sha256))
+            .or_else(|| kept.holding(&source.scan()?.sha256))
+            .or_else(|| {
+                source
+                    .scan()?
+                    .pages
+                    .iter()
+                    .find_map(|p| kept.holding(&p.sha256))
+            })
             .or_else(|| kept.holding(source.origin_sha256.as_deref()?))
         {
             return Ok(Some(found.clone()));

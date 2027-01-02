@@ -19,6 +19,7 @@ mod fitted;
 mod image_source;
 mod look_for;
 mod new_files;
+pub mod ocr_xml;
 mod open_document;
 mod open_source;
 mod page_set;
@@ -115,6 +116,9 @@ pub enum MediaError {
     /// A subtitle file that cannot be read, and where.
     #[error(transparent)]
     Captions(#[from] kalamu_core::CaptionsRefused),
+    /// A PAGE or ALTO XML file that cannot be read, naming the element and line.
+    #[error(transparent)]
+    OcrXml(#[from] kalamu_core::OcrXmlRefused),
 }
 
 /// How the text of a file is read ([`kalamu_core::text_reading`]); `None` for a file of a kind
@@ -131,7 +135,8 @@ pub fn text_reading(kind: InputKind, path: &Path) -> Option<TextReading> {
         | InputKind::Audio
         | InputKind::Video
         | InputKind::YouTube
-        | InputKind::Captions => None,
+        | InputKind::Captions
+        | InputKind::OcrXml => None,
     }
 }
 

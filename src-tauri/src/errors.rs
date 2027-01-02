@@ -120,12 +120,25 @@ impl From<EngineError> for AppError {
                 });
                 Self::with(e.code(), at.chain([("file", file.clone())]))
             }
+            EngineError::OcrXml {
+                ref file,
+                ref refused,
+            } => {
+                let mut err = Self::with(
+                    e.code(),
+                    [("file", file.clone()), ("line", refused.line.to_string())]
+                        .into_iter()
+                        .chain(refused.element.clone().map(|el| ("element", el))),
+                );
+                err.detail = Some(refused.message.clone());
+                err
+            }
             EngineError::Imported(ref name)
             | EngineError::NotImported(ref name)
+            | EngineError::NotImportedOcr(ref name)
             | EngineError::NoRecording(ref name)
-            | EngineError::NotARecording(ref name) => {
-                Self::with(e.code(), [("name", name.clone())])
-            }
+            | EngineError::NotARecording(ref name)
+            | EngineError::NotAScan(ref name) => Self::with(e.code(), [("name", name.clone())]),
             // A project kept on this computer: the interface words it, naming both.
             EngineError::KeptHere {
                 project,

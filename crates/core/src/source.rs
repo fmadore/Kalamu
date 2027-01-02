@@ -21,13 +21,16 @@ pub enum InputKind {
     /// A subtitle file (SRT, WebVTT): a transcript made elsewhere, imported as it stands
     /// ([`crate::captions`]). No model reads it, so no task takes one.
     Captions,
+    /// A PAGE XML or ALTO XML file: a placed extraction made elsewhere, imported as it stands
+    /// ([`crate::ocr_xml`]). No model reads it, so no task takes one.
+    OcrXml,
 }
 
 impl InputKind {
     /// The file extensions of each kind of file, lowercase: the one table [`Self::from_path`]
     /// reads, and the one the interface's file pickers are given (`coreLists.json`), so a file
     /// is offered exactly when it is read. A YouTube video has no file, so none.
-    pub const EXTENSIONS: [(InputKind, &'static [&'static str]); 6] = [
+    pub const EXTENSIONS: [(InputKind, &'static [&'static str]); 7] = [
         (Self::Pdf, &["pdf"]),
         (
             Self::Image,
@@ -51,6 +54,7 @@ impl InputKind {
         // What `kalamu-media`'s text source opens: a spreadsheet (`.xlsx`) is not read.
         (Self::Text, &["txt", "md", "docx", "odt", "csv"]),
         (Self::Captions, &["srt", "vtt"]),
+        (Self::OcrXml, &["xml"]),
     ];
 
     /// The extensions of files of this kind.
@@ -64,7 +68,7 @@ impl InputKind {
     /// Whether files of this kind are imported as they stand rather than read by a task: what a
     /// job is offered, or a project, leaves them to the import.
     pub fn is_imported(self) -> bool {
-        self == Self::Captions
+        matches!(self, Self::Captions | Self::OcrXml)
     }
 
     pub fn from_path(path: &Path) -> Option<Self> {
@@ -170,6 +174,11 @@ pub struct SourceFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub imported: Option<Box<crate::ImportedTranscript>>,
+    /// For PAGE XML or ALTO XML imported as a placed extraction (#699), how it was read and the
+    /// scan or PDF paired with it. `None` for every other source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub imported_ocr: Option<Box<crate::ImportedOcr>>,
 }
 
 impl SourceFile {
@@ -193,6 +202,12 @@ impl SourceFile {
     /// plays. Never sent, and no part of what the transcript is.
     pub fn recording(&self) -> Option<&SourceFile> {
         self.imported.as_ref()?.recording.as_deref()
+    }
+
+    /// The scan, PDF or ordered image document paired with an imported PAGE/ALTO XML extraction
+    /// (#699). Kept local during import; never sent unless a later job asks for vision input.
+    pub fn scan(&self) -> Option<&SourceFile> {
+        self.imported_ocr.as_ref()?.scan.as_deref()
     }
 
     /// Of `read` pages of this source (all of them, a sample's first ones, a spread's halves),

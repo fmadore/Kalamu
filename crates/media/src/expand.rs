@@ -30,6 +30,11 @@ pub struct Expanded {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub captions: Vec<String>,
+    /// PAGE XML or ALTO XML files among them and inside the folders, in order: placed
+    /// extractions to import, whatever the task.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub ocr_xml: Vec<String>,
 }
 
 /// A file or folder that gave the task nothing to read.
@@ -49,11 +54,12 @@ pub struct Refused {
 struct Met {
     read: Vec<PathBuf>,
     captions: Vec<PathBuf>,
+    ocr_xml: Vec<PathBuf>,
 }
 
 impl Met {
     fn count(&self) -> usize {
-        self.read.len() + self.captions.len()
+        self.read.len() + self.captions.len() + self.ocr_xml.len()
     }
 }
 
@@ -92,6 +98,7 @@ pub fn expand(paths: Vec<String>, task: Option<Task>) -> Expanded {
         paths: once(met.read),
         refused,
         captions: once(met.captions),
+        ocr_xml: once(met.ocr_xml),
     }
 }
 
@@ -112,8 +119,10 @@ fn walk(path: &Path, task: Option<Task>, met: &mut Met, depth: usize) {
             walk(&child, task, met, depth + 1);
         }
     } else if let Some(kind) = InputKind::from_path(path) {
-        if kind.is_imported() {
+        if kind == InputKind::Captions {
             met.captions.push(path.to_path_buf());
+        } else if kind == InputKind::OcrXml {
+            met.ocr_xml.push(path.to_path_buf());
         } else if task.is_none_or(|t| t.reads_source(kind)) {
             met.read.push(path.to_path_buf());
         }

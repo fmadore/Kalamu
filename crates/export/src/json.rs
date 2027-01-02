@@ -80,8 +80,8 @@ impl Exporter for JsonExporter {
                 part
             })
             .collect();
-        // No model read an imported transcript.
-        let by_model = doc.provenance.imported.is_none();
+        // No model read an imported transcript or placed XML extraction.
+        let by_model = doc.provenance.imported.is_none() && doc.provenance.imported_ocr.is_none();
         let mut value = json!({
             "schema": SCHEMA,
             "schema_version": SCHEMA_VERSION,

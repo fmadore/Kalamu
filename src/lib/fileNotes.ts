@@ -5,6 +5,7 @@ import type { InputWarning } from './bindings/InputWarning.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { RecordingLook } from './bindings/RecordingLook.js';
 import type { RecordingPieces } from './bindings/RecordingPieces.js';
+import type { ScanDoubt } from './bindings/ScanDoubt.js';
 import type { Messages } from './i18n/index.js';
 import { clock } from './pieces.js';
 
@@ -67,6 +68,25 @@ export function doubtText(recording: RecordingLook, m: Messages): string | null 
 	const words = m.transcripts.doubts;
 	if (doubt.kind === 'unmeasured') return words.unmeasured;
 	return words[doubt.kind](clock(doubt.recording_ms), clock(doubt.subtitles_ms));
+}
+
+/** Why a scan or PDF may not line up with an imported PAGE/ALTO XML extraction (#699), in words. */
+export function scanDoubtText(doubt: ScanDoubt, m: Messages): string {
+	const words = m.ocrXml.doubts;
+	switch (doubt.kind) {
+		case 'page_count':
+			return words.page_count(doubt.xml_pages, doubt.scan_pages);
+		case 'dimensions':
+			return words.dimensions(
+				doubt.page,
+				doubt.xml_width,
+				doubt.xml_height,
+				doubt.scan_width,
+				doubt.scan_height
+			);
+		case 'unmeasured':
+			return words.unmeasured;
+	}
 }
 
 /** The estimate's counts by the recording each is of, for a list to find its own at once. */

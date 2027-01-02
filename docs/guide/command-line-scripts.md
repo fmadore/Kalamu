@@ -171,6 +171,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `references` | `bibliography`, `cited_reference`, `cited_reference_gone`, `bibliographies`, `references_written` |
 | `translation` | `translation_page`, `translation_checks`, `translation_checked`, `written` |
 | `transcripts` | `subtitles`, `not_read`, `imported`, `transcript`, `tied`, `titled`, `paired` |
+| `ocr` | `ocr_xml`, `not_read`, `imported`, `tied`, `titled`, `paired` |
 | `models` | `model`, `catalog` |
 | `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
 | `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
@@ -215,7 +216,7 @@ The exit code tells a script how the command ended:
 | `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. A `watch` waits until it can be used. |
 | `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
-| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`, `transcripts check`). |
+| `6` | The job ended unfinished: some pieces failed, or it was cancelled; or some files could not be read (`run --only-new`, `projects add` on a folder, `projects new-files add`, `transcripts check`, `ocr check`). |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). A `watch` ends so at its ceiling, or when a job is paused. |
 | `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
 | `9` | Kalamu waits for you: a workflow run, whose step you check before `runs approve`; or a selection that changed since the code given to `projects continue --approve`, shown again with its new code. |

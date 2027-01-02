@@ -33,5 +33,5 @@ pub use run::{RunArgs, TextOf, UnitsOf, run};
 pub use run::{RunAsked, run_with};
 pub(crate) use sources::{
     all_there, frozen, frozen_units, inspect, inspect_new, lost_its_name, say_not_read,
-    say_subtitles, say_warning,
+    say_ocr_xml, say_subtitles, say_warning,
 };

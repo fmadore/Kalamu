@@ -52,13 +52,29 @@ impl SourceFile {
         let PieceRef::Page { number, half } = piece else {
             return None;
         };
-        let (page, frame) = self.page_file(*number)?;
-        let label = page.own_label()?;
-        let mut out = if page.frames > 1 {
-            format!("{label} ({frame})")
-        } else {
-            label.to_string()
-        };
+        if let Some((page, frame)) = self.page_file(*number)
+            && let Some(label) = page.own_label()
+        {
+            let mut out = if page.frames > 1 {
+                format!("{label} ({frame})")
+            } else {
+                label.to_string()
+            };
+            match half {
+                Some(crate::PageHalf::Left) => out.push_str(" (left)"),
+                Some(crate::PageHalf::Right) => out.push_str(" (right)"),
+                None => {}
+            }
+            return Some(out);
+        }
+        let label = self
+            .imported_ocr
+            .as_deref()
+            .and_then(|ocr| ocr.pages.iter().find(|p| p.number == *number))
+            .and_then(|p| p.label.as_deref())
+            .map(str::trim)
+            .filter(|l| !l.is_empty())?;
+        let mut out = label.to_string();
         match half {
             Some(crate::PageHalf::Left) => out.push_str(" (left)"),
             Some(crate::PageHalf::Right) => out.push_str(" (right)"),
@@ -70,6 +86,11 @@ impl SourceFile {
     /// Whether any page of the source has a label of the researcher's.
     pub fn has_page_labels(&self) -> bool {
         self.pages.iter().any(|p| p.own_label().is_some())
+            || self.imported_ocr.as_deref().is_some_and(|ocr| {
+                ocr.pages
+                    .iter()
+                    .any(|p| p.label.as_deref().is_some_and(|l| !l.trim().is_empty()))
+            })
     }
 }
 

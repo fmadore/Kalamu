@@ -50,6 +50,7 @@ pub mod memo;
 pub mod model_load;
 pub mod new_files;
 pub mod numbered;
+pub mod ocr_xml;
 pub mod ordered;
 pub mod originals;
 pub mod page_blocks;
@@ -168,6 +169,10 @@ pub use members::Memberships;
 pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use new_files::{NewCount, NewFile, NewFiles, NewInFolder, NotLookedIn, ReadLike};
+pub use ocr_xml::{
+    ImportedOcr, ImportedOcrPage, OcrXmlCount, OcrXmlDocument, OcrXmlFormat, OcrXmlMatter,
+    OcrXmlNote, OcrXmlPage, OcrXmlPageInfo, OcrXmlPreview, OcrXmlRefused, ScanDoubt,
+};
 pub use ordered::{OwnFile, PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use originals::{DifferentFile, FoundOriginal, MissingOriginal, OriginalsSearch};
 pub use page_ranges::{PageRange, PagesRead};

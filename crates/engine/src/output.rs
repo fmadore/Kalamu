@@ -205,6 +205,9 @@ impl Engine {
     /// extraction keeps its frozen positions (#262). Pages read in blocks have their places
     /// whatever a later trial of their model showed, and pages it read before have none.
     pub(super) fn has_layout(&self, job: &Job, setup_id: SetupId, source: &SourceFile) -> bool {
+        if source.imported_ocr.is_some() {
+            return true;
+        }
         if job.task == Task::TextCorrection {
             return source.derived_from.as_ref().is_some_and(|d| d.placed);
         }

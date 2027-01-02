@@ -47,7 +47,11 @@ fn has_pages(task: Task, source: &SourceFile, by_page: bool, references: bool) -
         InputKind::Text => {
             references || (task.rewrites_text() && !crate::batched::reads_timed_lines(task, source))
         }
-        InputKind::Audio | InputKind::Video | InputKind::YouTube | InputKind::Captions => false,
+        InputKind::Audio
+        | InputKind::Video
+        | InputKind::YouTube
+        | InputKind::Captions
+        | InputKind::OcrXml => false,
     }
 }
 

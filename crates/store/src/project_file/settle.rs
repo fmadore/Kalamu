@@ -188,6 +188,17 @@ impl Settled {
                     if let Some(recording) = source.recording() {
                         settled.file(&recording.path, Some(recording.size_bytes));
                     }
+                    if let Some(scan) = source.scan() {
+                        if scan.is_page_set() {
+                            for page in &scan.pages {
+                                settled.file(&page.path, Some(page.size_bytes));
+                            }
+                            let pages = scan.pages.iter().map(|p| p.path.clone()).collect();
+                            documents.push((scan.path.clone(), pages));
+                        } else if scan.kind != InputKind::YouTube {
+                            settled.file(&scan.path, Some(scan.size_bytes));
+                        }
+                    }
                     if let Some(from) = &source.derived_from
                         && !texts.contains(&from.snapshot_id)
                     {
@@ -315,6 +326,11 @@ impl Settled {
             && let Some(recording) = &mut imported.recording
         {
             self.source(recording);
+        }
+        if let Some(imported_ocr) = &mut source.imported_ocr
+            && let Some(scan) = &mut imported_ocr.scan
+        {
+            self.source(scan);
         }
     }
 
@@ -518,6 +534,12 @@ fn sound(source: &SourceFile) -> Result<(), ProjectFileError> {
             source.file_name
         )));
     }
+    if (source.kind == InputKind::OcrXml) != source.imported_ocr.is_some() {
+        return Err(ProjectFileError::Damaged(format!(
+            "{} was not imported",
+            source.file_name
+        )));
+    }
     if let Some(recording) = source.recording() {
         // A sound or video file of the researcher's, and nothing more.
         let recorded = matches!(recording.kind, InputKind::Audio | InputKind::Video);
@@ -528,6 +550,16 @@ fn sound(source: &SourceFile) -> Result<(), ProjectFileError> {
             )));
         }
         sound(recording)?;
+    }
+    if let Some(scan) = source.scan() {
+        let scanned = matches!(scan.kind, InputKind::Pdf | InputKind::Image);
+        if !scanned || scan.derived_from.is_some() {
+            return Err(ProjectFileError::Damaged(format!(
+                "{} is not a scan or PDF",
+                scan.file_name
+            )));
+        }
+        sound(scan)?;
     }
     Ok(())
 }

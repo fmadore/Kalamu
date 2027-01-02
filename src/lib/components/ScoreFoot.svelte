@@ -73,7 +73,7 @@
 	{:else if ownScore}
 		<span title={m.scores.note}>{ownScore}</span>
 	{:else if setups[0]?.model === ''}
-		{m.transcripts.byNoModel}
+		{task === 'text_extraction' ? m.ocrXml.byNoModel : m.transcripts.byNoModel}
 	{:else}
 		{lead?.model_version ?? setups[0]?.model ?? ''}{pieceCost(lead, m)}
 	{/if}

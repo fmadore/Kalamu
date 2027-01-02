@@ -102,6 +102,8 @@ pub enum Granularity {
 pub enum RegionOrigin {
     /// The engine placed it (Tesseract's lines and words, Mistral OCR's blocks).
     Provider,
+    /// Imported from PAGE XML or ALTO XML (#699).
+    Imported,
     /// Kalamu placed it within a block the engine placed whole, as ALTO estimates lines:
     /// approximate.
     Estimated,
@@ -205,6 +207,26 @@ impl PageRegions {
         corrected: bool,
         page_aspect: Option<f32>,
     ) -> Self {
+        Self::of_origin(
+            regions,
+            model,
+            shown,
+            corrected,
+            page_aspect,
+            RegionOrigin::Provider,
+        )
+    }
+
+    /// Like [`PageRegions::of`], marking engine/imported boxes with `base_origin`
+    /// ([`RegionOrigin::Provider`] or [`RegionOrigin::Imported`]).
+    pub fn of_origin(
+        regions: &[TextRegion],
+        model: &str,
+        shown: &str,
+        corrected: bool,
+        page_aspect: Option<f32>,
+        base_origin: RegionOrigin,
+    ) -> Self {
         // Every region's words, normalised, in reading order; each region keeps the stretch of
         // them it holds.
         let mut tokens: Vec<String> = Vec::new();
@@ -229,7 +251,7 @@ impl PageRegions {
             let origin = if estimated {
                 RegionOrigin::Estimated
             } else {
-                RegionOrigin::Provider
+                base_origin
             };
             for (l, line) in placed.iter().enumerate() {
                 let line_start = tokens.len();
@@ -250,7 +272,7 @@ impl PageRegions {
                 height: region.height,
                 text: region.text.clone(),
                 granularity: Granularity::Block,
-                origin: RegionOrigin::Provider,
+                origin: base_origin,
                 span: None,
                 adjusted_by: None,
             };

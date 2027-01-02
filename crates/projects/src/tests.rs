@@ -84,6 +84,7 @@ impl Fixture {
             origin_path: None,
             chosen_pages: Vec::new(),
             imported: None,
+            imported_ocr: None,
             read_as: None,
         }
     }
@@ -803,6 +804,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as: None,
     };
     let (project, collection) = {

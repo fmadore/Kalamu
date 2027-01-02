@@ -18,6 +18,7 @@
 	import CorrectionEditor from './CorrectionEditor.svelte';
 	import DifferencesBar from './DifferencesBar.svelte';
 	import Icon from './Icon.svelte';
+	import ImportedOcrPane from './ImportedOcrPane.svelte';
 	import ImportedPane from './ImportedPane.svelte';
 	import MarkedText from './MarkedText.svelte';
 	import PageStrip, { type StripItem } from './PageStrip.svelte';
@@ -26,6 +27,7 @@
 	import PiecePager from './PiecePager.svelte';
 	import ReadingsPopover from './ReadingsPopover.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
+	import ScanChoice from './ScanChoice.svelte';
 	import ScoreFoot from './ScoreFoot.svelte';
 	import SearchBar from './SearchBar.svelte';
 	import SiglaKey from './SiglaKey.svelte';
@@ -50,6 +52,7 @@
 	import { layout, Review } from '#lib/review.svelte.js';
 	import { cutOtherwise, partsOf } from '#lib/reviewParts.js';
 	import { ReviewSearch } from '#lib/reviewSearch.svelte.js';
+	import { Scans } from '#lib/scans.svelte.js';
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
 	import { SpeakerNames } from '#lib/speakerNames.svelte.js';
@@ -117,6 +120,21 @@
 	const online = $derived(source?.kind === 'youtube');
 	/** A transcript imported from a subtitle file (#674), with its recording or none. */
 	const imported = $derived(source?.kind === 'captions');
+	/** A placed extraction imported from PAGE or ALTO XML (#699), with a scan or none. */
+	const importedOcr = $derived(source?.kind === 'ocr_xml');
+	// svelte-ignore state_referenced_locally
+	const scans = new Scans(jobId, () => review.reloadScan());
+	let scansLoaded = false;
+	$effect(() => {
+		if (importedOcr && !scansLoaded) {
+			scansLoaded = true;
+			void scans.load();
+		}
+	});
+	const pairedScan = $derived(source && importedOcr ? scans.of(source.id) : null);
+	const hasPairedScan = $derived(
+		importedOcr && (pairedScan !== null || source?.imported_ocr?.scan != null)
+	);
 	const recording = $derived(
 		source?.kind === 'audio' || source?.kind === 'video' || online || imported
 	);
@@ -141,11 +159,10 @@
 	 * (#84): read again for the page shown and whenever its text changes, so places follow a
 	 * correction. */
 	const offerRegions = $derived(review.paged && !showOriginal);
+	const loadRegions = $derived(offerRegions || importedOcr);
 	// svelte-ignore state_referenced_locally
 	const regions = new Regions(jobId, sourceId);
-	$effect(() =>
-		regions.load(setups[0]?.id, index, base, offerRegions, (lead ?? current[0])?.piece)
-	);
+	$effect(() => regions.load(setups[0]?.id, index, base, loadRegions, (lead ?? current[0])?.piece));
 
 	/** The witnesses compared with the text shown: each other set-up, and the model itself when
 	 * its text was corrected. */
@@ -466,6 +483,8 @@
 			seek={finder.seek}
 			onheard={(now) => (heard = now)}
 		/>
+	{:else if importedOcr && source && !hasPairedScan}
+		<ImportedOcrPane {source} {index} {scans} {regions} />
 	{:else}
 		<AudioPane
 			{jobId}
@@ -493,6 +512,21 @@
 {/snippet}
 
 {#snippet band()}
+	{#if importedOcr && source && hasPairedScan && scans.ready}
+		<div class="scan-band">
+			<ScanChoice
+				file={source.file_name}
+				scan={pairedScan}
+				none={m.ocrXml.noneHere}
+				busy={scans.action.busy}
+				onpair={(paths) => void scans.pair(source.id, paths)}
+				onunpair={() => scans.unpair(source.id)}
+			/>
+			{#if scans.action.error}
+				<p class="error" role="alert">{scans.action.error}</p>
+			{/if}
+		</div>
+	{/if}
 	<TranslationDoubts
 		{doubts}
 		pageName={labelOf}
@@ -582,7 +616,15 @@
 	reviewed={lead && lead.ai_text !== null && !editing ? lead.reviewed : null}
 	onreviewed={toggleReviewed}
 	onstep={step}
-	source={recording ? 'player' : source?.kind === 'text' || showOriginal ? 'text' : 'scan'}
+	source={recording
+		? 'player'
+		: importedOcr
+			? hasPairedScan
+				? 'scan'
+				: 'player'
+			: source?.kind === 'text' || showOriginal
+				? 'text'
+				: 'scan'}
 	piece={labelOf(lead ?? current[0])}
 	original={current[0]?.original_file ?? null}
 	preview={review.preview}
@@ -618,7 +660,11 @@
 				: job?.task === 'translation' && kept?.segments.length
 					? m.transcripts.editLinesHint
 					: undefined}
-			revert={imported ? m.transcripts.backToImported : undefined}
+			revert={imported
+				? m.transcripts.backToImported
+				: importedOcr
+					? m.ocrXml.backToImported
+					: undefined}
 			onsave={() => editing && save(target, editing.text, true)}
 			ondiscard={() => (editing = null)}
 			onrevert={kept?.corrected_text != null
@@ -743,6 +789,13 @@
 />
 
 <style>
+	.scan-band {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-5);
+		border-bottom: 1px solid var(--line);
+		background: var(--surface-1);
+	}
 	/* As tall as its text, so the pane scrolls it as it scrolls the text read; where the webview
 	   cannot size it so, `growWithText` does. */
 	.editor {

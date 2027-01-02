@@ -152,6 +152,7 @@ impl MediaError {
                 Some(_) => "media.captions",
                 None => "media.no_captions",
             },
+            Self::OcrXml(_) => "media.ocr_xml",
         }
     }
 
@@ -175,6 +176,15 @@ impl MediaError {
                     .with_param("line", line.to_string()),
                 None => reason,
             },
+            Self::OcrXml(refused) => {
+                let mut r = reason
+                    .with_param("line", refused.line.to_string())
+                    .with_detail(&refused.message);
+                if let Some(el) = &refused.element {
+                    r = r.with_param("element", el.clone());
+                }
+                r
+            }
             Self::UnsupportedKind
             | Self::Encrypted
             | Self::Stopped

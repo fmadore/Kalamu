@@ -374,6 +374,15 @@ impl JobStore for SqliteStore {
         jobs::set_recording(self, job, source, recording)
     }
 
+    fn set_scan(
+        &self,
+        job: JobId,
+        source: SourceId,
+        scan: Option<&kalamu_core::SourceFile>,
+    ) -> Result<(), StoreError> {
+        jobs::set_scan(self, job, source, scan)
+    }
+
     fn set_job_output(&self, id: JobId, output: &OutputSettings) -> Result<(), StoreError> {
         jobs::set_job_output(self, id, output)
     }

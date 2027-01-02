@@ -139,6 +139,37 @@ impl SourceFile {
             origin_path: None,
             chosen_pages: Vec::new(),
             imported: None,
+            imported_ocr: None,
+            read_as: None,
+        };
+        source.settle_pages();
+        source
+    }
+
+    /// An ordered document combined from multiple PAGE/ALTO XML files (#699).
+    pub fn ocr_xml_document(name: &str, pages: Vec<PageFile>) -> Self {
+        let mut source = Self {
+            id: SourceId::new(),
+            path: String::new(),
+            file_name: file_name_of(name),
+            sha256: String::new(),
+            size_bytes: 0,
+            modified_ms: None,
+            kind: InputKind::OcrXml,
+            page_count: None,
+            duration_ms: None,
+            split_spreads: false,
+            even_out_volume: false,
+            dense_pages: None,
+            title: None,
+            derived_from: None,
+            pages,
+            prepared: Vec::new(),
+            origin_sha256: None,
+            origin_path: None,
+            chosen_pages: Vec::new(),
+            imported: None,
+            imported_ocr: None,
             read_as: None,
         };
         source.settle_pages();
@@ -168,7 +199,9 @@ impl SourceFile {
         self.size_bytes = self.pages.iter().map(|p| p.size_bytes).sum();
         self.page_count = Some(self.pages.iter().map(|p| p.frames).sum());
         self.modified_ms = None;
-        self.kind = InputKind::Image;
+        if self.kind != InputKind::OcrXml {
+            self.kind = InputKind::Image;
+        }
         let folder = Path::new(&self.pages[0].path)
             .parent()
             .map(Path::to_path_buf)
@@ -210,16 +243,23 @@ impl SourceFile {
     }
 
     /// The researcher's files the source is made of: its pages' for a document of pages, its own
-    /// otherwise, with the recording paired with a subtitle file; none for a YouTube video.
+    /// otherwise, with the recording paired with a subtitle file or the scan paired with an
+    /// imported PAGE/ALTO XML extraction; none for a YouTube video.
     pub fn own_files(&self) -> Vec<OwnFile<'_>> {
-        if self.is_page_set() {
-            return self.pages.iter().map(OwnFile::of_page).collect();
-        }
-        if self.kind == InputKind::YouTube {
+        let mut out: Vec<OwnFile<'_>> = if self.is_page_set() {
+            self.pages.iter().map(OwnFile::of_page).collect()
+        } else if self.kind == InputKind::YouTube {
             return Vec::new();
+        } else {
+            vec![OwnFile::of(self)]
+        };
+        if let Some(recording) = self.recording() {
+            out.push(OwnFile::of(recording));
         }
-        let own = std::iter::once(self).chain(self.recording());
-        own.map(OwnFile::of).collect()
+        if let Some(scan) = self.scan() {
+            out.extend(scan.own_files());
+        }
+        out
     }
 
     /// Where [`SourceFile::own_files`] are.

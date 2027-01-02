@@ -19,4 +19,9 @@ refused: Array<Refused>,
  * The subtitle files among them and inside the folders, in order: transcripts to import,
  * whatever the task.
  */
-captions?: Array<string>, };
+captions?: Array<string>, 
+/**
+ * PAGE XML or ALTO XML files among them and inside the folders, in order: placed
+ * extractions to import, whatever the task.
+ */
+ocr_xml?: Array<string>, };

@@ -88,6 +88,12 @@ export class PagesKept {
 		this.#pages.delete(key);
 		this.#bytes -= page.bytes.byteLength;
 	}
+
+	deletePrefix(prefix: string): void {
+		for (const key of [...this.#pages.keys()]) {
+			if (key.startsWith(prefix)) this.delete(key);
+		}
+	}
 }
 
 /** A page of a source, as it is asked for. */
@@ -133,6 +139,11 @@ export class PageReader {
 	/** Reads a page ahead of its being shown; one that cannot be read says so when it is shown. */
 	ahead(page: PageAsked): void {
 		void this.page(page).catch(() => undefined);
+	}
+
+	/** Drops cached previews for a source (e.g. after pairing or changing a scan). */
+	forgetSource(jobId: string, sourceId: string): void {
+		this.#kept.deletePrefix(`${jobId}/${sourceId}/`);
 	}
 }
 

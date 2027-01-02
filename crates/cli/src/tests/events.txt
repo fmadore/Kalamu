@@ -91,6 +91,7 @@ next_interview_brief
 not_read
 not_written
 nothing_new
+ocr_xml
 offline_engine
 offline_hardware
 offline_licence

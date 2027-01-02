@@ -66,6 +66,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as: None,
     }
 }

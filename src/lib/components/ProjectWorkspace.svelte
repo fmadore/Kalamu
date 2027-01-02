@@ -27,6 +27,7 @@
 	import ReferencesDialog from './ReferencesDialog.svelte';
 	import ReviewQueue from './ReviewQueue.svelte';
 	import SaveProjectDialog from './SaveProjectDialog.svelte';
+	import OcrXmlImport from './OcrXmlImport.svelte';
 	import SubtitlesImport from './SubtitlesImport.svelte';
 	import ThemesView from './ThemesView.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
@@ -44,6 +45,7 @@
 		type ProjectPane,
 		type ReuseAsk
 	} from '#lib/state.svelte.js';
+	import { OcrXmlFiles } from '#lib/ocrXml.svelte.js';
 	import { Subtitles } from '#lib/subtitles.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { keepFor, recallFor } from '#lib/stored.js';
@@ -123,6 +125,8 @@
 	let addingNew = $state(false);
 	/** Transcripts to import (#674), chosen from the menu or dropped. */
 	const subtitles = new Subtitles();
+	/** Placed PAGE/ALTO XML extractions to import (#699), chosen from the menu or dropped. */
+	const ocrXml = new OcrXmlFiles();
 
 	// Asked again for a pane (the list of what to check, from the table's selection), it opens.
 	$effect(() => {
@@ -289,6 +293,7 @@
 		try {
 			const found = await api.expandPaths(paths, null);
 			subtitles.take(paths, found);
+			ocrXml.take(paths, found);
 			// A file it does not read is said to be left out; a folder with nothing in it is not.
 			const refused = found.refused.filter((r) => !r.folder).length;
 			await addPaths(found.paths, refused, paths);
@@ -400,6 +405,11 @@
 {#if project}
 	<SubtitlesImport
 		{subtitles}
+		project={{ id: project.id, name: project.name, collectionId }}
+		onimported={() => void loadThenCount()}
+	/>
+	<OcrXmlImport
+		{ocrXml}
 		project={{ id: project.id, name: project.name, collectionId }}
 		onimported={() => void loadThenCount()}
 	/>
@@ -581,6 +591,14 @@
 										title: m.transcripts.openHint,
 										disabled: adding,
 										run: () => subtitles.open()
+									},
+									{
+										id: 'ocr-xml',
+										label: m.ocrXml.open,
+										icon: 'imported_ocr',
+										title: m.ocrXml.openHint,
+										disabled: adding,
+										run: () => ocrXml.open()
 									},
 									{
 										id: 'attach',

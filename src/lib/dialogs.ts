@@ -65,6 +65,30 @@ export async function pickRecording(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
+/** PAGE XML or ALTO XML files holding placed OCR/HTR extractions (#699). */
+export async function pickOcrXml(): Promise<string[]> {
+	if (!isTauri()) return [];
+	const { open } = await dialogPlugin();
+	const { ocr_xml } = messages().projects.kind;
+	const picked = await open({
+		multiple: true,
+		filters: [{ name: ocr_xml, extensions: lists.extensions.ocr_xml }]
+	});
+	return picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+}
+
+/** One PDF or one or more page images paired with an imported PAGE/ALTO XML extraction (#699). */
+export async function pickScans(): Promise<string[]> {
+	if (!isTauri()) return [];
+	const { open } = await dialogPlugin();
+	const { pdf, image } = lists.extensions;
+	const picked = await open({
+		multiple: true,
+		filters: [{ name: messages().ocrXml.scan, extensions: [...pdf, ...image] }]
+	});
+	return picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+}
+
 export async function pickFolder(): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { open } = await dialogPlugin();

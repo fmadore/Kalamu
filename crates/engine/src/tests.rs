@@ -52,6 +52,7 @@ mod handed;
 mod identity;
 mod images;
 mod imported;
+mod imported_ocr;
 mod in_blocks;
 mod jobs;
 mod kept;

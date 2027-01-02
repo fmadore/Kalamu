@@ -246,6 +246,9 @@ pub fn add(
     for path in found.captions.iter().filter(|p| given.contains(*p)) {
         crate::commands::say_subtitles(path, out);
     }
+    for path in found.ocr_xml.iter().filter(|p| given.contains(*p)) {
+        crate::commands::say_ocr_xml(path, out);
+    }
     // One of no kind it reads is asked for too: the answer says why it cannot be.
     let refused_files = found.refused.into_iter().map(|r| r.path);
     let paths: Vec<String> = found.paths.into_iter().chain(refused_files).collect();

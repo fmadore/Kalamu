@@ -77,6 +77,9 @@
       "heic",
       "heif"
     ],
+    "ocr_xml": [
+      "xml"
+    ],
     "pdf": [
       "pdf"
     ],

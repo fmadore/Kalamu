@@ -6,6 +6,7 @@
 	import FileList from './FileList.svelte';
 	import LibraryDialog from './LibraryDialog.svelte';
 	import LinkList from './LinkList.svelte';
+	import OcrXmlImport from './OcrXmlImport.svelte';
 	import PageOrder from './PageOrder.svelte';
 	import SampleOffer from './SampleOffer.svelte';
 	import SetAsideNotice from './SetAsideNotice.svelte';
@@ -77,6 +78,7 @@
 		onleaveout={(id) => files.leaveOut(id)}
 		onlibrary={choices.rule.page_documents ? () => (libraryOpen = true) : undefined}
 		onimport={choices.task === 'audio_transcription' ? () => files.subtitles.open() : undefined}
+		onimportocr={choices.task === 'text_extraction' ? () => files.ocrXml.open() : undefined}
 		onextracttext={choices.rule.reads_text_layer
 			? () => void onpick('text_extraction').catch(failed)
 			: undefined}
@@ -117,6 +119,7 @@
 {/if}
 
 <SubtitlesImport subtitles={files.subtitles} {project} />
+<OcrXmlImport ocrXml={files.ocrXml} {project} />
 
 {#if libraryOpen}
 	<LibraryDialog

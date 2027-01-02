@@ -5,4 +5,4 @@
  * reading aligned on an engine's geometry), so code outside this crate cannot take the list
  * for closed.
  */
-export type RegionOrigin = "provider" | "estimated" | "manual";
+export type RegionOrigin = "provider" | "imported" | "estimated" | "manual";

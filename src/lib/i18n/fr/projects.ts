@@ -307,6 +307,7 @@ export const projects: Messages['projects'] = {
 		video: 'Vidéo',
 		text: 'Texte',
 		captions: 'Sous-titres',
+		ocr_xml: 'PAGE / ALTO XML',
 		youtube: 'YouTube'
 	},
 	taskResults: (task: string, n: number, reviewed: number, preferred: boolean) =>

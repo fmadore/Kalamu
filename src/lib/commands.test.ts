@@ -20,6 +20,7 @@ const BRIDGE = [
 	'src/lib/tauriReferences.ts',
 	'src/lib/tauriServers.ts',
 	'src/lib/tauriStorage.ts',
+	'src/lib/tauriOcrXml.ts',
 	'src/lib/tauriTranscripts.ts',
 	'src/lib/tauriTranslation.ts'
 ];

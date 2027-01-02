@@ -48,6 +48,7 @@ mod listed;
 mod matrix;
 mod new_files;
 mod new_job;
+mod ocr;
 mod offline;
 mod ollama;
 mod pages;
