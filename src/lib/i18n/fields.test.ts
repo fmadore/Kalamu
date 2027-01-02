@@ -11,6 +11,7 @@ import { shownSetup } from '../review.svelte.js';
 import shippedJson from './defaultFields.json';
 import type { FieldText } from './en/index.js';
 import { fr } from './fr/index.js';
+import { de } from './de/index.js';
 import {
 	choiceLabel,
 	fieldLabel,
@@ -87,44 +88,49 @@ function structure(fields: Field[]): unknown {
 
 afterEach(() => setLocale('en'));
 
-describe('the default fields in French', () => {
+describe('the default fields in French and German', () => {
 	it('are read from the defaults themselves', () => {
 		expect(Object.keys(shipped)).toEqual(
 			expect.arrayContaining(['analysis.entities', 'analysis.register', 'contents.book'])
 		);
 	});
 
-	it('each have a label, help and every choice in French', () => {
-		const lacking = Object.entries(shipped).flatMap(([id, fields]) =>
-			missing(id, fields, fr.presets[id]?.fields)
-		);
-		expect(lacking).toEqual([]);
-	});
+	for (const [name, catalog] of [
+		['French', fr],
+		['German', de]
+	] as const) {
+		it(`each have a label, help and every choice in ${name}`, () => {
+			const lacking = Object.entries(shipped).flatMap(([id, fields]) =>
+				missing(id, fields, catalog.presets[id]?.fields)
+			);
+			expect(lacking).toEqual([]);
+		});
 
-	it('keep no French text for a field or choice no longer shipped', () => {
-		const left = Object.entries(fr.presets).flatMap(([id, text]) =>
-			text.fields ? stale(id, shipped[id] ?? [], text.fields) : []
-		);
-		expect(left).toEqual([]);
-	});
+		it(`keep no ${name} text for a field or choice no longer shipped`, () => {
+			const left = Object.entries(catalog.presets).flatMap(([id, text]) =>
+				text.fields ? stale(id, shipped[id] ?? [], text.fields) : []
+			);
+			expect(left).toEqual([]);
+		});
 
-	it('give one French name to each English name, as a dictionary or the list to check shows it', () => {
-		const names = new Map<string, Set<string>>();
-		const walk = (fields: Field[], texts: Record<string, FieldText> | undefined) => {
-			for (const field of fields) {
-				const text = texts?.[field.key];
-				if (!text) continue;
-				const seen = names.get(field.label) ?? new Set<string>();
-				seen.add(text.label);
-				names.set(field.label, seen);
-				const kind = field.kind;
-				if (kind.type === 'entries' || kind.type === 'cited') walk(kind.fields, text.fields);
-			}
-		};
-		for (const [id, fields] of Object.entries(shipped)) walk(fields, fr.presets[id]?.fields);
-		const split = [...names].filter(([, seen]) => seen.size > 1).map(([label]) => label);
-		expect(split).toEqual([]);
-	});
+		it(`give one ${name} name to each English name, as a dictionary or the list to check shows it`, () => {
+			const names = new Map<string, Set<string>>();
+			const walk = (fields: Field[], texts: Record<string, FieldText> | undefined) => {
+				for (const field of fields) {
+					const text = texts?.[field.key];
+					if (!text) continue;
+					const seen = names.get(field.label) ?? new Set<string>();
+					seen.add(text.label);
+					names.set(field.label, seen);
+					const kind = field.kind;
+					if (kind.type === 'entries' || kind.type === 'cited') walk(kind.fields, text.fields);
+				}
+			};
+			for (const [id, fields] of Object.entries(shipped)) walk(fields, catalog.presets[id]?.fields);
+			const split = [...names].filter(([, seen]) => seen.size > 1).map(([label]) => label);
+			expect(split).toEqual([]);
+		});
+	}
 });
 
 describe('localiseFields', () => {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-29",
-  "revision": 43,
+  "revision": 44,
   "latest_version": "2.4.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -45,6 +45,9 @@
       "translations": {
         "fr": {
           "name": "Whisper (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "Whisper (auf diesem Computer)"
         }
       }
     },
@@ -57,6 +60,9 @@
       "translations": {
         "fr": {
           "name": "Cohere Transcribe (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "Cohere Transcribe (auf diesem Computer)"
         }
       }
     },
@@ -69,6 +75,9 @@
       "translations": {
         "fr": {
           "name": "GigaAM (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "GigaAM (auf diesem Computer)"
         }
       }
     },
@@ -81,6 +90,9 @@
       "translations": {
         "fr": {
           "name": "Omnilingual ASR (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "Omnilingual ASR (auf diesem Computer)"
         }
       }
     },
@@ -93,6 +105,9 @@
       "translations": {
         "fr": {
           "name": "Tesseract (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "Tesseract (auf diesem Computer)"
         }
       }
     },
@@ -105,6 +120,9 @@
       "translations": {
         "fr": {
           "name": "Modèles OCR (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "OCR-Modelle (auf diesem Computer)"
         }
       }
     },
@@ -117,6 +135,9 @@
       "translations": {
         "fr": {
           "name": "Modèles de langue (sur cet ordinateur)"
+        },
+        "de": {
+          "name": "Sprachmodelle (auf diesem Computer)"
         }
       }
     }
@@ -180,6 +201,10 @@
         "fr": {
           "description": "Le précédent Flash : Gemini 4 Hydrogen le remplace, plus rapide et bientôt au même prix. Google le sert toujours.",
           "summary": "Ancien Flash, remplacé par Gemini 4 Hydrogen."
+        },
+        "de": {
+          "description": "Das bisherige Flash-Modell: Gemini 4 Hydrogen ersetzt es, ist schneller und bald zum selben Preis verfügbar. Google bietet es weiterhin an.",
+          "summary": "Bisheriges Flash, ersetzt durch Gemini 4 Hydrogen."
         }
       }
     },
@@ -243,6 +268,10 @@
         "fr": {
           "description": "Le précédent modèle Gemini 4 rapide (novembre 2026) : Gemini Helium le remplace au même prix avec moins de tokens de sortie. Google le sert toujours.",
           "summary": "Ancien Gemini 4 rapide, remplacé par Gemini Helium."
+        },
+        "de": {
+          "description": "Das bisherige schnelle Gemini-4-Modell (November 2026): Gemini Helium ersetzt es zum selben Preis mit weniger Ausgabe-Tokens. Google bietet es weiterhin an.",
+          "summary": "Bisheriges schnelles Gemini 4, ersetzt durch Gemini Helium."
         }
       }
     },
@@ -312,6 +341,10 @@
         "fr": {
           "description": "Le modèle Gemini rapide de Google (décembre 2026), qui remplace Gemini 4 Hydrogen : même qualité et même prix avec beaucoup moins de tokens de sortie, et un niveau minimal de réflexion pour lire les pages rapidement.",
           "summary": "Rapide ; lit bien l’imprimé et l’écriture manuscrite, avec moins de tokens de sortie qu’Hydrogen."
+        },
+        "de": {
+          "description": "Googles schnelles Gemini-Modell (Dezember 2026), das Gemini 4 Hydrogen ersetzt: gleiche Qualität zum selben Preis bei deutlich weniger Ausgabe-Tokens sowie minimale Denkzeit zum schnellen Lesen von Seiten.",
+          "summary": "Schnell; liest Druck und Handschrift gut, mit weniger Ausgabe-Tokens als Hydrogen."
         }
       }
     },
@@ -435,6 +468,10 @@
         "fr": {
           "description": "La reconnaissance vocale de Google (décembre 2026), qui remplace Gemini 3.5 Transcribe à moindre prix : locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
           "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
+        },
+        "de": {
+          "description": "Googles Spracherkennung (Dezember 2026), die Gemini 3.5 Transcribe zu einem niedrigeren Preis ersetzt: Sprecherangaben und Wortzeitstempel für die unten aufgeführten Sprachen. Nimmt keinen Prompt an.",
+          "summary": "Spracherkennung mit Sprecherangaben und Wortzeitstempeln."
         }
       }
     },
@@ -555,6 +592,10 @@
         "fr": {
           "description": "La reconnaissance vocale de Google avant Gemini Transcribe 1, qui la remplace ; Google la sert encore. Locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
           "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
+        },
+        "de": {
+          "description": "Googles Spracherkennung vor Gemini Transcribe 1, das sie ersetzt; Google bietet sie weiterhin an. Sprecherangaben und Wortzeitstempel für die unten aufgeführten Sprachen. Nimmt keinen Prompt an.",
+          "summary": "Spracherkennung mit Sprecherangaben und Wortzeitstempeln."
         }
       }
     },
@@ -617,6 +658,10 @@
         "fr": {
           "description": "Le modèle le plus puissant de Google (novembre 2026), pour les écritures les plus difficiles, les numérisations abîmées et les longs documents.",
           "summary": "Le plus puissant de Google : écritures difficiles, numérisations abîmées, longs documents."
+        },
+        "de": {
+          "description": "Googles stärkstes Modell (November 2026), für schwierigste Handschriften, beschädigte Scans und lange Dokumente.",
+          "summary": "Googles stärkstes Modell: schwierige Handschriften, beschädigte Scans, lange Dokumente."
         }
       }
     },
@@ -680,6 +725,10 @@
         "fr": {
           "description": "Le deuxième modèle Gemini 4 le plus puissant de Google (novembre 2026), sous Carbon et au-dessus de Hydrogen : conçu pour les analyses approfondies et les longs documents, pour le double du prix de Hydrogen. Il a lu une page imprimée et une page manuscrite dans Kalamu ; sur l’écriture manuscrite, il lit à peu près comme Gemini 4 Hydrogen, pour environ le double du prix.",
           "summary": "Analyses approfondies et longs documents, au double du prix de Hydrogen."
+        },
+        "de": {
+          "description": "Googles zweitstärkstes Gemini-4-Modell (November 2026), unter Carbon und über Hydrogen: ausgelegt für tiefgehende Analysen und lange Dokumente zum doppelten Preis von Hydrogen. In Kalamu wurden damit eine gedruckte und eine handschriftliche Seite gelesen; bei der Handschrift erzielt es ähnliche Ergebnisse wie Gemini 4 Hydrogen, etwa zum doppelten Preis.",
+          "summary": "Tiefgehende Analysen und lange Dokumente, zum doppelten Preis von Hydrogen."
         }
       }
     },
@@ -744,6 +793,10 @@
         "fr": {
           "description": "Le précédent modèle Gemini 4 efficace (octobre 2026), en fin de vie : à partir du 15 décembre 2026, Google répond à ses requêtes avec Gemini 4 Carbon, aux prix de Carbon (les mêmes que ceux d’Argon) mais souvent avec plus de réflexion. Gemini 4 Carbon le remplace, comme Google le recommande ; Gemini 4 Neon est le choix plus rapide et moins cher.",
           "summary": "Ancien Gemini 4, remplacé par Gemini 4 Carbon."
+        },
+        "de": {
+          "description": "Das frühere effiziente Gemini-4-Modell (Oktober 2026), veraltet: Ab dem 15. Dezember 2026 beantwortet Google dessen Anfragen mit Gemini 4 Carbon zu Carbons Preisen (identisch mit Argon), aber oft mit mehr Denkzeit. Gemini 4 Carbon ersetzt es gemäß Googles Empfehlung; Gemini 4 Neon ist die schnellere und günstigere Wahl.",
+          "summary": "Früheres Gemini 4, ersetzt durch Gemini 4 Carbon."
         }
       }
     },
@@ -811,6 +864,10 @@
         "fr": {
           "description": "Le précédent modèle Pro, toujours en préversion. Google le sert toujours et n’annonce ni remplaçant ni date d’arrêt ; Kalamu suggère Gemini 4 Neon à sa place.",
           "summary": "Ancien Pro, en préversion ; Kalamu suggère Gemini 4 Neon."
+        },
+        "de": {
+          "description": "Das bisherige Pro-Modell, noch in der Vorschau. Google bietet es weiterhin an und nennt weder einen Nachfolger noch ein Abschaltdatum; Kalamu schlägt stattdessen Gemini 4 Neon vor.",
+          "summary": "Bisheriges Pro (Vorschau); Kalamu empfiehlt Gemini 4 Neon."
         }
       }
     },
@@ -862,6 +919,10 @@
         "fr": {
           "description": "Le modèle Gemini le moins cher, pour de grandes quantités de texte imprimé net.",
           "summary": "Le Gemini le moins cher, pour beaucoup de texte imprimé net."
+        },
+        "de": {
+          "description": "Das günstigste Gemini-Modell, für sauberen gedruckten Text in großen Mengen.",
+          "summary": "Das günstigste Gemini, für sauberen gedruckten Text in großen Mengen."
         }
       }
     },
@@ -928,6 +989,10 @@
         "fr": {
           "description": "Le modèle principal d’OpenAI (novembre 2026), qui remplace GPT-6.1 Sol au même prix ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
           "summary": "Le modèle principal d’OpenAI ; lit les PDF et les images."
+        },
+        "de": {
+          "description": "OpenAIs Hauptmodell (November 2026), das GPT-6.1 Sol zum selben Preis ersetzt; liest PDFs und Bilder. Noch nicht an historischen Dokumenten erprobt.",
+          "summary": "OpenAIs Hauptmodell; liest PDFs und Bilder."
         }
       }
     },
@@ -991,6 +1056,10 @@
         "fr": {
           "description": "Le précédent Sol : GPT-6.2 Sol le remplace au même prix. OpenAI le sert toujours.",
           "summary": "Ancien Sol, remplacé par GPT-6.2 Sol."
+        },
+        "de": {
+          "description": "Das bisherige Sol: GPT-6.2 Sol ersetzt es zum selben Preis. OpenAI bietet es weiterhin an.",
+          "summary": "Bisheriges Sol, ersetzt durch GPT-6.2 Sol."
         }
       }
     },
@@ -1054,6 +1123,10 @@
         "fr": {
           "description": "Le modèle intermédiaire d’OpenAI (octobre 2026), à la moitié du prix de GPT-6.2 Sol ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
           "summary": "Intermédiaire, à moitié prix de Sol ; lit les PDF et les images."
+        },
+        "de": {
+          "description": "OpenAIs Mittelklassemodell (Oktober 2026), zum halben Preis von GPT-6.2 Sol; liest PDFs und Bilder. Noch nicht an historischen Dokumenten erprobt.",
+          "summary": "Mittelklasse zum halben Preis von Sol; liest PDFs und Bilder."
         }
       }
     },
@@ -1117,6 +1190,10 @@
         "fr": {
           "description": "Le modèle le plus puissant et le plus cher d’OpenAI (décembre 2026), pour les documents les plus difficiles ; il remplace GPT-6.2 Astra au même prix.",
           "summary": "Le plus puissant et le plus cher d’OpenAI, pour les documents les plus difficiles."
+        },
+        "de": {
+          "description": "OpenAIs stärkstes und teuerstes Modell (Dezember 2026), für besonders schwieriges Material; es ersetzt GPT-6.2 Astra zum selben Preis.",
+          "summary": "OpenAIs stärkstes und teuerstes Modell, für schwierigstes Material."
         }
       }
     },
@@ -1181,6 +1258,10 @@
         "fr": {
           "description": "Le précédent Astra : GPT-6.3 Astra le remplace au même prix. OpenAI le sert toujours.",
           "summary": "Ancien Astra, remplacé par GPT-6.3 Astra."
+        },
+        "de": {
+          "description": "Das bisherige Astra: GPT-6.3 Astra ersetzt es zum selben Preis. OpenAI bietet es weiterhin an.",
+          "summary": "Bisheriges Astra, ersetzt durch GPT-6.3 Astra."
         }
       }
     },
@@ -1245,6 +1326,10 @@
         "fr": {
           "description": "Le précédent Astra : GPT-6.2 Astra le remplace pour moins cher. OpenAI le sert toujours.",
           "summary": "Ancien Astra, remplacé par GPT-6.2 Astra."
+        },
+        "de": {
+          "description": "Das bisherige Astra: GPT-6.2 Astra ersetzt es zu einem niedrigeren Preis. OpenAI bietet es weiterhin an.",
+          "summary": "Bisheriges Astra, ersetzt durch GPT-6.2 Astra."
         }
       }
     },
@@ -1307,6 +1392,10 @@
         "fr": {
           "description": "Petit et peu coûteux ; pour le texte imprimé net.",
           "summary": "Petit et peu coûteux, pour le texte imprimé net."
+        },
+        "de": {
+          "description": "Klein und günstig; für sauberen gedruckten Text.",
+          "summary": "Klein und günstig, für sauberen gedruckten Text."
         }
       }
     },
@@ -1356,6 +1445,10 @@
         "fr": {
           "description": "La reconnaissance vocale actuelle d’OpenAI : précise quand les langues se mêlent, mais en texte brut, sans locuteurs ni minutage. Ne prend pas d’instructions : les noms et mots à orthographier sont envoyés avec chaque partie de l’enregistrement comme mots-clés. OpenAI documente la forme de ses codes de langue, pas une liste de langues.",
           "summary": "Reconnaissance vocale, bonne quand les langues se mêlent ; sans locuteurs ni minutage."
+        },
+        "de": {
+          "description": "OpenAIs aktuelle Spracherkennung: präzise bei gemischten Sprachen, aber reiner Text ohne Sprecherangaben oder Zeitstempel. Nimmt keine Anweisungen an: Schreibweisen von Namen und Begriffen werden mit jedem Abschnitt der Aufnahme als Schlüsselwörter mitgesendet. OpenAI dokumentiert das Format der Sprachcodes, aber keine Sprachenliste.",
+          "summary": "Spracherkennung, gut bei gemischten Sprachen; ohne Sprecher oder Zeitstempel."
         }
       }
     },
@@ -1393,6 +1486,10 @@
         "fr": {
           "description": "Reconnaissance vocale avec les locuteurs et le minutage de chaque passage. OpenAI l’arrête le 26 février 2027 et n’a aucun autre modèle qui identifie les locuteurs. Ne prend pas de prompt.",
           "summary": "Reconnaissance vocale avec locuteurs et minutage ; arrêtée le 26 février 2027."
+        },
+        "de": {
+          "description": "Spracherkennung mit Sprecherangaben und Abschnittszeitstempeln. OpenAI schaltet es am 26. Februar 2027 ab und bietet kein anderes Modell mit Sprechererkennung an. Nimmt keinen Prompt an.",
+          "summary": "Spracherkennung mit Sprechern und Zeitstempeln; Abschaltung am 26. Februar 2027."
         }
       }
     },
@@ -1448,6 +1545,10 @@
         "fr": {
           "description": "Le modèle le plus puissant d’Anthropic, deux fois plus cher qu’Opus ; pour les manuscrits les plus difficiles et les longs rapports.",
           "summary": "Le plus puissant d’Anthropic, pour les manuscrits les plus difficiles ; deux fois le prix d’Opus."
+        },
+        "de": {
+          "description": "Anthropics stärkstes Modell zum doppelten Preis von Opus; für schwierigste Manuskripte und lange Berichte.",
+          "summary": "Anthropics stärkstes Modell, für schwierigste Manuskripte; doppelter Preis von Opus."
         }
       }
     },
@@ -1504,6 +1605,10 @@
         "fr": {
           "description": "Le Fable précédent : Claude Fable 5.2 le remplace pour moins cher. Anthropic le sert toujours.",
           "summary": "Ancien Fable, remplacé par Claude Fable 5.2."
+        },
+        "de": {
+          "description": "Das bisherige Fable: Claude Fable 5.2 ersetzt es zu einem niedrigeren Preis. Anthropic bietet es weiterhin an.",
+          "summary": "Bisheriges Fable, ersetzt durch Claude Fable 5.2."
         }
       }
     },
@@ -1558,6 +1663,10 @@
         "fr": {
           "description": "L’Opus actuel d’Anthropic ; solide sur les mises en page difficiles et les documents en plusieurs langues. Lit les PDF et les images, pas l’audio.",
           "summary": "Solide sur les mises en page difficiles et les documents en plusieurs langues."
+        },
+        "de": {
+          "description": "Anthropics aktuelles Opus; stark bei schwierigen Layouts und mehrsprachigem Material. Liest PDFs und Bilder, kein Audio.",
+          "summary": "Stark bei schwierigen Layouts und mehrsprachigem Material."
         }
       }
     },
@@ -1613,6 +1722,10 @@
         "fr": {
           "description": "L’Opus précédent : Claude Opus 5.6 le remplace au même prix. Anthropic le propose encore.",
           "summary": "L’Opus précédent ; Claude Opus 5.6 le remplace."
+        },
+        "de": {
+          "description": "Das bisherige Opus: Claude Opus 5.6 ersetzt es zum selben Preis. Anthropic bietet es weiterhin an.",
+          "summary": "Bisheriges Opus; ersetzt durch Claude Opus 5.6."
         }
       }
     },
@@ -1670,6 +1783,10 @@
         "fr": {
           "description": "Plus rapide et moins cher qu’Opus.",
           "summary": "Plus rapide et moins cher qu’Opus."
+        },
+        "de": {
+          "description": "Schneller und günstiger als Opus.",
+          "summary": "Schneller und günstiger als Opus."
         }
       }
     },
@@ -1725,6 +1842,10 @@
         "fr": {
           "description": "Le Sonnet précédent : Claude Sonnet 5.6 le remplace au même prix. Anthropic le propose encore.",
           "summary": "Le Sonnet précédent ; Claude Sonnet 5.6 le remplace."
+        },
+        "de": {
+          "description": "Das bisherige Sonnet: Claude Sonnet 5.6 ersetzt es zum selben Preis. Anthropic bietet es weiterhin an.",
+          "summary": "Bisheriges Sonnet; ersetzt durch Claude Sonnet 5.6."
         }
       }
     },
@@ -1787,6 +1908,10 @@
         "fr": {
           "description": "Le modèle Claude le moins cher, pour le texte imprimé net.",
           "summary": "Le Claude le moins cher, pour le texte imprimé net."
+        },
+        "de": {
+          "description": "Das günstigste Claude-Modell, für sauberen gedruckten Text.",
+          "summary": "Das günstigste Claude, für sauberen gedruckten Text."
         }
       }
     },
@@ -1828,6 +1953,10 @@
         "fr": {
           "description": "Reconnaissance de texte dédiée, qui rend du Markdown avec les tableaux et les blocs de mise en page. Ne prend pas de prompt.",
           "summary": "Reconnaissance de texte dédiée : Markdown avec les tableaux. Sans prompt."
+        },
+        "de": {
+          "description": "Spezialisiertes OCR-Modell, das Markdown mit Tabellen und Layoutblöcken ausgibt. Nimmt keinen Prompt an.",
+          "summary": "Spezialisiertes OCR: Markdown mit Tabellen und Layout. Ohne Prompt."
         }
       }
     },
@@ -1872,6 +2001,10 @@
         "fr": {
           "description": "La reconnaissance vocale la plus précise de Mistral (décembre 2026), avec les locuteurs, 54 langues.",
           "summary": "La reconnaissance vocale la plus précise de Mistral, avec locuteurs."
+        },
+        "de": {
+          "description": "Mistrals präziseste Spracherkennung (Dezember 2026), mit Sprecherangaben, 54 Sprachen.",
+          "summary": "Mistrals präziseste Spracherkennung, mit Sprecherangaben."
         }
       }
     },
@@ -1913,6 +2046,10 @@
         "fr": {
           "description": "Le Voxtral Small précédent : Voxtral Small Transcribe 3.1 l’améliore au même prix. Mistral le propose encore.",
           "summary": "Le Voxtral Small précédent ; la version 3.1 l’améliore."
+        },
+        "de": {
+          "description": "Das bisherige Voxtral Small: Voxtral Small Transcribe 3.1 übertrifft es zum selben Preis. Mistral bietet es weiterhin an.",
+          "summary": "Bisheriges Voxtral Small; Version 3.1 übertrifft es."
         }
       }
     },
@@ -1953,6 +2090,10 @@
         "fr": {
           "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements, 54 langues.",
           "summary": "Reconnaissance vocale moins chère et plus rapide, pour de grands lots."
+        },
+        "de": {
+          "description": "Günstigeres, schnelleres Voxtral für große Mengen an Aufnahmen, 54 Sprachen.",
+          "summary": "Günstigere, schnellere Spracherkennung für große Mengen."
         }
       }
     },
@@ -1994,6 +2135,10 @@
         "fr": {
           "description": "Le Voxtral Mini précédent : Voxtral Mini Transcribe 3.1 l’améliore au même prix. Mistral le propose encore.",
           "summary": "Le Voxtral Mini précédent ; la version 3.1 l’améliore."
+        },
+        "de": {
+          "description": "Das bisherige Voxtral Mini: Voxtral Mini Transcribe 3.1 übertrifft es zum selben Preis. Mistral bietet es weiterhin an.",
+          "summary": "Bisheriges Voxtral Mini; Version 3.1 übertrifft es."
         }
       }
     },
@@ -2042,6 +2187,10 @@
         "fr": {
           "description": "Le modèle phare de Mistral (novembre 2026), pour analyser rapports, articles et transcriptions ; lit jusqu’à un million de jetons d’un coup.",
           "summary": "Le modèle phare de Mistral, pour les analyses ; lit de très longs textes."
+        },
+        "de": {
+          "description": "Mistrals Spitzenmodell (November 2026), für Analysen von Berichten, Artikeln und Transkriptionen; liest bis zu einer Million Tokens auf einmal.",
+          "summary": "Mistrals Spitzenmodell für Analysen; liest sehr lange Texte."
         }
       }
     },
@@ -2088,6 +2237,10 @@
         "fr": {
           "description": "Remplacé par Mistral Large 4, moins cher ; Mistral cesse de le servir le 30 avril 2027.",
           "summary": "Remplacé par Mistral Large 4 ; arrêté le 30 avril 2027."
+        },
+        "de": {
+          "description": "Ersetzt durch das günstigere Mistral Large 4; Mistral stellt es am 30. April 2027 ein.",
+          "summary": "Ersetzt durch Mistral Large 4; Abschaltung am 30. April 2027."
         }
       }
     },
@@ -2136,6 +2289,10 @@
         "fr": {
           "description": "Le modèle de raisonnement rapide de Mistral (décembre 2026, préversion), qui lit textes, images et PDF jusqu’à un million de jetons : analyses et extraction de texte guidée par prompt sur numérisations et manuscrits.",
           "summary": "Modèle de raisonnement rapide (préversion) : analyses et extraction de texte avec prompt."
+        },
+        "de": {
+          "description": "Mistrals schnelles Reasoning-Modell (Dezember 2026, Vorschau), liest Text, Bilder und PDFs bis zu einer Million Tokens: Analysen und promptgestützte Textextraktion aus Scans und Handschriften.",
+          "summary": "Schnelles Reasoning-Modell (Vorschau): Analysen und Textextraktion mit Prompt."
         }
       }
     },
@@ -2183,6 +2340,10 @@
         "fr": {
           "description": "Le modèle léger de raisonnement de Mistral (décembre 2026, préversion), qui remplace Mistral Small 4 à moindre prix avec un contexte d’un million de jetons : analyses et extraction de texte guidée par prompt sur de grandes collections.",
           "summary": "Modèle de raisonnement peu coûteux (préversion), qui remplace Mistral Small 4."
+        },
+        "de": {
+          "description": "Mistrals kompaktes Reasoning-Modell (Dezember 2026, Vorschau), das Mistral Small 4 zu einem niedrigeren Preis und mit einem Kontext von einer Million Tokens ersetzt: Analysen und promptgestützte Textextraktion für große Sammlungen.",
+          "summary": "Günstiges Reasoning-Modell (Vorschau), ersetzt Mistral Small 4."
         }
       }
     },
@@ -2229,6 +2390,10 @@
         "fr": {
           "description": "Remplacé par Mistral 5 Nano, moins cher et au contexte quatre fois plus grand ; Mistral le sert toujours.",
           "summary": "Remplacé par Mistral 5 Nano."
+        },
+        "de": {
+          "description": "Ersetzt durch Mistral 5 Nano, das günstiger ist und viermal so viel auf einmal liest; Mistral bietet es weiterhin an.",
+          "summary": "Ersetzt durch Mistral 5 Nano."
         }
       }
     },
@@ -2276,6 +2441,10 @@
         "fr": {
           "description": "Le modèle le plus récent de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. Lit le texte, les PDF et les images.",
           "summary": "Le modèle le plus récent de Z.ai, servi par Mistral ; lit le texte, les PDF et les images."
+        },
+        "de": {
+          "description": "Das neueste Modell von Z.ai, von Mistral auf eigenen Servern mit demselben Schlüssel betrieben; liest bis zu einer Million Tokens auf einmal. Liest Text, PDFs und Bilder.",
+          "summary": "Neuestes Z.ai-Modell, betrieben von Mistral; liest Text, PDFs und Bilder."
         }
       }
     },
@@ -2318,6 +2487,10 @@
         "fr": {
           "description": "Le modèle ouvert de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé. Ne lit que du texte : extrayez d’abord le texte des numérisations.",
           "summary": "Modèle ouvert de Z.ai, servi par Mistral ; ne lit que du texte."
+        },
+        "de": {
+          "description": "Das offene Modell von Z.ai, von Mistral auf eigenen Servern mit demselben Schlüssel betrieben. Liest nur Text: Extrahieren Sie zuerst den Text aus Scans.",
+          "summary": "Offenes Z.ai-Modell, betrieben von Mistral; liest nur Text."
         }
       }
     },
@@ -2364,6 +2537,10 @@
         "fr": {
           "description": "Le modèle ouvert rapide et peu coûteux de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé. Lit le texte, les PDF et les images.",
           "summary": "Modèle ouvert rapide et peu coûteux de Z.ai, servi par Mistral."
+        },
+        "de": {
+          "description": "Das schnelle, günstige offene Modell von Z.ai, von Mistral auf eigenen Servern mit demselben Schlüssel betrieben. Liest Text, PDFs und Bilder.",
+          "summary": "Schnelles, günstiges offenes Z.ai-Modell, betrieben von Mistral."
         }
       }
     },
@@ -2411,6 +2588,10 @@
         "fr": {
           "description": "Le modèle ouvert rapide et peu coûteux de DeepSeek, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. En préversion, avec des limites de débit serrées. Lit le texte, les PDF et les images.",
           "summary": "Modèle rapide et peu coûteux de DeepSeek, servi par Mistral ; en préversion."
+        },
+        "de": {
+          "description": "Das schnelle, günstige offene Modell von DeepSeek, von Mistral auf eigenen Servern mit demselben Schlüssel betrieben; liest bis zu einer Million Tokens auf einmal. In der Vorschau, mit engen Ratenbegrenzungen. Liest Text, PDFs und Bilder.",
+          "summary": "Schnelles, günstiges DeepSeek-Modell, betrieben von Mistral; Vorschau."
         }
       }
     },
@@ -2482,6 +2663,11 @@
           "description": "Presque aussi précis que Large v3, plusieurs fois plus rapide ; le meilleur choix sur la plupart des ordinateurs.",
           "summary": "Hors ligne. Le meilleur choix sur la plupart des ordinateurs. 574 Mo.",
           "good_for": "la plupart des enregistrements, dans la plupart des langues : le premier à essayer."
+        },
+        "de": {
+          "description": "Nahezu so präzise wie Large v3, dabei um ein Vielfaches schneller; auf den meisten Computern die beste Wahl.",
+          "summary": "Offline. Auf den meisten Computern die beste Wahl. 574 MB.",
+          "good_for": "die meisten Aufnahmen in den meisten Sprachen: als Erstes ausprobieren."
         }
       }
     },
@@ -2552,6 +2738,11 @@
           "description": "Le plus précis des Whisper, et le plus lent : comptez environ la durée de l’enregistrement sur un portable.",
           "summary": "Hors ligne. Le Whisper le plus précis, et le plus lent. 1,1 Go.",
           "good_for": "les enregistrements difficiles, quand la précision compte plus que le temps."
+        },
+        "de": {
+          "description": "Das präziseste Whisper-Modell, aber auch das langsamste: Auf einem Laptop dauert es ungefähr so lange wie die Aufnahme.",
+          "summary": "Offline. Das präziseste Whisper, aber auch das langsamste. 1,1 GB.",
+          "good_for": "schwierige Aufnahmen, wenn Genauigkeit wichtiger ist als Geschwindigkeit."
         }
       }
     },
@@ -2622,6 +2813,11 @@
           "description": "Rapide sur tout ordinateur, pour des enregistrements clairs dans des langues très parlées.",
           "summary": "Hors ligne. Rapide, pour des enregistrements clairs. 190 Mo.",
           "good_for": "les enregistrements clairs dans des langues répandues, sur un ordinateur plus lent."
+        },
+        "de": {
+          "description": "Auf jedem Computer schnell, für klare Aufnahmen in weit verbreiteten Sprachen.",
+          "summary": "Offline. Schnell, für klare Aufnahmen. 190 MB.",
+          "good_for": "klare Aufnahmen in weit verbreiteten Sprachen, auch auf langsameren Computern."
         }
       }
     },
@@ -2692,6 +2888,11 @@
           "description": "Très rapide et approximatif : un premier aperçu de ce que contient un enregistrement.",
           "summary": "Hors ligne. Très rapide et approximatif, pour un premier aperçu. 60 Mo.",
           "good_for": "un premier aperçu rapide de ce que contient un enregistrement."
+        },
+        "de": {
+          "description": "Sehr schnell und grob: für einen ersten Überblick über den Inhalt einer Aufnahme.",
+          "summary": "Offline. Sehr schnell und grob, für einen ersten Überblick. 60 MB.",
+          "good_for": "einen schnellen ersten Überblick über den Inhalt einer Aufnahme."
         }
       }
     },
@@ -2747,6 +2948,11 @@
           "description": "Plus rapide et souvent plus précis que Whisper Large v3 Turbo dans ses quatorze langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien).",
           "summary": "Hors ligne. Rapide et précis dans 14 langues ; tourne sur le processeur. 528 Mo.",
           "good_for": "les enregistrements dans ses quatorze langues, dont l’arabe, le français et l’allemand, sans processeur graphique."
+        },
+        "de": {
+          "description": "Schneller und oft präziser als Whisper Large v3 Turbo in seinen vierzehn Sprachen (Englisch, Französisch, Deutsch, Spanisch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Griechisch, Arabisch, Chinesisch, Japanisch, Koreanisch, Vietnamesisch).",
+          "summary": "Offline. Schnell und präzise in 14 Sprachen; läuft auf dem Prozessor. 528 MB.",
+          "good_for": "Aufnahmen in diesen 14 Sprachen, darunter Arabisch, Französisch und Deutsch, ohne Grafikprozessor."
         }
       }
     },
@@ -2800,6 +3006,11 @@
           "description": "Le grand modèle (2B) : plus précis que Nano dans ses quatorze langues, et plus lent.",
           "summary": "Hors ligne. La meilleure précision hors ligne dans 14 langues ; plus lent. 1,4 Go.",
           "good_for": "la transcription hors ligne la plus précise dans ces mêmes quatorze langues."
+        },
+        "de": {
+          "description": "Das größere Modell (2 Mrd. Parameter): in allen vierzehn Sprachen präziser als Nano, aber langsamer.",
+          "summary": "Offline. Höchste Offline-Genauigkeit in 14 Sprachen; langsamer auf dem Prozessor. 1,4 GB.",
+          "good_for": "die präziseste Offline-Transkription in denselben vierzehn Sprachen."
         }
       }
     },
@@ -2862,6 +3073,11 @@
           "description": "Transcrit le kazakh, le kirghize, l’ouzbek, le tadjik et le turkmène, que Whisper lit à peine, ainsi que l’azéri, le tatar, le bachkir, l’arménien, le géorgien, le biélorusse, le russe et neuf autres langues européennes. Écrit la ponctuation et les majuscules. Créé par Sber ; demande environ 2 Go de mémoire libre.",
           "summary": "Hors ligne. Asie centrale, Caucase et russe, 21 langues ; tourne sur le processeur. 828 Mo.",
           "good_for": "les entretiens et les émissions en langues d’Asie centrale, en russe et dans les langues du Caucase."
+        },
+        "de": {
+          "description": "Transkribiert Kasachisch, Kirgisisch, Usbekisch, Tadschikisch und Turkmenisch, die Whisper kaum erkennt, sowie Aserbaidschanisch, Tatarisch, Baschkirisch, Armenisch, Georgisch, Belarussisch, Russisch und neun weitere europäische Sprachen. Setzt Satzzeichen und Großschreibung. Von Sber entwickelt; benötigt etwa 2 GB freien Arbeitsspeicher.",
+          "summary": "Offline. Zentralasien, Kaukasus und Russisch, 21 Sprachen; auf dem Prozessor. 828 MB.",
+          "good_for": "Interviews und Sendungen auf Russisch sowie in zentralasiatischen und kaukasischen Sprachen."
         }
       }
     },
@@ -2991,6 +3207,11 @@
           "description": "Transcrit les langues d’Afrique de l’Ouest qu’aucun autre modèle hors ligne ne lit, comme le mooré, le dioula, le fon, le peul, le zarma, le baoulé et le kabiyè, ainsi que le haoussa, le yoruba, le wolof, le swahili, l’amharique et la plupart des autres langues de Kalamu. Créé par Meta pour plus de 1 600 langues : si vous laissez détecter la langue, il écrit aussi celles que Kalamu ne liste pas. N’écrit ni ponctuation ni majuscules, et son texte est un brouillon à corriger : lors des essais, un mot sur huit avait une erreur en swahili, un sur quatre en haoussa, deux sur cinq en dioula et en yoruba, un sur deux en peul, et deux sur trois ou plus en fon, en bambara, en zarma et en baoulé, souvent d’une lettre. Demande environ 2 Go de mémoire libre.",
           "summary": "Hors ligne. Langues d’Afrique que Whisper ne lit pas, 1 600 en tout ; sur le processeur. 1,0 Go.",
           "good_for": "les entretiens et les émissions dans les langues d’Afrique de l’Ouest, comme brouillon à corriger."
+        },
+        "de": {
+          "description": "Transkribiert westafrikanische Sprachen, die kein anderes Offline-Modell erkennt, darunter Mooré, Dioula, Fon, Fulfulde, Zarma, Baoulé und Kabiyè, sowie Hausa, Yoruba, Wolof, Swahili, Amharisch und die meisten weiteren Sprachen in Kalamu. Von Meta für mehr als 1.600 Sprachen entwickelt: Bei automatischer Spracherkennung schreibt es auch Sprachen, die Kalamu nicht auflistet. Setzt weder Satzzeichen noch Großschreibung und liefert einen zu korrigierenden Entwurf: In Tests war in Swahili jedes achte Wort fehlerhaft, in Hausa jedes vierte; in Dioula und Yoruba waren es zwei von fünf, in Fulfulde jedes zweite und in Fon, Bambara, Zarma und Baoulé zwei von drei oder mehr – oft wegen eines einzelnen Buchstabens. Benötigt etwa 2 GB freien Arbeitsspeicher.",
+          "summary": "Offline. Afrikanische Sprachen, die Whisper nicht liest; 1.600 Sprachen, Prozessor. 1,0 GB.",
+          "good_for": "Interviews und Sendungen in westafrikanischen Sprachen, als zu korrigierender Entwurf."
         }
       }
     },
@@ -3112,6 +3333,11 @@
           "description": "Pour les pages imprimées nettes : chaque mot revient avec son emplacement sur la page (ALTO, PDF interrogeable). Pas pour l’écriture manuscrite, et faible sur l’imprimé abîmé, les journaux pâlis et les mises en page complexes. D’environ une seconde à plusieurs secondes par page, selon le processeur de cet ordinateur. Ne détecte pas la langue : chaque langue choisie se télécharge une fois (3 à 15 Mo ; 100 Mo pour les langues écrites en lettres latines sans modèle propre, comme le haoussa, le mooré ou le wolof).",
           "summary": "Hors ligne et gratuit, pour les pages imprimées nettes ; pas pour l’écriture manuscrite.",
           "good_for": "les pages imprimées nettes, avec la place de chaque mot sur la page."
+        },
+        "de": {
+          "description": "Für saubere gedruckte Seiten: Jedes Wort wird mit seiner Position auf der Seite zurückgegeben (ALTO, durchsuchbares PDF). Nicht für Handschriften geeignet und schwach bei beschädigtem Druck, verblassten Zeitungen und komplexen Layouts. Etwa eine bis mehrere Sekunden pro Seite, je nach Prozessor dieses Computers. Erkennt die Sprache nicht automatisch: Jede gewählte Sprache wird einmal heruntergeladen (3–15 MB; 100 MB für Sprachen in lateinischer Schrift ohne eigenes Modell, wie Hausa, Mooré oder Wolof).",
+          "summary": "Offline und kostenlos, für saubere gedruckte Seiten; nicht für Handschriften.",
+          "good_for": "saubere gedruckte Seiten, mit der Position jedes Wortes auf der Seite."
         }
       }
     },
@@ -3163,6 +3389,11 @@
           "description": "Entraîné sur des pages entières, au mieux dans les langues européennes : lit l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les formulaires, et place chaque bloc de texte sur la page (ALTO, PDF interrogeable, par bloc). Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Imprimé abîmé, vieux journaux et tableaux ; plus lent. 1,1 Go.",
           "good_for": "l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les formulaires, dans les langues européennes."
+        },
+        "de": {
+          "description": "Auf ganze Seiten trainiert, am stärksten in europäischen Sprachen: liest beschädigten Druck, alte mehrspaltige Zeitungen, Tabellen und Formulare und verortet jeden Textblock auf der Seite (ALTO, durchsuchbares PDF, blockweise). Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Beschädigter Druck, alte Zeitungen und Tabellen; langsamer. 1,1 GB.",
+          "good_for": "abgenutzte Drucke, alte mehrspaltige Zeitungen, Tabellen und Formulare in europäischen Sprachen."
         }
       }
     },
@@ -3213,6 +3444,11 @@
           "description": "Le plus grand modèle de la famille LightOnOCR-3 (4 Md, Q8_0, Apache 2.0), pour les ordinateurs d’au moins 16 Go de mémoire : nettement plus précis que 1B sur l’imprimé ancien abîmé, l’écriture manuscrite, les mises en page complexes et les tableaux, tout en plaçant chaque bloc sur la page (ALTO, PAGE XML, PDF interrogeable). Demande environ 6 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne (16 Go+) : meilleur LightOnOCR, blocs de mise en page. 4,8 Go.",
           "good_for": "les imprimés les plus difficiles, les mises en page complexes et les manuscrits anciens, dans les langues européennes."
+        },
+        "de": {
+          "description": "Spitzenmodell der LightOnOCR-3-Familie (4 Mrd. Parameter, Q8_0, Apache 2.0), für Computer mit mindestens 16 GB Arbeitsspeicher: deutlich stärker als 1B bei beschädigten Archivdrucken, historischen Handschriften, komplexen Layouts und Tabellen, und verortet jeden Block auf der Seite (ALTO, PAGE XML, durchsuchbares PDF). Benötigt etwa 6 GB freien Arbeitsspeicher. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline für 16-GB-Computer: stärkstes LightOnOCR, mit Layoutblöcken. 4,8 GB.",
+          "good_for": "schwierigste Druckseiten, komplexe Layouts und historische Handschriften in europäischen Sprachen."
         }
       }
     },
@@ -3261,6 +3497,11 @@
           "description": "À l’aise avec les tableaux, les formules et le chinois, le japonais et le coréen comme avec les langues européennes ; rend le texte seul, sans son emplacement sur la page. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Tableaux, formules, chinois, japonais, coréen ; plus lent. 1,4 Go.",
           "good_for": "les tableaux, les formules et les pages en chinois, japonais ou coréen."
+        },
+        "de": {
+          "description": "Stark bei Tabellen, Formeln sowie Chinesisch, Japanisch, Koreanisch und europäischen Sprachen; gibt nur den Text ohne Position auf der Seite zurück. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Tabellen, Formeln, Chinesisch, Japanisch, Koreanisch; langsamer. 1,4 GB.",
+          "good_for": "Tabellen, Formeln sowie Seiten auf Chinesisch, Japanisch oder Koreanisch."
         }
       }
     },
@@ -3314,6 +3555,11 @@
           "description": "Modèle d’analyse de documents 2B d’Amini, entraîné pour les langues africaines (swahili, yoruba, haoussa, wolof, lingala, xhosa, afrikaans, kinyarwanda, chichewa, sango) ainsi que le français, l’anglais et l’espagnol, les archives, les manuscrits et les tableaux ; place chaque bloc de texte sur la page (ALTO, PAGE XML, PDF interrogeable, par bloc). Plus volumineux et plus lent que LightOnOCR-3 ; demande environ 4 à 5 Go de mémoire libre. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Langues africaines, manuscrits, archives et mise en page ; plus lent. 2,7 Go.",
           "good_for": "imprimés, manuscrits et archives en langues africaines : haoussa, yoruba, wolof, swahili, lingala et d’autres."
+        },
+        "de": {
+          "description": "Aminis Dokumentenanalysemodell (2 Mrd. Parameter), trainiert für afrikanische Sprachen (Swahili, Yoruba, Hausa, Wolof, Lingala, Xhosa, Afrikaans, Kinyarwanda, Chichewa, Sango) sowie Englisch, Französisch und Spanisch, historische Archivscans, Handschriften und Tabellen; verortet jeden Textblock auf der Seite (ALTO, PAGE XML, durchsuchbares PDF, blockweise). Größer und langsamer als LightOnOCR-3; benötigt etwa 4–5 GB freien Arbeitsspeicher. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Afrikanische Sprachen, Handschriften, Archive und Layout; langsamer. 2,7 GB.",
+          "good_for": "Druck, Handschriften und Archive in afrikanischen Sprachen: Hausa, Yoruba, Wolof, Swahili, Lingala u. a."
         }
       }
     },
@@ -3358,6 +3604,11 @@
           "description": "LightOnOCR-3 1B entraîné davantage par Bernd Straub sur des pages manuscrites entières, écrites pour la plupart entre 1820 et 1880 en Kurrent ou en écriture latine, en allemand avec un peu de français et de latin. Écrit la page ligne par ligne dans son orthographe, et marque ce que la main a biffé ⟦…⟧, inséré ⟨…⟩, souligné 〔…〕 ou mis en exposant ⌈…⌉, avec ▨ pour un endroit illisible. Rend le texte seul, sans son emplacement sur la page. Une main éloignée de celles qu’il a apprises est lue avec beaucoup de fautes : relisez en regard de la page. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Manuscrits allemands, surtout du XIXe siècle (Kurrent) ; plus lent. 1,5 Go.",
           "good_for": "lettres, procès-verbaux et registres manuscrits en allemand, surtout du XIXe siècle (Kurrent)."
+        },
+        "de": {
+          "description": "LightOnOCR-3 1B, von Bernd Straub auf ganze handschriftliche Seiten weitertrainiert, überwiegend aus den Jahren 1820–1880 in Kurrent oder lateinischer Schrift, auf Deutsch mit etwas Französisch und Latein. Schreibt die Seite zeilenweise in ihrer eigenen Schreibung und markiert Gestrichenes ⟦…⟧, Eingefügtes ⟨…⟩, Unterstrichenes 〔…〕 oder Hochgestelltes ⌈…⌉ sowie ▨ für unleserliche Stellen. Gibt nur den Text ohne Position auf der Seite zurück. Eine ungewohnte Handschrift wird mit vielen Fehlern gelesen: Prüfen Sie das Ergebnis anhand der Seite. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Deutsche Handschriften, meist 19. Jahrhundert (Kurrent); langsamer. 1,5 GB.",
+          "good_for": "handgeschriebene Briefe, Protokolle und Register auf Deutsch, meist 19. Jahrhundert (Kurrent)."
         }
       }
     },
@@ -3399,6 +3650,11 @@
           "description": "Lit l’arabe imprimé, et n’écrit que les signes de vocalisation (tashkīl) imprimés sur la page. Rend le texte seul, sans son emplacement sur la page. Pas pour les manuscrits, où il saute des lignes et en invente d’autres ; peut changer l’ordre des colonnes d’un tableau. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Arabe imprimé, avec sa vocalisation ; pas les manuscrits. 1,1 Go.",
           "good_for": "livres et documents imprimés en arabe, avec la vocalisation de la page ; pas les manuscrits."
+        },
+        "de": {
+          "description": "Liest gedrucktes Arabisch und gibt nur die Vokalzeichen (Taschkīl) wieder, die auch auf der Seite gedruckt sind. Gibt nur den Text ohne Position auf der Seite zurück. Nicht für Handschriften geeignet, da es dort Zeilen auslässt und andere erfindet; kann Tabellenspalten vertauschen. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Gedrucktes Arabisch, mit Vokalzeichen; nicht für Handschriften. 1,1 GB.",
+          "good_for": "gedruckte Bücher und Dokumente auf Arabisch mit den Vokalzeichen der Seite; nicht für Handschriften."
         }
       }
     },
@@ -3440,6 +3696,11 @@
           "description": "Qwen3-VL 2B entraîné davantage sur l’ourdou en nastaliq, l’écriture inclinée de presque tout l’imprimé en ourdou, que Tesseract lit mal. Convient à l’imprimé moderne, surtout aux journaux ; son auteur annonce environ un tiers des caractères faux sur un livre de 1908. Entraîné aussi sur l’écriture manuscrite, que Kalamu n’a pas testée. Rend le texte seul, sans son emplacement sur la page. Le plus lent des modèles OCR hors ligne : plusieurs minutes par page sur un processeur. Peut écrire du texte qui n’est pas sur la page.",
           "summary": "Hors ligne. Ourdou imprimé moderne en nastaliq ; lent sur un processeur. 2,7 Go.",
           "good_for": "ourdou imprimé moderne en nastaliq, surtout les journaux ; pas les livres anciens."
+        },
+        "de": {
+          "description": "Qwen3-VL 2B, weitertrainiert auf Urdu in Nastaliq, der geneigten Schrift fast aller Urdu-Drucke, die Tesseract schlecht liest. Geeignet für modernen Druck, vor allem Zeitungen; laut Autor ist bei einem Buch von 1908 etwa ein Drittel der Zeichen fehlerhaft. Auch auf Handschriften trainiert; Handschriften wurden in Kalamu jedoch nicht getestet. Gibt nur den Text ohne Position auf der Seite zurück. Das langsamste der Offline-OCR-Modelle: mehrere Minuten pro Seite auf dem Prozessor. Kann Text schreiben, der nicht auf der Seite steht.",
+          "summary": "Offline. Modernes gedrucktes Urdu in Nastaliq; langsam auf dem Prozessor. 2,7 GB.",
+          "good_for": "modernes gedrucktes Urdu in Nastaliq, vor allem Zeitungen; nicht für alte Bücher."
         }
       }
     },
@@ -3484,6 +3745,11 @@
           "description": "Modèle Gemma par défaut pour portable, au mieux dans les langues très parlées. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 7 Go de mémoire libre.",
           "summary": "Modèle hors ligne par défaut pour portable ; bien moins bon qu’en ligne. 6,1 Go.",
           "good_for": "les analyses, corrections et traductions sur un portable ordinaire, dans des langues répandues."
+        },
+        "de": {
+          "description": "Standard-Gemma-Modell für Laptops, am besten in weit verbreiteten Sprachen. Deutlich schwächer als Cloud-Modelle; kann Namen und Fakten übersehen oder erfinden. Benötigt im Betrieb etwa 7 GB freien Arbeitsspeicher.",
+          "summary": "Offline-Standard für Laptops; deutlich schwächer als Cloud-Modelle. 6,1 GB.",
+          "good_for": "Analysen, Korrekturen und Übersetzungen auf einem normalen Laptop, in weit verbreiteten Sprachen."
         }
       }
     },
@@ -3526,6 +3792,11 @@
           "description": "Le plus petit des Gemma, pour les ordinateurs à 8 Go de mémoire : plus rapide que E4B, et nettement moins bon. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 5 Go de mémoire libre.",
           "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go.",
           "good_for": "les analyses courtes et simples, sur un ordinateur qui a peu de mémoire."
+        },
+        "de": {
+          "description": "Das kleinste Gemma, für 8-GB-Computer mit wenig freiem Speicher: schneller als E4B, aber spürbar schwächer. Deutlich schwächer als Cloud-Modelle; kann Namen und Fakten übersehen oder erfinden. Benötigt etwa 5 GB freien Arbeitsspeicher.",
+          "summary": "Offline. Kleiner und schneller als E4B, aber schwächer. 4,3 GB.",
+          "good_for": "kurze, einfache Analysen auf einem Computer mit wenig Arbeitsspeicher."
         }
       }
     },
@@ -3568,6 +3839,11 @@
           "description": "Gemma 4 12 milliards de paramètres de Google (Q4_0 QAT), pour les ordinateurs de 16 Go : analyses multilingues, corrections et lecture de pages nettement plus solides que E4B. Reste moins bon que les modèles en ligne ; vérifiez un échantillon. Demande environ 9,5 Go de mémoire libre.",
           "summary": "Hors ligne pour ordinateurs de 16 Go : plus solide que E4B. 7,2 Go.",
           "good_for": "les analyses et corrections en plusieurs langues, sur un ordinateur de 16 Go de mémoire."
+        },
+        "de": {
+          "description": "Googles Gemma 4 mit 12 Milliarden Parametern (Q4_0 QAT), für 16-GB-Computer: spürbar stärkere mehrsprachige Analysen, Korrekturen und Seitenlektüre als E4B. Weiterhin schwächer als Cloud-Modelle; prüfen Sie eine Stichprobe. Benötigt etwa 9,5 GB freien Arbeitsspeicher.",
+          "summary": "Offline für 16-GB-Computer: stärker als E4B. 7,2 GB.",
+          "good_for": "Analysen und Korrekturen in mehreren Sprachen, auf einem Computer mit 16 GB Arbeitsspeicher."
         }
       }
     },
@@ -3608,6 +3884,11 @@
           "description": "Qwen 3 8B, entraîné par McGill NLP sur vingt langues africaines (Q4_K_M, CC BY 4.0). Lit seulement des textes, pas d’images de pages. Dans les essais de Kalamu, Sunflower 9B traduisait mieux ces langues : gardez celui-ci pour le tigrigna, que Sunflower 9B ne connaît pas. Il a rendu 5 textes sur 18 vides ou non traduits. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
           "summary": "Hors ligne, textes seulement : le tigrigna, que Sunflower 9B ne connaît pas. 5,0 Go.",
           "good_for": "les traductions du tigrigna, avec 16 Go de mémoire."
+        },
+        "de": {
+          "description": "Qwen 3 8B, von McGill NLP auf zwanzig afrikanische Sprachen weitertrainiert (Q4_K_M, CC BY 4.0). Liest nur Texte, keine Seitenbilder. In Kalamus Tests übersetzte Sunflower 9B diese Sprachen besser: Behalten Sie dieses Modell für Tigrinya, das Sunflower 9B nicht kennt. Bei 5 von 18 Texten blieb die Ausgabe leer oder unübersetzt. Prüfen Sie eine Stichprobe. Benötigt etwa 10 GB freien Arbeitsspeicher.",
+          "summary": "Offline, nur Texte: Tigrinya, das Sunflower 9B nicht kennt. 5,0 GB.",
+          "good_for": "Übersetzungen aus dem Tigrinya, auf einem Computer mit 16 GB Arbeitsspeicher."
         }
       }
     },
@@ -3651,6 +3932,11 @@
           "description": "Qwen 3.5 9B, entraîné par Sunbird AI à traduire entre l’anglais et 67 langues africaines (Q4_K_M, Apache 2.0). Pour les traductions seulement, de textes et non d’images de pages. Dans l’essai de Kalamu, il a traduit 26 courts récits de 13 de ces langues, chacun plus près de l’original que Gemma 4 E4B. Il n’a appris ni le mooré, ni le dioula, ni le fon. Vérifiez un échantillon. Demande environ 10 Go de mémoire libre.",
           "summary": "Hors ligne, traductions seulement : 67 langues africaines, du yoruba au zoulou. 5,7 Go.",
           "good_for": "les traductions du haoussa, du yoruba, du swahili, du wolof et de 63 autres langues africaines, avec 16 Go de mémoire."
+        },
+        "de": {
+          "description": "Qwen 3.5 9B, von Sunbird AI für Übersetzungen zwischen Englisch und 67 afrikanischen Sprachen weitertrainiert (Q4_K_M, Apache 2.0). Nur für Übersetzungen von Texten, nicht von Seitenbildern. In Kalamus Test übersetzte es 26 Kurzgeschichten aus 13 dieser Sprachen, jeweils näher am Original als Gemma 4 E4B. Für Mooré, Dioula und Fon wurde es nicht trainiert. Prüfen Sie eine Stichprobe. Benötigt etwa 10 GB freien Arbeitsspeicher.",
+          "summary": "Offline, nur Übersetzungen: 67 afrikanische Sprachen, von Yoruba bis Zulu. 5,7 GB.",
+          "good_for": "Übersetzungen aus Hausa, Yoruba, Swahili, Wolof und 63 weiteren afrikanischen Sprachen (ab 16 GB Arbeitsspeicher)."
         }
       }
     },
@@ -3693,6 +3979,11 @@
           "description": "Gemma 4 à mélange d’experts de Google (26 Md au total, 4 Md actifs, Q4_0 QAT), pour les ordinateurs de 32 Go : plus fort que 12B et environ deux fois plus rapide sur mémoire unifiée. Reste en dessous des meilleurs modèles en ligne ; vérifiez un échantillon. Demande environ 17,5 Go de mémoire libre.",
           "summary": "Hors ligne pour ordinateurs de 32 Go : MoE rapide, plus fort que 12B. 15,6 Go.",
           "good_for": "les longues séries d’analyses sur un ordinateur de 32 Go de mémoire : rapide pour sa taille."
+        },
+        "de": {
+          "description": "Googles Mixture-of-Experts-Modell Gemma 4 (26 Mrd. Parameter gesamt, 4 Mrd. aktiv, Q4_0 QAT), für 32-GB-Computer: stärker als 12B und auf gemeinsamem Arbeitsspeicher etwa doppelt so schnell. Weiterhin schwächer als führende Cloud-Modelle; prüfen Sie eine Stichprobe. Benötigt etwa 17,5 GB freien Arbeitsspeicher.",
+          "summary": "Offline für 32-GB-Computer: schnelles MoE, stärker als 12B. 15,6 GB.",
+          "good_for": "lange Analysereihen auf einem Computer mit 32 GB Arbeitsspeicher: schnell für seine Größe."
         }
       }
     },
@@ -3735,6 +4026,11 @@
           "description": "Gemma 4 dense de Google (31 Md, Q4_0 QAT, Apache 2.0), pour les ordinateurs de 32 à 64 Go : plus lent que Gemma 4 26B-A4B, mais plus solide pour l’analyse historique fine et la traduction lorsque la qualité prime sur la vitesse. Demande environ 24 Go de mémoire libre.",
           "summary": "Hors ligne (32–64 Go) : Gemma 4 dense, plus précis que 26B-A4B. 18,9 Go.",
           "good_for": "les analyses historiques nuancées et la traduction, quand la qualité compte plus que la vitesse."
+        },
+        "de": {
+          "description": "Googles dichtes Gemma 4 (31 Mrd. Parameter, Q4_0 QAT, Apache 2.0), für Computer mit 32–64 GB Arbeitsspeicher: langsamer als Gemma 4 26B-A4B, aber stärker bei nuancierten historischen Analysen und Übersetzungen, wenn Qualität wichtiger ist als Geschwindigkeit. Benötigt etwa 24 GB freien Arbeitsspeicher.",
+          "summary": "Offline (32–64 GB): dichtes Gemma 4, höhere Qualität, langsamer als 26B-A4B. 18,9 GB.",
+          "good_for": "nuancierte historische Analysen und Übersetzungen, wenn Qualität wichtiger ist als Geschwindigkeit."
         }
       }
     },
@@ -3777,6 +4073,11 @@
           "description": "Qwen 4 à mélange d’experts d’Alibaba (35 Md au total, 3 Md actifs, Q4_K_M, Apache 2.0), pour les ordinateurs de 64 Go : analyses multilingues, corrections et lecture de pages solides sur les machines à grande mémoire. Demande environ 38 Go de mémoire libre.",
           "summary": "Hors ligne pour ordinateurs de 64 Go : MoE multilingue solide. 38,2 Go.",
           "good_for": "les analyses et corrections dans de nombreuses langues, sur un ordinateur de 64 Go de mémoire."
+        },
+        "de": {
+          "description": "Alibabas Mixture-of-Experts-Modell Qwen 4 (35 Mrd. Parameter gesamt, 3 Mrd. aktiv, Q4_K_M, Apache 2.0), für 64-GB-Computer: starke mehrsprachige Analysen, Korrekturen und Seitenlektüre auf Rechnern mit viel Arbeitsspeicher. Benötigt etwa 38 GB freien Arbeitsspeicher.",
+          "summary": "Offline für 64-GB-Computer: starkes mehrsprachiges MoE. 38,2 GB.",
+          "good_for": "Analysen und Korrekturen in vielen Sprachen, auf einem Computer mit 64 GB Arbeitsspeicher."
         }
       }
     },
@@ -3819,6 +4120,11 @@
           "description": "NemoChonk Nano à mélange d’experts de Mistral (95 Md au total, 6,7 Md actifs, MXFP4, aperçu, Mistral 5 Ecosystem Open-Weight License — licence non libre), pour les stations de 96 à 128 Go : analyses multilingues, corrections, traductions et lecture de pages numérisées très solides sur les machines à grande mémoire. Demande environ 55 Go de mémoire libre.",
           "summary": "Hors ligne (96 Go+) : MoE multimodal 95B-A7B de Mistral (aperçu). 55,2 Go.",
           "good_for": "les analyses et traductions exigeantes, dans de nombreuses langues, sur une station d’au moins 96 Go de mémoire."
+        },
+        "de": {
+          "description": "Mistrals Mixture-of-Experts-Modell NemoChonk Nano (95 Mrd. Parameter gesamt, 6,7 Mrd. aktiv, MXFP4, Vorschau, Mistral 5 Ecosystem Open-Weight License – keine freie Lizenz), für Workstations mit 96–128 GB Arbeitsspeicher: starke mehrsprachige Analysen, Korrekturen, Übersetzungen und Lektüre gescannter Seiten auf Rechnern mit viel Arbeitsspeicher. Benötigt etwa 55 GB freien Arbeitsspeicher.",
+          "summary": "Offline (96 GB+): Mistrals multimodales MoE 95B-A7B (Vorschau). 55,2 GB.",
+          "good_for": "anspruchsvolle Analysen und Übersetzungen in vielen Sprachen, auf Workstations ab 96 GB Arbeitsspeicher."
         }
       }
     }
@@ -3926,6 +4232,10 @@
         "fr": {
           "description": "Le modèle de décision de Google : il répond à des questions fermées sur chaque page, image, texte, enregistrement, vidéo ou lien YouTube (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et n’écrit aucun texte. Facturé seulement pour ce qu’il lit.",
           "summary": "Questions fermées sur documents, audio et vidéo, réponses en probabilités."
+        },
+        "de": {
+          "description": "Googles Entscheidungsmodell: beantwortet geschlossene Fragen zu jeder Seite, jedem Bild, jedem Text, jeder Aufnahme, jedem Video oder YouTube-Link (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten und schreibt keinen Text. Abgerechnet wird nur das Gelesene.",
+          "summary": "Geschlossene Fragen zu Dokumenten, Audio und Video, beantwortet mit Wahrscheinlichkeiten."
         }
       }
     },
@@ -3958,6 +4268,11 @@
           "description": "Le modèle de décision de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n'est envoyé nulle part. Plus petit que Gemini Decision 2 et moins sûr sur les questions qui demandent des connaissances générales ; lit au plus environ 4 000 mots d'un texte à la fois. Sa licence n'est pas libre : la LFM Open License v1.0 de Liquid AI n'autorise l'usage commercial qu'aux organisations dont le chiffre d'affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3 Go de mémoire libre.",
           "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go.",
           "good_for": "trier des textes, des images et des pages de PDF par des questions fermées, sur la plupart des ordinateurs."
+        },
+        "de": {
+          "description": "Das Entscheidungsmodell von Liquid AI, direkt auf diesem Computer: beantwortet geschlossene Fragen zu jedem Text, jedem Bild oder jeder PDF-Seite (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Kleiner als Gemini Decision 2 und unsicherer bei Fragen, die Weltwissen erfordern; liest höchstens etwa 4.000 Wörter eines Textes auf einmal. Keine freie Lizenz: Die LFM Open License v1.0 von Liquid AI erlaubt die kommerzielle Nutzung nur Organisationen mit weniger als 10 Millionen US-Dollar Jahresumsatz. Benötigt etwa 3 GB freien Arbeitsspeicher.",
+          "summary": "Offline. Geschlossene Fragen, beantwortet mit Wahrscheinlichkeiten. 2,0 GB.",
+          "good_for": "das Sortieren von Texten, Bildern und PDF-Seiten nach geschlossenen Fragen, auf den meisten Computern."
         }
       }
     },
@@ -3993,6 +4308,11 @@
           "description": "Le modèle de décision multimodal de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque enregistrement, texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n’est envoyé nulle part. Fiable sur les événements sonores et la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) ; préférez d1-2B pour les textes et images seuls, ou Gemini Decision 2 pour le contenu parlé et la vidéo. Lit au plus environ 4 000 mots d’un texte ou 4 minutes d’audio par morceau. Sa licence n’est pas libre : la LFM Open License v1.0 de Liquid AI n’autorise l’usage commercial qu’aux organisations dont le chiffre d’affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3,5 Go de mémoire libre.",
           "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go.",
           "good_for": "trier des enregistrements selon ce qu’on y entend : musique, bruits ou langue parlée."
+        },
+        "de": {
+          "description": "Das multimodale Entscheidungsmodell von Liquid AI, direkt auf diesem Computer: beantwortet geschlossene Fragen zu jeder Aufnahme, jedem Text, jedem Bild oder jeder PDF-Seite (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Stark bei Geräuschereignissen und der Erkennung der gesprochenen Sprache, aber deutlich unsicherer bei langen gesprochenen Passagen (vor allem außerhalb von Sprachen mit lateinischer Schrift); nutzen Sie d1-2B, wenn es nur um Texte und Bilder geht, oder Gemini Decision 2 für gesprochene Inhalte und Videos. Liest höchstens etwa 4.000 Wörter Text oder 4 Minuten Audio pro Abschnitt. Keine freie Lizenz: Die LFM Open License v1.0 von Liquid AI erlaubt die kommerzielle Nutzung nur Organisationen mit weniger als 10 Millionen US-Dollar Jahresumsatz. Benötigt etwa 3,5 GB freien Arbeitsspeicher.",
+          "summary": "Offline. Geschlossene Fragen zu Audio, Texten und Bildern. 2,2 GB.",
+          "good_for": "das Sortieren von Aufnahmen nach dem Hörbaren: Musik, Geräusche oder gesprochene Sprache."
         }
       }
     },
@@ -4022,6 +4342,11 @@
           "description": "Le modèle de décision à 8 milliards de paramètres de NVIDIA (Q4_K_M, OpenMDW-1.1), sur cet ordinateur pour les machines de 16 Go et plus : répond par des probabilités calibrées aux questions fermées sur des fichiers texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle), et rien n’est envoyé nulle part. Quatre fois plus grand que d1-2B et sous licence ouverte permissive, mais ne lit que du texte (ni images, ni pages de PDF, ni audio) : extrayez d’abord le texte des numérisations, ou choisissez d1-2B / d1-Omni-2B pour les images et l’audio. Lit au plus environ 4 000 mots par texte. Demande environ 7,5 Go de mémoire libre.",
           "summary": "Hors ligne (16 Go+) : décisions plus solides sur texte seul (OpenMDW-1.1). 5,8 Go.",
           "good_for": "des réponses plus sûres à des questions fermées sur des textes, avec 16 Go de mémoire."
+        },
+        "de": {
+          "description": "NVIDIAs Entscheidungsmodell mit 8 Milliarden Parametern (Q4_K_M, OpenMDW-1.1), direkt auf diesem Computer ab 16 GB Arbeitsspeicher: beantwortet geschlossene Fragen zu Textdateien (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit kalibrierten Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Viermal so groß wie d1-2B und unter einer freizügigen offenen Lizenz, liest aber nur Text (keine Bilder, PDF-Seiten oder Audio): Extrahieren Sie zuerst den Text aus Scans oder wählen Sie d1-2B / d1-Omni-2B für Bilder und Audio. Liest bis zu etwa 4.000 Wörter pro Text. Benötigt etwa 7,5 GB freien Arbeitsspeicher.",
+          "summary": "Offline (16 GB+): stärkere Entscheidungen nur für Text (OpenMDW-1.1). 5,8 GB.",
+          "good_for": "zuverlässigere Antworten auf geschlossene Fragen zu Texten, auf einem Computer mit 16 GB Arbeitsspeicher."
         }
       }
     }

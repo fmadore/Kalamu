@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { en } from './en/index.js';
 import { fr } from './fr/index.js';
+import { de } from './de/index.js';
 import {
 	currency,
 	currencyLabel,
@@ -37,16 +38,18 @@ const shared = (catalog: object) =>
 	shape(catalog).filter((key) => !OWN.some((own) => key.startsWith(`${own}.`)));
 
 describe('the catalogs', () => {
-	it('have the same keys, lists and functions in English and French', () => {
+	it('have the same keys, lists and functions in English, French and German', () => {
 		expect(shared(fr)).toEqual(shared(en));
+		expect(shared(de)).toEqual(shared(en));
 	});
 
-	it('leave no French message empty where the English has text', () => {
+	it('leave no translated message empty where the English has text', () => {
 		const blank = (catalog: object) =>
 			Object.entries(flat(catalog))
 				.filter(([, v]) => v === '')
 				.map(([k]) => k);
 		expect(blank(fr)).toEqual(blank(en));
+		expect(blank(de)).toEqual(blank(en));
 	});
 });
 
@@ -63,16 +66,20 @@ function flat(value: unknown, path = ''): Record<string, unknown> {
 describe('resolveLocale', () => {
 	it('takes the language chosen in Settings', () => {
 		expect(resolveLocale('fr', ['en-US'])).toBe('fr');
+		expect(resolveLocale('de', ['en-US'])).toBe('de');
 		expect(resolveLocale('en', ['fr-FR'])).toBe('en');
 	});
 
 	it('takes the first of the system’s languages Kalamu has, else English', () => {
 		expect(resolveLocale('system', ['fr-CA', 'en-US'])).toBe('fr');
-		expect(resolveLocale('system', ['de-DE', 'fr-FR'])).toBe('fr');
+		expect(resolveLocale('system', ['es-ES', 'fr-FR'])).toBe('fr');
+		expect(resolveLocale('system', ['de-DE', 'fr-FR'])).toBe('de');
+		expect(resolveLocale('system', ['de-AT'])).toBe('de');
 		expect(resolveLocale('system', ['en_GB', 'fr'])).toBe('en');
-		expect(resolveLocale('system', ['de-DE'])).toBe('en');
+		expect(resolveLocale('system', ['es-ES'])).toBe('en');
 		expect(resolveLocale('system', [])).toBe('en');
 		expect(resolveLocale('xx', ['FR'])).toBe('fr');
+		expect(resolveLocale('xx', ['DE'])).toBe('de');
 	});
 });
 
@@ -90,10 +97,12 @@ describe('placeholders', () => {
 	});
 
 	it('finds a link and a name for every credit the message names', () => {
-		for (const part of placeholders(en.settings.credits)) {
-			if (!('name' in part)) continue;
-			expect(CREDIT_URLS).toHaveProperty(part.name);
-			expect(en.settings.creditNames).toHaveProperty(part.name);
+		for (const catalog of [en, fr, de]) {
+			for (const part of placeholders(catalog.settings.credits)) {
+				if (!('name' in part)) continue;
+				expect(CREDIT_URLS).toHaveProperty(part.name);
+				expect(catalog.settings.creditNames).toHaveProperty(part.name);
+			}
 		}
 	});
 
@@ -187,6 +196,9 @@ describe('display currency', () => {
 		expect(currencyLabel('EUR')).toBe('EUR');
 		setLocale('fr');
 		expect(currencyLabel('USD')).toBe('$US');
+		expect(currencyLabel('EUR')).toBe('EUR');
+		setLocale('de');
+		expect(currencyLabel('USD')).toBe('USD');
 		expect(currencyLabel('EUR')).toBe('EUR');
 	});
 });

@@ -71,6 +71,22 @@ test.describe('in French', () => {
 	}
 });
 
+// The same screens on a system set to German, which the interface follows by default.
+test.describe('in German', () => {
+	test.use({ locale: 'de-DE' });
+	for (const view of VIEWS) {
+		test(`the ${view || 'start'} screen opens in German without an error`, async ({ page }) => {
+			const errors = collectErrors(page);
+			await page.goto(`/?mock${view ? `&view=${view}` : ''}`);
+			await page.waitForLoadState('networkidle');
+			await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+			await expect(page.getByRole('navigation', { name: 'Aufträge' })).toBeVisible();
+			await expect(page.locator('main, [role="main"]').first()).toBeVisible();
+			expect(errors).toEqual([]);
+		});
+	}
+});
+
 test('shortcuts are written with ⌘ on a Mac', async ({ page }) => {
 	test.skip(process.platform !== 'darwin', 'WebKit reports a Mac only on macOS');
 	await page.goto('/?mock');

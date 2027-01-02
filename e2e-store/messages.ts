@@ -1,7 +1,17 @@
 // The interface's words the scenes look for, from the catalogs themselves, so a label reworded
-// or a second language needs no change here. The parts are taken one by one: a whole catalog
-// (`src/lib/i18n/fr/index.ts`) also holds the prompts, read by Vite alone (`?raw`).
+// or a new language needs no change here. The parts are taken one by one: a whole catalog
+// (`src/lib/i18n/fr/index.ts`, `de/index.ts`) also holds the prompts, read by Vite alone (`?raw`).
 
+import * as deAnalysis from '../src/lib/i18n/de/analysis.js';
+import * as deHelp from '../src/lib/i18n/de/help.js';
+import * as deJobs from '../src/lib/i18n/de/jobs.js';
+import * as deNewJob from '../src/lib/i18n/de/newJob.js';
+import * as deProjects from '../src/lib/i18n/de/projects.js';
+import * as deReview from '../src/lib/i18n/de/review.js';
+import * as deSearch from '../src/lib/i18n/de/search.js';
+import * as deSettings from '../src/lib/i18n/de/settings.js';
+import * as deShell from '../src/lib/i18n/de/shell.js';
+import * as deWorkflows from '../src/lib/i18n/de/workflows.js';
 import * as enAnalysis from '../src/lib/i18n/en/analysis.js';
 import * as enHelp from '../src/lib/i18n/en/help.js';
 import * as enJobs from '../src/lib/i18n/en/jobs.js';
@@ -23,7 +33,7 @@ import * as frSettings from '../src/lib/i18n/fr/settings.js';
 import * as frShell from '../src/lib/i18n/fr/shell.js';
 import * as frWorkflows from '../src/lib/i18n/fr/workflows.js';
 
-export const LANGUAGES = ['en', 'fr'] as const;
+export const LANGUAGES = ['en', 'fr', 'de'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 const en = {
@@ -53,4 +63,17 @@ const fr: Words = {
 	...frHelp
 };
 
-export const WORDS: Record<Language, Words> = { en, fr };
+const de: Words = {
+	...deShell,
+	...deJobs,
+	...deReview,
+	...deProjects,
+	...deSearch,
+	...deAnalysis,
+	...deNewJob,
+	...deWorkflows,
+	...deSettings,
+	...deHelp
+};
+
+export const WORDS: Record<Language, Words> = { en, fr, de };

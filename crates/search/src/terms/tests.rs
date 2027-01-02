@@ -38,10 +38,12 @@ fn export_query_rules_for_the_interface() -> Result<(), Box<dyn std::error::Erro
         "北京市",
         "imam OR marabout Koupéla",
         "« mission catholique » OU « mission protestante »",
+        "„katholische Mission“ ODER „evangelische Mission“",
         "Mali OR",
         "OR Mali",
         "x OR y",
         "Mali or Ghana",
+        "Mali oder Ghana",
         "a OR OR b",
         "\"OR\" Mali",
         "(Bâ OR Sy)",
@@ -163,6 +165,10 @@ fn or_and_ou_in_capitals_give_alternatives() {
         groups("Koupéla imam OU marabout OR cheikh", MatchMode::Near).0,
         s(&[&["Koupéla"], &["imam", "marabout", "cheikh"]])
     );
+    assert_eq!(
+        groups("Koupéla imam ODER marabout", MatchMode::AllWords).0,
+        s(&[&["Koupéla"], &["imam", "marabout"]])
+    );
     // Quoted phrases are alternatives too, and an operator between quotes is a word.
     assert_eq!(
         groups(
@@ -171,6 +177,17 @@ fn or_and_ou_in_capitals_give_alternatives() {
         )
         .0,
         s(&[&["mission catholique", "mission protestante"], &["Koupéla"]])
+    );
+    assert_eq!(
+        groups(
+            "„katholische Mission“ ODER „evangelische Mission“ Koupéla",
+            MatchMode::AllWords
+        )
+        .0,
+        s(&[
+            &["katholische Mission", "evangelische Mission"],
+            &["Koupéla"]
+        ])
     );
     assert_eq!(
         groups("\"Mali OR Ghana\"", MatchMode::AllWords).0,
@@ -189,6 +206,10 @@ fn or_and_ou_in_capitals_give_alternatives() {
     assert_eq!(
         groups("Mali or Ghana", MatchMode::AllWords).0,
         s(&[&["Mali"], &["or"], &["Ghana"]])
+    );
+    assert_eq!(
+        groups("Mali oder Ghana", MatchMode::AllWords).0,
+        s(&[&["Mali"], &["oder"], &["Ghana"]])
     );
     assert_eq!(groups("Mali OR", MatchMode::Phrase).0, s(&[&["Mali"]]));
     assert_eq!(groups("OR Mali OR", MatchMode::AllWords).0, s(&[&["Mali"]]));

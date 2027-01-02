@@ -510,6 +510,42 @@
     {
       "groups": [
         [
+          "katholische Mission",
+          "evangelische Mission"
+        ]
+      ],
+      "ignored": [],
+      "mode": "phrase",
+      "query": "„katholische Mission“ ODER „evangelische Mission“",
+      "searchable": true
+    },
+    {
+      "groups": [
+        [
+          "katholische Mission",
+          "evangelische Mission"
+        ]
+      ],
+      "ignored": [],
+      "mode": "all_words",
+      "query": "„katholische Mission“ ODER „evangelische Mission“",
+      "searchable": true
+    },
+    {
+      "groups": [
+        [
+          "katholische Mission",
+          "evangelische Mission"
+        ]
+      ],
+      "ignored": [],
+      "mode": "near",
+      "query": "„katholische Mission“ ODER „evangelische Mission“",
+      "searchable": true
+    },
+    {
+      "groups": [
+        [
           "Mali"
         ]
       ],
@@ -649,6 +685,51 @@
       "searchable": true
     },
     {
+      "groups": [
+        [
+          "Mali oder Ghana"
+        ]
+      ],
+      "ignored": [],
+      "mode": "phrase",
+      "query": "Mali oder Ghana",
+      "searchable": true
+    },
+    {
+      "groups": [
+        [
+          "Mali"
+        ],
+        [
+          "oder"
+        ],
+        [
+          "Ghana"
+        ]
+      ],
+      "ignored": [],
+      "mode": "all_words",
+      "query": "Mali oder Ghana",
+      "searchable": true
+    },
+    {
+      "groups": [
+        [
+          "Mali"
+        ],
+        [
+          "oder"
+        ],
+        [
+          "Ghana"
+        ]
+      ],
+      "ignored": [],
+      "mode": "near",
+      "query": "Mali oder Ghana",
+      "searchable": true
+    },
+    {
       "groups": [],
       "ignored": [
         "a",
@@ -757,7 +838,8 @@
   "min_query": 2,
   "operators": [
     "OR",
-    "OU"
+    "OU",
+    "ODER"
   ],
   "unspaced": [
     [

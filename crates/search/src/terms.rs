@@ -14,14 +14,14 @@ use crate::fold::{context, fold, folded, index_term, is_word, long_enough, spots
 use crate::words::shown;
 use crate::{FieldRef, Hit, Mark, MatchMode};
 
-/// Marks that keep words together in a query that looks for each word: straight, curly and
-/// French quotes.
-const QUOTES: [char; 5] = ['"', '\u{201C}', '\u{201D}', '\u{AB}', '\u{BB}'];
+/// Marks that keep words together in a query that looks for each word: straight, curly,
+/// German and French quotes.
+const QUOTES: [char; 6] = ['"', '\u{201C}', '\u{201D}', '\u{201E}', '\u{AB}', '\u{BB}'];
 
-/// Written in capitals between two words or phrases, outside quotes: either will do. English's
-/// and French's are both read whatever the interface's language, so a query means the same in
-/// each; written in small letters, they are words like any other.
-pub(crate) const OPERATORS: [&str; 2] = ["OR", "OU"];
+/// Written in capitals between two words or phrases, outside quotes: either will do. Every
+/// interface language's word is read whatever the interface's language, so a query means the
+/// same in each; written in small letters, they are words like any other.
+pub(crate) const OPERATORS: [&str; 3] = ["OR", "OU", "ODER"];
 
 /// One thing a query looks for: a word, or words that stand together.
 pub(crate) struct Term {

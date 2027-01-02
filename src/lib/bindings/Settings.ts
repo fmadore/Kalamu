@@ -16,7 +16,7 @@ concurrency: number, text_formats: Array<ExportFormat>, audio_formats: Array<Exp
 theme: string, 
 /**
  * The interface language: `system` (the first of the system's languages Kalamu has, else
- * English), `en` or `fr`.
+ * English), `en`, `fr` or `de`.
  */
 language: string, 
 /**

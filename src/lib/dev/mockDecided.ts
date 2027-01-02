@@ -9,7 +9,8 @@ import type { TagDecision } from '../bindings/TagDecision.js';
 /** Keep and Set aside in each interface language, as `DECISION_TAGS` holds them. */
 const WORDS: Record<string, [string, string]> = {
 	en: ['Kept', 'Set aside'],
-	fr: ['Gardé', 'Écarté']
+	fr: ['Gardé', 'Écarté'],
+	de: ['Behalten', 'Zurückgestellt']
 };
 
 const key = (tag: string) => tag.trim().split(/\s+/).join(' ').toLowerCase();

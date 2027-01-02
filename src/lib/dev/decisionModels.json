@@ -82,6 +82,10 @@
       }
     ],
     "translations": {
+      "de": {
+        "description": "Googles Entscheidungsmodell: beantwortet geschlossene Fragen zu jeder Seite, jedem Bild, jedem Text, jeder Aufnahme, jedem Video oder YouTube-Link (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten und schreibt keinen Text. Abgerechnet wird nur das Gelesene.",
+        "summary": "Geschlossene Fragen zu Dokumenten, Audio und Video, beantwortet mit Wahrscheinlichkeiten."
+      },
       "fr": {
         "description": "Le modèle de décision de Google : il répond à des questions fermées sur chaque page, image, texte, enregistrement, vidéo ou lien YouTube (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et n’écrit aucun texte. Facturé seulement pour ce qu’il lit.",
         "summary": "Questions fermées sur documents, audio et vidéo, réponses en probabilités."
@@ -140,6 +144,11 @@
       "max_questions": 64
     },
     "translations": {
+      "de": {
+        "description": "Das Entscheidungsmodell von Liquid AI, direkt auf diesem Computer: beantwortet geschlossene Fragen zu jedem Text, jedem Bild oder jeder PDF-Seite (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Kleiner als Gemini Decision 2 und unsicherer bei Fragen, die Weltwissen erfordern; liest höchstens etwa 4.000 Wörter eines Textes auf einmal. Keine freie Lizenz: Die LFM Open License v1.0 von Liquid AI erlaubt die kommerzielle Nutzung nur Organisationen mit weniger als 10 Millionen US-Dollar Jahresumsatz. Benötigt etwa 3 GB freien Arbeitsspeicher.",
+        "summary": "Offline. Geschlossene Fragen, beantwortet mit Wahrscheinlichkeiten. 2,0 GB.",
+        "good_for": "das Sortieren von Texten, Bildern und PDF-Seiten nach geschlossenen Fragen, auf den meisten Computern."
+      },
       "fr": {
         "description": "Le modèle de décision de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n'est envoyé nulle part. Plus petit que Gemini Decision 2 et moins sûr sur les questions qui demandent des connaissances générales ; lit au plus environ 4 000 mots d'un texte à la fois. Sa licence n'est pas libre : la LFM Open License v1.0 de Liquid AI n'autorise l'usage commercial qu'aux organisations dont le chiffre d'affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3 Go de mémoire libre.",
         "summary": "Hors ligne. Questions fermées, réponses en probabilités. 2,0 Go.",
@@ -200,6 +209,11 @@
       "max_questions": 64
     },
     "translations": {
+      "de": {
+        "description": "Das multimodale Entscheidungsmodell von Liquid AI, direkt auf diesem Computer: beantwortet geschlossene Fragen zu jeder Aufnahme, jedem Text, jedem Bild oder jeder PDF-Seite (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Stark bei Geräuschereignissen und der Erkennung der gesprochenen Sprache, aber deutlich unsicherer bei langen gesprochenen Passagen (vor allem außerhalb von Sprachen mit lateinischer Schrift); nutzen Sie d1-2B, wenn es nur um Texte und Bilder geht, oder Gemini Decision 2 für gesprochene Inhalte und Videos. Liest höchstens etwa 4.000 Wörter Text oder 4 Minuten Audio pro Abschnitt. Keine freie Lizenz: Die LFM Open License v1.0 von Liquid AI erlaubt die kommerzielle Nutzung nur Organisationen mit weniger als 10 Millionen US-Dollar Jahresumsatz. Benötigt etwa 3,5 GB freien Arbeitsspeicher.",
+        "summary": "Offline. Geschlossene Fragen zu Audio, Texten und Bildern. 2,2 GB.",
+        "good_for": "das Sortieren von Aufnahmen nach dem Hörbaren: Musik, Geräusche oder gesprochene Sprache."
+      },
       "fr": {
         "description": "Le modèle de décision multimodal de Liquid AI, sur cet ordinateur : il répond à des questions fermées sur chaque enregistrement, texte, image ou page de PDF (oui ou non, une option parmi plusieurs, un niveau sur une échelle) par des probabilités, et rien n’est envoyé nulle part. Fiable sur les événements sonores et la langue parlée, mais bien moins sûr sur de longs passages parlés (surtout hors langues à écriture latine) ; préférez d1-2B pour les textes et images seuls, ou Gemini Decision 2 pour le contenu parlé et la vidéo. Lit au plus environ 4 000 mots d’un texte ou 4 minutes d’audio par morceau. Sa licence n’est pas libre : la LFM Open License v1.0 de Liquid AI n’autorise l’usage commercial qu’aux organisations dont le chiffre d’affaires annuel est inférieur à 10 millions de dollars américains. Demande environ 3,5 Go de mémoire libre.",
         "summary": "Hors ligne. Questions fermées sur audio, textes et images. 2,2 Go.",
@@ -255,6 +269,11 @@
       "max_questions": 64
     },
     "translations": {
+      "de": {
+        "description": "NVIDIAs Entscheidungsmodell mit 8 Milliarden Parametern (Q4_K_M, OpenMDW-1.1), direkt auf diesem Computer ab 16 GB Arbeitsspeicher: beantwortet geschlossene Fragen zu Textdateien (Ja/Nein, eine von mehreren Optionen, eine Stufe auf einer Skala) mit kalibrierten Wahrscheinlichkeiten, ohne dass Daten gesendet werden. Viermal so groß wie d1-2B und unter einer freizügigen offenen Lizenz, liest aber nur Text (keine Bilder, PDF-Seiten oder Audio): Extrahieren Sie zuerst den Text aus Scans oder wählen Sie d1-2B / d1-Omni-2B für Bilder und Audio. Liest bis zu etwa 4.000 Wörter pro Text. Benötigt etwa 7,5 GB freien Arbeitsspeicher.",
+        "summary": "Offline (16 GB+): stärkere Entscheidungen nur für Text (OpenMDW-1.1). 5,8 GB.",
+        "good_for": "zuverlässigere Antworten auf geschlossene Fragen zu Texten, auf einem Computer mit 16 GB Arbeitsspeicher."
+      },
       "fr": {
         "description": "Le modèle de décision à 8 milliards de paramètres de NVIDIA (Q4_K_M, OpenMDW-1.1), sur cet ordinateur pour les machines de 16 Go et plus : répond par des probabilités calibrées aux questions fermées sur des fichiers texte (oui ou non, une option parmi plusieurs, un niveau sur une échelle), et rien n’est envoyé nulle part. Quatre fois plus grand que d1-2B et sous licence ouverte permissive, mais ne lit que du texte (ni images, ni pages de PDF, ni audio) : extrayez d’abord le texte des numérisations, ou choisissez d1-2B / d1-Omni-2B pour les images et l’audio. Lit au plus environ 4 000 mots par texte. Demande environ 7,5 Go de mémoire libre.",
         "summary": "Hors ligne (16 Go+) : décisions plus solides sur texte seul (OpenMDW-1.1). 5,8 Go.",
