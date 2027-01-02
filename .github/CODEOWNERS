@@ -1,0 +1,4 @@
+# Automatically request @fmadore as reviewer on pull requests opened by bots
+# (such as Dependabot, since GitHub retired the `reviewers` option in dependabot.yml)
+# or external contributors.
+* @fmadore
