@@ -94,11 +94,11 @@ fn parts_for_document(
         start_ms: None,
         end_ms: None,
     };
-    // A transcript imported from a subtitle file is searched by its text; the recording paired
-    // with it is never sent for the search.
+    // Imported transcripts and placed XML extractions are searched by their text; paired media
+    // is never sent for media embeddings.
     if matches!(
         source.kind,
-        InputKind::Text | InputKind::YouTube | InputKind::Captions
+        InputKind::Text | InputKind::YouTube | InputKind::Captions | InputKind::OcrXml
     ) {
         return (Vec::new(), 0);
     }
@@ -138,7 +138,9 @@ fn parts_for_document(
             };
             stretches(doc_index, MediaKind::Video, source.duration_ms, window_ms)
         }
-        InputKind::Text | InputKind::YouTube | InputKind::Captions => Vec::new(),
+        InputKind::Text | InputKind::YouTube | InputKind::Captions | InputKind::OcrXml => {
+            Vec::new()
+        }
     };
     (parts, 0)
 }
@@ -596,6 +598,7 @@ mod tests {
                 origin_path: None,
                 chosen_pages: Vec::new(),
                 imported: None,
+                imported_ocr: None,
                 read_as: None,
             },
             tags: Vec::new(),

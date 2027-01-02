@@ -58,6 +58,8 @@ export interface NewJobForm {
 	setAside?: SetAside | null;
 	/** The subtitle files among them, to import instead. */
 	subtitles?: string[];
+	/** PAGE/ALTO XML files among them, to import instead. */
+	ocrXml?: string[];
 	/** The files were text frozen from earlier results, not files to read. */
 	frozen: boolean;
 	/** The project the form was opened from, which the job joins. */
@@ -140,6 +142,7 @@ export function formNow(
 		typedLinks: files.typedLinks,
 		setAside: $state.snapshot(files.setAside),
 		subtitles: files.subtitles.aside,
+		ocrXml: files.ocrXml.aside,
 		frozen: from.frozen,
 		project: from.project,
 		languageMode: choices.languageMode,

@@ -301,14 +301,28 @@ impl Projects {
         source: &SourceFile,
         plan: &mut Attachment,
     ) -> Result<(), ProjectError> {
-        let Some(recording) = source.recording() else {
+        let recording = source.recording();
+        let scan = source.scan();
+        if recording.is_none() && scan.is_none() {
             return Ok(());
-        };
+        }
         let pair = |document: &mut Document| {
-            let imported = document.source.imported.as_mut();
-            let without = imported.filter(|i| i.recording.is_none())?;
-            without.recording = Some(Box::new(recording.clone()));
-            Some(())
+            let mut changed = false;
+            if let Some(rec) = recording
+                && let Some(imported) = document.source.imported.as_mut()
+                && imported.recording.is_none()
+            {
+                imported.recording = Some(Box::new(rec.clone()));
+                changed = true;
+            }
+            if let Some(sc) = scan
+                && let Some(imported_ocr) = document.source.imported_ocr.as_mut()
+                && imported_ocr.scan.is_none()
+            {
+                imported_ocr.scan = Some(Box::new(sc.clone()));
+                changed = true;
+            }
+            changed.then_some(())
         };
         let mut planned = plan.documents.iter_mut().chain(&mut plan.paired);
         if let Some(document) = planned.find(|d| d.id == id) {

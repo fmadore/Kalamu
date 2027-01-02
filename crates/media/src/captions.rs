@@ -45,6 +45,7 @@ pub fn open(path: &Path) -> Result<(SourceFile, Captions), MediaError> {
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as: Some(captions.read_as),
     };
     Ok((source, captions))

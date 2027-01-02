@@ -236,7 +236,7 @@ impl Engine {
         ask: &RegionAsk,
         stop: &StopSignal,
     ) -> Result<PreparedInput, EngineError> {
-        let source = &planned.source;
+        let source = planned.source.scan().unwrap_or(&planned.source);
         let corners = [ask.x, ask.y, ask.width, ask.height].map(f32::to_bits);
         let side = self.image_max_side(&planned.setup.provider, &planned.setup.model);
         let label = format!(

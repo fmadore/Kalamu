@@ -295,7 +295,10 @@ pub(crate) fn on_page(
     page: u32,
     half: Option<PageHalf>,
 ) -> Result<(), EngineError> {
-    let pages = matches!(source.kind, InputKind::Pdf | InputKind::Image);
+    let pages = matches!(
+        source.kind,
+        InputKind::Pdf | InputKind::Image | InputKind::OcrXml
+    );
     let within = page >= 1 && source.page_count.is_none_or(|n| page <= n);
     let halves = half.is_none()
         || match source.prepared_page(page) {

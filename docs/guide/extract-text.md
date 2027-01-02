@@ -68,3 +68,34 @@ are PDFs whose double pages are split.
 
 A photograph of an open book holds two pages. Tick **Split double pages** beside the file, or
 [mark where they meet](prepare-files.md#turning-or-cropping-a-photo) when the fold is off centre.
+
+## Import PAGE XML or ALTO XML you already have {#import-page-alto-xml}
+
+A PAGE XML file (from eScriptorium, Kraken or Transkribus) or an ALTO XML file (from Gallica,
+e-rara, Chronicling America or another digital library) already holds extracted text with its
+region and line positions. Kalamu takes it as it is: check it, correct it, translate it, analyse
+it and export it (including ALTO XML, PAGE XML and searchable PDF) without reading the scans again.
+No model reads the file, nothing is sent and it costs nothing.
+
+1. Choose **Import PAGE / ALTO XML…**, in **New job** under **Extract text**, or in a project under
+   **Add**. You can also drop the `.xml` files on the window.
+2. Check what Kalamu found: the format and schema version, page, region and line counts, reading
+   order, script direction, creator metadata, the first and last lines, and any format-loss notes
+   (such as curved baselines omitted or polygons simplified to rectangular boxes).
+3. When you add several single-page XML files, **Combine single-page XML files into one ordered
+   document** is ticked by default; reorder them if needed, or untick it to import each file as its
+   own document. Multi-page ALTO files import with all their pages in order.
+4. If you have the PDF or page images, choose **Pair with a scan or PDF…** (a matching file beside
+   the XML is found automatically). Scans stay where they are and are not sent during import.
+5. Choose **Import the extraction** (or **Import N documents**).
+
+The extraction becomes a finished job. On its page, **Use this text in a new job** lets you run
+layout-preserving correction, translation or analysis over it — only what you choose to run next
+is sent, and you see the cost first.
+
+- **You can pair a scan or PDF later**, on the job's page or in the review. Until then, the review
+  lists each page's imported regions beside the text; once paired, you get full scan overlays,
+  editable boxes and searchable PDF export (for paired PDFs). Kalamu warns if page counts or page
+  proportions disagree and never distorts the boxes to hide a mismatch.
+- **Malformed XML is left out.** The window names the file, element and line number so you can
+  inspect or repair it and add it again. Your XML files are never changed.

@@ -281,6 +281,7 @@ fn an_image_read_whole_is_its_first_page_and_other_sources_have_none() {
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as: None,
     };
     assert_eq!(

@@ -133,6 +133,17 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
             let words = crate::transcripts::recording_words(&recording);
             out.note(format!("            recording {words}"));
         }
+        if let Some(imported) = &source.imported_ocr {
+            out.note(format!(
+                "            imported from {} on {}",
+                imported.format.name(),
+                imported.imported_at.utc_date()
+            ));
+        }
+        if let Some(scan) = kalamu_engine::ScanLook::paired_with(source) {
+            let words = crate::ocr::scan_words(&scan);
+            out.note(format!("            scan      {words}"));
+        }
     }
     for warning in &warnings {
         out.note(format!("  warning   {}", warning.line));

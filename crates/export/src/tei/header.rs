@@ -23,21 +23,31 @@ pub(super) fn header(x: &mut String, doc: &ExportDocument, speakers: &[String], 
         Task::Translation => "Translated by",
         _ => "Read by",
     };
-    // Who made an imported transcript is not known: only what brought it here.
-    let (did, kind, name) = match &p.imported {
-        Some(imported) => (
+    // Who made an imported transcript or XML extraction is recorded without fabricating a model.
+    let (did, kind, name) = if let Some(imported) = &p.imported {
+        (
             format!(
                 "Imported from {} subtitles by",
                 imported.captions.format.name()
             ),
             "software",
             p.generator.name.clone(),
-        ),
-        None => (
+        )
+    } else if let Some(imported) = &p.imported_ocr {
+        (
+            format!("Imported from {} by", imported.format.name()),
+            "software",
+            imported
+                .creator
+                .clone()
+                .unwrap_or_else(|| p.generator.name.clone()),
+        )
+    } else {
+        (
             read.to_string(),
             "model",
             format!("{} {}", p.read_by(), p.model),
-        ),
+        )
     };
     let _ = write!(
         x,
@@ -130,6 +140,9 @@ fn source(x: &mut String, doc: &ExportDocument) {
         of_file(x, recording);
     }
     of_file(x, file);
+    if doc.source.imported_ocr.is_some() && doc.layout_source.is_some() {
+        of_file(x, &doc.source);
+    }
 }
 
 fn of_file(x: &mut String, file: &SourceFile) {

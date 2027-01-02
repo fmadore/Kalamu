@@ -63,6 +63,7 @@ passed_on! {
     fn set_job_output(id: JobId, output: &OutputSettings) -> ();
     fn create_finished_job(job: &Job, pieces: &[PieceState], results: &[StoredResult]) -> ();
     fn set_recording(job: JobId, source: SourceId, recording: Option<&SourceFile>) -> ();
+    fn set_scan(job: JobId, source: SourceId, scan: Option<&SourceFile>) -> ();
     fn delete_job(id: JobId) -> ();
     fn delete_jobs(ids: &[JobId]) -> ();
     fn mark_running_as_interrupted() -> Vec<JobId>;

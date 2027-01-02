@@ -233,6 +233,9 @@ fn found(files: &[PathBuf], task: Task, out: Out) -> Result<Vec<String>, CliErro
     for path in expanded.captions.iter().filter(|p| given.contains(*p)) {
         say_subtitles(path, out);
     }
+    for path in expanded.ocr_xml.iter().filter(|p| given.contains(*p)) {
+        say_ocr_xml(path, out);
+    }
     found.extend(expanded.paths);
     Ok(found)
 }
@@ -335,6 +338,21 @@ pub(crate) fn say_subtitles(path: &str, out: Out) {
             "file": file,
             "folder": false,
             "kind": InputKind::Captions,
+        }),
+    );
+}
+
+/// A PAGE/ALTO XML file named where files to read are: it is imported, not read.
+pub(crate) fn say_ocr_xml(path: &str, out: Out) {
+    let file = file_name(path);
+    out.say(
+        format!("{file}: set aside, an XML extraction: `kalamu-cli ocr import` imports it"),
+        json!({
+            "event": "set_aside",
+            "path": path,
+            "file": file,
+            "folder": false,
+            "kind": InputKind::OcrXml,
         }),
     );
 }

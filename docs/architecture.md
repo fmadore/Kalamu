@@ -45,6 +45,9 @@ entry true in the pull request that changes its crate.
   and voices read, the names written among the words found (`captions/names.rs`), what the researcher is told
   (`captions/told.rs`), the parts and the corrected paragraphs that keep a subtitle's times
   (`captions/lines.rs`), and what is kept of the file and of its recording (`captions/imported.rs`).
+- PAGE XML (2013 and 2019) and ALTO XML (v2–v4) read offline as placed extractions (`ocr_xml`:
+  `ocr_xml/page.rs`, `ocr_xml/alto.rs`, and what is kept of the imported extraction and its optional
+  paired scan with page-count and proportion checks in `ocr_xml/imported.rs`).
 - Which way a line of text reads, where each of its characters is seen, and the way back, a line in the
   order it is read from the places of its letters (`direction`, `direction/read.rs`).
 - An accent a model wrote apart from its letter joined to it, in every answer before it is stored
@@ -165,6 +168,8 @@ entry true in the pull request that changes its crate.
   looked at as it is added: its fingerprint, what it is and its input checks from one reading,
   several files at a time (`added.rs`).
 - A subtitle file opened to be imported, and the recording that lies beside it (`captions.rs`).
+- PAGE XML and ALTO XML files opened to be imported, scans or PDFs matched beside them by
+  `imageFilename` or stem, and scan page dimensions measured (`ocr_xml.rs`).
 - A project's folders gone through (`walk.rs`): for its missing originals (`look_for.rs`) and for what is
   new in them (`new_files.rs`).
 - A word processor's file, its paragraphs, tables and notes, for the text a model reads and for a draft
@@ -449,6 +454,9 @@ entry true in the pull request that changes its crate.
   from them, never to another (`brought.rs`, over `core`'s).
 - A subtitle file made into a finished job, with no model, and the recording it was made of paired with it, later
   or at once (`imported.rs`).
+- PAGE XML and ALTO XML files looked at offline, imported as a finished placed-extraction job
+  (single-page XMLs combined into one ordered document or separate, plus multi-page ALTO), and paired
+  with scans or a PDF now or later (`imported_ocr.rs`).
 - What sets two texts apart, for the comparison's colours and for the error rates (`compare.rs`), the edits
   between them counted near the shortest way first (`compare/edits.rs`).
 - A comparison made from finished work (`compare_with.rs`), its reference frozen from the
@@ -640,6 +648,8 @@ entry true in the pull request that changes its crate.
   (`translations.rs`, `translations/args.rs`, `translations/said.rs`).
 - Subtitle files looked at, imported as transcripts and paired with their recordings (`transcripts.rs`,
   `transcripts/args.rs`, `transcripts/said.rs`).
+- PAGE XML and ALTO XML files inspected, imported as placed extractions and paired with scans or PDFs
+  (`ocr.rs`, `ocr/args.rs`, `ocr/said.rs`).
 - A folder watched (`watch/`): the files that land and have settled (`landed.rs`), whether they could
   be read at all (`check.rs`), each group read by a `kalamu-cli run` of its own (`program.rs`), what is
   said, asked and waited for at the watch's terminal (`terminal.rs`), and what ends the watch

@@ -5,6 +5,7 @@
 	import ExportAgain from './ExportAgain.svelte';
 	import Icon from './Icon.svelte';
 	import ImportedFiles from './ImportedFiles.svelte';
+	import ImportedOcrFiles from './ImportedOcrFiles.svelte';
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
@@ -534,8 +535,13 @@
 		<JobFacts {job} {summary} {spent} {scores} />
 
 		{#if summary.imported}
-			<ImportedFiles {job} {paging} />
-			<ExportAgain {jobId} task={job.task} title={m.transcripts.export} />
+			{#if job.task === 'text_extraction'}
+				<ImportedOcrFiles {job} {paging} />
+				<ExportAgain {jobId} task={job.task} title={m.ocrXml.export} />
+			{:else}
+				<ImportedFiles {job} {paging} />
+				<ExportAgain {jobId} task={job.task} title={m.transcripts.export} />
+			{/if}
 		{:else}
 			<JobFiles
 				{jobId}

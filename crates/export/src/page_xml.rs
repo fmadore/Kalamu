@@ -115,7 +115,10 @@ fn page(doc: &ExportDocument, laid: &LaidPage) -> String {
         .unwrap_or(doc.provenance.created_at);
     let changed = changed.unwrap_or(created).max(created);
 
-    let mut comments = format!("{} {}", doc.provenance.read_by(), doc.provenance.model);
+    let mut comments = match &doc.provenance.imported_ocr {
+        Some(imported) => crate::imported_ocr_from(imported),
+        None => format!("{} {}", doc.provenance.read_by(), doc.provenance.model),
+    };
     if doc.task == Task::TextCorrection && doc.provenance.source.derived_from.is_some() {
         comments.push_str("; corrected text laid onto frozen extraction positions");
     }
@@ -369,6 +372,12 @@ fn image_name(doc: &ExportDocument, number: u32) -> String {
     let layout_source = doc.layout_source();
     match layout_source.kind {
         InputKind::Pdf => format!("{}#page={number}", layout_source.file_name),
+        InputKind::OcrXml => layout_source
+            .imported_ocr
+            .as_deref()
+            .and_then(|o| o.pages.iter().find(|p| p.number == number))
+            .and_then(|p| p.image_filename.clone())
+            .unwrap_or_else(|| layout_source.file_name.clone()),
         _ => layout_source.page_file(number).map_or_else(
             || layout_source.file_name.clone(),
             |(p, _)| p.file_name.clone(),

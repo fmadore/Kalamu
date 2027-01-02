@@ -25,6 +25,7 @@ mod jobs;
 mod keys;
 mod library;
 mod listed;
+mod ocr;
 mod offline;
 mod ollama;
 mod output;
@@ -289,6 +290,9 @@ enum Command {
     /// Subtitle files (.srt, .vtt) as timed transcripts: looked at, imported as a finished job,
     /// or one paired with the recording it was made of. No model is asked, and nothing is sent.
     Transcripts(transcripts::TranscriptsArgs),
+    /// PAGE XML and ALTO XML files as placed extractions: checked offline, imported as a finished
+    /// job, or paired with scans or a PDF. No model is asked, and nothing is sent.
+    Ocr(ocr::OcrArgs),
     /// What a library's IIIF manifest address holds: a volume's pages and description, or a
     /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
     Library(library::LibraryArgs),
@@ -455,6 +459,7 @@ fn side_effects(command: &Command) -> ipc::Changed {
         jobs: match command {
             Command::Rename { .. } | Command::Delete(_) => true,
             Command::Transcripts(asked) => asked.changes_jobs(),
+            Command::Ocr(asked) => asked.changes_jobs(),
             _ => false,
         },
         projects: match command {
@@ -543,6 +548,7 @@ async fn dispatch_with_shell(
         Command::References(asked) => bibliographies::dispatch(shell, *asked, out),
         Command::Translation(asked) => translations::dispatch(shell, asked, out),
         Command::Transcripts(asked) => transcripts::dispatch(shell, asked, out),
+        Command::Ocr(asked) => ocr::dispatch(shell, asked, out),
         Command::Library(asked) => library::read(shell, &library::client(), asked, out).await,
     }
 }

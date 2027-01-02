@@ -153,9 +153,11 @@ fn look_at(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<(SourceFile, Seen), M
             duration_ms = audio::length(path, probe.as_ref());
             (sha256, Seen::Recording(probe))
         }
-        // Neither is read by a task: a video from YouTube has no file, and a subtitle file is
-        // opened to be imported (`captions`).
-        InputKind::YouTube | InputKind::Captions => (hash_file(path)?, Seen::Nothing),
+        // Neither is read by a task: a video from YouTube has no file, and subtitle / XML files
+        // are opened to be imported (`captions`, `ocr_xml`).
+        InputKind::YouTube | InputKind::Captions | InputKind::OcrXml => {
+            (hash_file(path)?, Seen::Nothing)
+        }
     };
     let source = SourceFile {
         id: SourceId::new(),
@@ -181,6 +183,7 @@ fn look_at(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<(SourceFile, Seen), M
         origin_path: None,
         chosen_pages: Vec::new(),
         imported: None,
+        imported_ocr: None,
         read_as,
     };
     Ok((source, seen))

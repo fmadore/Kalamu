@@ -56,6 +56,7 @@ import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { translationCommand } from './mockTranslated.js';
 import { importedCommand, isSubtitles } from './mockImported.js';
+import { importedOcrCommand, isOcrXml } from './mockImportedOcr.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import {
@@ -297,6 +298,8 @@ export function installMock(): void {
 		if (translated !== undefined) return translated;
 		const imported = importedCommand(cmd, a);
 		if (imported !== undefined) return imported;
+		const importedOcr = importedOcrCommand(cmd, a);
+		if (importedOcr !== undefined) return importedOcr;
 		const paged = pagesCommand(cmd, a);
 		if (paged !== undefined) return paged;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
@@ -846,9 +849,10 @@ export function installMock(): void {
 					[BOX]: BOX_PHOTOS
 				};
 				const all = (a.paths as string[]).flatMap((p) => folders[p] ?? [p]);
-				const paths = all.filter((p) => !isSubtitles(p));
+				const paths = all.filter((p) => !isSubtitles(p) && !isOcrXml(p));
 				return {
 					captions: all.filter(isSubtitles),
+					ocr_xml: all.filter(isOcrXml),
 					paths: paths.filter(kept),
 					refused: paths
 						.filter((p) => !kept(p))

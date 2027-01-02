@@ -72,14 +72,15 @@ impl Engine {
                 .is_some_and(|s| !s.page_regions.is_empty());
         // Keep the original scan/PDF across chained TextCorrection steps even when the initial
         // extraction was unplaced (e.g. Gemini OCR), so a downstream `with_page` step still has
-        // page images to read.
-        let layout_source = (job.task == Task::TextCorrection)
-            .then(|| {
-                source_snapshot
-                    .as_ref()
-                    .and_then(|s| s.original_source.clone())
-            })
-            .flatten();
+        // page images to read; for an imported PAGE/ALTO XML extraction (#699), use its paired
+        // scan/PDF when present.
+        let layout_source = if job.task == Task::TextCorrection {
+            source_snapshot
+                .as_ref()
+                .and_then(|s| s.original_source.clone())
+        } else {
+            source.scan().cloned()
+        };
 
         let windowed = states.iter().any(|s| s.piece.is_window());
         let read = Read {

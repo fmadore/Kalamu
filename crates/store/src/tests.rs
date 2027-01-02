@@ -67,6 +67,7 @@ fn job() -> Job {
             origin_path: None,
             chosen_pages: Vec::new(),
             imported: None,
+            imported_ocr: None,
             read_as: None,
         }],
         setups: vec![Setup {

@@ -17,6 +17,7 @@ pub mod matrix;
 pub mod meaning;
 pub mod memos;
 pub mod new_files;
+pub mod ocr_xml;
 pub mod offline;
 pub mod ollama_here;
 pub mod ollama_pull;

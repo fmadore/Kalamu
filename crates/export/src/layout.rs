@@ -115,6 +115,23 @@ impl Layout {
                 }
                 sizes
             }
+            InputKind::OcrXml => {
+                let imported = layout_source
+                    .imported_ocr
+                    .as_deref()
+                    .ok_or(ExportError::Unsupported(format))?;
+                let mut sizes = Vec::new();
+                for page in &imported.pages {
+                    if read.contains(&page.number) || by_page.contains_key(&page.number) {
+                        sizes.push((
+                            page.number,
+                            (page.width.max(1) as f32, page.height.max(1) as f32),
+                            page.dpi,
+                        ));
+                    }
+                }
+                sizes
+            }
             _ => return Err(ExportError::Unsupported(format)),
         };
         let pages = sizes

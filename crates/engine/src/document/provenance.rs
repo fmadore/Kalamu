@@ -4,8 +4,9 @@
 use std::collections::BTreeSet;
 
 use kalamu_core::provenance::{
-    GeneratorInfo, ProvenanceDerived, ProvenanceDocument, ProvenanceImported, ProvenanceMerge,
-    ProvenancePage, ProvenancePrompt, ProvenanceRefused, ProvenanceSource,
+    GeneratorInfo, ProvenanceDerived, ProvenanceDocument, ProvenanceImported,
+    ProvenanceImportedOcr, ProvenanceMerge, ProvenancePage, ProvenancePrompt, ProvenanceRefused,
+    ProvenanceSource,
 };
 use kalamu_core::speakers::renamed_labels;
 use kalamu_core::{
@@ -143,9 +144,12 @@ impl Engine {
             cited,
         } = told;
         let imported = source.imported.as_deref();
-        let (engine, server) = match imported {
-            Some(_) => ("imported", None),
-            None => self.where_read(&setup.provider),
+        let imported_ocr = source.imported_ocr.as_deref();
+        let is_imported = imported.is_some() || imported_ocr.is_some();
+        let (engine, server) = if is_imported {
+            ("imported", None)
+        } else {
+            self.where_read(&setup.provider)
         };
         let online = source.kind == InputKind::YouTube;
         let preprocessing = done_to(job, source, self.sends_text(job, setup), states);
@@ -187,6 +191,7 @@ impl Engine {
             documents: self.source_documents(job, source),
             engine: engine.into(),
             imported: imported.map(ProvenanceImported::of),
+            imported_ocr: imported_ocr.map(ProvenanceImportedOcr::of),
             provider: setup.provider.clone(),
             server,
             model: setup.model.clone(),
@@ -194,9 +199,10 @@ impl Engine {
             read_on: kalamu_core::ProvenanceReadOn::grouped(read_on),
             request,
             timing: kalamu_core::ProvenanceTiming::of(&timings),
-            prompt: match imported {
-                Some(_) => ProvenancePrompt::default(),
-                None => ProvenancePrompt::from_snapshot(&setup.prompt),
+            prompt: if is_imported {
+                ProvenancePrompt::default()
+            } else {
+                ProvenancePrompt::from_snapshot(&setup.prompt)
             },
             merge: setup
                 .merge

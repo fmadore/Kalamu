@@ -100,7 +100,9 @@ export const task = {
 	quick_decisionHint:
 		'The same short questions asked of every file, answered yes or no, with one choice or on a scale',
 	/** A transcript that came from a subtitle file: a job no model ran, never offered in New job. */
-	imported: 'Imported transcript'
+	imported: 'Imported transcript',
+	/** A placed extraction imported from PAGE or ALTO XML: no model ran, never offered in New job. */
+	imported_ocr: 'Imported extraction'
 };
 
 export const useText = {

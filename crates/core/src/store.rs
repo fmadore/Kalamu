@@ -226,6 +226,15 @@ pub trait JobStore: Send + Sync {
         source: SourceId,
         recording: Option<&crate::SourceFile>,
     ) -> Result<(), StoreError>;
+    /// Pairs a scan, PDF or ordered image document with one of a job's imported PAGE/ALTO XML
+    /// files, or, with `None`, no longer: in the job and in the project documents tied to that
+    /// file, all or none. Not found when the job has no such imported XML source.
+    fn set_scan(
+        &self,
+        job: JobId,
+        source: SourceId,
+        scan: Option<&crate::SourceFile>,
+    ) -> Result<(), StoreError>;
     fn delete_job(&self, id: JobId) -> Result<(), StoreError>;
     /// Deletes several jobs at once, all or none: a selection is never left deleted in part.
     fn delete_jobs(&self, ids: &[JobId]) -> Result<(), StoreError>;

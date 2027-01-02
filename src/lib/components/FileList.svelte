@@ -43,6 +43,7 @@
 		onleaveout,
 		onlibrary,
 		onimport,
+		onimportocr,
 		onextracttext,
 		recordings = []
 	}: {
@@ -67,6 +68,8 @@
 		onlibrary?: () => void;
 		/** Opens *Import a transcript* (#674), for recordings; absent, the button is not offered. */
 		onimport?: () => void;
+		/** Opens *Import PAGE / ALTO XML* (#699), for text extraction; absent, not offered. */
+		onimportocr?: () => void;
 		/** Switches to *Extract text* when a PDF's text layer cannot be read (#480). */
 		onextracttext?: () => void;
 		/** Each recording's pieces with the models chosen, from the estimate: a long
@@ -273,6 +276,11 @@
 			{#if onimport}
 				<button class="btn sm" title={m.transcripts.openHint} onclick={onimport}>
 					<Icon name="imported" size={14} />{m.transcripts.open}
+				</button>
+			{/if}
+			{#if onimportocr}
+				<button class="btn sm" title={m.ocrXml.openHint} onclick={onimportocr}>
+					<Icon name="imported_ocr" size={14} />{m.ocrXml.open}
 				</button>
 			{/if}
 		</div>

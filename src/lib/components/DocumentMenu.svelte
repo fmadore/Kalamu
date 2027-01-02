@@ -8,7 +8,7 @@
 	import Icon from './Icon.svelte';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { hasText, isTranscript, selectionPaths, taskFor } from '#lib/projects.js';
+	import { hasText, isOcrXml, isTranscript, selectionPaths, taskFor } from '#lib/projects.js';
 	import { go } from '#lib/nav.svelte.js';
 
 	let {
@@ -40,7 +40,13 @@
 	const unavailable = $derived(paths.length === 0);
 	/** Why its file can be given to no job, when it cannot. */
 	const why = $derived(
-		isTranscript(row) ? m.transcripts.useItsText : row.missing ? m.projects.missing : undefined
+		isTranscript(row)
+			? m.transcripts.useItsText
+			: isOcrXml(row)
+				? m.ocrXml.useItsText
+				: row.missing
+					? m.projects.missing
+					: undefined
 	);
 	const project = $derived({ id: projectId, name: projectName, collectionId });
 

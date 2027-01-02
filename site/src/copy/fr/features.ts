@@ -37,6 +37,11 @@ const parts: FeaturePart[] = [
 				guide('transcribe', 'importer-une-transcription')
 			],
 			[
+				'Extractions PAGE XML et ALTO XML',
+				'De l’OCR ou du HTR existant issu d’eScriptorium, de Transkribus ou de bibliothèques numériques, importé hors ligne avec ses zones et son ordre de lecture. Associez des scans ou un PDF tout de suite ou plus tard.',
+				guide('extract-text', 'importer-page-alto-xml')
+			],
+			[
 				'Photos à redresser',
 				'Tournez une page, recadrez ce qui l’entoure ou coupez en deux un livre ouvert, pour une photo ou pour tout le dossier.',
 				guide('prepare-files', 'tourner-ou-recadrer-une-photo')

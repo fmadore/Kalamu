@@ -62,18 +62,30 @@ pub enum EngineError {
         file: String,
         refused: kalamu_core::CaptionsRefused,
     },
-    /// Something only a model's reading has, asked of a transcript imported from a file (#674).
+    /// A PAGE or ALTO XML file that is not imported: names the file, element and line.
+    #[error("{file}: {refused}")]
+    OcrXml {
+        file: String,
+        refused: kalamu_core::OcrXmlRefused,
+    },
+    /// Something only a model's reading has, asked of an imported transcript or XML extraction.
     #[error("“{0}” was imported from a file: no model read it, so there is nothing to run again")]
     Imported(String),
     /// A recording paired with a file that is not an imported transcript.
     #[error("{0} is not an imported transcript: no recording can be paired with it")]
     NotImported(String),
+    /// A scan paired with a file that is not an imported PAGE/ALTO XML extraction.
+    #[error("{0} is not an imported PAGE/ALTO XML extraction: no scan can be paired with it")]
+    NotImportedOcr(String),
     /// An imported transcript asked to be heard with no recording paired with it.
     #[error("No recording is paired with {0}")]
     NoRecording(String),
     /// A file paired with a transcript that is neither a sound nor a video file.
     #[error("{0} is neither a sound file nor a video")]
     NotARecording(String),
+    /// A file paired with an imported OCR extraction that is neither a PDF nor an image.
+    #[error("{0} is neither a PDF nor an image")]
+    NotAScan(String),
     /// Nothing has been read yet under this set-up.
     #[error("Nothing has been read yet")]
     NothingRead,
@@ -226,7 +238,9 @@ impl EngineError {
             Self::Media(MediaError::UnsupportedKind) => "media.unsupported",
             // A region that cannot be cut says why, in its own words.
             Self::Media(MediaError::Region(r)) => r.code(),
-            Self::Media(e @ MediaError::Captions(_)) => e.code(),
+            Self::Media(e @ MediaError::Captions(_)) | Self::Media(e @ MediaError::OcrXml(_)) => {
+                e.code()
+            }
             Self::Media(_) => "media.read",
             Self::Prompt(e) => e.code(),
             Self::UnknownProvider(_) => "provider.unknown",
@@ -247,10 +261,13 @@ impl EngineError {
                 Some(_) => "media.captions",
                 None => "media.no_captions",
             },
+            Self::OcrXml { .. } => "media.ocr_xml",
             Self::Imported(_) => "job.imported",
             Self::NotImported(_) => "job.not_imported",
+            Self::NotImportedOcr(_) => "job.not_imported_ocr",
             Self::NoRecording(_) => "job.no_recording",
             Self::NotARecording(_) => "source.not_a_recording",
+            Self::NotAScan(_) => "source.not_a_scan",
             Self::NothingRead => "job.nothing_read",
             Self::ListeningCopy(_) => "media.read",
             Self::Workflow(e) => e.code(),

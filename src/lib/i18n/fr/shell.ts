@@ -102,7 +102,8 @@ export const task: Messages['task'] = {
 	quick_decision: 'Décision rapide',
 	quick_decisionHint:
 		'Les mêmes questions courtes posées à chaque fichier, avec une réponse oui ou non, un choix ou une note sur une échelle',
-	imported: 'Transcription importée'
+	imported: 'Transcription importée',
+	imported_ocr: 'Extraction importée'
 };
 
 export const useText: Messages['useText'] = {

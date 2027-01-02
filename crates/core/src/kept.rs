@@ -55,9 +55,16 @@ impl KeptHere {
             let source = &document.source;
             let pictures = source.pages.iter().map(|page| &page.sha256);
             let recording = source.recording().map(|recording| &recording.sha256);
+            let scan = source.scan().map(|scan| &scan.sha256);
+            let scan_pages = source
+                .scan()
+                .into_iter()
+                .flat_map(|scan| scan.pages.iter().map(|page| &page.sha256));
             for content in std::iter::once(&source.sha256)
                 .chain(pictures)
                 .chain(recording)
+                .chain(scan)
+                .chain(scan_pages)
             {
                 if !content.is_empty() {
                     self.contents.entry(content.clone()).or_insert(at);
@@ -170,6 +177,7 @@ mod tests {
                 origin_path: None,
                 chosen_pages: Vec::new(),
                 imported: None,
+                imported_ocr: None,
                 read_as: None,
             },
             created_at: Timestamp(0),

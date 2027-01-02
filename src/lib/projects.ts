@@ -69,6 +69,12 @@ export function readDocumentTableView(stored: unknown): DocumentTableView | null
  *  works on that text, never on the file. */
 export const isTranscript = (row: DocumentRow): boolean => row.document.source.kind === 'captions';
 
+/** Whether a document is imported PAGE/ALTO XML (#699): a model works on its text, never the XML. */
+export const isOcrXml = (row: DocumentRow): boolean => row.document.source.kind === 'ocr_xml';
+
+/** Whether a document holds already-imported text rather than raw media for a model to read. */
+export const isImportedDocument = (row: DocumentRow): boolean => isTranscript(row) || isOcrXml(row);
+
 /** Whether a job was asked for the document's text, so that there may be one to compare. */
 export const hasText = (row: DocumentRow): boolean =>
 	row.tasks.some((b) => b.results > 0 && TEXT_TASKS.includes(b.task));
@@ -76,16 +82,16 @@ export const hasText = (row: DocumentRow): boolean =>
 /** The task New job opens on for a selection: transcription when every document it can be given is
  *  a recording, otherwise text extraction (the researcher can change it there). */
 export function taskFor(rows: DocumentRow[]): Task {
-	const read = rows.filter((r) => !isTranscript(r));
+	const read = rows.filter((r) => !isImportedDocument(r));
 	const recordings = read.every((r) => ['audio', 'video'].includes(r.document.source.kind));
 	return read.length > 0 && recordings ? 'audio_transcription' : 'text_extraction';
 }
 
 /** The files a selection hands to New job: those still on disk, YouTube links and imported
- *  transcripts aside. */
+ *  documents aside. */
 export function selectionPaths(rows: DocumentRow[]): string[] {
 	return rows
-		.filter((r) => !r.missing && r.document.source.kind !== 'youtube' && !isTranscript(r))
+		.filter((r) => !r.missing && r.document.source.kind !== 'youtube' && !isImportedDocument(r))
 		.map((r) => r.document.source.path);
 }
 

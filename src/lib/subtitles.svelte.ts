@@ -15,7 +15,9 @@ export class Subtitles {
 	 * by Kalamu or another program: nothing is said of it. */
 	take(given: string[], expanded: Expanded): void {
 		const found = expanded.captions ?? [];
-		if (found.length > 0 && expanded.paths.length + expanded.refused.length === 0) {
+		const others =
+			expanded.paths.length + expanded.refused.length + (expanded.ocr_xml?.length ?? 0);
+		if (found.length > 0 && others === 0) {
 			this.aside = [];
 			this.importing = found;
 		} else {

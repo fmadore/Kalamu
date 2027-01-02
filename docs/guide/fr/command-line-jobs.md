@@ -107,7 +107,7 @@ kalamu-cli projects add presse --files-from nouveaux-articles.txt
   l’écrit Excel. C’est vrai aussi de tout autre fichier texte ou JSON que vous donnez à une commande.
 - Un traitement créé sans configuration porte le nom de la liste.
 
-`projects add`, `runs start`, `transcripts check` et `transcripts import` acceptent aussi
+`projects add`, `runs start`, `transcripts check`, `transcripts import`, `ocr check` et `ocr import` acceptent aussi
 `--files-from`. [`decide --list`](#garder-et-ecarter) écrit une telle liste avec les fichiers que
 garde une décision rapide.
 
@@ -797,6 +797,37 @@ kalamu-cli run --text-of e7bcdde3 --pipeline "Entretien en français"
   répété, dit plutôt qui ils sont, et `--no-speakers` laisse tous les noms parmi les paroles.
 - `pair <JOB> <RECORDING>` donne plus tard son enregistrement à une transcription, et `pair <JOB> --none` le
   retire. `--source <FILE>` dit pour quel fichier, quand le traitement en a plusieurs.
+
+## Des fichiers PAGE et ALTO XML (`ocr`) {#ocr}
+
+`ocr` [importe des extractions PAGE XML et ALTO XML](extract-text.md#importer-page-alto-xml) hors
+ligne, avec association facultative d’une numérisation ou d’un PDF. Aucun modèle n’est interrogé et
+rien n’est envoyé.
+
+```bash
+kalamu-cli ocr check folio-01.page.xml folio-02.page.xml
+kalamu-cli ocr import folio-01.page.xml folio-02.page.xml --name "Folio 1" --scan folio.pdf --project "Archives"
+kalamu-cli ocr import numero.alto.xml --scans-beside
+kalamu-cli ocr pair 3f2a91c0 folio.pdf
+kalamu-cli export 3f2a91c0 alto --to sorties/
+```
+
+- `check <FILE>…` examine chaque fichier XML sans rien enregistrer : format et schéma, nombre de
+  pages, zones, lignes et mots, logiciel créateur, ordre de lecture et sens d’écriture, première et
+  dernière ligne, notes sur les pertes de format, et numérisation ou PDF repéré à côté (avec les
+  avertissements sur le nombre de pages ou les proportions). Un XML mal formé indique l’élément et
+  la ligne (code `6`).
+- `import <FILE>…` crée un traitement terminé (tout ou rien). Plusieurs fichiers XML d’une page
+  sont réunis en un seul document ordonné par défaut (`--document-name <NAME>` pour le nommer, ou
+  `--separate` pour garder chaque fichier à part). `--name <NAME>` nomme le traitement, `--language
+  <CODE>` note les langues, et `--project <PROJECT>` / `--collection <COLLECTION>` l’ajoute à un
+  projet.
+- `--scan <FILE>` (répétable pour des images de pages) associe un PDF ou des scans au document
+  importé, et `--scans-beside` associe à chaque document les fichiers correspondants trouvés à côté
+  du XML.
+- `pair <JOB> <SCAN>…` associe plus tard une numérisation, un PDF ou des images de pages ordonnées,
+  et `pair <JOB> --none` retire l’association (`--source <FILE>` désigne un document si le
+  traitement en a plusieurs).
 
 ## Analyser un entretien (`interview`) {#entretien}
 

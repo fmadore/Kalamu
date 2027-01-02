@@ -300,6 +300,7 @@ export const projects = {
 		video: 'Video',
 		text: 'Text',
 		captions: 'Subtitles',
+		ocr_xml: 'PAGE / ALTO XML',
 		youtube: 'YouTube'
 	},
 	/** A task's marks in the table's Results column, in words. */

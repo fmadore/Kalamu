@@ -61,6 +61,10 @@ impl OpenSource {
         ffmpeg: Option<&Ffmpeg>,
         stop: &StopSignal,
     ) -> Result<Self, MediaError> {
+        // Imported files (subtitles, PAGE/ALTO XML) are never prepared for a model.
+        if source.kind.is_imported() {
+            return Err(MediaError::UnsupportedKind);
+        }
         // A document of images, or an image, is read with its pages' preparations (#53); a
         // PDF has none yet.
         if source.is_page_set() {
@@ -84,8 +88,7 @@ impl OpenSource {
             )?)),
             InputKind::Text => Ok(Self::Text(TextSource::of_job(source)?)),
             InputKind::YouTube => Ok(Self::YouTube(source.path.clone())),
-            // Imported as it stands (`captions`), never prepared for a model.
-            InputKind::Captions => Err(MediaError::UnsupportedKind),
+            InputKind::Captions | InputKind::OcrXml => Err(MediaError::UnsupportedKind),
         }
     }
 
