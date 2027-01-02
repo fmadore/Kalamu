@@ -154,7 +154,7 @@ jobs:
           echo "action: $action ${number:+(issue #$number)}"
           case "$action" in
             create)
-              gh issue create --title "$TITLE" --body-file report/issue.md ;;
+              gh issue create --title "$TITLE" --body-file report/issue.md --assignee fmadore ;;
             edit)
               gh issue edit "$number" --body-file report/issue.md ;;
             comment)

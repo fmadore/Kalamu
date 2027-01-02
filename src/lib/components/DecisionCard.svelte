@@ -82,7 +82,7 @@
 <li class={['card', { open }]} data-group={blind ? undefined : file.group} data-row={drawnAt}>
 	<div class="picture">
 		{#if isText}
-			<p class="text" aria-label={t.textFile}>{text ?? ''}</p>
+			<p class="text"><span class="sr-only">{t.textFile}: </span>{text ?? ''}</p>
 		{:else}
 			<PageThumb {jobId} sourceId={file.source_id} index={file.piece} width={112} />
 		{/if}

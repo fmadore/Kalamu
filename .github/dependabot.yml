@@ -7,6 +7,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    assignees:
+      - fmadore
     open-pull-requests-limit: 5
     groups:
       tauri-npm:
@@ -37,6 +39,8 @@ updates:
     directory: /site
     schedule:
       interval: weekly
+    assignees:
+      - fmadore
     open-pull-requests-limit: 3
     groups:
       site-minor-patch:
@@ -62,6 +66,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    assignees:
+      - fmadore
     open-pull-requests-limit: 5
     groups:
       tauri-cargo:
@@ -87,6 +93,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    assignees:
+      - fmadore
 
   # Every action is pinned by commit, with its version in a comment, which Dependabot keeps up
   # to date: the workflows' and the local composite actions' (.github/actions) alike.
@@ -96,6 +104,8 @@ updates:
       - /.github/actions/*
     schedule:
       interval: weekly
+    assignees:
+      - fmadore
     groups:
       actions:
         patterns:
