@@ -10,7 +10,7 @@ use super::*;
 #[tokio::test]
 async fn answers_billed_but_refused_count_in_the_cost() {
     let f = fixture();
-    // The fake model, priced as Gemini 3.8 Flash: $0.75 and $3.75 per million tokens.
+    // The fake model, priced as Gemini 3.8 Flash: $1.50 and $7.50 per million tokens.
     let mut catalog = kalamu_catalog::Catalog::clone(&f.engine.catalog());
     let mut priced = catalog
         .models
@@ -56,8 +56,8 @@ async fn answers_billed_but_refused_count_in_the_cost() {
     assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
     assert_eq!(f.fake.calls(), 7);
 
-    // Each call read 1,000 tokens and wrote 100: $0.001125. Three kept, three refused.
-    let call = 0.001_125;
+    // Each call read 1,000 tokens and wrote 100: $0.00225. Three kept, three refused.
+    let call = 0.002_25;
     let charges = f.store.charges(job.id).unwrap_or_default();
     assert_eq!(charges.len(), 3, "only the billed failures: {charges:?}");
     let mut charged: Vec<u32> = charges.iter().map(|c| c.index).collect();
@@ -141,8 +141,8 @@ async fn an_answer_cut_off_at_the_output_limit_is_sent_once_and_paid_for() {
         failed.error
     );
 
-    // Each call read 1,000 tokens and wrote 100: $0.001125, one kept and one refused.
-    let call = 0.001_125;
+    // Each call read 1,000 tokens and wrote 100: $0.00225, one kept and one refused.
+    let call = 0.002_25;
     let charges = f.store.charges(job.id).unwrap_or_default();
     assert_eq!(charges.len(), 1, "{charges:?}");
     let spent = f.store.spent(job.id).unwrap_or_default();

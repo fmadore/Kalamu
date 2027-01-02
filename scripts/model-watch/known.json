@@ -178,22 +178,22 @@
 			"model": "gemini-3.8-flash",
 			"source": "openrouter",
 			"field": "input_per_mtok",
-			"value": 0.825,
-			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+			"value": 1.65,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, checked on 2027-01-02, gives $1.50 / $7.50 and $0.15 cached input from 2027-01-01 on the paid tier, which the catalogue has"
 		},
 		{
 			"model": "gemini-3.8-flash",
 			"source": "openrouter",
 			"field": "output_per_mtok",
-			"value": 4.125,
-			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+			"value": 8.25,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, checked on 2027-01-02, gives $1.50 / $7.50 and $0.15 cached input from 2027-01-01 on the paid tier, which the catalogue has"
 		},
 		{
 			"model": "gemini-3.8-flash",
 			"source": "openrouter",
 			"field": "cached_input_per_mtok",
-			"value": 0.0825,
-			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+			"value": 0.165,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, checked on 2027-01-02, gives $1.50 / $7.50 and $0.15 cached input from 2027-01-01 on the paid tier, which the catalogue has"
 		},
 		{
 			"model": "mistral-5-flash",

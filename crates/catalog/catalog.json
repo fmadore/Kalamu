@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-29",
-  "revision": 44,
+  "updated": "2027-01-02",
+  "revision": 45,
   "latest_version": "2.4.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. exchange_rates are approximate units of each display currency per 1 USD (from ECB reference rates checked on the date above), used for display only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "exchange_rates": {
@@ -147,7 +147,7 @@
       "provider": "gemini",
       "id": "gemini-3.8-flash",
       "name": "Gemini 3.8 Flash",
-      "description": "The previous Flash: Gemini 4 Hydrogen replaces it, quicker and soon at the same price. Google still serves it.",
+      "description": "The previous Flash: Gemini 4 Hydrogen replaces it, quicker and at the same price. Google still serves it.",
       "summary": "Previous Flash, replaced by Gemini 4 Hydrogen.",
       "tasks": [
         "text_extraction",
@@ -178,10 +178,9 @@
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
-        "input_per_mtok": 0.75,
-        "output_per_mtok": 3.75,
-        "note": "Introductory price until 2026-12-31, then $1.50 / $7.50, and $0.15 for cached input.",
-        "cached_input_per_mtok": 0.075,
+        "input_per_mtok": 1.5,
+        "output_per_mtok": 7.5,
+        "cached_input_per_mtok": 0.15,
         "batch_discount": 0.5
       },
       "limits": {
@@ -199,11 +198,11 @@
       },
       "translations": {
         "fr": {
-          "description": "Le précédent Flash : Gemini 4 Hydrogen le remplace, plus rapide et bientôt au même prix. Google le sert toujours.",
+          "description": "Le précédent Flash : Gemini 4 Hydrogen le remplace, plus rapide et au même prix. Google le sert toujours.",
           "summary": "Ancien Flash, remplacé par Gemini 4 Hydrogen."
         },
         "de": {
-          "description": "Das bisherige Flash-Modell: Gemini 4 Hydrogen ersetzt es, ist schneller und bald zum selben Preis verfügbar. Google bietet es weiterhin an.",
+          "description": "Das bisherige Flash-Modell: Gemini 4 Hydrogen ersetzt es, ist schneller und zum selben Preis verfügbar. Google bietet es weiterhin an.",
           "summary": "Bisheriges Flash, ersetzt durch Gemini 4 Hydrogen."
         }
       }

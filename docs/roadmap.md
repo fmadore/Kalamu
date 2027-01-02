@@ -27,8 +27,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **The stores**: follow Apple's review of 2.2.0, sent on 23 December, then submit 2.4.0 to the
   Mac App Store ([store-listing.md](store-listing.md)).
 - **Model list watch** ([#342](https://github.com/fmadore/Kalamu/issues/342)): act on the
-  automated reports as they land. Next dated change: `gemini-3.8-flash` leaves its introductory
-  price for $1.50 / $7.50 ($0.15 cached) on 1 January 2027.
+  automated reports as they land.
 - **What the December architecture checkpoints leave**
   ([#551](https://github.com/fmadore/Kalamu/issues/551),
   [30 December](decisions/2026-12-30-architecture-checkpoint.md#left-for-later)): the screens and
