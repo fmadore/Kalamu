@@ -22,7 +22,7 @@ pub struct Settings {
     /// `system`, `light` or `dark`.
     pub theme: String,
     /// The interface language: `system` (the first of the system's languages Kalamu has, else
-    /// English), `en` or `fr`.
+    /// English), `en`, `fr` or `de`.
     pub language: String,
     /// Check the repository for a newer model catalogue at startup.
     pub refresh_catalog: bool,
@@ -212,11 +212,12 @@ pub fn currency_code(value: &str) -> &'static str {
 
 /// The interface's languages, as `src/lib/i18n/index.ts` lists them (a test holds the two
 /// together), besides `system`.
-pub const INTERFACE_LANGUAGES: [&str; 2] = ["en", "fr"];
+pub const INTERFACE_LANGUAGES: [&str; 3] = ["en", "fr", "de"];
 
 /// Each interface language by its own name, as its catalog's `locale.name` writes it (a test
 /// holds them together): what a synthesis or a brief asks the model to write in.
-const INTERFACE_LANGUAGE_NAMES: [(&str, &str); 2] = [("en", "English"), ("fr", "Français")];
+const INTERFACE_LANGUAGE_NAMES: [(&str, &str); 3] =
+    [("en", "English"), ("fr", "Français"), ("de", "Deutsch")];
 
 /// The system's languages, in its order of preference (`fr-CA`, `de-DE`…), as the app gives
 /// them to the interface: asked of the system, since WebKit gives an app only the languages its
@@ -225,7 +226,7 @@ pub fn system_languages() -> Vec<String> {
     sys_locale::get_locales().collect()
 }
 
-/// The interface language a setting (`system`, `en` or `fr`) gives on a system with these
+/// The interface language a setting (`system`, `en`, `fr` or `de`) gives on a system with these
 /// languages: the one chosen, or for `system` the first of the system's that Kalamu has, else
 /// English; `resolveLocale` in `src/lib/i18n/index.ts`, which a test holds to this.
 pub fn interface_language_in(setting: &str, system: &[String]) -> &'static str {
@@ -243,8 +244,8 @@ pub fn interface_language_in(setting: &str, system: &[String]) -> &'static str {
 }
 
 /// The name of the interface language `setting` gives on this computer (`English`,
-/// `Français`): the language the app's synthesis and brief are written in, and the command
-/// line's when none is asked.
+/// `Français`, `Deutsch`): the language the app's synthesis and brief are written in, and the
+/// command line's when none is asked.
 pub fn interface_language_name(setting: &str) -> &'static str {
     let code = interface_language_in(setting, &system_languages());
     INTERFACE_LANGUAGE_NAMES
@@ -487,6 +488,7 @@ mod tests {
         for ((code, name), catalog) in INTERFACE_LANGUAGE_NAMES.iter().zip([
             include_str!("../../../src/lib/i18n/en/shell.ts"),
             include_str!("../../../src/lib/i18n/fr/shell.ts"),
+            include_str!("../../../src/lib/i18n/de/shell.ts"),
         ]) {
             let line = format!("{{ name: '{name}', tag: '{code}' }}");
             assert!(catalog.contains(&line), "{line} not in {code}/shell.ts");
@@ -498,16 +500,23 @@ mod tests {
     fn the_interface_language_is_chosen_as_the_interface_chooses_it() {
         let system = |tags: &[&str]| tags.iter().map(|t| t.to_string()).collect::<Vec<_>>();
         assert_eq!(interface_language_in("fr", &system(&["en-US"])), "fr");
+        assert_eq!(interface_language_in("de", &system(&["en-US"])), "de");
         assert_eq!(interface_language_in("en", &system(&["fr-FR"])), "en");
         assert_eq!(
-            interface_language_in("system", &system(&["de-DE", "fr-CA", "en"])),
+            interface_language_in("system", &system(&["es-ES", "fr-CA", "en"])),
             "fr"
         );
+        assert_eq!(
+            interface_language_in("system", &system(&["de-DE", "fr-CA", "en"])),
+            "de"
+        );
         assert_eq!(interface_language_in("system", &system(&["FR_be"])), "fr");
-        assert_eq!(interface_language_in("system", &system(&["de-DE"])), "en");
+        assert_eq!(interface_language_in("system", &system(&["de-AT"])), "de");
+        assert_eq!(interface_language_in("system", &system(&["es-ES"])), "en");
         assert_eq!(interface_language_in("system", &[]), "en");
-        assert_eq!(interface_language_in("de", &system(&["fr"])), "fr");
+        assert_eq!(interface_language_in("es", &system(&["fr"])), "fr");
         assert_eq!(interface_language_name("fr"), "Français");
+        assert_eq!(interface_language_name("de"), "Deutsch");
         assert_eq!(interface_language_name("en"), "English");
     }
 

@@ -3,7 +3,8 @@
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
 first, where 2.2.0 is live and 2.3.0 is submitted (as of 28 December 2026; the first version,
 1.0.0, was certified on 2 November 2026), in
-[English](#english-united-states) and [French](#french-france). The
+[English](#english-united-states), [French](#french-france) and
+[German](#german-germany). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where no
 version is published yet and 2.2.0 was submitted on 23 December 2026. The
 submission and update steps are in [microsoft-store.md](microsoft-store.md) and
@@ -20,11 +21,13 @@ characters each. Short description accepts 1,000 characters, but only the first 
 some views; the one below fits. Keywords allow up to 7 entries of at most 40 characters, with
 no more than 21 words across all of them.
 
-**Languages.** English (United States) (`en-us`) and French (`fr`), both declared in
-`src-tauri/gen/windows/AppxManifest.xml.template` so Partner Center lists them under *Languages
-supported in packages*, with the French screenshots in
-[store/screenshots/windows/fr/](store/screenshots/windows/fr/) and the French text under
-[French (France)](#french-france) below. German follows once the interface is translated.
+**Languages.** English (United States) (`en-us`), French (`fr`) and German (`de`), all three
+declared in `src-tauri/gen/windows/AppxManifest.xml.template` so Partner Center lists them under
+*Languages supported in packages*, with the French screenshots in
+[store/screenshots/windows/fr/](store/screenshots/windows/fr/), the French text under
+[French (France)](#french-france), and the German text under
+[German (Germany)](#german-germany) below (German screenshots go in
+`store/screenshots/windows/de/` via `npm run screenshots:store -- --lang de`).
 
 *What's new* holds two texts. 2.4.0's covers what came since 2.3.0. 2.3.0's leaves this page once
 that version is live. If 2.4.0 is submitted before then, paste both, cut to 1,500 characters.
@@ -60,7 +63,7 @@ Organise entire research projects in one place: group documents with collections
 
 Before your first job with any cloud provider, Kalamu explains what will be sent and asks for your confirmation. Files travel directly from your PC to the provider you choose; in offline mode, nothing leaves your machine. Mark a sensitive project "Keep on this computer" and Kalamu refuses every cloud provider for it. Set a spending ceiling for any job or month, and see what your work cost each month by provider and project. API keys stay in Windows Credential Manager. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions, credits, or API access. Every result is AI-generated and can sound fluent while being wrong, so always check a sample against the original source; use "Report a problem" in the review screen or Settings to report inappropriate output. An optional Buy Me a Coffee link supports development and does not unlock additional features.
 
-Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM64 packages). The interface and user guide are available in English and French; documents and recordings can be in any language your chosen model reads. Free and open source under the MIT licence.
+Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM64 packages). The interface is available in English, French and German (user guide in English and French); documents and recordings can be in any language your chosen model reads. Free and open source under the MIT licence.
 
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Other names belong to their owners. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
@@ -201,7 +204,7 @@ Rassemblez tout un projet de recherche au même endroit : organisez vos documen
 
 Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui sera envoyé et vous demande confirmation. Vos fichiers vont directement de votre PC au fournisseur choisi ; hors ligne, rien ne quitte votre ordinateur. Marquez un projet sensible « Garder sur cet ordinateur » et Kalamu y refuse tout fournisseur en ligne. Fixez un plafond de dépense à un traitement ou pour le mois, et voyez ce qu’a coûté votre travail chaque mois, par fournisseur et par projet. Les clés d’API restent dans le Gestionnaire d’identification de Windows. Le développeur ne reçoit aucun fichier, résultat, clé ni donnée de télémétrie, et l’application ne vend aucun abonnement, crédit ou accès API. Chaque résultat est généré par le modèle d’IA choisi et peut sembler fluide tout en étant erroné : vérifiez toujours un échantillon face à l’original, et utilisez « Signaler un problème » (dans la relecture ou dans les Paramètres) pour signaler un résultat inapproprié. Un lien facultatif, pour offrir un café, soutient le développement sans débloquer de fonctionnalité supplémentaire.
 
-Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64 et ARM64). L’interface et le guide sont disponibles en français et en anglais ; les documents et enregistrements peuvent être dans toute langue que lit le modèle choisi. Gratuit et open source sous licence MIT.
+Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64 et ARM64). L’interface est disponible en français, en anglais et en allemand (guide en français et en anglais) ; les documents et enregistrements peuvent être dans toute langue que lit le modèle choisi. Gratuit et open source sous licence MIT.
 
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Les autres noms appartiennent à leurs propriétaires. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
@@ -324,6 +327,138 @@ same names as the English one; each caption goes in the screenshot's Description
 | 8 | Choisissez vos fichiers, une tâche et un modèle, et voyez le coût estimé avant que quoi que ce soit ne soit envoyé au fournisseur. |
 | 9 | Faites d’un numéro de journal ou d’un dossier d’archives une table des matières détaillée : chaque article avec ses pages, ses auteurs et son résumé. |
 | 10 | Transcrivez avec Whisper et lisez les pages imprimées avec Tesseract, hors ligne : gratuit, sans compte ni clé, et rien ne quitte votre PC. |
+
+## German (Germany)
+
+The same listing in German, for Partner Center's German (Germany) (`de-de`) entry. Interface
+names follow the German catalog (*Neuer Auftrag*, *Arbeitsabläufe*, *Problem melden*, *Auf
+diesem Computer behalten*, *Einstellungen*), so the listing and the app use the same words.
+Every block fits Microsoft Partner Center's limits.
+
+### Beschreibung — vollständiger Text
+
+```text
+Kalamu ist eine kostenlose Desktop-App für Forschende, die mit gescannten Archivalien, Handschriften, Oral-History-Interviews und großen Textsammlungen arbeiten. Verarbeiten Sie Quellen mit Google Gemini, OpenAI, Anthropic Claude oder Mistral über Ihren eigenen API-Schlüssel (oder vollständig offline) und prüfen Sie jede Zeile direkt neben dem Original. Vor dem Senden zeigt Kalamu eine Kostenschätzung; Cloud-Nutzung rechnet direkt der Anbieter ab. Nach einmaligem Download transkribieren Sie Aufnahmen mit Whisper, lesen Druckseiten mit Tesseract oder lokalen OCR-Modellen und analysieren Texte mit kleinen Sprachmodellen kostenlos auf Ihrem PC.
+
+Extrahieren Sie Text aus gedruckten oder handschriftlichen PDFs und Bildern: Zeitungen, Archivberichte, Briefe, Register und Manuskripte. Behalten Sie Zeilenumbrüche für den Abgleich am Scan bei oder fügen Sie sie zu Fließtext zum Lesen und Suchen zusammen. Lesen Sie einen Ordner fotografierter Seiten eines Briefs oder einer Akte als ein Dokument (in natürlicher Dateinamen- oder eigener Reihenfolge) oder fügen Sie die IIIF-Manifest-Adresse einer digitalen Bibliothek ein, um einen Band Seite für Seite mit seinen Seitenbezeichnungen zu erfassen. Vor dem Start prüft Kalamu Ihre Dateien und meldet Doppelseiten, querliegende Seiten, geringe Auflösung, doppelte oder unscharfe Fotos sowie zu leise Aufnahmen samt Korrekturvorschlägen. Bei langen Dokumenten testen Sie erst drei Seiten mit einem oder zwei Modellen, bevor Sie den Rest bezahlen.
+
+Transkribieren Sie Audio- und Videodateien mit Sprechererkennung und Zeitstempeln und ersetzen Sie generische Bezeichnungen durch echte Namen. Lange Aufnahmen werden an Pausen automatisch geteilt. Offline transkribieren Whisper (mit GPU-Beschleunigung, sofern verfügbar), Cohere Transcribe 2 (vierzehn Sprachen), GigaAM (Zentralasien, Kaukasus und Russisch) und Omnilingual ASR (Sprachen Westafrikas und viele weitere, als Entwurf zur Korrektur) ohne Konto, Schlüssel oder Internet auf Ihrem PC, überspringen Stille und Musik und erkennen Sprecher auf Wunsch offline. Geben Sie Whisper Eigennamen und Fachbegriffe für die richtige Schreibung vor oder lassen Sie ins Englische übersetzen. Mit Gemini transkribieren Sie öffentliche YouTube-Videos per Link ohne Download. Vorhandene Untertiteldateien (SRT oder WebVTT) importieren Sie als Transkriptionen, auf Wunsch mit ihrer Aufnahme.
+
+Erstellen Sie ausführliche Inhaltsverzeichnisse für Zeitungsausgaben, mehrteilige Archivakten, Bücher oder Berichte: Ein Modell liest jede Seite, ein zweites, günstigeres führt sie zu einem Eintrag pro Artikel oder Stück mit Seitenzahlen und eigenen Feldern zusammen. Bereinigen Sie fehlerhafte OCR-Texte aus digitalen Bibliotheken oder früheren Extraktionen Seite für Seite (auf Wunsch mit Seitenbild und unter Beibehaltung der Wort- und Blockpositionen für durchsuchbare PDFs, ALTO XML und PAGE XML), wobei jede Änderung sichtbar bleibt. Oder übersetzen Sie Texte Seite an Seite mit der Vorlage: Kalamu weist auf ausgelassene Absätze und geänderte Zahlen hin. Offline übersetzt Sunflower 9B zwischen Englisch und 67 afrikanischen Sprachen auf einem PC mit 16 GB Arbeitsspeicher.
+
+Analysieren Sie Texte anhand selbst definierter Felder: Zusammenfassungen, genannte Personen, Orte und Organisationen, Tonalität mit Begründung oder Themen Ihres eigenen Kodierleitfadens. Eingebaute Vorlagen erfassen etwa Forschungsfrage, Argument, Methoden und Ergebnisse einer Publikation für eine Literaturübersicht oder beschreiben Fotografien, Plakate und Karten mit Schlagwörtern. Fordern Sie Textstellen an, enthält jede Antwort die belegenden Worte samt Seitenzahl. Eine Vergleichstabelle stellt Publikationen nebeneinander, und deren Literaturverzeichnisse werden zu Literaturangaben für Zotero, EndNote oder LaTeX. Aus Interviewtranskriptionen ermittelt Kalamu Themen und zitierfähige Textstellen mit wörtlichen Zitaten, Sprecher und Zeitstempel; lange Interviews laufen abschnittsweise und auf Wunsch nach Ihrem Leitfaden. Ergebnisse exportieren Sie direkt als Tabelle. Offline führen Googles Gemma 4 E4B und E2B Analysen, Inhaltsverzeichnisse und Korrekturen lokal aus; prüfen Sie deren Ergebnisse sorgfältig, da sie schwächer als Cloud-Modelle sind. Um Tausende Scans vorab zu sichten, stellt eine Schnellentscheidung jeder Datei geschlossene Fragen (Ist diese Seite handschriftlich?), und Gemini Decision 2 antwortet mit Wahrscheinlichkeiten zu einem Bruchteil der Kosten.
+
+Prüfen Sie jedes Ergebnis neben seiner Quelle, Seite für Seite oder Zeile für Zeile. Ihre Korrekturen liegen getrennt, sodass die ursprüngliche KI-Ausgabe nie überschrieben wird, und Sie markieren geprüfte Seiten. Blenden Sie erkannte Textbereiche über dem Scan ein, ziehen Sie einen Rahmen um eine Randnotiz oder verblasste Zeile und lassen Sie nur diese Stelle als Vorschlag neu lesen. Durchsuchen Sie alle Seiten eines Dokuments oder einer Transkription samt Korrekturen und springen Sie direkt zu jedem Treffer. Vergleichen Sie zwei oder mehr Modelle auf denselben Dokumenten mit markierten Abweichungen und Fehlerraten gegen Ihre korrigierten Seiten.
+
+Große Aufträge bleiben sicher und kalkulierbar. Ergebnisse werden abschnittsweise gespeichert: Schließen Sie die App, stürzt sie ab oder bricht die Verbindung ab, setzt der Auftrag ohne doppelte Kosten an derselben Stelle fort. Lange Durchläufe arbeiten bei geschlossenem Fenster im Infobereich weiter. Bei großen Beständen nutzt der Sparmodus den 24-Stunden-Stapelverarbeitungsdienst Ihres Anbieters zum etwa halben Preis; Kalamu holt die Ergebnisse beim nächsten Öffnen ab.
+
+Exportieren Sie als reinen Text, Markdown, Word, JSON, CSV, Excel, Untertitel (SRT, WebVTT), als TEI XML für wissenschaftliche Editionen sowie (mit Tesseract, Mistral OCR oder LightOnOCR-3) als durchsuchbares PDF, ALTO XML und PAGE XML. Jeder Export enthält provenance.json mit Modell, Prompt und Einstellungen für nachvollziehbare Methoden. Speichern Sie Auftragseinstellungen als Pipeline für den Ein-Klick-Start oder den Methodenteil, und verknüpfen Sie Pipelines zu mehrstufigen Arbeitsabläufen mit Prüfpausen zwischen den Schritten.
+
+Organisieren Sie ganze Forschungsprojekte an einem Ort: Ordnen Sie Dokumente in Sammlungen und mit Etiketten, bewahren Sie alle Ergebnisse einer Quelle auf und kennzeichnen Sie Ihre bevorzugte Fassung. Durchsuchen Sie korrigierte Projekttexte nach Wörtern oder Bedeutung (Cloud oder lokal), erkunden Sie ähnliche Dokumente auf einer Karte und finden Sie nachgedruckte, gekürzte oder gemeinsame Artikel über Zeitungen hinweg. Ein Projektwörterbuch sammelt Personen, Orte und Begriffe, damit Sie Varianten zusammenführen, Namensgleiche trennen und Modellvorschläge prüfen können. Sichten Sie Dokumente nach Ihrer Forschungsfrage: Ein Modell nennt Relevanz, Begründung und wörtliche Textstellen mit Seitenzahlen; Sie behalten jedes Stück oder stellen es zurück, und die Auswahl geht protokolliert in eine gespeicherte Pipeline weiter. Speichern Sie ganze Projekte als einzelne Datei (mit oder ohne Originale) für den Rechnerwechsel oder die Weitergabe.
+
+Vor dem ersten Auftrag bei einem Cloud-Anbieter erklärt Kalamu, was gesendet wird, und bittet um Bestätigung. Dateien gehen direkt an Ihren Anbieter; offline verlässt nichts Ihren PC. Mit „Auf diesem Computer behalten“ sperren Sie sensible Projekte für jeden Cloud-Anbieter. Setzen Sie Ausgabenobergrenzen pro Auftrag oder Monat und verfolgen Sie Kosten nach Anbieter und Projekt. API-Schlüssel bleiben in der Windows-Anmeldeinformationsverwaltung. Der Entwickler erhält weder Dateien, Ergebnisse, Schlüssel noch Telemetrie, und Kalamu verkauft keine Abos, Guthaben oder API-Zugänge. KI-Ausgaben können flüssig klingen und dennoch falsch sein: Prüfen Sie stets eine Stichprobe am Original und nutzen Sie „Problem melden“ in der Prüfung oder den Einstellungen für unangemessene Ausgaben. Ein optionaler Buy-Me-a-Coffee-Link unterstützt die Entwicklung ohne Zusatzfunktionen.
+
+Erfordert Windows 11 mit Microsoft Edge WebView2 Runtime (native x64- und ARM64-Pakete). Oberfläche auf Deutsch, Englisch und Französisch (Benutzerhandbuch auf Englisch und Französisch); Dokumente und Aufnahmen in jeder Sprache Ihres Modells. Kostenlos und Open Source unter MIT-Lizenz.
+
+Google Gemini und YouTube sind Marken von Google LLC; OpenAI ist eine Marke von OpenAI OpCo, LLC; Claude ist eine Marke von Anthropic, PBC; Mistral AI ist eine Marke von Mistral AI; Microsoft Word ist eine Marke der Microsoft-Unternehmensgruppe. Weitere Namen gehören ihren jeweiligen Inhabern. Kalamu ist ein unabhängiges Projekt ohne Verbindung zu diesen Unternehmen.
+```
+
+### Neuigkeiten in dieser Version — 2.4.0
+
+```text
+Führen Sie eine Literaturübersicht von der ersten Sichtung bis zum Literaturverzeichnis, finden Sie nachgedruckte Artikel, importieren Sie Transkriptionen und arbeiten Sie offline in afrikanischen Sprachen.
+
+Antworten mit Textstellen: In Analysen enthält jede Antwort auf Wunsch die belegenden Worte samt Seitenzahl. Unbelegte Antworten werden gesondert ausgewiesen.
+
+Vergleichstabelle: Projektdokumente nebeneinander, eine Spalte pro Frage; jede Antwort führt zurück zur Textstelle.
+
+Literaturangaben: Erfassen Sie zitierte Werke einer Publikation, prüfen Sie sie neben der Seite und exportieren Sie für Zotero, EndNote oder LaTeX.
+
+Übernommene Textstellen: Finden Sie Nachdrucke, gekürzte Artikel und gemeinsame Meldungen in einem Projekt.
+
+Geprüfte Auswahl: Übergeben Sie behaltene Dokumente protokolliert an eine Pipeline.
+
+Transkriptionen: Importieren Sie SRT- und WebVTT-Dateien, auf Wunsch mit Aufnahme.
+
+Offline: Omnilingual ASR transkribiert als Entwurf Swahili, Hausa, Wolof, Yoruba und viele weitere. Sunflower 9B übersetzt zwischen Englisch und 67 afrikanischen Sprachen.
+
+Außerdem: Modellvergleich nach Fehlerrate, ausgelassene Absätze in Übersetzungen, Sortierung nach mehreren Fragen, LibreOffice-Dateien und Warnung bei querliegenden Seiten.
+
+Behoben: Dokumente aus lokalen Projekten bleiben projektübergreifend lokal, korrigierte Transkriptionen behalten Zeitstempel, PDF-Text folgt der Lesereihenfolge (inkl. Arabisch), und die Ausgabenobergrenze bleibt erhalten.
+```
+
+### Funktionen — eine pro Zeile
+
+```text
+Text aus gedruckten und handschriftlichen PDFs und Bildern extrahieren, mit Gemini, OpenAI, Claude, Mistral oder einem eigenen Server wie Ollama
+Audio und Video mit Zeitstempeln und Sprecherzuordnung in der Cloud oder offline transkribieren, oder vorhandene Untertiteldateien importieren
+Kostenlos offline ohne Konto oder Schlüssel arbeiten: Whisper, Tesseract, lokale OCR- und Sprachmodelle sowie Modelle für afrikanische Sprachen
+Öffentliche YouTube-Videos per Link mit Gemini transkribieren, beschreiben oder zusammenfassen (Ton und Bild, ohne Download)
+Texte und Bilder mit eigenen oder eingebauten Feldern analysieren: Personen, Orte, Tonalität, Interviewthemen und Zitate oder Bildbeschreibungen
+Ausführliche Inhaltsverzeichnisse für Zeitungsausgaben, Archivakten und Bücher erstellen und einzelne Artikel gezielt weiterverarbeiten
+Literaturübersichten erstellen: Antworten mit Textstellen, Vergleichstabelle und Literaturangaben für Zotero, EndNote oder LaTeX
+Fehlerhafte OCR-Texte Seite für Seite korrigieren mit nachvollziehbarer Änderungsansicht oder Texte Seite an Seite übersetzen
+Jedes Ergebnis neben seiner Quelle prüfen, Seite für Seite oder Zeile für Zeile; Ihre Korrekturen überschreiben nie die ursprüngliche KI-Ausgabe
+Dokumente, Aufnahmen oder ganze Projekte nach Wörtern oder Bedeutung durchsuchen, übernommene Textstellen finden und direkt zur Quelle springen
+Projekte mit Sammlungen und Etiketten ordnen, Dokumente nach Ihrer Forschungsfrage sichten und ganze Projekte in einer portablen Datei speichern
+Personen, Orte und Begriffe im Projektwörterbuch zusammenführen, mit Vorschlägen eines Modells, die Sie selbst bestätigen
+Zwei oder mehr Modelle auf denselben Dokumenten vergleichen, mit markierten Abweichungen und Fehlerraten gegen Ihre korrigierten Seiten
+Kostenschätzung vor dem Senden sehen, lange Dokumente auf drei Seiten testen und mit 24-Stunden-Stapelverarbeitung rund die Hälfte sparen
+Unterbrochene Aufträge setzen an der Abbruchstelle fort, damit Sie nie doppelt zahlen; lange Aufträge laufen bei geschlossenem Fenster weiter
+Auftragseinstellungen als wiederverwendbare Pipelines speichern oder zu mehrstufigen Arbeitsabläufen mit Prüfpausen verknüpfen
+Export als Text, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, durchsuchbares PDF, ALTO XML, PAGE XML und TEI, jeweils mit provenance.json
+Vorabprüfungen melden Doppelseiten, querliegende Seiten, geringe Auflösung, doppelte oder unscharfe Fotos und leisen Ton samt Korrekturvorschlägen
+API-Schlüssel bleiben in der Windows-Anmeldeinformationsverwaltung; Dateien gehen direkt an Ihren Anbieter, ohne Telemetrie oder Entwicklerserver
+Helles und dunkles Design, native Unterstützung für Windows x64 und ARM64, kostenlos und Open Source unter der MIT-Lizenz
+```
+
+### Kurzbeschreibung
+
+```text
+Lesen Sie Scans und Handschriften, transkribieren Sie Interviews und analysieren Sie Texte mit Gemini, OpenAI, Claude oder Mistral (eigener Schlüssel) oder offline mit Whisper, Tesseract und lokalen OCR-Modellen. Prüfen Sie jedes Ergebnis neben dem Original.
+```
+
+### Schlüsselwörter — bis zu 7
+
+```text
+Handschrifterkennung
+OCR
+Interviewtranskription
+Spracherkennung
+qualitative Forschung
+Digital Humanities
+historische Dokumente
+```
+
+### Zusätzliche Systemanforderungen
+
+```text
+Windows 11 mit Microsoft Edge WebView2 Runtime; native x64- und ARM64-Pakete
+Cloud-Funktionen: Internetverbindung sowie eigenes Konto und eigener API-Schlüssel bei Gemini, OpenAI, Anthropic oder Mistral; Abrechnung durch den Anbieter
+Offline-Transkription: Internet einmalig zum Herunterladen eines Whisper-Modells (ca. 60 MB bis 1,1 GB), läuft danach auf der CPU, schneller mit Grafikprozessor
+Offline-Textextraktion: Internet einmalig je Sprache für Tesseract (ca. 3 bis 15 MB; 100 MB für lateinische Sprachen ohne eigenes Modell), läuft auf der CPU
+Offline-OCR-Modelle: Internet einmalig zum Herunterladen eines Modells (ca. 1,1 oder 1,4 GB), läuft auf der CPU (einige Dutzend Sekunden bis über eine Minute pro Seite)
+Offline-Sprachmodelle: Internet einmalig zum Herunterladen eines Modells (ca. 4,3 oder 6,1 GB) und 5 bis 8 GB freier Arbeitsspeicher, läuft auf CPU oder GPU
+```
+
+### Bildunterschriften der Bildschirmfotos
+
+The German set goes in `store/screenshots/windows/de/` (captured with
+`npm run screenshots:store -- --lang de`), under the same filenames as the English and French
+sets; each caption goes in the screenshot's Description field (under 200 characters).
+
+| # | Bildunterschrift |
+| --- | --- |
+| 1 | Prüfen Sie jede Seite neben ihrem Scan. Wo zwei Modelle unterschiedlich lesen, sind die Wörter markiert, und Sie wählen die richtige Lesart. |
+| 2 | Halten Sie die Dokumente eines Projekts in Sammlungen und mit Etiketten zusammen – jedes Dokument mit sämtlichen Ergebnissen aus allen Aufträgen. |
+| 3 | Lesen Sie handschriftliche Briefe und Register Zeile für Zeile mit den ursprünglichen Zeilenumbrüchen, um jede Zeile direkt am Original zu prüfen. |
+| 4 | Verknüpfen Sie Schritte zu einem Arbeitsablauf: Seiten lesen, prüfen und dann den korrigierten Text analysieren. Nichts läuft ohne Ihre Freigabe weiter. |
+| 5 | Durchsuchen Sie ein Projekt nach Bedeutung: Beschreiben Sie in eigenen Worten, was Sie suchen, und finden Sie passende Textstellen direkt auf ihrer Seite. |
+| 6 | Transkribieren Sie Interviews mit Sprechern und Zeitstempeln, vergeben Sie echte Namen und klicken Sie auf eine Zeile, um sie anzuhören. |
+| 7 | Fragen Sie, welche Dokumente Ihre Forschungsfrage betreffen: Jede Antwort enthält Begründung und wörtliche Textstellen, und Sie entscheiden, was bleibt. |
+| 8 | Wählen Sie Dateien, Aufgabe und Modell und sehen Sie die geschätzten Kosten, bevor etwas an den Anbieter gesendet wird. |
+| 9 | Machen Sie aus einer Zeitungsausgabe oder Archivakte ein ausführliches Inhaltsverzeichnis: jeden Artikel mit Seitenzahlen, Autoren und Zusammenfassung. |
+| 10 | Transkribieren Sie mit Whisper und lesen Sie gedruckte Seiten mit Tesseract offline: kostenlos, ohne Konto oder Schlüssel, und nichts verlässt Ihren PC. |
 
 ## Notes for certification
 

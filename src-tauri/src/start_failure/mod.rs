@@ -178,6 +178,15 @@ mod tests {
         );
         assert!(asked.text.contains("logs-folder"), "{}", asked.text);
 
+        let asked_de = damaged_message(&damage, folder, None, &tags(&["de-DE"]));
+        assert_eq!(asked_de.go, "Kopie öffnen");
+        assert_eq!(asked_de.quit, "Beenden");
+        assert!(
+            asked_de.text.contains("24. November 2026"),
+            "{}",
+            asked_de.text
+        );
+
         let none = Damage {
             latest: None,
             ..damage
@@ -188,8 +197,12 @@ mod tests {
         assert!(asked.text.contains("sans l’effacer"), "{}", asked.text);
         assert!(!asked.text.contains("journaux"), "{}", asked.text);
         assert_eq!(
-            day(kalamu_core::Timestamp(1_795_521_600_000), false),
+            day(kalamu_core::Timestamp(1_795_521_600_000), Language::French),
             "24 novembre 2026"
+        );
+        assert_eq!(
+            day(kalamu_core::Timestamp(1_795_521_600_000), Language::German),
+            "24. November 2026"
         );
     }
 
@@ -264,14 +277,18 @@ mod tests {
         assert!(text.contains("Details: D:\\Kalamu Data"), "{text}");
         let (_, text) = message(Cause::CommandLine, "x", None, &tags(&["fr-FR"]));
         assert!(text.contains("ligne de commande"), "{text}");
+        let (_, text) = message(Cause::CommandLine, "x", None, &tags(&["de-DE"]));
+        assert!(text.contains("Befehlszeile"), "{text}");
     }
 
     #[test]
     fn the_first_system_language_the_message_has_is_used() {
         assert_eq!(language(&tags(&["fr-FR", "en-US"])), Language::French);
-        assert_eq!(language(&tags(&["de-DE", "fr_CA"])), Language::French);
+        assert_eq!(language(&tags(&["es-ES", "fr_CA"])), Language::French);
+        assert_eq!(language(&tags(&["de-DE", "fr_CA"])), Language::German);
         assert_eq!(language(&tags(&["en-GB", "fr-FR"])), Language::English);
-        assert_eq!(language(&tags(&["de-DE"])), Language::English);
+        assert_eq!(language(&tags(&["de-AT"])), Language::German);
+        assert_eq!(language(&tags(&["es-ES"])), Language::English);
         assert_eq!(language(&[]), Language::English);
     }
 

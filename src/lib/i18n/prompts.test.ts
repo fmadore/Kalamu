@@ -11,6 +11,7 @@ import type { Preset } from '../bindings/Preset.js';
 import shippedFieldsJson from './defaultFields.json';
 import type { PromptText } from './en/index.js';
 import { fr } from './fr/index.js';
+import { de } from './de/index.js';
 import {
 	SHIPPED_PROMPTS,
 	type ShippedPrompt,
@@ -49,9 +50,10 @@ function pairs(id: string, text: PromptText) {
 	];
 }
 
-const frenchPrompts = Object.entries(fr.presets).flatMap(([id, text]) =>
-	text.prompt ? [[id, text.prompt] as const] : []
-);
+const translatedCatalogs = [
+	['French', fr],
+	['German', de]
+] as const;
 
 /** A default as `list_presets` gives it: its shipped text, unmodified. */
 function preset(id: string, task: Preset['task'] = 'text_extraction'): Preset {
@@ -82,7 +84,7 @@ function structure(fields: Field[]): unknown {
 
 afterEach(() => setLocale('en'));
 
-describe('the default prompts’ texts in French', () => {
+describe('the default prompts’ texts in French and German', () => {
 	it('are read from the defaults themselves', () => {
 		expect(Object.keys(SHIPPED_PROMPTS)).toEqual(
 			expect.arrayContaining(['text_extraction.printed', 'contents.book', 'dictionary.merges'])
@@ -90,55 +92,61 @@ describe('the default prompts’ texts in French', () => {
 		expect(SHIPPED_PROMPTS['contents.book'].merge_instructions).toBeTruthy();
 	});
 
-	it('each have their instructions, request and instructions for combining in French', () => {
-		const lacking = Object.entries(SHIPPED_PROMPTS).flatMap(([id, shipped]) => {
-			const text = fr.presets[id]?.prompt;
-			if (!text) return [`${id}: no translation`];
-			return [
-				...(text.instructions.trim() ? [] : [`${id}: instructions`]),
-				...(text.request.trim() ? [] : [`${id}: request`]),
-				...(!!shipped.merge_instructions === !!text.merge?.trim() ? [] : [`${id}: merge`])
-			];
-		});
-		expect(lacking).toEqual([]);
-	});
+	for (const [name, catalog] of translatedCatalogs) {
+		const translated = Object.entries(catalog.presets).flatMap(([id, text]) =>
+			text.prompt ? [[id, text.prompt] as const] : []
+		);
 
-	it('keep no French text for a default no longer shipped', () => {
-		const left = frenchPrompts.map(([id]) => id).filter((id) => !SHIPPED_PROMPTS[id]);
-		expect(left).toEqual([]);
-	});
-
-	it('were made from the English shipped now, word for word', () => {
-		// A default's English changed: translate the change, then set `from` to the new value.
-		const stale = frenchPrompts
-			.filter(([id]) => SHIPPED_PROMPTS[id])
-			.flatMap(([id, text]) => {
-				const now = promptFingerprint(SHIPPED_PROMPTS[id]);
-				return text.from === now ? [] : [`${id}: from '${text.from}', now '${now}'`];
+		it(`each have their instructions, request and instructions for combining in ${name}`, () => {
+			const lacking = Object.entries(SHIPPED_PROMPTS).flatMap(([id, shipped]) => {
+				const text = catalog.presets[id]?.prompt;
+				if (!text) return [`${id}: no translation`];
+				return [
+					...(text.instructions.trim() ? [] : [`${id}: instructions`]),
+					...(text.request.trim() ? [] : [`${id}: request`]),
+					...(!!shipped.merge_instructions === !!text.merge?.trim() ? [] : [`${id}: merge`])
+				];
 			});
-		expect(stale).toEqual([]);
-	});
+			expect(lacking).toEqual([]);
+		});
 
-	it('keep every variable where the reader sees it filled', () => {
-		const changed = frenchPrompts
-			.filter(([id]) => SHIPPED_PROMPTS[id])
-			.flatMap(([id, text]) => pairs(id, text))
-			.filter(({ en, fr }) => variables(en).join() !== variables(fr).join())
-			.map(({ part }) => part);
-		expect(changed).toEqual([]);
-	});
+		it(`keep no ${name} text for a default no longer shipped`, () => {
+			const left = translated.map(([id]) => id).filter((id) => !SHIPPED_PROMPTS[id]);
+			expect(left).toEqual([]);
+		});
 
-	it('keep the marks the model writes as the English writes them', () => {
-		const lost = frenchPrompts
-			.filter(([id]) => SHIPPED_PROMPTS[id])
-			.flatMap(([id, text]) => pairs(id, text))
-			.flatMap(({ part, en, fr }) =>
-				quoted(en)
-					.filter((mark) => !fr.includes(mark))
-					.map((mark) => `${part}: ${mark}`)
-			);
-		expect(lost).toEqual([]);
-	});
+		it(`were made from the English shipped now, word for word (${name})`, () => {
+			// A default's English changed: translate the change, then set `from` to the new value.
+			const stale = translated
+				.filter(([id]) => SHIPPED_PROMPTS[id])
+				.flatMap(([id, text]) => {
+					const now = promptFingerprint(SHIPPED_PROMPTS[id]);
+					return text.from === now ? [] : [`${id}: from '${text.from}', now '${now}'`];
+				});
+			expect(stale).toEqual([]);
+		});
+
+		it(`keep every variable where the reader sees it filled (${name})`, () => {
+			const changed = translated
+				.filter(([id]) => SHIPPED_PROMPTS[id])
+				.flatMap(([id, text]) => pairs(id, text))
+				.filter(({ en, fr: tr }) => variables(en).join() !== variables(tr).join())
+				.map(({ part }) => part);
+			expect(changed).toEqual([]);
+		});
+
+		it(`keep the marks the model writes as the English writes them (${name})`, () => {
+			const lost = translated
+				.filter(([id]) => SHIPPED_PROMPTS[id])
+				.flatMap(([id, text]) => pairs(id, text))
+				.flatMap(({ part, en, fr: tr }) =>
+					quoted(en)
+						.filter((mark) => !tr.includes(mark))
+						.map((mark) => `${part}: ${mark}`)
+				);
+			expect(lost).toEqual([]);
+		});
+	}
 });
 
 describe('promptTranslation', () => {

@@ -8,8 +8,9 @@ import shippedNames from './defaultNames.json';
 import shippedPrompts from './defaultPrompts.json';
 import { en, type FieldText, type Messages, type PromptText } from './en/index.js';
 import { fr } from './fr/index.js';
+import { de } from './de/index.js';
 
-export const LOCALES = ['en', 'fr'] as const;
+export const LOCALES = ['en', 'fr', 'de'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /** Display currencies offered in Settings › Spending; held in step with
@@ -17,7 +18,7 @@ export type Locale = (typeof LOCALES)[number];
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'CHF', 'AUD'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-const CATALOGS: Record<Locale, Messages> = { en, fr };
+const CATALOGS: Record<Locale, Messages> = { en, fr, de };
 
 let current: Locale = 'en';
 let currentCurrency: Currency = 'USD';
@@ -34,8 +35,9 @@ export function localeNames(): { locale: Locale; name: string }[] {
 }
 
 /**
- * The language the setting asks for: `en` or `fr` as chosen, or for `system` the first of the
- * system's languages (`fr-CA`, `de-DE`…, in order of preference) that Kalamu has, else English.
+ * The language the setting asks for: `en`, `fr` or `de` as chosen, or for `system` the first of
+ * the system's languages (`fr-CA`, `de-DE`…, in order of preference) that Kalamu has, else
+ * English.
  */
 export function resolveLocale(setting: string, system: readonly string[]): Locale {
 	if ((LOCALES as readonly string[]).includes(setting)) return setting as Locale;
@@ -487,5 +489,5 @@ export function formatPercent(value: number): string {
 	}).format(value);
 }
 
-export { en, fr };
+export { en, fr, de };
 export type { Messages };

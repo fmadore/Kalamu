@@ -18,11 +18,11 @@ import type { ReviewFind } from './state.svelte.js';
 export const MIN_QUERY: number = rules.min_query;
 
 /** Quotes that make several words one term, as Rust reads them. */
-const QUOTES = /["“”«»]/;
+const QUOTES = /["“”„«»]/;
 /** Punctuation set aside at either end of a word. */
 const PUNCTUATION = /^[!-/:-@[-`{-~]+|[!-/:-@[-`{-~]+$/g;
-/** Written in capitals between two words or phrases: either will do. Both languages' words are
- * read whatever the interface's language, so a query means the same in each. */
+/** Written in capitals between two words or phrases: either will do. Every interface language's
+ * word is read whatever the interface's language, so a query means the same in each. */
 const OPERATORS: string[] = rules.operators;
 /** Scripts written without spaces between words, as ranges of code points: two of their letters
  * are not a word on its own. */

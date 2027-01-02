@@ -22,9 +22,13 @@ const sample: Material = {
 	ticked: 'Bulletin, May 1957',
 	handwriting: { job: 'Rapports de cercle, Dori' },
 	run: 'Bulletin, June 1957',
-	question: { en: 'the mosque of Bamako', fr: 'la mosquée de Bamako' },
+	question: {
+		en: 'the mosque of Bamako',
+		fr: 'la mosquée de Bamako',
+		de: 'die Moschee von Bamako'
+	},
 	transcript: { job: 'Entretiens Ouagadougou', line: 'imam de la mosquée' },
-	screening: { answer: { en: 'Relevant', fr: 'Pertinent' } },
+	screening: { answer: { en: 'Relevant', fr: 'Pertinent', de: 'Relevant' } },
 	newJob: {
 		folder: '',
 		preset: 'text_extraction.newspaper',

@@ -137,8 +137,7 @@ optional tips in the app ([#113](https://github.com/fmadore/Kalamu/issues/113)).
 
 ## Later
 
-- **German interface** (`src/lib/i18n/de/`, plus `ODER` in project search) and French/German Store
-  listings.
+- **German user guide and website** ([#713](https://github.com/fmadore/Kalamu/issues/713): `docs/guide/de/`, `site/src/copy/de/`), plus French and German Mac App Store listings.
 - **The map of a project**: filtering, and a better projection.
 - **Additional servers and gateways**: Proton Lumo through an own server
   ([#436](https://github.com/fmadore/Kalamu/issues/436)), Ollama cloud models with consent, and

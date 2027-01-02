@@ -1,7 +1,7 @@
-// The stores' ten screenshots (docs/store-listing.md, *Screenshots*), in English and French:
+// The stores' ten screenshots (docs/store-listing.md, *Screenshots*), in English, French and German:
 //
-//   npm run screenshots:store                          every scene, in both languages
-//   npm run screenshots:store -- --lang fr --scene 1,8 some of them
+//   npm run screenshots:store                          every scene, in all languages
+//   npm run screenshots:store -- --lang de --scene 1,8 some of them
 //   npm run screenshots:store -- --keep                the drafts, once read, into docs/store/
 //
 // Taken on Windows for the Microsoft Store and on a Mac for the Mac App Store, from the test build
@@ -18,7 +18,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const repo = resolve(import.meta.dirname, '..');
-const LANGUAGES = ['en', 'fr'];
+const LANGUAGES = ['en', 'fr', 'de'];
 /** The files' names in the listing's order; `e2e-store/scenes.ts` says how each is reached. */
 const SCENES = [
 	'01-comparison',

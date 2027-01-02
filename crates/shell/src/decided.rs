@@ -19,8 +19,11 @@ use ts_rs::TS;
 /// Keep and Set aside in each interface language, as its catalog writes them
 /// (`screening.keptTag`, `screening.setAsideTag` in `src/lib/i18n/<language>/analysis.ts`; a
 /// test holds them together): the language, then the two words.
-pub const DECISION_TAGS: [(&str, &str, &str); 2] =
-    [("en", "Kept", "Set aside"), ("fr", "Gardé", "Écarté")];
+pub const DECISION_TAGS: [(&str, &str, &str); 3] = [
+    ("en", "Kept", "Set aside"),
+    ("fr", "Gardé", "Écarté"),
+    ("de", "Behalten", "Zurückgestellt"),
+];
 
 /// The words decisions are given in, in `language` (English for one Kalamu does not have), and
 /// read in, in every language.
@@ -320,6 +323,7 @@ mod tests {
         for ((code, kept, aside), catalog) in DECISION_TAGS.iter().zip([
             include_str!("../../../src/lib/i18n/en/analysis.ts"),
             include_str!("../../../src/lib/i18n/fr/analysis.ts"),
+            include_str!("../../../src/lib/i18n/de/analysis.ts"),
         ]) {
             for line in [
                 format!("keptTag: '{kept}',"),
@@ -347,6 +351,11 @@ mod tests {
                 Some(TagDecision::SetAside)
             );
         }
-        assert_eq!(words("de").keep, "Kept");
+        let de = words("de");
+        assert_eq!(
+            (de.keep.as_str(), de.set_aside.as_str()),
+            ("Behalten", "Zurückgestellt")
+        );
+        assert_eq!(words("es").keep, "Kept");
     }
 }

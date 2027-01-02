@@ -14,7 +14,7 @@ output.
 
 *Kalamu* is Swahili for pen, from the Arabic *qalam*.
 
-**Windows 11 (x64 and ARM64) · macOS 14 and later (Apple Silicon) · Linux x86-64 (Ubuntu 24.04 and later) · English and French interface (German planned) · MIT licence**
+**Windows 11 (x64 and ARM64) · macOS 14 and later (Apple Silicon) · Linux x86-64 (Ubuntu 24.04 and later) · English, French and German interface · MIT licence**
 
 <a href="https://apps.microsoft.com/detail/9MXT5555BZ1H?referrer=appbadge&mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="48"></a>&nbsp;&nbsp;<a href="https://github.com/fmadore/Kalamu/releases"><img src="https://img.shields.io/badge/Download_for_Windows%2C_macOS_%26_Linux-GitHub_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Download for Windows, macOS and Linux on GitHub Releases" height="48"></a>&nbsp;&nbsp;<a href="https://buymeacoffee.com/fmadore"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="48"></a>
 

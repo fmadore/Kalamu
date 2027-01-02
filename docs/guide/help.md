@@ -84,7 +84,7 @@ From a terminal, `kalamu-cli diagnostics save` writes the same file: see [Diagno
 
 **Is Kalamu really free?** Yes. It is free and open source, with every feature. You pay only the provider you choose, if you choose one.
 
-**Which languages does it work in?** The interface is in English and French. Your documents can be in any language the model reads.
+**Which languages does it work in?** The interface is in English, French and German. Your documents can be in any language the model reads.
 
 **Can I trust the result?** As much as you checked it. Kalamu makes checking quick and keeps a record of it. It cannot make a model reliable.
 

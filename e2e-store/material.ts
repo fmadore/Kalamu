@@ -46,10 +46,11 @@ export function nebraskan(issues: string): Material {
 		run: 'Daily Nebraskan, spring 1911',
 		question: {
 			en: 'students kept away from classes by illness',
-			fr: 'étudiants empêchés d’aller en cours par la maladie'
+			fr: 'étudiants empêchés d’aller en cours par la maladie',
+			de: 'Studierende, die wegen Krankheit vom Unterricht fernblieben'
 		},
 		transcript: { job: 'Interview, Ouagadougou', line: 'On composait encore les titres' },
-		screening: { answer: { en: 'Relevant', fr: 'Pertinent' } },
+		screening: { answer: { en: 'Relevant', fr: 'Pertinent', de: 'Relevant' } },
 		newJob: {
 			folder: issues,
 			preset: 'text_extraction.newspaper',

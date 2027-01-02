@@ -181,7 +181,7 @@ export const home = {
 
 	get: {
 		heading: 'Get Kalamu',
-		lede: 'Free and open source, in English and French. No account and nothing to configure: with a downloaded model you can start without a key.',
+		lede: 'Free and open source, in English, French and German. No account and nothing to configure: with a downloaded model you can start without a key.',
 		more: 'All downloads and requirements',
 		first: 'Your first job, step by step',
 		repeat: `Do you work on thousands of files? Save the steps as a <a href="${chapter('workflows', 'en')}">workflow</a>, or run it from a terminal with <a href="${chapter('command-line', 'en')}"><code>kalamu-cli</code></a>.`

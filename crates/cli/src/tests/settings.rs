@@ -41,6 +41,8 @@ fn settings_are_listed_and_changed_as_the_app_changes_them() {
     set(&mut shell, "graphics_processor", "NVIDIA GeForce RTX 4070").unwrap();
     // The window's own, changed for it.
     set(&mut shell, "theme", "Dark").unwrap();
+    set(&mut shell, "language", "de").unwrap();
+    assert_eq!(saved(&f).language, "de");
     set(&mut shell, "language", "fr").unwrap();
     set(&mut shell, "currency", "eur").unwrap();
     let s = saved(&f);
@@ -96,7 +98,7 @@ fn what_settings_does_not_take_is_refused_and_nothing_is_saved() {
     assert!(usage(set(&mut shell, "default_ceiling_usd", "a lot")));
     assert!(usage(set(&mut shell, "pause_past_estimate", "maybe")));
     assert!(usage(set(&mut shell, "theme", "blue")));
-    assert!(usage(set(&mut shell, "language", "de")));
+    assert!(usage(set(&mut shell, "language", "es")));
     assert!(usage(set(&mut shell, "currency", "jpy")));
     assert!(usage(set(&mut shell, "favourite_languages", "fr;ar")));
     assert!(usage(set(&mut shell, "requests_per_minute", "10")));

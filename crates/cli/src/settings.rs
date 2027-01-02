@@ -142,7 +142,7 @@ const ENTRIES: &[Entry] = &[
         name: "language",
         label: "Language of the interface",
         scope: Scope::Window,
-        note: "the window's own (system, en or fr): the command line writes English",
+        note: "the window's own (system, en, fr or de): the command line writes English",
     },
     Entry {
         name: "currency",
