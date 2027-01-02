@@ -157,6 +157,9 @@ entry true in the pull request that changes its crate.
   (`questions.rs`), and their editor's rules, for both shells: a question or a choice added,
   changed, moved or removed, and what keeps a set from being saved placed (`question_edit.rs`,
   `SavedQuestions::edit`).
+- Named register check sets for pre-export validation (`register_checks.rs`, `RegisterCheckLibrary`),
+  stored as JSON files under `register-checks/`, auto-bumping `version` when rules or `source_view`
+  change, with import/export support.
 
 ## `media`
 
@@ -298,8 +301,9 @@ entry true in the pull request that changes its crate.
 - A comparison's frozen reference, linked to #47's snapshots (`frozen_references.rs`).
 - The folders a project looks in and the files met there that it does not hold (`new_files.rs`).
 - The selections given to a pipeline, each a record that outlives its job (`handoffs.rs`).
-- What the researcher found right in a translation (`accepted_doubts.rs`), and what they said of the
-  passages documents share, with both wordings (`reuse_decisions.rs`).
+- What the researcher found right in a translation (`accepted_doubts.rs`), what they said of the
+  passages documents share, with both wordings (`reuse_decisions.rs`), and opt-in register check
+  sets attached to a job set-up with recorded finding decisions (`register_checks.rs`).
 - A moved data folder's stored paths pointed at the new one (`relocate.rs`).
 - Its lists and counts are read on a second, read-only connection, so they neither wait behind a
   running job's writes nor hold them up (`lib.rs`, `counted.rs`), the single-row reads the
@@ -377,7 +381,9 @@ entry true in the pull request that changes its crate.
 - A report as a Word document (`report.rs`), and what every Word file is written with, what reads
   right to left marked so (`word.rs`).
 - Where a line may be cut in a script that writes no space (`breaks.rs`).
-- A register's entries joined over their page breaks (`records/joined.rs`).
+- A register's entries joined over their page breaks (`records/joined.rs`, backed by
+  `core::records::joined`), and its pre-export exceptions table and JSON report
+  (`records/exceptions.rs`).
 - The works a publication cites (`references.rs`): BibTeX, RIS and CSL JSON (`references/bibtex.rs`, `ris.rs`,
   `csl.rs`) from one reading of a reference's names and dates (`work.rs`, `when.rs`), and the table that says where
   each was read (`table.rs`).
@@ -533,6 +539,9 @@ entry true in the pull request that changes its crate.
 - A job's translations looked at beside those texts by `core`'s rules (`translated.rs`), for the review, *To
   check*, the job's page and the report (`translated/report.rs`). What was told of a page is kept in memory
   while Kalamu is open.
+- Opt-in local register checks evaluated on corrected literal values (`register_checks.rs`),
+  surfacing broken rules separately from incomplete input in *To check* (`Signal::RegisterChecks`),
+  review, the job page, and companion `.exceptions.csv`/`.exceptions.xlsx` exports.
 - What there is to check on each page, for the command line: what was noticed on its answer, a translation
   that gives its text back or is worth reading against its original, and its words in letters of another
   alphabet, which the review shows too (`warnings.rs`).
@@ -563,7 +572,8 @@ entry true in the pull request that changes its crate.
   files and whether each can run (`offline.rs`), a suggested Ollama model's checks (`ollama.rs`), the second place of the
   safety copies (`second_place.rs`), a dictionary's proposals asked (`dictionary.rs`), a
   document's pseudonymised copy and its frozen snapshot (`pseudonyms.rs`), a bibliography file
-  matched, filled and undone (`references.rs`), the works a job's publications cite, counted and written as one
+  matched, filled and undone (`references.rs`), named register check sets kept, shared and imported
+  (`register_checks.rs`), the works a job's publications cite, counted and written as one
   file with its table (`bibliographies.rs`), a job's or a project's REFI-QDA file (`qda.rs`),
   export profiles opened, shared and imported (`profiles.rs`), the interview's and the
   screening's jobs with Settings' usual formats, a job made from another joined to its projects

@@ -248,6 +248,11 @@ fn reload(app: &AppHandle, changed: Changed) {
     {
         *lock(&state.questions) = fresh;
     }
+    if changed.register_checks
+        && let Ok(fresh) = kalamu_shell::register_checks::open(&state.paths.data)
+    {
+        *lock(&state.register_checks) = fresh;
+    }
     if changed.kept {
         crate::database::kept_changed(app);
     }

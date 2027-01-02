@@ -62,6 +62,7 @@ pub mod qda;
 pub mod questions;
 pub mod quotations;
 pub mod references;
+pub mod register_checks;
 pub mod search;
 pub mod second_place;
 pub mod servers;

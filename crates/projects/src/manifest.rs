@@ -233,6 +233,7 @@ fn kind(signal: &Signal) -> String {
         Signal::Passages { .. } => "passages",
         Signal::References { .. } => "references",
         Signal::Translation { .. } => "translation",
+        Signal::RegisterChecks { .. } => "register_checks",
         Signal::Disagrees { .. } => "disagrees",
         Signal::Stale { .. } => "stale",
         Signal::NotReviewed => "not_reviewed",
@@ -283,6 +284,16 @@ fn detail(signal: &Signal) -> Option<String> {
             let mut said: Vec<String> = counted.map(|(n, of)| format!("{n} {of}")).collect();
             said.extend(length.map(|percent| format!("{percent}% of the usual length")));
             Some(format!("translation: {}", said.join(", ")))
+        }
+        &Signal::RegisterChecks { broken, incomplete } => {
+            let mut said = Vec::new();
+            if broken > 0 {
+                said.push(format!("{broken} broken rules"));
+            }
+            if incomplete > 0 {
+                said.push(format!("{incomplete} incomplete inputs"));
+            }
+            Some(format!("register checks: {}", said.join(", ")))
         }
         Signal::Disagrees {
             with,

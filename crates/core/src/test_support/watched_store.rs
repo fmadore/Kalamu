@@ -5,12 +5,12 @@
 use std::sync::Arc;
 
 use crate::{
-    AcceptedDoubt, AnswerTiming, BatchRecord, CacheKey, Charge, Correction, DocumentUnit,
-    DrawnRegion, FrozenReference, Job, JobContent, JobHold, JobId, JobLimits, JobProgress,
-    JobSources, JobStatus, JobStore, JobSummary, OutdatedFiles, OutputSettings, PassageProposal,
-    PieceState, PreparedPage, ProviderId, PrunedResults, ReadingEffect, RegionReading, RunId,
-    SetupId, Snapshot, SourceFile, SourceId, SpeakerNames, SpendingLine, StepProgress, StoreError,
-    StoredResult, Task, UnitId, UnreadableJob, WorkflowRun,
+    AcceptedDoubt, AnswerTiming, AttachedCheckSet, BatchRecord, CacheKey, Charge, Correction,
+    DocumentUnit, DrawnRegion, FindingDecision, FrozenReference, Job, JobContent, JobHold, JobId,
+    JobLimits, JobProgress, JobSources, JobStatus, JobStore, JobSummary, OutdatedFiles,
+    OutputSettings, PassageProposal, PieceState, PreparedPage, ProviderId, PrunedResults,
+    ReadingEffect, RegionReading, RunId, SetupId, Snapshot, SourceFile, SourceId, SpeakerNames,
+    SpendingLine, StepProgress, StoreError, StoredResult, Task, UnitId, UnreadableJob, WorkflowRun,
 };
 
 /// Told each call's method before it is made; an error is the call's answer, and the store
@@ -103,6 +103,13 @@ passed_on! {
     fn source_region_readings(job: JobId, source: SourceId) -> Vec<RegionReading>;
     fn set_doubt_accepted(doubt: &AcceptedDoubt, accepted: bool) -> ();
     fn accepted_doubts(job: JobId) -> Vec<AcceptedDoubt>;
+    fn attached_check_set(job: JobId, setup: SetupId) -> Option<AttachedCheckSet>;
+    fn attached_check_sets(job: JobId) -> Vec<AttachedCheckSet>;
+    fn put_attached_check_set(attached: &AttachedCheckSet) -> ();
+    fn remove_attached_check_set(job: JobId, setup: SetupId) -> ();
+    fn put_register_check_decision(decision: &FindingDecision) -> ();
+    fn delete_register_check_decision(job: JobId, setup: SetupId, finding_key: &str) -> ();
+    fn register_check_decisions(job: JobId, setup: Option<SetupId>) -> Vec<FindingDecision>;
     fn put_region(region: &DrawnRegion) -> ();
     fn remove_region(id: &str) -> DrawnRegion;
     fn region(id: &str) -> DrawnRegion;

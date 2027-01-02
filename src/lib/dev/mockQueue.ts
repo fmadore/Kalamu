@@ -283,6 +283,7 @@ function reasonsOf(list: QueueItem[]): ReasonCounts {
 		passages: 0,
 		references: 0,
 		translation: 0,
+		register_checks: 0,
 		disagrees: 0,
 		stale: 0,
 		not_reviewed: 0

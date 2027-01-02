@@ -15,7 +15,9 @@ use crate::{
     AnalysisSchema, ExportFormat, Field, FieldAnswer, FieldKind, FieldValue, bibliography,
 };
 
+pub mod checks;
 pub mod context;
+pub mod joined;
 
 /// The repeating group of a records analysis: its only field, when that is a group. `None`
 /// for an analysis answered once per document.

@@ -108,6 +108,9 @@ pub enum EngineError {
     /// A change to a page's rows that cannot be made.
     #[error(transparent)]
     Rows(#[from] kalamu_core::RowError),
+    /// A register check set or decision that fails validation.
+    #[error(transparent)]
+    CheckSet(#[from] kalamu_core::CheckSetError),
     /// A change to a document's references that cannot be made, or an analysis asked for those
     /// it does not read.
     #[error(transparent)]
@@ -276,6 +279,7 @@ impl EngineError {
             Self::Unit(e) => e.code(),
             Self::MixedReading => "job.mixed_reading",
             Self::Rows(e) => e.code(),
+            Self::CheckSet(e) => e.code(),
             Self::Reference(e) => e.code(),
             Self::ChosenPages {
                 pages: PagesError::NoSuchPage(_),

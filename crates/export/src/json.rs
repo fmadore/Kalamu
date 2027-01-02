@@ -117,6 +117,9 @@ impl Exporter for JsonExporter {
                     value["joined"] = json!(joined);
                 }
             }
+            if let Some(report) = &doc.register_checks {
+                value["register_checks"] = crate::records::exceptions::json_value(report);
+            }
         }
         // A bibliography: beside its rows as each page has them, its references.
         if let Some(read) = &doc.references {

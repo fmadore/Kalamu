@@ -132,6 +132,7 @@
     "passages",
     "references",
     "translation",
+    "register_checks",
     "disagrees",
     "stale",
     "not_reviewed"

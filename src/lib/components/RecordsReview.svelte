@@ -10,16 +10,23 @@
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import PageStrip from './PageStrip.svelte';
+	import RegisterFindingList from './RegisterFindingList.svelte';
 	import ReviewFrame from './ReviewFrame.svelte';
 	import { growWithText } from '#lib/caret.js';
+	import type { CheckRowRef } from '#lib/bindings/CheckRowRef.js';
 	import type { Field } from '#lib/bindings/Field.js';
+	import type { FindingDecisionKind } from '#lib/bindings/FindingDecisionKind.js';
+	import type { RegisterCheckReport } from '#lib/bindings/RegisterCheckReport.js';
 	import type { RowEdit } from '#lib/bindings/RowEdit.js';
+	import { Action } from '#lib/action.svelte.js';
 	import { failureText } from '#lib/errors.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
+	import { go } from '#lib/nav.svelte.js';
 	import { pieceCost, pieceName, pieceNumber } from '#lib/pieces.js';
 	import { cellText, columnsOf, pageContextOf, rowsOf } from '#lib/records.js';
 	import { ownRegions, placeOf } from '#lib/regions.svelte.js';
 	import type { Review } from '#lib/review.svelte.js';
+	import { registerChecksApi } from '#lib/tauriRegisterChecks.js';
 
 	let {
 		review,
@@ -74,6 +81,69 @@
 	}
 
 	let table = $state<HTMLElement | null>(null);
+	let checkReport = $state.raw<RegisterCheckReport | null>(null);
+	const checkAction = new Action();
+
+	async function loadChecks() {
+		if (!setup) {
+			checkReport = null;
+			return;
+		}
+		try {
+			checkReport = await registerChecksApi.report(review.jobId, setup.id);
+		} catch {
+			checkReport = null;
+		}
+	}
+
+	// Re-evaluate attached checks whenever the setup or corrected rows change.
+	$effect(() => {
+		void [review.jobId, setup?.id, shown?.corrected_fields, shown?.index];
+		void loadChecks();
+	});
+
+	const pageFindings = $derived.by(() => {
+		if (!checkReport || !shown) return [];
+		return checkReport.findings.filter(
+			(f) =>
+				f.primary_rows.some(
+					(r) => r.source_id === review.sourceId && r.piece_index === shown.index
+				) ||
+				f.related_rows.some((r) => r.source_id === review.sourceId && r.piece_index === shown.index)
+		);
+	});
+
+	function openFindingPage(ref: CheckRowRef) {
+		if (ref.source_id === review.sourceId) {
+			const at = pageViews.findIndex((v) => v.index === ref.piece_index);
+			if (at >= 0) {
+				page = at;
+				return;
+			}
+		}
+		if (!setup) return;
+		go({
+			name: 'review',
+			jobId: review.jobId,
+			sourceId: ref.source_id,
+			setupId: setup.id,
+			index: ref.piece_index
+		});
+	}
+
+	async function decideFinding(key: string, kind: FindingDecisionKind, note: string) {
+		if (!setup) return;
+		await checkAction.run(async () => {
+			checkReport = await registerChecksApi.decide(review.jobId, setup.id, key, kind, note);
+		});
+	}
+
+	async function reopenFinding(key: string) {
+		if (!setup) return;
+		await checkAction.run(async () => {
+			checkReport = await registerChecksApi.reopen(review.jobId, setup.id, key);
+		});
+	}
 
 	/** Sends one change of the page's rows to the engine, made on the rows the one before left;
 	 * the pieces are read again. */
@@ -210,6 +280,21 @@
 				{#if context.left_out}{m.pageBefore.leftOut(context.left_out)}{/if}
 			</p>
 		{/if}
+		{#if pageFindings.length > 0}
+			<section class="page-checks" aria-label={m.registerChecks.title}>
+				<p class="caption">
+					<strong>{m.registerChecks.finding.pageHeading(pageFindings.length)}</strong>
+				</p>
+				<RegisterFindingList
+					findings={pageFindings}
+					busy={checkAction.busy}
+					onopenpage={openFindingPage}
+					ondecide={decideFinding}
+					onreopen={reopenFinding}
+				/>
+				{#if checkAction.error}<p class="chip danger">{checkAction.error}</p>{/if}
+			</section>
+		{/if}
 		<div class="rows" bind:this={table}>
 			{#if rows.length === 0}
 				<p class="muted">{m.review.noRows}</p>
@@ -335,6 +420,11 @@
 
 <style>
 	.notice {
+		margin-bottom: var(--space-3);
+	}
+	.page-checks {
+		display: grid;
+		gap: var(--space-2);
 		margin-bottom: var(--space-3);
 	}
 	.rows {

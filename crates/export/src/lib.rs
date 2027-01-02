@@ -35,6 +35,9 @@ use kalamu_core::provenance::{ProvenanceImported, ProvenanceImportedOcr};
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
 pub use qdpx::qdpx;
+pub use records::exceptions::{
+    json_string as register_exceptions_json, table as register_exceptions_table,
+};
 pub use report::report_docx;
 pub use table::{table_csv, table_xlsx};
 pub use timeline::{Cue, cues, timeline};

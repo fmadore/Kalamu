@@ -25,6 +25,7 @@ export const TO_LOOK_AT: Reason[] = [
 	'passages',
 	'references',
 	'translation',
+	'register_checks',
 	'stale'
 ];
 
@@ -139,6 +140,13 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 				signal.numbers > 0 && d.numbers(signal.numbers),
 				signal.terms > 0 && d.terms(signal.terms),
 				signal.length !== null && d.length(signal.length)
+			]
+				.filter(Boolean)
+				.join(m.common.semicolon);
+		case 'register_checks':
+			return [
+				signal.broken > 0 && d.registerBroken(signal.broken),
+				signal.incomplete > 0 && d.registerIncomplete(signal.incomplete)
 			]
 				.filter(Boolean)
 				.join(m.common.semicolon);

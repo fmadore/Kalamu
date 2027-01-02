@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 
-use crate::{FILE_FORMAT, LEGACY_FILE_FORMAT, questions};
+use crate::{FILE_FORMAT, LEGACY_FILE_FORMAT, questions, register_checks};
 
 /// The `format` a shared file says it is, read before the rest of it.
 pub(crate) fn file_format(json: &str) -> Result<String, serde_json::Error> {
@@ -19,6 +19,9 @@ pub(crate) fn what_file(format: &str) -> String {
     match format {
         questions::FILE_FORMAT => {
             "it holds question sets, which are imported as question sets".to_string()
+        }
+        register_checks::FILE_FORMAT => {
+            "it holds register check sets, which are imported as register checks".to_string()
         }
         FILE_FORMAT | LEGACY_FILE_FORMAT => {
             "it holds prompts, which are imported as prompts".to_string()

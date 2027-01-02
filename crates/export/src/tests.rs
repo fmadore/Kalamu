@@ -169,6 +169,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         layout_source: None,
         cited: Default::default(),
         references: None,
+        register_checks: None,
     }
 }
 

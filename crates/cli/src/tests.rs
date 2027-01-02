@@ -62,6 +62,7 @@ mod projects;
 mod questions;
 mod records;
 mod references;
+mod register_checks;
 mod reuse;
 mod server_decisions;
 mod server_pages;

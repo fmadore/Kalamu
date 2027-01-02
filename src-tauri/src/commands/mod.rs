@@ -34,6 +34,7 @@ pub mod pseudonyms;
 pub mod questions;
 pub mod references;
 pub mod region_reading;
+pub mod register_checks;
 pub mod reuse;
 pub mod review;
 pub mod sample;
@@ -139,6 +140,8 @@ pub struct AppState {
     pub profiles: Arc<Mutex<kalamu_prompts::ProfileLibrary>>,
     /// Saved question sets for a quick decision.
     pub questions: Arc<Mutex<kalamu_prompts::QuestionLibrary>>,
+    /// Saved register check sets (#678).
+    pub register_checks: Arc<Mutex<kalamu_prompts::RegisterCheckLibrary>>,
     /// Set once quitting has begun: asked to quit again, the app stops waiting.
     pub quitting: std::sync::atomic::AtomicBool,
     /// Whether the interface holds changes not saved (a correction, a prompt, a workflow), as

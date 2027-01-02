@@ -75,6 +75,7 @@ describe('the review queue', () => {
 			'passages',
 			'references',
 			'translation',
+			'register_checks',
 			'disagrees',
 			'stale',
 			'not_reviewed'
@@ -134,6 +135,12 @@ describe('the review queue', () => {
 		);
 		expect(reasonText({ ...translation, paragraphs: 0, length: null }, fr)).toBe(
 			'1 nombre absent de la traduction'
+		);
+		expect(reasonText({ kind: 'register_checks', broken: 2, incomplete: 1 }, en)).toBe(
+			'2 broken register rules; 1 incomplete register input'
+		);
+		expect(reasonText({ kind: 'register_checks', broken: 0, incomplete: 1 }, fr)).toBe(
+			'1 donnée de registre incomplète'
 		);
 		expect(reasonText({ kind: 'disagrees', with: ['pro'], words: 1, fields: [] }, en)).toBe(
 			'Reads differently from pro: 1 word'

@@ -288,6 +288,11 @@ pub struct ExportDocument {
     /// made from but the JSON result, which has its rows too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub references: Option<crate::bibliography::DocumentReferences>,
+    /// For a records analysis with an attached register check set (#678), the findings touching
+    /// this document, written beside the normal table as `<name>.exceptions.csv` / `.xlsx` and
+    /// in the JSON result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub register_checks: Option<crate::records::checks::RegisterCheckReport>,
 }
 
 /// What an analysis that cites its text is written with beside its answers as the researcher

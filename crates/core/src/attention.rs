@@ -131,6 +131,9 @@ pub enum Signal {
         terms: u32,
         length: Option<u32>,
     },
+    /// Open findings from a register check set attached to this records job
+    /// ([`crate::records::checks`]): broken rules and incomplete input kept apart.
+    RegisterChecks { broken: u32, incomplete: u32 },
     /// Other set-ups of the same job read it differently: their labels, how many words
     /// differ from the one that differs most (texts), and the fields answered differently
     /// (analyses and tables of contents). Prose fields are not compared, since two models
@@ -152,7 +155,7 @@ pub enum Signal {
 impl Signal {
     /// Every kind of signal, as serialised, in the order the queue lists its reasons: the
     /// interface reads them from `src/lib/coreLists.json` rather than keeping its own copy.
-    pub const KINDS: [&'static str; 10] = [
+    pub const KINDS: [&'static str; 11] = [
         "failed",
         "not_read",
         "truncated",
@@ -160,6 +163,7 @@ impl Signal {
         "passages",
         "references",
         "translation",
+        "register_checks",
         "disagrees",
         "stale",
         "not_reviewed",
@@ -259,6 +263,8 @@ pub struct ReasonCounts {
     pub references: u32,
     #[serde(default)]
     pub translation: u32,
+    #[serde(default)]
+    pub register_checks: u32,
     pub disagrees: u32,
     pub stale: u32,
     pub not_reviewed: u32,
@@ -274,6 +280,7 @@ impl ReasonCounts {
             Signal::Passages { .. } => &mut self.passages,
             Signal::References { .. } => &mut self.references,
             Signal::Translation { .. } => &mut self.translation,
+            Signal::RegisterChecks { .. } => &mut self.register_checks,
             Signal::Disagrees { .. } => &mut self.disagrees,
             Signal::Stale { .. } => &mut self.stale,
             Signal::NotReviewed => &mut self.not_reviewed,
@@ -338,6 +345,10 @@ mod tests {
                 numbers: 0,
                 terms: 0,
                 length: None,
+            },
+            Signal::RegisterChecks {
+                broken: 1,
+                incomplete: 0,
             },
             Signal::Disagrees {
                 with: Vec::new(),

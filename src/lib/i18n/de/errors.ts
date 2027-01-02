@@ -575,5 +575,24 @@ export const error: Messages['error'] = {
 	'server.in_use': (p: Record<string, string>) =>
 		`„${p.server}“ wird von einem laufenden Auftrag oder einer Vorbereitung für die Bedeutungssuche verwendet. Pausieren Sie den Vorgang oder warten Sie den Abschluss ab, bevor Sie den Server ändern oder entfernen.`,
 	'server.removed':
-		'Hierfür wird ein Server genutzt, der unter Einstellungen › Ollama und andere Server entfernt wurde. Fügen Sie den Server erneut hinzu und starten Sie einen neuen Auftrag damit: Ein erneut hinzugefügter Server gilt als neuer Server, den frühere Aufträge nicht kennen.'
+		'Hierfür wird ein Server genutzt, der unter Einstellungen › Ollama und andere Server entfernt wurde. Fügen Sie den Server erneut hinzu und starten Sie einen neuen Auftrag damit: Ein erneut hinzugefügter Server gilt als neuer Server, den frühere Aufträge nicht kennen.',
+	'register_checks.unnamed': 'Geben Sie dem Prüfsatz einen Namen.',
+	'register_checks.empty': 'Fügen Sie dem Prüfsatz mindestens eine Regel hinzu.',
+	'register_checks.unnamed_rule': 'Geben Sie jeder Regel eine Bezeichnung.',
+	'register_checks.duplicate_rule': 'Zwei Regeln teilen sich dieselbe Kennung.',
+	'register_checks.missing_column': 'Wählen Sie für jede Regel eine Spalte aus.',
+	'register_checks.empty_allowed': 'Geben Sie mindestens einen zulässigen Wert an.',
+	'register_checks.invalid_step': 'Die Schrittweite einer Nummernfolge muss mindestens 1 sein.',
+	'register_checks.sequence_empty':
+		'Eine Nummernfolge-Regel muss Lücken, Wiederholungen oder beides prüfen.',
+	'register_checks.subtotal_marker':
+		'Eine Zwischensummen-Regel benötigt sowohl eine Zeilenart-Spalte als auch eine Kennzeichnung für Summenzeilen – oder keines von beiden.',
+	'register_checks.missing_unit':
+		'Geben Sie jeder Zwischensummen-Regel eine ausdrückliche Einheit.',
+	'register_checks.too_many_decimals':
+		'Zwischensummen-Regeln unterstützen höchstens 9 Dezimalstellen.',
+	'register_checks.invalid_tolerance': 'Geben Sie eine nicht-negative Toleranzzahl ein.',
+	'register_checks.note_required':
+		'Fügen Sie eine kurze Notiz hinzu, warum dieser Eintrag unverändert bleibt.',
+	'register_checks.invalid_file': 'Dies ist keine Kalamu-Datei für Registerprüfungen.'
 };

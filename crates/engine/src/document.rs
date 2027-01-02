@@ -154,6 +154,7 @@ impl Engine {
         }
 
         let references = self.references_from(job, &setup, &source, rows)?;
+        let register_checks = self.document_register_checks(job, &setup, source_id)?;
         let mut provenance = self.provenance(&read, told)?;
         provenance.references = references.as_ref().map(ProvenanceReferences::of);
         Ok(ExportDocument {
@@ -166,6 +167,7 @@ impl Engine {
             layout_source,
             cited,
             references,
+            register_checks,
         })
     }
 }

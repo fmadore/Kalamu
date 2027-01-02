@@ -192,7 +192,7 @@ const parts: FeaturePart[] = [
 			],
 			[
 				'Registers and directories',
-				'One row per entry, in the columns you define, even when an entry runs over the page.',
+				'One row per entry, in the columns you define, even when an entry runs over the page. Optional local checks flag missing cells, duplicates, numbering gaps and subtotals before export without rewriting historical irregularities.',
 				guide('analyse', 'a-register-or-a-directory-as-a-table')
 			],
 			[

@@ -528,5 +528,21 @@ export const error = {
 	'server.in_use': (p: Record<string, string>) =>
 		`“${p.server}” is in use by a running job, or a preparation for the search by meaning. Pause it, or let it finish, then change or remove the server.`,
 	'server.removed':
-		'This uses a server that was removed in Settings › Ollama and other servers. Add the server again, then start a new job with it: a server added again is a new server, which earlier jobs do not name.'
+		'This uses a server that was removed in Settings › Ollama and other servers. Add the server again, then start a new job with it: a server added again is a new server, which earlier jobs do not name.',
+	'register_checks.unnamed': 'Give the check set a name.',
+	'register_checks.empty': 'Add at least one rule to the check set.',
+	'register_checks.unnamed_rule': 'Give every rule a label.',
+	'register_checks.duplicate_rule': 'Two rules share the same identifier.',
+	'register_checks.missing_column': 'Choose a column for every rule.',
+	'register_checks.empty_allowed': 'Enter at least one allowed value.',
+	'register_checks.invalid_step': 'Sequence step must be 1 or more.',
+	'register_checks.sequence_empty': 'A sequence rule must check gaps, repeats, or both.',
+	'register_checks.subtotal_marker':
+		'A subtotal rule needs both a row-kind column and a total marker, or neither.',
+	'register_checks.missing_unit': 'Give every subtotal rule an explicit unit.',
+	'register_checks.too_many_decimals': 'Subtotal rules support at most 9 decimal places.',
+	'register_checks.invalid_tolerance': 'Enter a non-negative tolerance number.',
+	'register_checks.note_required':
+		'Add a short note explaining why this finding stands as written.',
+	'register_checks.invalid_file': 'This is not a Kalamu register checks file.'
 };

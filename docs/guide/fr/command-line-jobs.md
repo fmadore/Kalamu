@@ -964,6 +964,37 @@ kalamu-cli translation 8d21c5f0 export passages.json
   avec toutes les pages comparées, et les passages en classeur Excel et en CSV à côté. Un tableau à vous
   sous ce nom est gardé, et le nouveau numéroté.
 
+## Contrôles de registre (`checks`) {#controles-de-registre}
+
+`checks` gère les jeux de contrôles facultatifs et exécute localement les vérifications avant export
+sur les valeurs littérales corrigées d’un registre, avec les mêmes règles et décisions que
+**Contrôles de registre** sur la page du traitement ([Contrôler les lignes d’un registre avant
+l’export](analyse.md#controles-de-registre)). Rien n’est envoyé.
+
+```bash
+kalamu-cli checks sets save --file controles-paroisse.json
+kalamu-cli checks preview 7b1e0d44 --set "Contrôles paroisse"
+kalamu-cli checks run 7b1e0d44 --set "Contrôles paroisse" --attach
+kalamu-cli checks acknowledge 7b1e0d44 9c21ab40 --note "Numéro 11 sauté dans le registre original"
+kalamu-cli checks defer 7b1e0d44 3f8a12e4 --note "Vérifier le registre relié"
+kalamu-cli checks reopen 7b1e0d44 3f8a12e4
+kalamu-cli checks run 7b1e0d44 --export anomalies.json
+kalamu-cli checks detach 7b1e0d44
+```
+
+- `checks sets` liste les jeux enregistrés ; `show`, `save --file`, `delete`,
+  `export --to <FILE> <SET>…` et `import <FILE>` les gèrent et les partagent. Modifier les règles ou
+  la vue d’un jeu augmente automatiquement sa version.
+- `checks preview <JOB> (--set <SET> | --file <JSON>)` vérifie la correspondance des colonnes et
+  indique le nombre de lignes d’origine, d’entrées logiques réunies, de pages non lues et de
+  cellules déduites avant l’exécution.
+- `checks run <JOB>` évalue le jeu attaché au traitement (ou `--set` / `--file`), affiche les
+  anomalies ouvertes (ou toutes avec `--all`), attache le jeu avec `--attach` et écrit les anomalies
+  en JSON, `.xlsx` et `.csv` avec `--export <FILE>`.
+- `acknowledge <JOB> <KEY> --note <TEXT>` exige une note et laisse les données du registre intactes ;
+  relancer des contrôles inchangés conserve les acceptations, tandis que modifier une cellule ou une
+  règle concernée rouvre l’anomalie.
+
 ## Pour les logiciels d’analyse qualitative (`qda`) {#qda}
 
 `qda <JOB> <FILE>` écrit une analyse dont les champs citent le texte, pour NVivo, MAXQDA ou

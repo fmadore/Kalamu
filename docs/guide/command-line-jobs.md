@@ -888,6 +888,35 @@ kalamu-cli translation 8d21c5f0 export passages.json
   and the passages as an Excel workbook and a CSV beside it. A table of your own under that name is
   kept, and the new one numbered.
 
+## Register checks (`checks`) {#register-checks}
+
+`checks` manages opt-in named check sets and runs pre-export consistency checks locally on a register
+job's corrected literal rows, with the same rules and decisions as **Register checks** on the job's
+page ([Check register rows before export](analyse.md#register-checks)). Nothing is sent.
+
+```bash
+kalamu-cli checks sets save --file parish-checks.json
+kalamu-cli checks preview 7b1e0d44 --set "Parish checks"
+kalamu-cli checks run 7b1e0d44 --set "Parish checks" --attach
+kalamu-cli checks acknowledge 7b1e0d44 9c21ab40 --note "Number 11 skipped in the original ledger"
+kalamu-cli checks defer 7b1e0d44 3f8a12e4 --note "Check bound volume"
+kalamu-cli checks reopen 7b1e0d44 3f8a12e4
+kalamu-cli checks run 7b1e0d44 --export exceptions.json
+kalamu-cli checks detach 7b1e0d44
+```
+
+- `checks sets` lists saved check sets; `show`, `save --file`, `delete`, `export --to <FILE> <SET>…`
+  and `import <FILE>` manage and share them. Changing a saved set's rules or row view bumps its
+  version automatically.
+- `checks preview <JOB> (--set <SET> | --file <JSON>)` checks column mapping and reports original
+  row counts, joined logical entry counts, unread pages and inferred cells before running.
+- `checks run <JOB>` runs locally on the job's attached check set (or on `--set` / `--file`), prints
+  open findings (or all with `--all`), attaches the set with `--attach`, and writes JSON, `.xlsx`
+  and `.csv` exception tables with `--export <FILE>`.
+- `acknowledge <JOB> <KEY> --note <TEXT>` requires a non-empty note and keeps the register text
+  unchanged; unchanged reruns preserve acknowledgements, while editing a relevant cell or rule
+  reopens the finding.
+
 ## For QDA software (`qda`)
 
 `qda <JOB> <FILE>` writes an analysis whose fields quote the text for NVivo, MAXQDA or ATLAS.ti, as
