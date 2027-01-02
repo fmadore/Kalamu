@@ -443,7 +443,8 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   `--overwrite-by-hand` ; les fichiers à vérifier gardent la leur sauf avec `--clear-to-check`.
   Quand les réponses viennent de plus d’un modèle exact, une note le dit d’abord.
 - `--sample <FILES>` ajoute au mémo ce qu’un échantillon de ce nombre de fichiers, décidés à la
-  main, dit des seuils (voir `calibrate` ci-dessous).
+  main, dit des seuils (voir `calibrate` ci-dessous). Avec `--compare-with <FILE>`, le mémo
+  inscrit aussi l’accord inter-codeurs mesuré face au fichier CSV ou TSV d’un collègue.
 - Rien n’est envoyé et rien n’est dépensé.
 
 ### Plusieurs questions à la fois {#plusieurs-questions-a-la-fois}
@@ -474,18 +475,25 @@ kalamu-cli decide 3f2a91c0 --question kind=letter --question kind=telegram --any
 kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide --out a-decider.txt
 kalamu-cli projects decide lettres keep "Lettre 12"                       # puis chacun des autres
 kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
-kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli calibrate 3f2a91c0 --question handwritten --question kind=letter --most-wrong 5
+kalamu-cli calibrate 3f2a91c0 --question handwritten --export-sample vierge.csv
+kalamu-cli calibrate 3f2a91c0 --question handwritten --compare-with collegue.csv
 ```
 
 - `--sample <FILES>` dit combien de fichiers sont tirés (**Fichiers à décider**) ; `--to-decide`
   affiche ceux dont vous n’avez pas encore décidé, un chemin par ligne, ou les écrit avec `--out` (et
   `--replace`). Les réponses du modèle ne sont pas affichées avec eux.
 - `--most-wrong <PERCENT>` est la part de fichiers mal classés que les seuils proposés peuvent
-  laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que deux seuils de votre
-  choix classent bien.
+  laisser (5 par défaut) ; `--keep-at` avec `--set-aside-below` dit ce que vos seuils classent bien.
 - Avec [plusieurs questions](#plusieurs-questions-a-la-fois), décidez de chaque fichier pour toutes
-  ensemble. Donnez vos seuils pour lire ce qu’ils classent bien : aucun n’est proposé. `--to-decide`
-  n’en demande pas.
+  ensemble. Kalamu propose une paire de seuils par question ; donnez aussi `--keep-at` et
+  `--set-aside-below` pour mesurer vos propres seuils à côté de la proposition.
+- `--export-sample <FILE>` écrit un CSV vierge sans probabilités (`file,decision,source_id`) pour
+  un collègue, et `--export-decisions <FILE>` écrit la même feuille avec vos décisions prises à la
+  main (ajoutez `--replace` pour remplacer un fichier existant).
+- `--compare-with <FILE>` compare vos décisions prises à la main sur l’échantillon avec le fichier
+  CSV ou TSV d’un collègue, et affiche l’accord exact, le kappa de Cohen, les comptes 2×2 et chaque
+  désaccord.
 - Rien n’est étiqueté, envoyé ni dépensé ; `decide` applique les seuils.
 
 ### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}

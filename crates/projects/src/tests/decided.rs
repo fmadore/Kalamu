@@ -40,6 +40,7 @@ fn record(job_id: JobId) -> SortRecord {
         overwrite_by_hand: false,
         clear_check: false,
         measured: None,
+        agreement: None,
     }
 }
 

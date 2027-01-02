@@ -6,7 +6,9 @@
 //! of all the job's files, and both ends and the middle are there. It is the same each time it is
 //! drawn, at whatever thresholds, so nothing is stored.
 
-use kalamu_core::decision::{Group, Judged, Measured, Suggested, ThresholdStep};
+use kalamu_core::decision::{
+    Group, Judged, Measured, Suggested, SuggestedThreshold, ThresholdStep,
+};
 
 use super::sort_rule::group_at;
 
@@ -90,7 +92,7 @@ fn measure_at(files: &[Decided], sampled: usize, keep_at: f64, set_aside_below: 
 }
 
 /// Even thresholds from `low` to `high`, `per_unit` of them for each whole number.
-fn grid(low: f64, high: f64, per_unit: u32) -> Vec<f64> {
+pub(super) fn grid(low: f64, high: f64, per_unit: u32) -> Vec<f64> {
     let per = f64::from(per_unit);
     let steps = ((high - low) * per).round() as u32;
     (0..=steps)
@@ -99,7 +101,7 @@ fn grid(low: f64, high: f64, per_unit: u32) -> Vec<f64> {
 }
 
 /// Whether the thresholds run over a scale's levels rather than probabilities.
-fn is_levels((low, _): (f64, f64)) -> bool {
+pub(super) fn is_levels((low, _): (f64, f64)) -> bool {
     low >= 1.0
 }
 
@@ -117,7 +119,7 @@ pub(super) fn steps(files: &[Decided], range: (f64, f64)) -> Vec<ThresholdStep> 
 }
 
 /// Whether a side holds files, and no more wrong ones than accepted.
-fn accepted(side: Judged, most_wrong: f64) -> bool {
+pub(super) fn accepted(side: Judged, most_wrong: f64) -> bool {
     let of = side.right + side.wrong;
     of > 0 && f64::from(side.wrong) / f64::from(of) <= most_wrong
 }
@@ -166,6 +168,10 @@ pub(super) fn suggest(
     Some(Suggested {
         keep_at: grid[high],
         set_aside_below: grid[low],
+        criteria: vec![SuggestedThreshold {
+            keep_at: grid[high],
+            set_aside_below: grid[low],
+        }],
         measured: measure_at(files, sampled, grid[high], grid[low]),
     })
 }

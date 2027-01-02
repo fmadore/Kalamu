@@ -5,7 +5,7 @@
 //! `crates/shell/src/decided.rs` as `kalamu-cli decide` gives them; and Keep or Set aside given by hand
 //! to documents, from a file to check or a screening's table. Nothing here sends anything.
 
-use kalamu_core::decision::{CalibrationAsked, SortAsked};
+use kalamu_core::decision::{CalibrationAsked, SampleAgreement, SortAsked};
 use kalamu_core::{DocumentId, ExportFormat, JobId, ProjectId, SetupId};
 use kalamu_engine::{Calibration, DecisionTable};
 use kalamu_projects::{Decide, Decided, SortApplied};
@@ -13,7 +13,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
-use kalamu_shell::decided::{self, ApplyChoices, DecisionView, NotDecided};
+use kalamu_shell::decided::{self, ApplyChoices, DecisionView, NotDecided, SampleCompareError};
 
 /// A refusal to sort or decide, for the interface to word.
 fn not_decided(e: NotDecided) -> AppError {
@@ -51,7 +51,8 @@ pub async fn decision_sort(
 }
 
 /// The sort's thresholds checked on a sample of its files: which to decide by hand, how many of
-/// those decided each threshold gets right, and the two suggested.
+/// those decided each threshold gets right, and the thresholds suggested (for one question or
+/// several together).
 #[tauri::command]
 pub async fn decision_calibration(
     state: State<'_, AppState>,
@@ -74,6 +75,86 @@ pub async fn decision_calibration(
         )
         .map(|view| decided::calibration(&view, &calibrate))
         .map_err(not_decided)
+    })
+    .await
+}
+
+/// Writes the calibration sample as a blind CSV (`file,decision,source_id`, no probabilities)
+/// to `path`, either blank (`include_decisions = false`) or with your hand decisions
+/// (`include_decisions = true`). Returns the number of rows written.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn export_decision_sample(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: Option<SetupId>,
+    asked: SortAsked,
+    sample: u32,
+    include_decisions: bool,
+    path: String,
+    language: String,
+) -> CmdResult<u32> {
+    let engine = state.engine.clone();
+    let projects = state.projects.clone();
+    super::off_thread(move || {
+        let view = decided::view(
+            &engine,
+            &projects,
+            job_id,
+            setup_id,
+            &asked,
+            &decided::words(&language),
+        )
+        .map_err(not_decided)?;
+        if view.projects.is_empty() {
+            return Err(AppError::with(id::DECISIONS_NO_PROJECT, []));
+        }
+        decided::export_sample_sheet(
+            &view,
+            sample,
+            include_decisions,
+            std::path::Path::new(&path),
+        )
+        .map_err(|e| AppError::new(id::FILE, e))
+    })
+    .await
+}
+
+/// Compares your hand decisions on the calibration sample against a colleague's CSV or TSV file
+/// at `path`, returning exact agreement, Cohen's kappa and disagreements.
+#[tauri::command]
+pub async fn compare_decision_sample(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: Option<SetupId>,
+    asked: SortAsked,
+    sample: u32,
+    path: String,
+    language: String,
+) -> CmdResult<SampleAgreement> {
+    let engine = state.engine.clone();
+    let projects = state.projects.clone();
+    super::off_thread(move || {
+        let view = decided::view(
+            &engine,
+            &projects,
+            job_id,
+            setup_id,
+            &asked,
+            &decided::words(&language),
+        )
+        .map_err(not_decided)?;
+        if view.projects.is_empty() {
+            return Err(AppError::with(id::DECISIONS_NO_PROJECT, []));
+        }
+        decided::compare_sample_file(&view, sample, std::path::Path::new(&path)).map_err(
+            |e| match e {
+                SampleCompareError::Sheet(sheet) => {
+                    AppError::new(id::DECISIONS_SAMPLE_SHEET, sheet)
+                }
+                SampleCompareError::Io(io) => AppError::new(id::FILE, io),
+            },
+        )
     })
     .await
 }

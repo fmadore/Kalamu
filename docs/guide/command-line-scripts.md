@@ -154,7 +154,7 @@ a job, `written` from every command that writes a file, and `error` from any com
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, plus `waiting_for_connection` with `--wait-for-connection`, and `step_started` and `run_ended` when following a workflow |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied`, `written` |
-| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `written` |
+| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `sample_agreement`, `sample_disagreement`, `written` |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |

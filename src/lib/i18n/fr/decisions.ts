@@ -164,18 +164,50 @@ export const decisions: Messages['decisions'] = {
 		sideNone: 'Aucun fichier de l’échantillon',
 		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
 			`Gardez à partir de ${keepAt} et écartez en dessous de ${below} : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
+		suggestedSeveral: (thresholds: string, wrong: number, check: number) =>
+			`Proposés ensemble (${thresholds}) : sur cet échantillon, ${wrong <= 1 ? `${wrong} erreur` : `${wrong} erreurs`} et ${check} à vérifier, le moins possible pour la part que vous acceptez.`,
+		suggestedOne: (n: number, label: string, keepAt: string, below: string) =>
+			`${n}. ${label} : garder à partir de ${keepAt}, écarter en dessous de ${below}`,
 		use: 'Utiliser ces seuils',
 		noneSuggested:
 			'Pas encore de seuils à proposer : décidez de fichiers des deux sortes, ou acceptez une part d’erreurs plus grande.',
-		noneForSeveral:
-			'Aucun seuil n’est proposé pour plusieurs questions. Déplacez les vôtres pour voir ce qu’ils classent bien : l’échantillon reste le même.',
 		table: 'Tous les seuils',
 		threshold: 'Seuil',
 		aboveRight: 'Au seuil ou au-dessus, justes',
 		aboveWrong: 'Au seuil ou au-dessus, faux',
 		belowRight: 'En dessous, justes',
 		belowWrong: 'En dessous, faux',
-		list: 'Fichiers de l’échantillon'
+		list: 'Fichiers de l’échantillon',
+		colleague: {
+			title: 'Comparer avec un collègue',
+			help: 'Exportez l’échantillon en CSV vierge pour qu’une seconde personne décide sans voir les réponses du modèle ni les vôtres, ou exportez vos propres décisions. Chargez son fichier ici pour mesurer l’accord (κ de Cohen) et voir les désaccords. Rien n’est envoyé.',
+			exportBlank: 'Exporter l’échantillon vierge…',
+			exportMine: 'Exporter mes décisions…',
+			compare: 'Comparer avec le fichier d’un collègue…',
+			clear: 'Effacer',
+			exportedBlank: (n: number, file: string) =>
+				`${n <= 1 ? `${n} fichier` : `${n} fichiers`} de l’échantillon (vierge) écrit${n <= 1 ? '' : 's'} dans ${file}.`,
+			exportedMine: (n: number, file: string) =>
+				`${n <= 1 ? `${n} fichier` : `${n} fichiers`} de l’échantillon avec vos décisions écrit${n <= 1 ? '' : 's'} dans ${file}.`,
+			loaded: (file: string) => `Comparé avec ${file}`,
+			noneBoth: (onlyFirst: number, onlySecond: number) =>
+				`Aucun fichier de l’échantillon n’a été décidé par les deux personnes (${onlyFirst} seulement par vous, ${onlySecond} seulement dans le fichier).`,
+			summary: (both: string, sampled: string, pct: string, same: string, kappa: string | null) =>
+				kappa
+					? `${both} sur ${sampled} décidés par les deux : ${pct} d’accord (${same} sur ${both}), κ de Cohen = ${kappa}.`
+					: `${both} sur ${sampled} décidés par les deux : ${pct} d’accord (${same} sur ${both}).`,
+			breakdown: (kept: string, aside: string, disagreed: string) =>
+				`Gardés par les deux : ${kept} · Écartés par les deux : ${aside} · Désaccords : ${disagreed}`,
+			oneOnly: (onlyFirst: number, onlySecond: number) =>
+				`Décidés par une seule personne : ${onlyFirst} par vous, ${onlySecond} dans le fichier du collègue.`,
+			unmatched: (n: number) =>
+				n === 1
+					? '1 ligne du fichier ne correspond à aucun fichier de cet échantillon.'
+					: `${n} lignes du fichier ne correspondent à aucun fichier de cet échantillon.`,
+			disagreementsTitle: 'Désaccords',
+			disagreement: (you: string, colleague: string) => `Vous : ${you} · Collègue : ${colleague}`,
+			onlyDisagreements: 'Afficher seulement les désaccords'
+		}
 	},
 	apply: 'Appliquer…',
 	applyTitle: 'Garder et écarter ces documents ?',

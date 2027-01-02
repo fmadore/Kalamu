@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::{Engine, EngineError};
 
+mod calibrate_multi;
 mod calibrate_rule;
 mod calibrated;
 mod read_rule;

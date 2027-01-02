@@ -12,6 +12,7 @@ import type { EditedQuestions } from './bindings/EditedQuestions.js';
 import type { ExportFormat } from './bindings/ExportFormat.js';
 import type { JobCopies } from './bindings/JobCopies.js';
 import type { QuestionEdit } from './bindings/QuestionEdit.js';
+import type { SampleAgreement } from './bindings/SampleAgreement.js';
 import type { SavedQuestions } from './bindings/SavedQuestions.js';
 import type { SortApplied } from './bindings/SortApplied.js';
 import type { SortAsked } from './bindings/SortAsked.js';
@@ -45,7 +46,8 @@ export const questionsApi = {
 	decisionSort: (jobId: string, setupId: string | null, asked: SortAsked, language: string) =>
 		invoke<DecisionView>('decision_sort', { jobId, setupId, asked, language }),
 	/** The sort's thresholds checked on a sample of its files: which to decide by hand, how many
-	 * of those decided each threshold gets right, and the two suggested. */
+	 * of those decided each threshold gets right, and the thresholds suggested (for one question
+	 * or several together). */
 	decisionCalibration: (
 		jobId: string,
 		setupId: string | null,
@@ -53,6 +55,44 @@ export const questionsApi = {
 		calibrate: CalibrationAsked,
 		language: string
 	) => invoke<Calibration>('decision_calibration', { jobId, setupId, asked, calibrate, language }),
+	/** Exports the blind calibration sample CSV (`file,decision,source_id`), either blank or with
+	 * your hand decisions. Returns the number of rows written. */
+	exportDecisionSample: (
+		jobId: string,
+		setupId: string | null,
+		asked: SortAsked,
+		sample: number,
+		includeDecisions: boolean,
+		path: string,
+		language: string
+	) =>
+		invoke<number>('export_decision_sample', {
+			jobId,
+			setupId,
+			asked,
+			sample,
+			includeDecisions,
+			path,
+			language
+		}),
+	/** Compares your hand decisions on the calibration sample against a colleague's CSV/TSV file
+	 * for exact agreement, Cohen's kappa and disagreements. */
+	compareDecisionSample: (
+		jobId: string,
+		setupId: string | null,
+		asked: SortAsked,
+		sample: number,
+		path: string,
+		language: string
+	) =>
+		invoke<SampleAgreement>('compare_decision_sample', {
+			jobId,
+			setupId,
+			asked,
+			sample,
+			path,
+			language
+		}),
 	/** Keep and Set aside given to the job's documents at those thresholds, recorded as a memo
 	 * on the job in each project; nothing is sent. */
 	applyDecisions: (

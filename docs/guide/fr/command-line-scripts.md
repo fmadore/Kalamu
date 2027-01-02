@@ -157,7 +157,7 @@ commande qui échoue.
 | `resume`, `retry` | `progress`, `job_finished`, `not_written`, avec `--wait-for-connection`, `waiting_for_connection`, ainsi que `step_started` et `run_ended` pour l’exécution d’une chaîne |
 | `pause`, `cancel` | `job_pausing`, `job_cancelling` |
 | `decide` | `models_mixed`, `file`, `counts`, `applied`, `written` |
-| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `written` |
+| `calibrate` | `file`, `threshold_sample`, `threshold_step`, `thresholds_measured`, `thresholds_suggested`, `sample_agreement`, `sample_disagreement`, `written` |
 | `library` | `library_volume`, `library_collection`, `warning` |
 | `jobs`, `status` | `job` |
 | `rename`, `delete` | `renamed`, `deleted` |

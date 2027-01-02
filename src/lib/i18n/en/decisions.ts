@@ -186,19 +186,50 @@ export const decisions = {
 		sideNone: 'No file of the sample',
 		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
 			`Keep at ${keepAt} and set aside below ${below}: on this sample, ${wrong} wrong and ${check} left to check, the fewest for the share you accept.`,
+		suggestedSeveral: (thresholds: string, wrong: number, check: number) =>
+			`Suggested together (${thresholds}): on this sample, ${wrong} wrong and ${check} left to check, the fewest for the share you accept.`,
+		suggestedOne: (n: number, label: string, keepAt: string, below: string) =>
+			`${n}. ${label}: keep at ${keepAt}, set aside below ${below}`,
 		use: 'Use these thresholds',
 		noneSuggested:
 			'No thresholds to suggest yet: decide files of both kinds, or accept a larger share of wrong ones.',
-		/** Sorted by several questions. */
-		noneForSeveral:
-			'No thresholds are suggested for several questions. Move yours to see what they get right: the sample stays the same.',
 		table: 'Every threshold',
 		threshold: 'Threshold',
 		aboveRight: 'At or above, right',
 		aboveWrong: 'At or above, wrong',
 		belowRight: 'Below, right',
 		belowWrong: 'Below, wrong',
-		list: 'Files of the sample'
+		list: 'Files of the sample',
+		colleague: {
+			title: 'Compare with a colleague',
+			help: 'Export the sample as a blank CSV for a second person to decide without seeing the model’s answers or yours, or export your own decisions. Load their file here to measure agreement (Cohen’s κ) and inspect disagreements. Nothing is sent.',
+			exportBlank: 'Export blank sample…',
+			exportMine: 'Export my decisions…',
+			compare: 'Compare with a colleague’s file…',
+			clear: 'Clear',
+			exportedBlank: (n: number, file: string) =>
+				`Wrote ${n === 1 ? '1 sample file' : `${n} sample files`} (blank) to ${file}.`,
+			exportedMine: (n: number, file: string) =>
+				`Wrote ${n === 1 ? '1 sample file' : `${n} sample files`} with your decisions to ${file}.`,
+			loaded: (file: string) => `Compared with ${file}`,
+			noneBoth: (onlyFirst: number, onlySecond: number) =>
+				`No sample file was decided by both people (${onlyFirst} only by you, ${onlySecond} only in the file).`,
+			summary: (both: string, sampled: string, pct: string, same: string, kappa: string | null) =>
+				kappa
+					? `${both} of ${sampled} decided by both: ${pct} agreement (${same} of ${both}), Cohen’s κ = ${kappa}.`
+					: `${both} of ${sampled} decided by both: ${pct} agreement (${same} of ${both}).`,
+			breakdown: (kept: string, aside: string, disagreed: string) =>
+				`Both kept: ${kept} · Both set aside: ${aside} · Disagreed: ${disagreed}`,
+			oneOnly: (onlyFirst: number, onlySecond: number) =>
+				`Decided by one person only: ${onlyFirst} by you, ${onlySecond} in the colleague’s file.`,
+			unmatched: (n: number) =>
+				n === 1
+					? '1 row in the file matched no file of this sample.'
+					: `${n} rows in the file matched no file of this sample.`,
+			disagreementsTitle: 'Disagreements',
+			disagreement: (you: string, colleague: string) => `You: ${you} · Colleague: ${colleague}`,
+			onlyDisagreements: 'Show disagreements only'
+		}
 	},
 	apply: 'Apply…',
 	applyTitle: 'Keep and set aside these documents?',

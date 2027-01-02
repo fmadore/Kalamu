@@ -368,6 +368,8 @@ export const error: Messages['error'] = {
 		'Die Dateien lassen sich so nicht sortieren: Prüfen Sie Frage, Auswahl und beide Schwellenwerte.',
 	'decisions.no_project':
 		'Zum Behalten und Zurückstellen müssen die Dateien zu einem Projekt gehören: Fügen Sie diesen Auftrag auf der Projektseite hinzu („Bestehenden Auftrag hinzufügen“).',
+	'decisions.sample_sheet':
+		'Diese Datei konnte nicht als Stichprobenentscheidungen gelesen werden: Prüfen Sie, ob sie eine Datei- und eine Entscheidungsspalte (Behalten oder Zurückgestellt) enthält.',
 	'handoff.blocked':
 		'Diese Auswahl kann so nicht weitergegeben werden: Die Gründe stehen unten. Es wurde nichts erstellt und nichts gesendet.',
 	'handoff.left_behind':

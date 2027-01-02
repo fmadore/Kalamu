@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
-use kalamu_core::decision::{Group, GroupCounts, Judged, Measured, NO, Together};
+use kalamu_core::decision::{Group, GroupCounts, Judged, Measured, NO, SampleAgreement, Together};
 use kalamu_core::{
     Document, DocumentId, JobId, Memo, MemoId, MemoTarget, ProjectError, ProjectId, SourceId,
     Timestamp, tag_name,
@@ -50,6 +50,9 @@ pub struct SortRecord {
     pub clear_check: bool,
     /// What a sample decided by hand said of the thresholds, when they were checked on one.
     pub measured: Option<Measured>,
+    /// What two people deciding the same sample agreed on, when compared against a colleague's
+    /// decisions.
+    pub agreement: Option<SampleAgreement>,
 }
 
 /// A question a quick decision was sorted by, for its record.
@@ -186,6 +189,22 @@ fn checked(m: &Measured) -> String {
     )
 }
 
+/// What two people deciding the same sample agreed on, for a methods section.
+fn agreed(a: &SampleAgreement) -> String {
+    let same = a.both_kept + a.both_set_aside;
+    let disagreed = a.first_kept_only + a.second_kept_only;
+    let pct = a.agreement.map_or(0.0, |v| (v * 100.0).round());
+    let kappa = match a.kappa {
+        Some(k) => format!(", Cohen's kappa {k:.2}"),
+        None => String::new(),
+    };
+    format!(
+        "Two people decided {} files of the sample: {:.0} % agreement ({same} of {}{kappa}; \
+         {} both kept, {} both set aside, {disagreed} disagreed).",
+        a.both, pct, a.both, a.both_kept, a.both_set_aside
+    )
+}
+
 impl RecordedQuestion {
     /// The question, what of its answers was measured, and its thresholds, each on a line opened
     /// by `under`.
@@ -277,6 +296,11 @@ impl SortRecord {
         }
         if let Some(m) = &self.measured {
             let _ = writeln!(out, "{}", checked(m));
+        }
+        if let Some(a) = &self.agreement
+            && a.both > 0
+        {
+            let _ = writeln!(out, "{}", agreed(a));
         }
         let _ = writeln!(
             out,

@@ -134,13 +134,54 @@ impl ChoiceCounts {
                 u128::from(*a) * u128::from(self.second.get(value).copied().unwrap_or(0))
             })
             .sum();
-        let all = n * n;
-        if chance >= all {
-            return None;
-        }
-        let observed = u128::from(self.same) * n;
-        Some((observed as f64 - chance as f64) / (all - chance) as f64)
+        kappa_from_counts(self.pieces, self.same, chance)
     }
+}
+
+/// Exact agreement and Cohen's kappa for a 2×2 table of two raters deciding keep vs set-aside
+/// on the same items (`both_kept`, `both_set_aside`, `first_kept_only`, `second_kept_only`).
+/// Uses the same whole-number formula as [`ChoiceCounts::kappa`]: `agreement` is `None` when
+/// no item was decided by both, and `kappa` is `None` when no item was decided by both or when
+/// chance agreement alone reaches 1 (every item given the same label by both raters).
+pub fn binary_agreement(
+    both_kept: u32,
+    both_set_aside: u32,
+    first_kept_only: u32,
+    second_kept_only: u32,
+) -> (Option<f64>, Option<f64>) {
+    let a = u64::from(both_kept);
+    let d = u64::from(both_set_aside);
+    let b = u64::from(first_kept_only);
+    let c = u64::from(second_kept_only);
+    let pieces = a + d + b + c;
+    if pieces == 0 {
+        return (None, None);
+    }
+    let same = a + d;
+    let first_keep = u128::from(a + b);
+    let first_aside = u128::from(c + d);
+    let second_keep = u128::from(a + c);
+    let second_aside = u128::from(b + d);
+    let chance = first_keep * second_keep + first_aside * second_aside;
+    (
+        Some(same as f64 / pieces as f64),
+        kappa_from_counts(pieces, same, chance),
+    )
+}
+
+/// Cohen's kappa from whole counts: `pieces` items, `same` exact agreements, and `chance`
+/// equal to `Σ firstₖ · secondₖ` (so `pₑ = chance / pieces²`).
+fn kappa_from_counts(pieces: u64, same: u64, chance: u128) -> Option<f64> {
+    let n = u128::from(pieces);
+    if n == 0 {
+        return None;
+    }
+    let all = n * n;
+    if chance >= all {
+        return None;
+    }
+    let observed = u128::from(same) * n;
+    Some((observed as f64 - chance as f64) / (all - chance) as f64)
 }
 
 #[derive(Debug)]

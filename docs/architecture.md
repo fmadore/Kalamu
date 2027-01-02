@@ -105,9 +105,10 @@ entry true in the pull request that changes its crate.
 - llama.cpp's System One request and answer (`decision/system_one.rs`: the questions as
   `/v1/systemone` takes them, its probabilities read back), for every server that speaks it.
 - What a quick decision's answers say (`decision/read.rs`) and where its files fall at the thresholds
-  of one question or several, kept, to check or set aside (`decision/sort.rs`), and what a sample
-  decided by hand says of the thresholds (`decision/calibrate.rs`): the values, which the shells, the
-  projects and the interface share.
+  of one question or several, kept, to check or set aside (`decision/sort.rs`), what a sample
+  decided by hand says of the thresholds (`decision/calibrate.rs`), and blind sample CSV
+  export/comparison with two-person agreement (`decision/sample_sheet.rs`, reusing `agreement.rs`'s
+  `binary_agreement`): the values and pure rules the shells, projects and interface share.
 - The rules that make them are `engine`'s.
 
 ## `catalog`
@@ -522,8 +523,9 @@ entry true in the pull request that changes its crate.
 - A quick decision's answers, file by file and page by page, for both shells (`decisions.rs`,
   `Engine::decision_table`, by `decisions/read_rule.rs`), and sorted at the thresholds of one question
   or several (`decisions/sorted.rs`, `Engine::decision_sort`, by `decisions/sort_rule.rs`), and the
-  thresholds checked on a sample decided by hand (`decisions/calibrated.rs`, by
-  `decisions/calibrate_rule.rs`).
+  thresholds checked and suggested on a sample decided by hand (`decisions/calibrated.rs`, by
+  `decisions/calibrate_rule.rs` for one question and `decisions/calibrate_multi.rs` for several
+  questions together).
 - The terms of a translation's glossary each page holds, in its request and its cache key
   (`glossary.rs`).
 - The text each page of a correction or a translation was made from, read again from its source, a PDF's pages

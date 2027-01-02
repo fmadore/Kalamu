@@ -972,6 +972,7 @@ export function installMock(): void {
 					return 'C:\\Users\\me\\Documents\\copy (pseudonymised).txt';
 				if (asked.includes('replacement table.xlsx'))
 					return 'C:\\Users\\me\\Documents\\replacement table.xlsx';
+				if (asked.includes('.csv')) return 'C:\\Users\\me\\Documents\\sample-decisions.csv';
 				return undefined;
 			}
 			case 'plugin:dialog|message': {
@@ -988,6 +989,9 @@ export function installMock(): void {
 				// A draft whose quotations are checked (#478).
 				if (JSON.stringify(a).includes('"docx"') && !JSON.stringify(a).includes('"pdf"'))
 					return 'C:\\Users\\you\\Documents\\chapitre-2.docx';
+				// A colleague's calibration sample CSV/TSV (#494).
+				if (JSON.stringify(a).includes('"csv"') && !JSON.stringify(a).includes('"pdf"'))
+					return 'C:\\Users\\you\\Documents\\colleague-sample.csv';
 				// A copy of the job database kept in a synced folder (#304).
 				if (JSON.stringify(a).includes('sqlite'))
 					return 'C:\\Users\\you\\OneDrive\\Kalamu safety copies\\jobs-daily-2026-11-16-174502.sqlite';

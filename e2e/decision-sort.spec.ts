@@ -287,7 +287,7 @@ test('the thresholds are checked on a sample decided without seeing the model’
 	await expect(cards(page)).toHaveCount(3);
 });
 
-test('several questions are checked together on the sample, and none is suggested', async ({
+test('several questions suggest thresholds together and support two-person sample agreement', async ({
 	page
 }) => {
 	await sortView(page, '&decisionProject');
@@ -295,16 +295,53 @@ test('several questions are checked together on the sample, and none is suggeste
 	await page.getByRole('button', { name: 'Check the thresholds on a sample…' }).click();
 	const sample = page.getByRole('list', { name: 'Files of the sample' }).locator('> li');
 	await expect(sample.locator('.name')).toHaveText(['circular-12.jpg', 'letter-04.jpg']);
-	await expect(page.getByLabel('Accept at most this share wrong')).toHaveCount(0);
+	await expect(page.getByLabel('Accept at most this share wrong')).toBeVisible();
 	// What to decide each file for follows how the questions go together.
 	await expect(page.getByText('Keep a file only if every question should keep it.')).toBeVisible();
 	await page.getByRole('button', { name: 'Keep letter-04.jpg' }).click();
 	await expect(page.getByText('1 of 2 decided', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Set aside circular-12.jpg' }).click();
 	await expect(page.getByText('None of 1 wrong', { exact: false })).toHaveCount(2);
-	await expect(
-		page.getByText('No thresholds are suggested for several questions.', { exact: false })
-	).toBeVisible();
+	await expect(page.getByText('Suggested together', { exact: false })).toBeVisible();
 	await expect(page.getByText('Every threshold', { exact: true })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Use these thresholds' })).toHaveCount(0);
+
+	// Using suggested thresholds updates every criterion.
+	await page.getByRole('button', { name: 'Use these thresholds' }).click();
+	const first = page.getByRole('group', { name: 'Question 1' });
+	const second = page.getByRole('group', { name: 'Question 2' });
+	await expect(first.getByRole('slider', { name: 'Keep at or above' })).not.toHaveAttribute(
+		'aria-valuetext',
+		'0.70'
+	);
+	await expect(second.getByRole('slider', { name: 'Keep at or above' })).not.toHaveAttribute(
+		'aria-valuetext',
+		'0.70'
+	);
+
+	// Two-person sample agreement: export blank sheet, compare with a colleague, filter disagreements.
+	await page.getByText('Compare with a colleague', { exact: true }).click();
+	await page.getByRole('button', { name: 'Export blank sample…' }).click();
+	await expect
+		.poll(() => page.evaluate(() => window.__kalamuSampleExported))
+		.toEqual({
+			path: 'C:\\Users\\me\\Documents\\sample-decisions.csv',
+			includeDecisions: false,
+			sample: 50
+		});
+	await page.getByRole('button', { name: 'Compare with a colleague’s file…' }).click();
+	await expect(
+		page.getByText('2 of 2 decided by both: 50% agreement', { exact: false })
+	).toBeVisible();
+	await expect(
+		page.getByRole('list', { name: 'Disagreements' }).getByText('circular-12.jpg')
+	).toBeVisible();
+	await page.getByLabel('Show disagreements only').check();
+	await expect(sample.locator('.name')).toHaveText(['circular-12.jpg']);
+
+	// Applying from here passes both the sample size and the inter-rater agreement to the memo.
+	await page.getByRole('button', { name: 'Apply…' }).click();
+	await page.getByRole('button', { name: 'Apply', exact: true }).click();
+	await expect
+		.poll(() => page.evaluate(() => window.__kalamuDecisionsApplied?.agreement?.both))
+		.toBe(2);
 });
