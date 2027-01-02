@@ -59,6 +59,7 @@ pub(crate) fn said(doc: &ExportDocument) -> Vec<Said> {
                     PieceRef::Page { .. }
                     | PieceRef::Whole
                     | PieceRef::Passage { .. }
+                    | PieceRef::Chapter { .. }
                     | PieceRef::Turns { .. } => None,
                 },
                 speaker: None,
@@ -84,6 +85,7 @@ fn open_timeline(doc: &ExportDocument) -> Vec<Vec<Segment>> {
             PieceRef::Page { .. }
             | PieceRef::Whole
             | PieceRef::Passage { .. }
+            | PieceRef::Chapter { .. }
             | PieceRef::Turns { .. } => 0,
         };
         match part.segments.is_empty() {

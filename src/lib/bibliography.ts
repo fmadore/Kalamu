@@ -127,10 +127,12 @@ export function doubtText(
 	}
 }
 
-/** Where a row is printed, inside a sentence: "page 23", "passage 9". */
+/** Where a row is printed, inside a sentence: "page 23", "passage 9", "chapter 2". */
 export function placeName(row: { piece: PieceRef; index: number }, m: Messages): string {
 	const number = pieceNumber(row.piece, row.index, m);
-	return row.piece.kind === 'page' ? m.bibliography.page(number) : m.bibliography.passage(number);
+	if (row.piece.kind === 'page') return m.bibliography.page(number);
+	if (row.piece.kind === 'chapter') return m.bibliography.chapter(number);
+	return m.bibliography.passage(number);
 }
 
 /** The first words of a reference, which name it in a button or a message. */

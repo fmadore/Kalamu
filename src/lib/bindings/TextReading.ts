@@ -3,4 +3,4 @@
 /**
  * How a text file, or the text of a PDF, is read, found when it is added.
  */
-export type TextReading = "utf8" | "utf16" | "windows1252" | "word" | "word_in_full" | "open_document" | "pdf_by_place";
+export type TextReading = "utf8" | "utf16" | "windows1252" | "word" | "word_in_full" | "open_document" | "rtf" | "epub" | "html" | "pdf_by_place";

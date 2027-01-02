@@ -23,7 +23,8 @@ impl Since {
                 .iter()
                 .map(|part| {
                     let page =
-                        matches!(part.piece, PieceRef::Page { .. }).then(|| part.piece.clone());
+                        matches!(part.piece, PieceRef::Page { .. } | PieceRef::Chapter { .. })
+                            .then(|| part.piece.clone());
                     let words = spans.slice(part.start, part.end).unwrap_or_default();
                     (page, one_line(words))
                 })

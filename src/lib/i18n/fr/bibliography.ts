@@ -23,6 +23,7 @@ export const bibliography: Messages['bibliography'] = {
 		'Chaque modification est enregistrée aussitôt, à part de ce que le modèle a lu. Séparez les noms par des points-virgules.',
 	page: (n: string) => `page ${n}`,
 	passage: (n: string) => `passage ${n}`,
+	chapter: (n: string) => `chapitre ${n}`,
 	named: (n: number, start: string) => `Référence ${n} : ${start}`,
 	printed: (n: number) => `Référence ${n} telle qu’imprimée`,
 	printedRest: (n: number, place: string) =>

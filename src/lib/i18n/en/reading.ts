@@ -95,8 +95,8 @@ export const quotations = {
 	check: 'Check it',
 	draft: 'Check a draft…',
 	draftHint:
-		'Reads a Word or LibreOffice file (.docx, .odt): what stands between quotation marks, five words or more, and paragraphs set apart as quotations, in the text and in the notes.',
-	fileType: 'Word or LibreOffice document',
+		'Reads a Word, LibreOffice or RTF file (.docx, .odt, .rtf): what stands between quotation marks, five words or more, and paragraphs set apart as quotations, in the text and in the notes.',
+	fileType: 'Word, LibreOffice or RTF document',
 	checking: 'Checking…',
 	of: (name: string) => `Quotations in ${name}`,
 	noneInDraft:

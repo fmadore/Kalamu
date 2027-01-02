@@ -65,7 +65,7 @@ fn build_evidence(
         .iter()
         .position(|p| p.start <= start && end <= p.end)?;
     let page = match &doc.parts[part].piece {
-        piece @ PieceRef::Page { .. } => Some(piece.clone()),
+        piece @ (PieceRef::Page { .. } | PieceRef::Chapter { .. }) => Some(piece.clone()),
         _ => None,
     };
     let quote = spans.slice(start, end)?.to_string();

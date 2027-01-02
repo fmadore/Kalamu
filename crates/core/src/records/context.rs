@@ -502,18 +502,19 @@ fn fold(text: &str) -> String {
 }
 
 /// Whether nothing comes before `piece` in its document: its first page or the left half of it,
-/// the first passage of a text, or the document whole.
+/// the first passage of a text, the first chapter of an EPUB, or the document whole.
 pub fn begins(piece: &PieceRef) -> bool {
     match piece {
         PieceRef::Page { number, half } => *number <= 1 && *half != Some(crate::PageHalf::Right),
         PieceRef::Passage { number } => *number <= 1,
+        PieceRef::Chapter { number, part, .. } => *number <= 1 && part.unwrap_or(1) <= 1,
         _ => true,
     }
 }
 
 /// Whether `piece` comes right after `before` in a document: the next page, the second half of
-/// the same spread, or a text's next passage. A page further on is not, whatever its place in
-/// the plan.
+/// the same spread, a text's next passage, or an EPUB's next chapter (or next part of the same
+/// chapter). A page further on is not, whatever its place in the plan.
 pub fn follows(before: &PieceRef, piece: &PieceRef) -> bool {
     match (before, piece) {
         (
@@ -530,6 +531,21 @@ pub fn follows(before: &PieceRef, piece: &PieceRef) -> bool {
                 || (a == b && ha.is_some() && hb.is_some() && ha != hb)
         }
         (PieceRef::Passage { number: a }, PieceRef::Passage { number: b }) => a + 1 == *b,
+        (
+            PieceRef::Chapter {
+                number: a,
+                part: pa,
+                ..
+            },
+            PieceRef::Chapter {
+                number: b,
+                part: pb,
+                ..
+            },
+        ) => {
+            (a == b && pa.unwrap_or(1) + 1 == pb.unwrap_or(1))
+                || (a + 1 == *b && pb.unwrap_or(1) <= 1)
+        }
         _ => false,
     }
 }

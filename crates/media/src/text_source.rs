@@ -9,13 +9,34 @@ use kalamu_core::{
 };
 
 use crate::written::{Processor, Unread};
-use crate::{MediaError, word};
+use crate::{MediaError, epub, html, word};
+
+/// Structured text formats parsed into paragraphs, tables, notes or chapters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Format {
+    Processor(Processor),
+    Epub,
+    Html,
+}
+
+impl Format {
+    fn of(path: &Path) -> Option<Self> {
+        if let Some(p) = Processor::of(path) {
+            return Some(Self::Processor(p));
+        }
+        match extension(path).as_str() {
+            "epub" => Some(Self::Epub),
+            "html" | "htm" => Some(Self::Html),
+            _ => None,
+        }
+    }
+}
 
 pub struct TextSource {
     path: PathBuf,
     how: How,
-    /// The word processor whose file it is; `None` for a file that is its text alone.
-    processor: Option<Processor>,
+    /// The structured format when it is not plain text alone.
+    format: Option<Format>,
     /// The text in its pieces, once one was asked for: they are asked for one after the other.
     cut: OnceLock<Vec<(PieceRef, String)>>,
 }
@@ -52,23 +73,30 @@ impl TextSource {
         Ok(Self {
             path: path.to_path_buf(),
             how: How::Found,
-            processor: Processor::of(path),
+            format: Format::of(path),
             cut: OnceLock::new(),
         })
     }
 
-    /// The document's text: the paragraphs, tables and notes of a word processor's file
-    /// ([`crate::written::Written::text`]), any other read in the encoding it is saved in
-    /// ([`text_reading`]).
+    /// The document's text: the paragraphs, tables and notes of a word processor's, EPUB's or web
+    /// page's file, any other read in the encoding it is saved in ([`text_reading`]).
     pub fn text(&self) -> Result<String, MediaError> {
         let bytes = self.bytes()?;
-        match (self.processor, self.how) {
-            (Some(Processor::Word), How::Earlier) => {
+        match (self.format, self.how) {
+            (Some(Format::Processor(Processor::Word)), How::Earlier) => {
                 word::earlier_text(&bytes).map_err(|e| self.failed(e))
             }
-            (Some(processor), _) => {
+            (Some(Format::Processor(processor)), _) => {
                 let read = processor.read(&bytes).map_err(|e| self.failed(e))?;
                 Ok(read.text())
+            }
+            (Some(Format::Epub), _) => {
+                let book = epub::read(&bytes).map_err(|e| self.failed(e))?;
+                Ok(book.text())
+            }
+            (Some(Format::Html), _) => {
+                let page = html::read_web_page(&bytes).map_err(|e| self.failed(e))?;
+                Ok(page.text())
             }
             (None, How::Found) => Ok(text_reading::read(&bytes)),
             (None, How::Kept(reading)) => Ok(text_reading::read_as(&bytes, reading)),
@@ -76,23 +104,37 @@ impl TextSource {
         }
     }
 
-    /// What the researcher is told of the file as it is added: that a word processor's holds
-    /// pictures or comments, which no model is given, or that a text is not saved as UTF-8. A
-    /// file that cannot be read is reported by its job.
+    /// For an EPUB book, its chapters in reading order so cited analyses and snapshots can place
+    /// each quotation in its chapter (#590). `None` for every other text format.
+    pub fn chapters(&self) -> Result<Option<Vec<(PieceRef, String)>>, MediaError> {
+        if self.format != Some(Format::Epub) {
+            return Ok(None);
+        }
+        let bytes = self.bytes()?;
+        let book = epub::read(&bytes).map_err(|e| self.failed(e))?;
+        Ok(Some(book.parts()))
+    }
+
+    /// What the researcher is told of the file as it is added: that a word processor's, EPUB's
+    /// or web page's file holds pictures or comments, which no model is given, or that a text is
+    /// not saved as UTF-8. A file that cannot be read is reported by its job.
     pub(crate) fn warning(&self) -> Option<WarningKind> {
         self.warning_of(&self.bytes().ok()?)
     }
 
     /// [`Self::warning`], of the file whose `bytes` have been read.
     pub(crate) fn warning_of(&self, bytes: &[u8]) -> Option<WarningKind> {
-        match self.processor {
-            Some(processor) => {
-                let Unread { pictures, comments } = processor.read(bytes).ok()?.unread;
-                (pictures + comments > 0).then_some(WarningKind::OnlyWords { pictures, comments })
+        let unread = match self.format {
+            Some(Format::Processor(processor)) => processor.read(bytes).ok()?.unread,
+            Some(Format::Epub) => epub::read(bytes).ok()?.unread,
+            Some(Format::Html) => html::read_web_page(bytes).ok()?.unread,
+            None => {
+                return matches!(self.reading_of(bytes), Ok(TextReading::Windows1252))
+                    .then_some(WarningKind::NotUtf8);
             }
-            None => matches!(self.reading_of(bytes), Ok(TextReading::Windows1252))
-                .then_some(WarningKind::NotUtf8),
-        }
+        };
+        let Unread { pictures, comments } = unread;
+        (pictures + comments > 0).then_some(WarningKind::OnlyWords { pictures, comments })
     }
 
     /// How the document is read: what its job keeps, else what its bytes say.
@@ -108,39 +150,45 @@ impl TextSource {
         if let How::Kept(reading) = self.how {
             return Ok(reading);
         }
-        match self.processor {
-            Some(Processor::Word) => word::reading(bytes).map_err(|e| self.failed(e)),
-            Some(Processor::OpenDocument) => Ok(TextReading::OpenDocument),
+        match self.format {
+            Some(Format::Processor(Processor::Word)) => {
+                word::reading(bytes).map_err(|e| self.failed(e))
+            }
+            Some(Format::Processor(Processor::OpenDocument)) => Ok(TextReading::OpenDocument),
+            Some(Format::Processor(Processor::Rtf)) => Ok(TextReading::Rtf),
+            Some(Format::Epub) => Ok(TextReading::Epub),
+            Some(Format::Html) => Ok(TextReading::Html),
             None => Ok(text_reading::reading(bytes)),
         }
     }
 
     /// At most how many characters the text holds, told from the file's size without reading it:
     /// a text has no more than its bytes, and a Word file, which is compressed, no more than it
-    /// says its own unpack to. `None` where that is not known, as for LibreOffice's file, which
-    /// says how many spaces there are where it holds none.
+    /// says its own unpack to. `None` where that is not known.
     pub fn most_chars(&self, size_bytes: u64) -> Option<u64> {
-        match self.processor {
-            Some(Processor::Word) => word::most_chars(&self.path),
-            Some(Processor::OpenDocument) => None,
+        match self.format {
+            Some(Format::Processor(Processor::Word)) => word::most_chars(&self.path),
+            Some(_) => None,
             None => (size_bytes > 0).then_some(size_bytes),
         }
     }
 
     /// How many bytes the text takes, where its file's size tells it: the file is its text. Not
-    /// a word processor's, compressed and holding its pictures too, nor one in UTF-16, two bytes
-    /// a letter: those have to be read to know.
+    /// a word processor's, EPUB or HTML file, nor one in UTF-16: those have to be read to know.
     pub fn bytes_told(&self, size_bytes: u64) -> Option<u64> {
-        let apart = self.processor.is_some() || matches!(self.how, How::Kept(TextReading::Utf16));
+        let apart = self.format.is_some() || matches!(self.how, How::Kept(TextReading::Utf16));
         (!apart).then_some(size_bytes)
     }
 
-    /// How the text is read once it can be, for a file that cannot be read now: a word
-    /// processor's in full. `None` for a file that is its text alone, whose bytes say.
+    /// How the text is read once it can be, for a file that cannot be read now. `None` for a file
+    /// that is its text alone, whose bytes say.
     pub(crate) fn reading_once_read(&self) -> Option<TextReading> {
-        Some(match self.processor? {
-            Processor::Word => TextReading::WordInFull,
-            Processor::OpenDocument => TextReading::OpenDocument,
+        Some(match self.format? {
+            Format::Processor(Processor::Word) => TextReading::WordInFull,
+            Format::Processor(Processor::OpenDocument) => TextReading::OpenDocument,
+            Format::Processor(Processor::Rtf) => TextReading::Rtf,
+            Format::Epub => TextReading::Epub,
+            Format::Html => TextReading::Html,
         })
     }
 
@@ -161,11 +209,17 @@ impl TextSource {
 pub const PASSAGE_CHARS: usize = 12_000;
 
 impl TextSource {
-    /// The text in the pieces a correction sends: the pages of a text that marks them as
+    /// The text in the pieces a correction sends: an EPUB book chapter by chapter (cutting any
+    /// chapter longer than [`PASSAGE_CHARS`] into parts), the pages of a text that marks them as
     /// Kalamu and zmo-ai-pipelines write them (`--- Page 3 ---`), otherwise passages of at most
     /// [`PASSAGE_CHARS`] cut at paragraph breaks. The same text always gives the same pieces,
     /// and a job made by an earlier version goes on with those it has.
     pub fn sections(&self) -> Result<Vec<(PieceRef, String)>, MediaError> {
+        if self.format == Some(Format::Epub) {
+            let bytes = self.bytes()?;
+            let book = epub::read(&bytes).map_err(|e| self.failed(e))?;
+            return Ok(epub_sections(&book));
+        }
         let text = self.text()?;
         Ok(match self.how {
             How::Earlier => sections(&text),
@@ -176,7 +230,7 @@ impl TextSource {
     /// Whether the passages are cut otherwise than an earlier version cut them. A passage is
     /// known by its number: the answer kept for the one that had it then is not this one's.
     pub fn cut_anew(&self) -> Result<bool, MediaError> {
-        if matches!(self.how, How::Earlier) {
+        if matches!(self.how, How::Earlier) || self.format == Some(Format::Epub) {
             return Ok(false);
         }
         let text = self.text()?;
@@ -211,6 +265,32 @@ fn plain_line_ends(text: &str) -> Cow<'_, str> {
     } else {
         Cow::Borrowed(text)
     }
+}
+
+fn epub_sections(book: &epub::EpubBook) -> Vec<(PieceRef, String)> {
+    let mut out = Vec::new();
+    for chapter in &book.chapters {
+        if chapter.text.chars().count() <= PASSAGE_CHARS {
+            out.push((
+                PieceRef::chapter(chapter.number, chapter.title.clone()),
+                chapter.text.clone(),
+            ));
+        } else {
+            let parts = passages(&chapter.text);
+            let multi = parts.len() > 1;
+            for (idx, part_text) in parts.into_iter().enumerate() {
+                out.push((
+                    PieceRef::Chapter {
+                        number: chapter.number,
+                        title: chapter.title.clone(),
+                        part: multi.then_some(idx as u32 + 1),
+                    },
+                    part_text,
+                ));
+            }
+        }
+    }
+    out
 }
 
 pub(crate) fn sections(text: &str) -> Vec<(PieceRef, String)> {

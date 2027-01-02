@@ -194,7 +194,9 @@ impl OpenSource {
             Self::Text(text) => {
                 let mut pages: Vec<(u32, String)> = Vec::new();
                 for (piece, text) in text.sections()? {
-                    let (PieceRef::Page { number, .. } | PieceRef::Passage { number }) = piece
+                    let (PieceRef::Page { number, .. }
+                    | PieceRef::Passage { number }
+                    | PieceRef::Chapter { number, .. }) = piece
                     else {
                         continue;
                     };
@@ -252,9 +254,10 @@ impl OpenSource {
     fn piece_text(&self, piece: &PieceRef) -> Result<String, MediaError> {
         let text = match (self, piece) {
             (Self::Pdf(pdf), PieceRef::Page { number, half }) => pdf.page_text(*number, *half)?,
-            (Self::Text(text), PieceRef::Page { .. } | PieceRef::Passage { .. }) => {
-                text.section(piece)?
-            }
+            (
+                Self::Text(text),
+                PieceRef::Page { .. } | PieceRef::Passage { .. } | PieceRef::Chapter { .. },
+            ) => text.section(piece)?,
             _ => {
                 return Err(MediaError::NeedsConversion(Unprepared::NoTextForModel));
             }
@@ -399,7 +402,10 @@ impl OpenSource {
         // A model that reads text only (a correction, a text model reading a page) gets the
         // piece's text.
         let text_only = accepted == ["text/plain"];
-        if text_only || matches!(piece, PieceRef::Passage { .. }) || matches!(self, Self::Text(_)) {
+        if text_only
+            || matches!(piece, PieceRef::Passage { .. } | PieceRef::Chapter { .. })
+            || matches!(self, Self::Text(_))
+        {
             if !accepted.contains(&"text/plain") {
                 return Err(MediaError::NeedsConversion(Unprepared::NoTextFiles));
             }

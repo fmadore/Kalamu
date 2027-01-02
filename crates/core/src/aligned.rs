@@ -65,6 +65,7 @@ pub fn lines_of(task: Task, parts: &[ExportPart]) -> Option<Vec<Segment>> {
                 PieceRef::Page { .. }
                 | PieceRef::Whole
                 | PieceRef::Passage { .. }
+                | PieceRef::Chapter { .. }
                 | PieceRef::Turns { .. } => 0,
             };
             crate::timed::segments_from_text(&part.text, offset)

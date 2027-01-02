@@ -387,9 +387,12 @@ fn done_to(job: &Job, source: &SourceFile, text: bool, states: &[PieceState]) ->
     if !prepared_pages(source, states).is_empty() {
         done.push("prepared_pages".to_string());
     }
-    let cut = states
-        .iter()
-        .any(|s| matches!(s.piece, PieceRef::Page { .. } | PieceRef::Passage { .. }));
+    let cut = states.iter().any(|s| {
+        matches!(
+            s.piece,
+            PieceRef::Page { .. } | PieceRef::Passage { .. } | PieceRef::Chapter { .. }
+        )
+    });
     if !source.chosen_pages.is_empty() {
         let pages = kalamu_core::page_ranges::written(&source.chosen_pages);
         done.push(format!("chosen_pages:{pages}"));

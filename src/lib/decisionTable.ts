@@ -143,6 +143,8 @@ export function pieceName(piece: PieceRef, t: Messages['decisions']): string {
 			return piece.half ? t.pageHalf(piece.number, t.halves[piece.half]) : t.page(piece.number);
 		case 'passage':
 			return t.passage(piece.number);
+		case 'chapter':
+			return t.chapter(piece.number, piece.title ?? null);
 		case 'segment':
 			return t.passage(piece.index + 1);
 		case 'turns':

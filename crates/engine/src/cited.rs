@@ -217,10 +217,12 @@ impl Engine {
         if source.kind != InputKind::Text {
             return Err(Failure::not_text(&source.file_name));
         }
-        let read = kalamu_media::TextSource::of_job(source)
-            .and_then(|t| t.text())
-            .map_err(|e| Failure::media(&e, source))?;
+        let source_reader =
+            kalamu_media::TextSource::of_job(source).map_err(|e| Failure::media(&e, source))?;
         if let Some(from) = &source.derived_from {
+            let read = source_reader
+                .text()
+                .map_err(|e| Failure::media(&e, source))?;
             let snapshot = self
                 .store
                 .snapshot(&from.snapshot_id)
@@ -237,6 +239,27 @@ impl Engine {
                 snapshot.speaker_roles,
             ));
         }
+        if let Some(chapters) = source_reader
+            .chapters()
+            .map_err(|e| Failure::media(&e, source))?
+        {
+            let part_texts: Vec<kalamu_core::snapshot::PartText<'_>> = chapters
+                .iter()
+                .map(|(piece, text)| kalamu_core::snapshot::PartText {
+                    piece,
+                    text,
+                    reviewed: false,
+                    corrected: false,
+                    failed: false,
+                })
+                .collect();
+            let (text, parts) = kalamu_core::snapshot::build(&part_texts);
+            let turns = kalamu_core::snapshot::turns_by_line(&text, &parts);
+            return Ok(Quotable::new(text, parts, turns, BTreeMap::new()));
+        }
+        let read = source_reader
+            .text()
+            .map_err(|e| Failure::media(&e, source))?;
         let (text, parts) = kalamu_core::snapshot::plain(&read);
         // A job made before Kalamu kept how its files are read goes on numbering a Word file as
         // it did: its quotations name those numbers.

@@ -59,15 +59,16 @@ pub fn part_request(turns: &[Turn], first: u32, last: u32) -> String {
     )
 }
 
-/// The page turn `turn` (numbered from 1) lies on, when the text was read from pages: the part
-/// that holds its start. `None` for a transcript, a text file, or a turn past the last.
+/// The page or chapter turn `turn` (numbered from 1) lies in, when the text was read from pages
+/// or chapters: the part that holds its start. `None` for a transcript, a plain text file, or a
+/// turn past the last.
 pub fn page_of(parts: &[SnapshotPart], turns: &[Turn], turn: u32) -> Option<PieceRef> {
     let start = turns.get(turn.checked_sub(1)? as usize)?.start;
     parts
         .iter()
         .find(|p| p.start <= start && start < p.end.max(p.start + 1))
         .map(|p| &p.piece)
-        .filter(|piece| matches!(piece, PieceRef::Page { .. }))
+        .filter(|piece| matches!(piece, PieceRef::Page { .. } | PieceRef::Chapter { .. }))
         .cloned()
 }
 

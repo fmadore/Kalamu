@@ -78,6 +78,7 @@ pub(crate) fn marker(doc: &ExportDocument, index: usize) -> Option<String> {
                 .page_label(&part.piece)
                 .unwrap_or_else(|| format!("Page {}", part.piece.label())),
         ),
+        kalamu_core::PieceRef::Chapter { .. } => Some(part.piece.label()),
         // Recordings and long texts are cut only to fit provider limits; the cuts mean nothing
         // to a reader.
         kalamu_core::PieceRef::Segment { .. }
@@ -159,6 +160,7 @@ fn body_text(doc: &ExportDocument, index: usize) -> String {
             kalamu_core::PieceRef::Page { .. }
             | kalamu_core::PieceRef::Whole
             | kalamu_core::PieceRef::Passage { .. }
+            | kalamu_core::PieceRef::Chapter { .. }
             | kalamu_core::PieceRef::Turns { .. } => {
                 return part.text.trim().to_string();
             }

@@ -37,8 +37,8 @@ one until you correct it.
   taken for one of the list.
 - **Each page goes with the last reference of the page before**, so that one cut by the page break is
   put back together. The pages of a file are read one after another for that reason.
-- **A Word or LibreOffice file marks no pages.** It is read in passages, and each reference says which
-  passage it is in.
+- **A Word, LibreOffice, RTF or HTML file marks no pages.** It is read in passages, and each reference says which
+  passage it is in. An EPUB is read chapter by chapter, and each reference says which chapter it is in.
 - **For faded print, extract the text first.** Correct it, then choose **Use this text in a new job**
   and **Extract its references**.
 

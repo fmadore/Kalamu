@@ -81,7 +81,7 @@ impl Engine {
                 ..BatchOutcome::default()
             }));
         }
-        Ok(ToGather::Send(state))
+        Ok(ToGather::Send(Box::new(state)))
     }
 
     /// Prepares a piece to be sent and gathers it, sending the set-up's batch first once it is

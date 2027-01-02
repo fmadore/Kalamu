@@ -47,7 +47,8 @@
   ],
   "draft_extensions": [
     "docx",
-    "odt"
+    "odt",
+    "rtf"
   ],
   "extensions": {
     "audio": [
@@ -88,6 +89,10 @@
       "md",
       "docx",
       "odt",
+      "rtf",
+      "epub",
+      "html",
+      "htm",
       "csv"
     ],
     "video": [

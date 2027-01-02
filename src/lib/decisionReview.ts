@@ -80,6 +80,8 @@ export function samePieceRef(a: PieceRef, b: PieceRef): boolean {
 			return b.kind === 'page' && a.number === b.number && (a.half ?? null) === (b.half ?? null);
 		case 'passage':
 			return b.kind === 'passage' && a.number === b.number;
+		case 'chapter':
+			return b.kind === 'chapter' && a.number === b.number && (a.part ?? null) === (b.part ?? null);
 		case 'segment':
 			return b.kind === 'segment' && a.index === b.index;
 		case 'turns':

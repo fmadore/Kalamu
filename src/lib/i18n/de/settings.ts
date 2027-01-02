@@ -80,7 +80,7 @@ export const settings: Messages['settings'] = {
 		formats: {
 			recording: 'Audio- oder Videodateien auf diesem Computer: MP3, M4A, WAV, MP4…',
 			scan: 'Gedruckte oder handgeschriebene Seiten: PDF, JPEG, PNG, TIFF…',
-			text: 'Texte zum Analysieren, Korrigieren oder Übersetzen: TXT, Word, LibreOffice, Markdown, CSV oder PDFs mit Textschicht.',
+			text: 'Texte zum Analysieren, Korrigieren oder Übersetzen: TXT, Word, LibreOffice, RTF, EPUB, HTML, Markdown, CSV oder PDFs mit Textschicht.',
 			youtube:
 				'Öffentliche YouTube-Links (watch, youtu.be, Shorts, Live). Playlists und Kanäle werden nicht unterstützt.'
 		},

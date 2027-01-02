@@ -48,6 +48,8 @@ export const decisions = {
 	pageHalf: (n: number, half: string) => `page ${n} (${half})`,
 	halves: { left: 'left', right: 'right' } as Record<string, string>,
 	passage: (n: number) => `passage ${n}`,
+	chapter: (n: number, title: string | null) =>
+		title ? `chapter ${n} (${title})` : `chapter ${n}`,
 	whole: 'whole file',
 	standing: {
 		read: 'Answered',

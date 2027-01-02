@@ -47,6 +47,8 @@ export function pieceLabel(piece: PieceRef, m: Messages, online = false): string
 			return online ? m.review.video : m.review.document;
 		case 'passage':
 			return m.review.passage(piece.number);
+		case 'chapter':
+			return m.review.chapter(piece.number, piece.title ?? null, piece.part ?? null);
 		case 'turns':
 			return m.review.turns(piece.number, piece.first, piece.last);
 		case 'segment':

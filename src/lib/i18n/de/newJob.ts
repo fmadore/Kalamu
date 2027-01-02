@@ -109,7 +109,7 @@ export const newJob: Messages['newJob'] = {
 		folders: (names: string, task: string) =>
 			`Nichts aus ${names} hinzugefügt: keine Datei enthalten, die ${task} liest.`,
 		kinds:
-			'Kalamu liest PDFs, Bilder (JPEG, PNG, TIFF, WebP, HEIC), Aufnahmen, Videodateien und Texte (TXT, Markdown, Word, LibreOffice, CSV).',
+			'Kalamu liest PDFs, Bilder (JPEG, PNG, TIFF, WebP, HEIC), Aufnahmen, Videodateien und Texte (TXT, Markdown, Word, LibreOffice, RTF, EPUB, HTML, CSV).',
 		youtube:
 			'Hier werden Videos über ihren YouTube-Link hinzugefügt. Aufnahmen und Videodateien auf diesem Computer verarbeitet „Audio transkribieren“.',
 		instead: (task: string) => `Stattdessen: ${task}`,
@@ -761,7 +761,7 @@ export const tips: Messages['tips'] = {
 	correctionCheck:
 		'Die Prüfung hebt jede Änderung gegenüber dem Originaltext hervor. Prüfen Sie besonders Namen, Zahlen und Daten, bei denen sich die automatische Erkennung am häufigsten irrt.',
 	translationInput:
-		'Kalamu übersetzt bereits vorhandenen Text: eine Text-, Word- oder LibreOffice-Datei, die Textschicht eines PDFs oder den Text einer früheren Extraktion, Transkription oder Korrektur über Diesen Text in einem neuen Auftrag verwenden. Korrigieren Sie maschinell gelesenen Text zuerst: Die Übersetzung ist nur so gut wie ihre Vorlage.',
+		'Kalamu übersetzt bereits vorhandenen Text: eine Text-, Word-, LibreOffice-, RTF-, EPUB- oder HTML-Datei, die Textschicht eines PDFs oder den Text einer früheren Extraktion, Transkription oder Korrektur über Diesen Text in einem neuen Auftrag verwenden. Korrigieren Sie maschinell gelesenen Text zuerst: Die Übersetzung ist nur so gut wie ihre Vorlage.',
 	translationCheck:
 		'Die Prüfung zeigt jede Textseite neben ihrer Übersetzung. Prüfen Sie Namen, Zahlen und Daten sowie Wörter, die das Modell als unsicher markiert hat, etwa [Wort?].'
 };

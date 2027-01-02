@@ -6,13 +6,15 @@
 import { expect, test } from '@playwright/test';
 import { openView } from './helpers.js';
 
-test('a LibreOffice file is added like a Word file, and what it does not read is counted', async ({
+test('LibreOffice, RTF, EPUB and HTML files are added like Word files, and unread items are counted', async ({
 	page
 }) => {
 	await openView(page, 'new', '&texts');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Translate a text/ }).click();
-	await expect(main.getByText('TXT, Word, LibreOffice, PDF').first()).toBeVisible();
+	await expect(
+		main.getByText('TXT, Word, LibreOffice, RTF, EPUB, HTML, PDF').first()
+	).toBeVisible();
 	await main.getByRole('button', { name: 'Add files' }).click();
 
 	const row = (name: string) => main.locator('li[data-source]').filter({ hasText: name });
@@ -20,4 +22,8 @@ test('a LibreOffice file is added like a Word file, and what it does not read is
 	await expect(row('entretien-kankan.odt')).not.toHaveClass(/warned/);
 	await expect(row('notes-terrain.docx')).toBeVisible();
 	await expect(row('notes-terrain.docx')).not.toContainText('not read');
+	await expect(row('memoire.rtf')).toBeVisible();
+	await expect(row('ouvrage.epub')).toContainText('4 pictures not read');
+	await expect(row('ouvrage.epub')).not.toHaveClass(/warned/);
+	await expect(row('article.html')).toBeVisible();
 });

@@ -58,7 +58,7 @@ laissés de côté, et nommés. **Texte lu**, sous **Options**, compte plutôt d
 Avant d’envoyer un chapitre, laissez **Citations** comparer ce qu’il cite à vos documents. Votre brouillon est seulement lu, sur votre ordinateur.
 
 - **Une citation** : collez-la et cliquez sur **La vérifier**. Écrivez `[...]` là où elle est coupée.
-- **Tout un brouillon** : cliquez sur **Vérifier un brouillon…** et choisissez le fichier, un `.docx` de Word ou un `.odt` de LibreOffice. Kalamu vérifie chaque passage d’au moins cinq mots entre guillemets, et
+- **Tout un brouillon** : cliquez sur **Vérifier un brouillon…** et choisissez le fichier, un `.docx` de Word, un `.odt` de LibreOffice ou un `.rtf`. Kalamu vérifie chaque passage d’au moins cinq mots entre guillemets, et
   chaque paragraphe détaché comme une citation, dans le texte, les notes de bas de page et les notes de fin.
 
 | Verdict | Ce qu’il veut dire |

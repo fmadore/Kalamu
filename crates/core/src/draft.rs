@@ -4,7 +4,7 @@
 
 /// The extensions of the files a draft may be, lowercase: what `kalamu-media` reads as one, and
 /// what the interface's file picker offers (`coreLists.json`).
-pub const EXTENSIONS: &[&str] = &["docx", "odt"];
+pub const EXTENSIONS: &[&str] = &["docx", "odt", "rtf"];
 
 /// A draft's text, in the order it is read.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

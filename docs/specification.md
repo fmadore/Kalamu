@@ -47,11 +47,11 @@ Where Kalamu departs from these projects, the reason is written down in
 | --- | --- | --- |
 | **Extract text** (printed and handwritten) | PDF, JPEG, PNG, TIFF, or several images read as the pages of one document | Text per page, its lines kept as on the page or joined into running text |
 | **Transcribe audio** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
-| **Analyse texts** | Text, Word, LibreOffice, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
+| **Analyse texts** | Text, Word, LibreOffice, RTF, EPUB, saved web pages, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
-| **Extract bibliographic references** | The bibliography of an article, a book or a thesis: the pages of a PDF or of a scan, a text, Word or LibreOffice file, the text of an earlier result | One reference for each work cited, checked beside its page, then one BibTeX, RIS or CSL JSON file for them all |
-| **Correct existing text** | A PDF's text layer, or a text, Word or LibreOffice file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
-| **Translate a text** | A PDF's text layer, a text, Word or LibreOffice file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
+| **Extract bibliographic references** | The bibliography of an article, a book or a thesis: the pages of a PDF or of a scan, a text, Word, LibreOffice, RTF, EPUB or HTML file, the text of an earlier result | One reference for each work cited, checked beside its page, then one BibTeX, RIS or CSL JSON file for them all |
+| **Correct existing text** | A PDF's text layer, or a text, Word, LibreOffice, RTF, EPUB or HTML file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
+| **Translate a text** | A PDF's text layer, a text, Word, LibreOffice, RTF, EPUB or HTML file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
 | **Quick decision** | Pictures, PDFs, text files, recordings, video files and YouTube links, by the thousand | For each file, the answer to each of the researcher's closed questions (yes or no, one choice among several, a level on a scale) with its probability; no text |
 
 **OCR and HTR are one task.** Current vision models read print and handwriting with the same
@@ -390,8 +390,9 @@ is read the same way.
   task that reads a file page by page offers. A file with no text says so, and every page is read unless some are
   chosen. The estimate counts the pages chosen.
 - **A reference cut by a page break is one.** Each page is sent with the last reference of the page before, so the
-  pages of a file are read in order. A text file, or a Word or LibreOffice file, which marks no pages, is read in
-  passages the same way, and a reference then names its passage.
+  pages of a file are read in order. A text, Word, LibreOffice, RTF or HTML file, which marks no pages, is read in
+  passages the same way, and a reference then names its passage; an EPUB is read chapter by chapter, and a reference
+  names its chapter.
 - **Only what is printed.** Nothing is looked up or completed. A dash for a repeated author stays a dash, with the
   names it stands for beside it, marked as inferred.
 - **What is worth a look is said, with why**: a part missing that such a work has, a part whose words are not
@@ -434,7 +435,7 @@ text back word for word is kept and pointed out, as the page may be in that lang
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads
-(a PDF's text layer, a text, Word or LibreOffice file) and, above all, a result's text frozen through *Use
+(a PDF's text layer, a text, Word, LibreOffice, RTF, EPUB or HTML file) and, above all, a result's text frozen through *Use
 this text in a new job*: an extraction, a transcription or a correction as the researcher left
 it. It sends that text page by page, or in passages, and the answer comes back as the one field
 of a correction's, so every model that answers in fields and reads text can translate, cloud,
@@ -1964,7 +1965,7 @@ Four ways to read a project's texts as a whole, on this computer and with no mod
   words often beside it. A thousand lines at most are shown, spread over the documents; everything
   is counted and exported (XLSX with CSV).
 - **Quotations** ([#478](https://github.com/fmadore/Kalamu/issues/478)): one quotation typed, or all
-  those of a Word or LibreOffice draft (between quotation marks, five words or more, or paragraphs set apart; text
+  those of a Word, LibreOffice or RTF draft (between quotation marks, five words or more, or paragraphs set apart; text
   and notes), found in the corrected text and graded exact, close, different or not found, with the
   words that differ and, where the draft cites a page, whether it agrees. Up to five other documents
   that hold the same words are named, and one that quotes them itself is said to. The draft is read,
@@ -2911,12 +2912,16 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 - **Audio and video with FFmpeg**: the audio track extracted from video, files converted to a
   format the provider accepts, and long recordings split at silences, where the pieces only touch;
   without a silence to cut at, two seconds are heard twice.
-- **Reading inputs** for analyses: Word, LibreOffice (`.odt`), PDF, Markdown, CSV and plain text, and a
+- **Reading inputs** for analyses: Word, LibreOffice (`.odt`), RTF (`.rtf`), EPUB (`.epub`), saved web pages
+  (`.html`, `.htm`), PDF, Markdown, CSV and plain text, and a
   photographed page as one image (a multi-page TIFF is refused, with a hint to save it as a PDF). A word
-  processor's file is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a
+  processor's file (`.docx`, `.odt`, `.rtf`) is read with its tables, text boxes, equations and notes: `[^1]` where the text calls a
   note, and the notes after the text. Its headers and footers are not read, nor its pictures and comments,
-  which its row in New job counts. The two are read alike, by one set of rules
-  ([decision](decisions/2026-12-28-libreoffice-files.md)). A job made before version 2.3, which read none of
+  which its row in New job counts. The three are read alike, by one set of rules
+  ([decision](decisions/2026-12-28-libreoffice-files.md)). An EPUB is read chapter by chapter in spine order
+  with its table-of-contents titles, tables and notes, so quotations and pieces name their chapter; DRM-protected
+  books are refused. A saved web page is read for its main article text without navigation, sidebars or footers.
+  Pictures in EPUBs and web pages are counted on the file's row and not read. A job made before version 2.3, which read none of
   a Word file but its paragraphs and tables, goes on reading its files as it did.
 
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)

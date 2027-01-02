@@ -11,6 +11,10 @@ export const review = {
 		`Page ${n}, ${half === 'left' ? 'left' : 'right'} half`,
 	pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'l' : 'r'}`,
 	passage: (n: number) => `Passage ${n}`,
+	chapter: (n: number, title: string | null, part: number | null) => {
+		const base = title ? `Chapter ${n} · ${title}` : `Chapter ${n}`;
+		return part ? `${base} (part ${part})` : base;
+	},
 	turns: (n: number, first: number, last: number) => `Part ${n} (turns ${first}–${last})`,
 	segment: (label: string) => `From ${label}`,
 	document: 'Whole document',

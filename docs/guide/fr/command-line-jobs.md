@@ -644,7 +644,7 @@ kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source lettre.pdf
 - `--setup <SETUP>` : le modèle dont écrire le texte, dans un traitement qui en compare plusieurs
   (nécessaire alors).
 - `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
-  Markdown, CSV, Word ou LibreOffice, plutôt qu’un résultat.
+  Markdown, CSV, Word, LibreOffice, RTF, EPUB ou HTML, plutôt qu’un résultat.
 
 ## Exporter les résultats (`export`) {#exporter}
 

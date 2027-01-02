@@ -52,7 +52,12 @@ impl InputKind {
             ],
         ),
         // What `kalamu-media`'s text source opens: a spreadsheet (`.xlsx`) is not read.
-        (Self::Text, &["txt", "md", "docx", "odt", "csv"]),
+        (
+            Self::Text,
+            &[
+                "txt", "md", "docx", "odt", "rtf", "epub", "html", "htm", "csv",
+            ],
+        ),
         (Self::Captions, &["srt", "vtt"]),
         (Self::OcrXml, &["xml"]),
     ];

@@ -228,12 +228,18 @@ fn assemble(task: Option<Task>, parts: &[TimedPart<'_>]) -> Built {
         if !text.is_empty() {
             push(&mut text, &mut len, "\n\n");
         }
-        if let PieceRef::Page { .. } = part.piece {
-            push(
+        match part.piece {
+            PieceRef::Page { .. } => push(
                 &mut text,
                 &mut len,
                 &format!("--- Page {} ---\n\n", part.piece.label()),
-            );
+            ),
+            PieceRef::Chapter { .. } => push(
+                &mut text,
+                &mut len,
+                &format!("--- {} ---\n\n", part.piece.label()),
+            ),
+            _ => {}
         }
         let start = len;
         let own = part.text.trim_end();

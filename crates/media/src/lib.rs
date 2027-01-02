@@ -13,9 +13,11 @@ mod audio_format;
 pub mod bundled;
 pub mod captions;
 mod checks;
+mod epub;
 mod expand;
 mod ffmpeg;
 mod fitted;
+mod html;
 mod image_source;
 mod look_for;
 mod new_files;
@@ -30,6 +32,7 @@ mod readable;
 mod reason;
 mod region;
 mod render;
+mod rtf;
 mod text_quality;
 mod text_source;
 mod video;
@@ -52,9 +55,13 @@ pub use at_once::{parallel, workers};
 pub use audio::{
     AudioSource, DEFAULT_PIECE_MS, OVERLAP_MS, Playback, audio_mime, plan, recording_length,
 };
+#[cfg(any(test, feature = "test-support"))]
+pub use epub::sample_epub;
 pub use expand::{Expanded, Refused, expand, is_a_programs, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
+#[cfg(any(test, feature = "test-support"))]
+pub use html::sample_html;
 pub use image_source::ImageSource;
 #[cfg(any(test, feature = "test-support"))]
 pub use image_source::{sample_tiff, scanned_tiff};
@@ -72,6 +79,8 @@ pub use readable::{Reading, readable};
 pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
+#[cfg(any(test, feature = "test-support"))]
+pub use rtf::sample_rtf;
 pub use text_source::{PASSAGE_CHARS, TextSource};
 pub use video::{VideoSource, video_mime};
 pub use walk::Bounds;

@@ -16,7 +16,7 @@ use kalamu_core::draft::{Draft, DraftNote, DraftParagraph};
 pub(crate) use paragraph::{Cell, NoteId, ReadParagraph, Style, Styles, Tables};
 
 use crate::text_source::extension;
-use crate::{MediaError, open_document, word};
+use crate::{MediaError, open_document, rtf, word};
 
 /// The word processors whose files are read, told by a file's extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,8 @@ pub(crate) enum Processor {
     Word,
     /// LibreOffice, OpenOffice and those that save as they do.
     OpenDocument,
+    /// Rich Text Format (`.rtf`).
+    Rtf,
 }
 
 impl Processor {
@@ -31,6 +33,7 @@ impl Processor {
         match extension(path).as_str() {
             "docx" => Some(Self::Word),
             "odt" => Some(Self::OpenDocument),
+            "rtf" => Some(Self::Rtf),
             _ => None,
         }
     }
@@ -39,6 +42,7 @@ impl Processor {
         match self {
             Self::Word => word::read(bytes),
             Self::OpenDocument => open_document::read(bytes),
+            Self::Rtf => rtf::read(bytes),
         }
     }
 }

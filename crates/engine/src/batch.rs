@@ -45,7 +45,7 @@ pub(crate) struct GatheredPiece {
 /// What a piece for a batch turned out to need.
 pub(crate) enum ToGather {
     /// To be sent, under the key its state now holds.
-    Send(PieceState),
+    Send(Box<PieceState>),
     /// Nothing: its answer was in the cache, or its model is no longer served.
     Settled(BatchOutcome),
 }

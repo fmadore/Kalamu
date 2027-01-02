@@ -86,7 +86,7 @@ export const task: Messages['task'] = {
 		'Öffentliche Videos über ihren Link, Ton und Bild: Transkription, Beschreibung oder Zusammenfassung. Nichts wird heruntergeladen',
 	analysis: 'Texte analysieren',
 	analysisHint:
-		'Zusammenfassungen, Personen und Orte, Tonalität: Sie bestimmen, was erfasst wird. Texte, Word- und LibreOffice-Dateien, PDFs und frühere Ergebnisse',
+		'Zusammenfassungen, Personen und Orte, Tonalität: Sie bestimmen, was erfasst wird. Texte, Word-, LibreOffice-, RTF-, EPUB- und HTML-Dateien, PDFs und frühere Ergebnisse',
 	contents: 'Ausführliches Inhaltsverzeichnis',
 	contentsHint:
 		'Zeitungs- und Zeitschriftenausgaben, Archivakten, Bücher: ein Eintrag pro Artikel oder Einzelstück, mit Seitenangaben',
@@ -95,10 +95,10 @@ export const task: Messages['task'] = {
 		'Werke, die in Artikeln, Büchern und Abschlussarbeiten zitiert werden, eine Zeile pro Angabe, neben ihrer Seite geprüft und für Zotero oder LaTeX exportiert',
 	text_correction: 'Vorhandenen Text korrigieren',
 	text_correctionHint:
-		'Maschinell gelesener Text aus einer digitalen Bibliothek oder einem PDF, Seite für Seite korrigiert: TXT, Word, LibreOffice, PDF',
+		'Maschinell gelesener Text aus einer digitalen Bibliothek oder einem PDF, Seite für Seite korrigiert: TXT, Word, LibreOffice, RTF, EPUB, HTML, PDF',
 	translation: 'Text übersetzen',
 	translationHint:
-		'Bereits vorhandener Text aus einer Datei, einem PDF oder einem früheren Ergebnis, Seite für Seite in eine andere Sprache übertragen: TXT, Word, LibreOffice, PDF',
+		'Bereits vorhandener Text aus einer Datei, einem PDF oder einem früheren Ergebnis, Seite für Seite in eine andere Sprache übertragen: TXT, Word, LibreOffice, RTF, EPUB, HTML, PDF',
 	quick_decision: 'Schnellentscheidung',
 	quick_decisionHint:
 		'Dieselben kurzen Fragen für jede Datei, beantwortet mit Ja/Nein, einer Auswahl oder auf einer Skala',

@@ -44,6 +44,18 @@ pub enum PieceRef {
     /// One stretch of a text file with no pages, cut at paragraph breaks, numbered from 1:
     /// what a correction of a long text file is sent in.
     Passage { number: u32 },
+    /// One chapter of an EPUB book, numbered from 1 in reading order, with its title when known,
+    /// and `part` (from 1) when a long chapter was cut into passages for correction or
+    /// translation (#590).
+    Chapter {
+        number: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        part: Option<u32>,
+    },
     /// One part of a text too long for its model to read at once, cut at whole turns
     /// (`number` from 1; `first` and `last`, inclusive, are the turns' numbers from 1, as the
     /// model is sent them): what a long interview is read in before its parts are brought
@@ -56,7 +68,15 @@ impl PieceRef {
         Self::Page { number, half: None }
     }
 
-    /// How the piece is labelled in exports: `3`, `3 (left)`, `00:20:00`.
+    pub fn chapter(number: u32, title: Option<String>) -> Self {
+        Self::Chapter {
+            number,
+            title,
+            part: None,
+        }
+    }
+
+    /// How the piece is labelled in exports: `3`, `3 (left)`, `00:20:00`, `Chapter 2: Title`.
     pub fn label(&self) -> String {
         match self {
             Self::Page { number, half: None } => number.to_string(),
@@ -71,6 +91,20 @@ impl PieceRef {
             Self::Segment { start_ms, .. } => clock(*start_ms),
             Self::Whole => String::new(),
             Self::Passage { number } => format!("§{number}"),
+            Self::Chapter {
+                number,
+                title,
+                part,
+            } => {
+                let mut out = match title.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+                    Some(title) => format!("Chapter {number}: {title}"),
+                    None => format!("Chapter {number}"),
+                };
+                if let Some(part) = part {
+                    out.push_str(&format!(" (part {part})"));
+                }
+                out
+            }
             Self::Turns { first, last, .. } => format!("turns {first}–{last}"),
         }
     }
@@ -90,6 +124,14 @@ impl PieceRef {
             } => format!("segment:{index}:{start_ms}-{end_ms}"),
             Self::Whole => "whole".to_string(),
             Self::Passage { number } => format!("passage:{number}"),
+            Self::Chapter {
+                number, part: None, ..
+            } => format!("chapter:{number}"),
+            Self::Chapter {
+                number,
+                part: Some(part),
+                ..
+            } => format!("chapter:{number}:{part}"),
             Self::Turns {
                 number,
                 first,

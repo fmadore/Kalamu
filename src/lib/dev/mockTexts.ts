@@ -6,11 +6,43 @@ import type { InspectedFile } from '../bindings/InspectedFile.js';
 import { source } from './mockJobs.js';
 
 const FOLDER = 'C:\\Archives\\Entretiens';
-export const TEXTS = [`${FOLDER}\\entretien-kankan.odt`, `${FOLDER}\\notes-terrain.docx`];
+export const TEXTS = [
+	`${FOLDER}\\entretien-kankan.odt`,
+	`${FOLDER}\\notes-terrain.docx`,
+	`${FOLDER}\\memoire.rtf`,
+	`${FOLDER}\\ouvrage.epub`,
+	`${FOLDER}\\article.html`
+];
 
 /** A text as it is added: how it is read, and what it holds beside its words. */
 export function inspectedText(path: string, id: string): InspectedFile {
-	const libreOffice = path.endsWith('.odt');
+	const ext = path.slice(path.lastIndexOf('.') + 1);
+	const readAs =
+		ext === 'odt'
+			? 'open_document'
+			: ext === 'rtf'
+				? 'rtf'
+				: ext === 'epub'
+					? 'epub'
+					: ext === 'html'
+						? 'html'
+						: 'word_in_full';
+	const sha =
+		ext === 'odt'
+			? '0d'
+			: ext === 'rtf'
+				? 'f7'
+				: ext === 'epub'
+					? 'eb'
+					: ext === 'html'
+						? 'a7'
+						: 'd0';
+	const warnings: InspectedFile['warnings'] =
+		ext === 'odt'
+			? [{ source_id: id, kind: 'only_words', pictures: 2, comments: 3 }]
+			: ext === 'epub'
+				? [{ source_id: id, kind: 'only_words', pictures: 4, comments: 0 }]
+				: [];
 	return {
 		path,
 		source: {
@@ -18,13 +50,13 @@ export function inspectedText(path: string, id: string): InspectedFile {
 			id,
 			path,
 			file_name: path.split('\\').pop() ?? path,
-			sha256: (libreOffice ? '0d' : 'd0').repeat(32),
+			sha256: sha.repeat(32),
 			size_bytes: 48_000,
 			kind: 'text',
 			page_count: null,
-			read_as: libreOffice ? 'open_document' : 'word_in_full'
+			read_as: readAs
 		},
-		warnings: libreOffice ? [{ source_id: id, kind: 'only_words', pictures: 2, comments: 3 }] : [],
+		warnings,
 		error: null,
 		pieces: null
 	};
