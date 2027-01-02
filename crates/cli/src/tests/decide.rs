@@ -724,13 +724,13 @@ async fn several_questions_are_refused_with_what_to_type_instead() {
     ]);
     assert!(twice.contains("twice"), "{twice}");
 
-    // A sample needs thresholds to check when there are several questions, then says what they
-    // get right together, without suggesting any. The files to decide are the same at any.
+    // A sample with several questions works without thresholds (suggesting them together) or
+    // with thresholds (measuring those and suggesting too); the files to decide stay the same.
     let mut calibrate = vec!["calibrate", &job[..8]];
     calibrate.extend(two);
-    let none = typed(&s.shell, &calibrate).unwrap_err();
-    assert!(none.to_string().contains("--keep-at"), "{none}");
-    s.in_project();
+    // Outside a project, still refused cleanly.
+    assert_eq!(typed(&s.shell, &calibrate).unwrap_err().code(), Code::Usage);
+    let project = s.in_project();
     let to_decide = async |at: &[&str]| {
         let mut args = calibrate.clone();
         args.push("--to-decide");
@@ -753,14 +753,100 @@ async fn several_questions_are_refused_with_what_to_type_instead() {
         )
         .unwrap();
     }
-    calibrate.extend(["--keep-at", "0.8", "--set-aside-below", "0.3"]);
+    // Without --keep-at: suggests thresholds for both questions together.
     let (ended, lines) = printed(async { typed(&s.shell, &calibrate) }).await;
     assert_eq!(ended.unwrap(), Code::Done);
+    let suggested = lines
+        .iter()
+        .find(|l| l["event"] == "thresholds_suggested")
+        .expect("should suggest thresholds for several questions");
+    assert_eq!(suggested["criteria"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        suggested["suggested"]["criteria"].as_array().unwrap().len(),
+        2
+    );
+    assert_eq!(suggested["suggested"]["measured"]["check"], 0);
+
+    // With --keep-at and --set-aside-below: reports both measured and suggested.
+    let mut with_at = calibrate.clone();
+    with_at.extend(["--keep-at", "0.8", "--set-aside-below", "0.3"]);
+    let (ended, lines) = printed(async { typed(&s.shell, &with_at) }).await;
+    assert_eq!(ended.unwrap(), Code::Done);
     let events: Vec<_> = lines.iter().map(|l| l["event"].as_str().unwrap()).collect();
-    assert!(!events.contains(&"threshold_step") && !events.contains(&"thresholds_suggested"));
-    let measured = lines.last().unwrap();
-    assert_eq!(measured["event"], "thresholds_measured");
+    assert!(!events.contains(&"threshold_step"));
+    assert!(events.contains(&"thresholds_measured"));
+    assert!(events.contains(&"thresholds_suggested"));
+    let measured = lines
+        .iter()
+        .find(|l| l["event"] == "thresholds_measured")
+        .unwrap();
     assert_eq!(measured["measured"]["kept"]["right"], 1);
     assert_eq!(measured["measured"]["set_aside"]["right"], 1);
     assert_eq!(measured["criteria"].as_array().unwrap().len(), 2);
+
+    // Export blank sample and decided sample, then compare against a colleague's CSV and record
+    // inter-rater agreement in the methods memo via `decide --sample --compare-with`.
+    let blank_path = s.f.dir.path().join("blank.csv");
+    let blank_str = blank_path.display().to_string();
+    let mut exp = calibrate.clone();
+    exp.extend(["--export-sample", &blank_str]);
+    assert_eq!(typed(&s.shell, &exp).unwrap(), Code::Done);
+    let blank_csv = std::fs::read_to_string(&blank_path).unwrap();
+    assert!(!blank_csv.contains("keep") && !blank_csv.contains("set_aside"));
+
+    let mine_path = s.f.dir.path().join("mine.csv");
+    let mine_str = mine_path.display().to_string();
+    let mut exp_mine = calibrate.clone();
+    exp_mine.extend(["--export-decisions", &mine_str]);
+    assert_eq!(typed(&s.shell, &exp_mine).unwrap(), Code::Done);
+    let mine_csv = std::fs::read_to_string(&mine_path).unwrap();
+    assert!(mine_csv.contains("high.png,keep,"));
+    assert!(mine_csv.contains("letter.pdf,set_aside,"));
+
+    let colleague_path = s.f.dir.path().join("colleague.csv");
+    std::fs::write(
+        &colleague_path,
+        "file,decision\nhigh.png,keep\nletter.pdf,keep\nmiddle.png,set_aside\n",
+    )
+    .unwrap();
+    let col_str = colleague_path.display().to_string();
+    let mut cmp = calibrate.clone();
+    cmp.extend(["--compare-with", &col_str]);
+    let (ended, lines) = printed(async { typed(&s.shell, &cmp) }).await;
+    assert_eq!(ended.unwrap(), Code::Done);
+    let ag = lines
+        .iter()
+        .find(|l| l["event"] == "sample_agreement")
+        .unwrap();
+    assert_eq!(ag["agreement"]["both"], 2);
+    assert_eq!(ag["agreement"]["only_second"], 1);
+    assert_eq!(ag["agreement"]["agreement"], 0.5);
+    let dis = lines
+        .iter()
+        .find(|l| l["event"] == "sample_disagreement")
+        .unwrap();
+    assert_eq!(dis["disagreement"]["file_name"], "letter.pdf");
+
+    // Applying with `--sample` and `--compare-with` records inter-rater agreement in the memo.
+    let mut apply_args = vec!["decide", &job[..8]];
+    apply_args.extend(two);
+    apply_args.extend([
+        "--keep-at",
+        "0.8",
+        "--set-aside-below",
+        "0.3",
+        "--sample",
+        "50",
+        "--compare-with",
+        &col_str,
+    ]);
+    assert_eq!(typed(&s.shell, &apply_args).unwrap(), Code::Done);
+    let memos = s.projects().memos(project, None).unwrap();
+    assert!(
+        memos[0]
+            .body
+            .contains("Two people decided 2 files of the sample: 50 % agreement"),
+        "{}",
+        memos[0].body
+    );
 }

@@ -15,8 +15,11 @@ import type { Group } from '../bindings/Group.js';
 import type { GroupCounts } from '../bindings/GroupCounts.js';
 import type { Placed } from '../bindings/Placed.js';
 import type { Said } from '../bindings/Said.js';
+import type { SampleAgreement } from '../bindings/SampleAgreement.js';
+import type { SampleDisagreement } from '../bindings/SampleDisagreement.js';
 import type { SortAsked } from '../bindings/SortAsked.js';
 import type { SortApplied } from '../bindings/SortApplied.js';
+import type { SuggestedThreshold } from '../bindings/SuggestedThreshold.js';
 import type { Together } from '../bindings/Together.js';
 import type { WhyCheck } from '../bindings/WhyCheck.js';
 import { decideTags, decisionOfTags } from './mockDecided.js';
@@ -46,6 +49,13 @@ declare global {
 			overwrite: boolean;
 			clear: boolean;
 			sample?: number;
+			agreement?: SampleAgreement;
+		};
+		/** What the preview last exported as a calibration sample sheet. */
+		__kalamuSampleExported?: {
+			path: string;
+			includeDecisions: boolean;
+			sample: number;
 		};
 	}
 }
@@ -170,19 +180,19 @@ function sorted(table: DecisionTable, asked: SortAsked): DecisionView {
 	};
 }
 
-/** A sample's counts, for the preview: the suggestion, for one question, is between the lowest
- * file kept and the highest set aside, where the decisions split cleanly; Rust's rule covers the
- * rest. */
+/** A sample's counts, for the preview: the suggestion puts each criterion midway between the
+ * highest set-aside and lowest kept sample values when they split cleanly; Rust's exact solver
+ * covers the rest. */
 function calibrated(view: DecisionView, asked: CalibrationAsked): Calibration {
 	const from = view.sort.files.flatMap((f, i) =>
 		f.complete && f.by.every((p) => p.value !== null) && view.decisions[i].documents.length > 0
-			? [{ f, v: f.by[0].value ?? 0, d: view.decisions[i] }]
+			? [{ f, vals: f.by.map((p) => p.value ?? 0), d: view.decisions[i] }]
 			: []
 	);
 	const sample = from.slice(0, asked.size);
 	const decided = sample
 		.filter((s) => s.d.by_hand)
-		.map((s) => ({ v: s.v, group: s.f.group, keep: s.d.decision === 'keep' }));
+		.map((s) => ({ vals: s.vals, group: s.f.group, keep: s.d.decision === 'keep' }));
 	const judged = (there: { keep: boolean }[], keep: boolean) => {
 		const right = there.filter((s) => s.keep === keep).length;
 		const wrong = there.length - right;
@@ -194,24 +204,31 @@ function calibrated(view: DecisionView, asked: CalibrationAsked): Calibration {
 	};
 	const above = (at: number) =>
 		judged(
-			decided.filter((s) => s.v >= at),
+			decided.filter((s) => s.vals[0] >= at),
 			true
 		);
 	const below = (at: number) =>
 		judged(
-			decided.filter((s) => s.v < at),
+			decided.filter((s) => s.vals[0] < at),
 			false
 		);
-	const measured = (keepAt: number, under: number) => ({
-		decided: decided.length,
-		sampled: sample.length,
-		kept: above(keepAt),
-		set_aside: below(under),
-		check: decided.filter((s) => s.v < keepAt && s.v >= under).length
-	});
-	const low = Math.max(...decided.filter((s) => !s.keep).map((s) => s.v));
-	const high = Math.min(...decided.filter((s) => s.keep).map((s) => s.v));
-	const middle = Math.round((low + high) * 50) / 100;
+	const criteriaSuggested: SuggestedThreshold[] | null =
+		decided.some((s) => s.keep) && decided.some((s) => !s.keep)
+			? view.sort.criteria.map((by, idx) => {
+					const step = by.question.kind.type === 'scale' ? 10 : 100;
+					const low = Math.max(...decided.filter((s) => !s.keep).map((s) => s.vals[idx]));
+					const high = Math.min(...decided.filter((s) => s.keep).map((s) => s.vals[idx]));
+					if (!Number.isFinite(low) || !Number.isFinite(high) || low >= high) {
+						return { keep_at: NaN, set_aside_below: NaN };
+					}
+					const mid = Math.round(((low + high) / 2) * step) / step;
+					return { keep_at: mid, set_aside_below: mid };
+				})
+			: null;
+	const validSuggested =
+		criteriaSuggested && criteriaSuggested.every((t) => Number.isFinite(t.keep_at))
+			? criteriaSuggested
+			: null;
 	const drawn = {
 		files: sample
 			.map((s) => s.f)
@@ -232,22 +249,123 @@ function calibrated(view: DecisionView, asked: CalibrationAsked): Calibration {
 			check: decided.filter((s) => s.group === 'check').length
 		}
 	};
-	if (view.sort.criteria.length > 1) return { ...drawn, steps: [] };
+	const suggested = validSuggested
+		? {
+				keep_at: validSuggested[0].keep_at,
+				set_aside_below: validSuggested[0].set_aside_below,
+				criteria: validSuggested,
+				measured: {
+					decided: decided.length,
+					sampled: sample.length,
+					kept: judged(
+						decided.filter((s) => s.keep),
+						true
+					),
+					set_aside: judged(
+						decided.filter((s) => !s.keep),
+						false
+					),
+					check: 0
+				}
+			}
+		: undefined;
+	if (view.sort.criteria.length > 1)
+		return { ...drawn, steps: [], ...(suggested ? { suggested } : {}) };
 	const levels = view.sort.criteria[0].question.kind.type === 'scale';
 	return {
 		...drawn,
 		steps: Array.from({ length: levels ? 9 : 21 }, (_, i) => (levels ? 1 + i / 4 : i / 20)).map(
 			(at) => ({ at, above: above(at), below: below(at) })
 		),
-		...(Number.isFinite(low) && Number.isFinite(high) && low < high
-			? {
-					suggested: {
-						keep_at: middle,
-						set_aside_below: middle,
-						measured: measured(middle, middle)
-					}
-				}
-			: {})
+		...(suggested ? { suggested } : {})
+	};
+}
+
+/** Deterministic colleague decisions in the browser preview: keeps `letter-04.jpg` and
+ * `circular-12.jpg`, so deciding `letter-04.jpg` = Keep and `circular-12.jpg` = Set aside shows
+ * one agreement and one disagreement that resolves live if you change your decision. */
+function comparedSample(view: DecisionView, sampleSize: number): SampleAgreement {
+	const from = view.sort.files.flatMap((f, i) =>
+		f.complete && f.by.every((p) => p.value !== null) && view.decisions[i].documents.length > 0
+			? [{ f, d: view.decisions[i] }]
+			: []
+	);
+	const sample = from
+		.slice(0, sampleSize)
+		.sort((a, b) => a.f.file_name.localeCompare(b.f.file_name));
+	const colleague = new Map<string, boolean>([
+		['letter-04.jpg', true],
+		['circular-12.jpg', true]
+	]);
+	let both = 0;
+	let onlyFirst = 0;
+	let onlySecond = 0;
+	let bothKept = 0;
+	let bothSetAside = 0;
+	let firstKeptOnly = 0;
+	let secondKeptOnly = 0;
+	const disagreements: SampleDisagreement[] = [];
+	for (const { f, d } of sample) {
+		const mine = d.by_hand
+			? d.decision === 'keep'
+				? true
+				: d.decision === 'set_aside'
+					? false
+					: null
+			: null;
+		const theirs = colleague.get(f.file_name) ?? null;
+		if (mine !== null && theirs !== null) {
+			both++;
+			if (mine && theirs) bothKept++;
+			else if (!mine && !theirs) bothSetAside++;
+			else if (mine) {
+				firstKeptOnly++;
+				disagreements.push({
+					source_id: f.source_id,
+					file_name: f.file_name,
+					first_keep: true,
+					second_keep: false
+				});
+			} else {
+				secondKeptOnly++;
+				disagreements.push({
+					source_id: f.source_id,
+					file_name: f.file_name,
+					first_keep: false,
+					second_keep: true
+				});
+			}
+		} else if (mine !== null) {
+			onlyFirst++;
+		} else if (theirs !== null) {
+			onlySecond++;
+		}
+	}
+	const same = bothKept + bothSetAside;
+	const agreement = both > 0 ? same / both : undefined;
+	const chance =
+		both > 0
+			? ((bothKept + firstKeptOnly) * (bothKept + secondKeptOnly) +
+					(secondKeptOnly + bothSetAside) * (firstKeptOnly + bothSetAside)) /
+				(both * both)
+			: 1;
+	const kappa =
+		both > 0 && chance < 1 && agreement !== undefined
+			? (agreement - chance) / (1 - chance)
+			: undefined;
+	return {
+		sampled: sample.length,
+		both,
+		only_first: onlyFirst,
+		only_second: onlySecond,
+		unmatched: 0,
+		both_kept: bothKept,
+		both_set_aside: bothSetAside,
+		first_kept_only: firstKeptOnly,
+		second_kept_only: secondKeptOnly,
+		...(agreement !== undefined ? { agreement } : {}),
+		...(kappa !== undefined ? { kappa } : {}),
+		disagreements
 	};
 }
 
@@ -267,19 +385,35 @@ export function decisionSortCommand(
 			return sorted(table(), a.asked as SortAsked);
 		case 'decision_calibration':
 			return calibrated(sorted(table(), a.asked as SortAsked), a.calibrate as CalibrationAsked);
+		case 'export_decision_sample': {
+			const view = sorted(table(), a.asked as SortAsked);
+			const sample = Number(a.sample ?? 50);
+			window.__kalamuSampleExported = {
+				path: String(a.path),
+				includeDecisions: Boolean(a.includeDecisions),
+				sample
+			};
+			return Math.min(sample, view.sort.files.filter((f) => f.complete).length);
+		}
+		case 'compare_decision_sample': {
+			const view = sorted(table(), a.asked as SortAsked);
+			return comparedSample(view, Number(a.sample ?? 50));
+		}
 		case 'apply_decisions': {
 			const asked = a.asked as SortAsked;
 			const choices = a.choices as {
 				overwrite_by_hand: boolean;
 				clear_check: boolean;
 				sample?: number;
+				agreement?: SampleAgreement;
 			};
 			if (!inProject()) throw { id: 'decisions.no_project' };
 			window.__kalamuDecisionsApplied = {
 				asked,
 				overwrite: choices.overwrite_by_hand,
 				clear: choices.clear_check,
-				sample: choices.sample
+				sample: choices.sample,
+				agreement: choices.agreement
 			};
 			const view = sorted(table(), asked);
 			const done: SortApplied = {

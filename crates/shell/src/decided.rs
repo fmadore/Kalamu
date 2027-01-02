@@ -7,7 +7,13 @@
 //! Applying sends nothing anywhere: the answers are already stored. A project kept on this
 //! computer may do it.
 
-use kalamu_core::decision::{CalibrationAsked, QuestionKind, SortAsked};
+use std::fmt;
+use std::path::Path;
+
+use kalamu_core::decision::{
+    CalibrationAsked, QuestionKind, SampleAgreement, SampleEntry, SampleSheetError, SortAsked,
+    compare_sample_sheet, format_sample_sheet,
+};
 use kalamu_core::{DocumentId, JobId, ProjectError, ProjectId, SetupId, SourceId};
 use kalamu_engine::{Calibration, DecisionSort, Engine, EngineError};
 use kalamu_projects::{
@@ -215,8 +221,105 @@ pub fn calibration(view: &DecisionView, asked: &CalibrationAsked) -> Calibration
         .calibrate(asked, |source| by_source.get(&source).copied())
 }
 
+/// The calibration sample's files in their blind order, each with its file name, path and your
+/// hand decision (`None` when not yet decided by hand).
+pub fn sample_entries(view: &DecisionView, sample: u32) -> Vec<SampleEntry> {
+    let found = calibration(
+        view,
+        &CalibrationAsked {
+            size: sample,
+            ..CalibrationAsked::default()
+        },
+    );
+    let by_source: std::collections::HashMap<
+        SourceId,
+        (&kalamu_engine::SortedFile, &FileDecision),
+    > = view
+        .sort
+        .files
+        .iter()
+        .zip(&view.decisions)
+        .map(|(file, dec)| (file.source_id, (file, dec)))
+        .collect();
+    found
+        .files
+        .into_iter()
+        .filter_map(|source_id| {
+            let (file, dec) = by_source.get(&source_id)?;
+            let by_hand = match dec.decision {
+                Some(TagDecision::Keep) if dec.by_hand => Some(true),
+                Some(TagDecision::SetAside) if dec.by_hand => Some(false),
+                _ => None,
+            };
+            Some(SampleEntry {
+                source_id,
+                file_name: file.file_name.clone(),
+                path: file.path.clone(),
+                by_hand,
+            })
+        })
+        .collect()
+}
+
+/// Writes the calibration sample as a blind CSV (`file,decision,source_id`, never carrying model
+/// probabilities) to `path`: empty `decision` cells when `include_decisions` is false (for a
+/// colleague to decide blindly), or your hand decisions when true. Returns the number of rows.
+pub fn export_sample_sheet(
+    view: &DecisionView,
+    sample: u32,
+    include_decisions: bool,
+    path: &Path,
+) -> Result<u32, std::io::Error> {
+    let entries = sample_entries(view, sample);
+    let csv = format_sample_sheet(&entries, include_decisions);
+    super::exports::write_whole(path, csv.as_bytes())?;
+    Ok(entries.len() as u32)
+}
+
+/// Why a colleague's sample decisions file could not be compared.
+#[derive(Debug)]
+pub enum SampleCompareError {
+    Sheet(SampleSheetError),
+    Io(std::io::Error),
+}
+
+impl fmt::Display for SampleCompareError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Sheet(e) => write!(f, "{e}"),
+            Self::Io(e) => write!(f, "The file could not be read: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for SampleCompareError {}
+
+impl From<SampleSheetError> for SampleCompareError {
+    fn from(e: SampleSheetError) -> Self {
+        Self::Sheet(e)
+    }
+}
+
+impl From<std::io::Error> for SampleCompareError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+/// Reads a colleague's CSV or TSV decisions file at `path` (handling UTF-8, UTF-16 and
+/// Windows-1252) and compares it against your hand decisions on the calibration sample.
+pub fn compare_sample_file(
+    view: &DecisionView,
+    sample: u32,
+    path: &Path,
+) -> Result<SampleAgreement, SampleCompareError> {
+    let text = super::exports::read_whole(path)?;
+    let entries = sample_entries(view, sample);
+    Ok(compare_sample_sheet(&entries, &text)?)
+}
+
 /// What applying asks besides the sort.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ApplyChoices {
     /// Also overwrite decisions given by hand.
@@ -228,6 +331,10 @@ pub struct ApplyChoices {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sample: Option<u32>,
+    /// Inter-rater agreement when two people decided the same sample, for the methods memo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub agreement: Option<SampleAgreement>,
 }
 
 /// Gives `job`'s files kept and set aside their decision in every project they are documents
@@ -285,6 +392,7 @@ pub fn apply(
         overwrite_by_hand: choices.overwrite_by_hand,
         clear_check: choices.clear_check,
         measured,
+        agreement: choices.agreement.filter(|a| a.both > 0),
     };
     let mut applied = Vec::new();
     for (project, documents) in found {

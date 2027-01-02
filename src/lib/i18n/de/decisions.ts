@@ -167,18 +167,50 @@ export const decisions: Messages['decisions'] = {
 		sideNone: 'Keine Datei aus der Stichprobe',
 		suggested: (keepAt: string, below: string, wrong: number, check: number) =>
 			`Ab ${keepAt} behalten und unter ${below} zurückstellen: in dieser Stichprobe ${wrong} falsch und ${check} zu prüfen – so wenig wie möglich für den akzeptierten Fehleranteil.`,
+		suggestedSeveral: (thresholds: string, wrong: number, check: number) =>
+			`Gemeinsam vorgeschlagen (${thresholds}): in dieser Stichprobe ${wrong} falsch und ${check} zu prüfen – so wenig wie möglich für den akzeptierten Fehleranteil.`,
+		suggestedOne: (n: number, label: string, keepAt: string, below: string) =>
+			`${n}. ${label}: ab ${keepAt} behalten, unter ${below} zurückstellen`,
 		use: 'Diese Schwellenwerte übernehmen',
 		noneSuggested:
 			'Noch kein Vorschlag möglich: Entscheiden Sie Dateien beider Kategorien oder akzeptieren Sie einen höheren Fehleranteil.',
-		noneForSeveral:
-			'Für mehrere Fragen werden keine Schwellenwerte vorgeschlagen. Verschieben Sie Ihre eigenen, um zu sehen, wie gut sie treffen: Die Stichprobe bleibt dieselbe.',
 		table: 'Alle Schwellenwerte',
 		threshold: 'Schwellenwert',
 		aboveRight: 'Ab Schwellenwert, richtig',
 		aboveWrong: 'Ab Schwellenwert, falsch',
 		belowRight: 'Darunter, richtig',
 		belowWrong: 'Darunter, falsch',
-		list: 'Dateien der Stichprobe'
+		list: 'Dateien der Stichprobe',
+		colleague: {
+			title: 'Mit einer Kollegin oder einem Kollegen vergleichen',
+			help: 'Exportieren Sie die Stichprobe als leere CSV-Datei, damit eine zweite Person ohne Modellantworten und ohne Ihre Entscheidungen urteilt, oder exportieren Sie Ihre eigenen Entscheidungen. Laden Sie deren Datei hier, um die Übereinstimmung (Cohens κ) und Abweichungen zu sehen. Nichts wird gesendet.',
+			exportBlank: 'Leere Stichprobe exportieren…',
+			exportMine: 'Meine Entscheidungen exportieren…',
+			compare: 'Mit Datei vergleichen…',
+			clear: 'Zurücksetzen',
+			exportedBlank: (n: number, file: string) =>
+				`${n === 1 ? '1 Stichprobendatei' : `${n} Stichprobendateien`} (leer) in ${file} geschrieben.`,
+			exportedMine: (n: number, file: string) =>
+				`${n === 1 ? '1 Stichprobendatei' : `${n} Stichprobendateien`} mit Ihren Entscheidungen in ${file} geschrieben.`,
+			loaded: (file: string) => `Verglichen mit ${file}`,
+			noneBoth: (onlyFirst: number, onlySecond: number) =>
+				`Keine Stichprobendatei wurde von beiden Personen entschieden (${onlyFirst} nur von Ihnen, ${onlySecond} nur in der Datei).`,
+			summary: (both: string, sampled: string, pct: string, same: string, kappa: string | null) =>
+				kappa
+					? `${both} von ${sampled} von beiden entschieden: ${pct} Übereinstimmung (${same} von ${both}), Cohens κ = ${kappa}.`
+					: `${both} von ${sampled} von beiden entschieden: ${pct} Übereinstimmung (${same} von ${both}).`,
+			breakdown: (kept: string, aside: string, disagreed: string) =>
+				`Beide behalten: ${kept} · Beide zurückgestellt: ${aside} · Abweichungen: ${disagreed}`,
+			oneOnly: (onlyFirst: number, onlySecond: number) =>
+				`Nur von einer Person entschieden: ${onlyFirst} von Ihnen, ${onlySecond} in der geladenen Datei.`,
+			unmatched: (n: number) =>
+				n === 1
+					? '1 Zeile in der Datei passte zu keiner Datei dieser Stichprobe.'
+					: `${n} Zeilen in der Datei passten zu keiner Datei dieser Stichprobe.`,
+			disagreementsTitle: 'Abweichungen',
+			disagreement: (you: string, colleague: string) => `Sie: ${you} · Vergleich: ${colleague}`,
+			onlyDisagreements: 'Nur Abweichungen anzeigen'
+		}
 	},
 	apply: 'Anwenden…',
 	applyTitle: 'Diese Dokumente behalten und zurückstellen?',

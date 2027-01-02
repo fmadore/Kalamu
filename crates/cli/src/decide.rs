@@ -142,6 +142,10 @@ pub struct DecideArgs {
     /// (`calibrate` names the files).
     #[arg(long, value_name = "FILES", value_parser = clap::value_parser!(u32).range(1..))]
     pub(crate) sample: Option<u32>,
+    /// With --sample: record inter-rater agreement against a colleague's CSV or TSV decisions
+    /// file in the job's memo.
+    #[arg(long, value_name = "FILE", requires = "sample")]
+    pub(crate) compare_with: Option<PathBuf>,
 }
 
 /// A group `--list` prints.
@@ -325,6 +329,17 @@ pub fn decide(shell: &Shell, asked: DecideArgs, out: Out) -> Result<Code, CliErr
         return Ok(Code::Done);
     }
 
+    let agreement = match (asked.sample, &asked.compare_with) {
+        (Some(sample), Some(other)) => {
+            let path = crate::session::resolve(other);
+            Some(
+                decided::compare_sample_file(&view, sample, &path)
+                    .map_err(|e| crate::calibrate::compare_failed(&path, e))?,
+            )
+        }
+        _ => None,
+    };
+
     let applied = decided::apply(
         &shell.engine,
         &projects,
@@ -335,6 +350,7 @@ pub fn decide(shell: &Shell, asked: DecideArgs, out: Out) -> Result<Code, CliErr
             overwrite_by_hand: asked.overwrite_by_hand,
             clear_check: asked.clear_to_check,
             sample: asked.sample,
+            agreement,
         },
         &words,
     )

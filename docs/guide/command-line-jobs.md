@@ -405,7 +405,8 @@ kalamu-cli decide 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-belo
   the files to check keep theirs unless `--clear-to-check`. When the answers came from more than
   one exact model, a note says so first.
 - `--sample <FILES>` adds to the memo what a sample of that many files, decided by hand, says of
-  the thresholds (see `calibrate` below).
+  the thresholds (see `calibrate` below). With `--compare-with <FILE>`, the memo also records the
+  inter-rater agreement against a colleague's CSV or TSV decisions file.
 - Nothing is sent and nothing is spent.
 
 ### Several questions at once {#several-questions-at-once}
@@ -436,16 +437,24 @@ decide, reads the decisions you gave them by hand, and says what each threshold 
 kalamu-cli calibrate 3f2a91c0 --question handwritten --to-decide --out decide-these.txt
 kalamu-cli projects decide letters keep "Letter 12"                       # then each of the others
 kalamu-cli calibrate 3f2a91c0 --question handwritten --most-wrong 5
-kalamu-cli calibrate 3f2a91c0 --question handwritten --keep-at 0.8 --set-aside-below 0.3
+kalamu-cli calibrate 3f2a91c0 --question handwritten --question kind=letter --most-wrong 5
+kalamu-cli calibrate 3f2a91c0 --question handwritten --export-sample blank.csv
+kalamu-cli calibrate 3f2a91c0 --question handwritten --compare-with colleague.csv
 ```
 
 - `--sample <FILES>` is how many files are drawn (**Files to decide**); `--to-decide` prints those
   you have not decided yet, one path a line, or writes them with `--out` (and `--replace`). The model's
   answers are not shown with them.
 - `--most-wrong <PERCENT>` is the share of wrong files the suggested thresholds may leave (5 by
-  default); `--keep-at` with `--set-aside-below` says what two thresholds of yours get right.
-- With [several questions](#several-questions-at-once), decide each file for all of them together. Give
-  your thresholds to read what they get right: none are suggested. `--to-decide` needs none.
+  default); `--keep-at` with `--set-aside-below` says what thresholds of yours get right.
+- With [several questions](#several-questions-at-once), decide each file for all of them together.
+  Kalamu suggests one pair of thresholds per question; pass `--keep-at` and `--set-aside-below` as
+  well to measure your own thresholds beside the suggestion.
+- `--export-sample <FILE>` writes a blank blind CSV (`file,decision,source_id`, no probabilities)
+  for a colleague, and `--export-decisions <FILE>` writes the same sheet with your hand decisions
+  (add `--replace` to overwrite an existing file).
+- `--compare-with <FILE>` compares your hand decisions on the sample against a colleague's CSV or
+  TSV file, printing exact agreement, Cohen's kappa, the 2×2 counts and every disagreement.
 - It tags nothing, sends nothing and costs nothing; `decide` applies the thresholds.
 
 ### A finished job's text (`--text-of`)

@@ -9,7 +9,8 @@ use kalamu_core::decision::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::calibrate_rule::{Decided, measure, sample_places, steps, suggest};
+use super::calibrate_multi::{MultiDecided, suggest_together};
+use super::calibrate_rule::{Decided, measure, sample_places, steps};
 use super::sort_rule::threshold_range;
 use super::sorted::{DecisionSort, SortedFile};
 
@@ -28,7 +29,8 @@ pub struct Calibration {
     /// Each threshold used alone, from the lowest to the highest; none for a sort by several
     /// questions: a file is decided for what they ask together, which one of them cannot tell.
     pub steps: Vec<ThresholdStep>,
-    /// The two thresholds suggested, for a sort by one question.
+    /// The thresholds suggested: one pair for a sort by one question, or one pair per criterion
+    /// when several questions sort together.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub suggested: Option<Suggested>,
@@ -84,7 +86,8 @@ impl DecisionSort {
             .iter()
             .filter_map(|(f, keep)| Some((f.group, (*keep)?)))
             .collect();
-        // By one question, each threshold can be tried.
+        // By one question, each threshold can be shown in the step table; suggested thresholds
+        // are computed for one question or several together.
         let one = match self.criteria.as_slice() {
             [one] => {
                 let given: Vec<Decided> = sample
@@ -100,6 +103,29 @@ impl DecisionSort {
             }
             _ => None,
         };
+        let ranges: Vec<(f64, f64)> = self
+            .criteria
+            .iter()
+            .map(|c| threshold_range(&c.question))
+            .collect();
+        let multi: Vec<MultiDecided> = sample
+            .iter()
+            .filter_map(|(f, keep)| {
+                let keep = (*keep)?;
+                let values: Option<Vec<f64>> = f.by.iter().map(|p| p.value).collect();
+                Some(MultiDecided {
+                    values: values?,
+                    keep,
+                })
+            })
+            .collect();
+        let suggested = suggest_together(
+            &multi,
+            sample.len(),
+            &ranges,
+            self.together,
+            asked.most_wrong,
+        );
         sample.sort_by(|(a, _), (b, _)| {
             (&a.file_name, a.source_id.to_string()).cmp(&(&b.file_name, b.source_id.to_string()))
         });
@@ -111,8 +137,7 @@ impl DecisionSort {
                 .as_ref()
                 .map(|(given, range)| steps(given, *range))
                 .unwrap_or_default(),
-            suggested: one
-                .and_then(|(given, range)| suggest(&given, sample.len(), range, asked.most_wrong)),
+            suggested,
         }
     }
 }

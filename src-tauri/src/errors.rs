@@ -342,6 +342,8 @@ pub mod id {
     pub const KEPT_HERE: &str = "project.kept_here";
     /// A quick decision applied to a job none of whose files is a project's document.
     pub const DECISIONS_NO_PROJECT: &str = "decisions.no_project";
+    /// A colleague's calibration sample CSV/TSV could not be parsed.
+    pub const DECISIONS_SAMPLE_SHEET: &str = "decisions.sample_sheet";
     /// A reviewed selection approved that cannot go on now: its preview says what keeps it.
     pub const HANDOFF_BLOCKED: &str = "handoff.blocked";
     /// One approved whose documents kept are not all read, without agreeing to leave them.

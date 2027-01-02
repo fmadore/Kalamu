@@ -356,6 +356,8 @@ export const error: Messages['error'] = {
 		'Les fichiers ne peuvent pas être triés ainsi : vérifiez la question, l’option et les deux seuils.',
 	'decisions.no_project':
 		'Pour garder et écarter, les fichiers doivent être dans un projet : ajoutez ce traitement à un projet depuis la page du projet (Ajouter un traitement existant).',
+	'decisions.sample_sheet':
+		'Ce fichier n’a pas pu être lu comme des décisions sur l’échantillon : vérifiez qu’il contient une colonne de fichier et une colonne de décision (Gardé ou Écarté).',
 	'handoff.blocked':
 		'Cette sélection ne peut pas continuer telle quelle : ce qui l’en empêche est affiché ci-dessous. Rien n’a été créé ni envoyé.',
 	'handoff.left_behind':

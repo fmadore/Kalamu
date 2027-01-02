@@ -170,6 +170,8 @@ run_deleted
 run_ended
 run_resumed
 run_started
+sample_agreement
+sample_disagreement
 scores
 search_document
 search_done

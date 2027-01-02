@@ -110,11 +110,15 @@ How sure must the model be before you trust it? **Check the thresholds on a samp
 1. Choose how many **Files to decide**. Kalamu takes them at even steps, from the lowest answer to the highest, to show where the model starts to be wrong.
 2. Look at each, and decide with **Keep** or **Set aside**. The model's answer is hidden, so that it does not sway you.
 3. Read how many the thresholds get wrong, and how high that share may be among all your files. A small sample says little: no mistake in 10 still allows more than one in four.
-4. Under **Accept at most this share wrong**, set what you can live with. Kalamu names the two thresholds that leave you the fewest files to check. **Use these thresholds** sets them.
+4. Under **Accept at most this share wrong**, set what you can live with. Kalamu names the thresholds that leave you the fewest files to check — one pair for a single question, or one pair for each question when several questions sort together. **Use these thresholds** sets them all.
 
-With several questions, decide each file for all of them together: keep it only if every question should
-keep it, or if at least one should, as you chose. Kalamu says how many your thresholds get right, but
-suggests none. Move them and read the numbers again: the sample stays the same.
+With several questions, decide each file for all of them together: keep it only if every question should keep it, or if at least one should, as you chose. Move any threshold and read the numbers again: the sample stays the same. Because suggested thresholds are fitted on the sample itself, their error rate is slightly optimistic; a larger sample narrows the uncertainty.
+
+Under **Compare with a colleague**, two people can decide the same sample independently without seeing the model's answers or each other's:
+
+1. Press **Export blank sample…** to save a plain CSV (`file,decision,source_id`, with no probabilities) for a colleague to fill in, or **Export my decisions…** to share your own hand decisions.
+2. Once your colleague sends back their CSV or TSV (written in English, French or German, or with *yes*/*no*), press **Compare with a colleague’s file…**.
+3. Kalamu reports how many files both decided, exact agreement, Cohen's κ, the 2×2 breakdown and every file you disagreed on. Tick **Show disagreements only** to inspect and resolve those cards directly. When you press **Apply…** with a comparison loaded, Kalamu records the inter-rater agreement in the job's memo alongside the sample counts. Nothing is sent and nothing is spent.
 
 A threshold holds for the question set and the model you tried it with. Another box, another question or a newer version of the model may need another.
 

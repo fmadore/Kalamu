@@ -136,6 +136,22 @@ export function pickMarkdownSave(name: string): Promise<string | null> {
 	return pickSave(name, 'Markdown', 'md');
 }
 
+/** Where to write a CSV file named `name` (e.g. a blind calibration sample sheet). */
+export function pickCsvSave(name: string): Promise<string | null> {
+	return pickSave(name, 'CSV', 'csv');
+}
+
+/** A colleague’s CSV or TSV decisions file for a calibration sample (#494). */
+export async function pickCsvOpen(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await dialogPlugin();
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: 'CSV / TSV', extensions: ['csv', 'tsv', 'txt'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 /** A researcher's draft, to check its quotations (#478). */
 export async function pickDraft(): Promise<string | null> {
 	if (!isTauri()) return null;

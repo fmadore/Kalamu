@@ -20,16 +20,22 @@ mod calibrate;
 mod combine;
 mod keys;
 mod read;
+mod sample_sheet;
 mod sort;
 pub mod system_one;
 
 pub use answer::{Answer, Decision, Probabilities};
 pub use calibrate::{
-    CalibrationAsked, Judged, MOST_WRONG, Measured, SAMPLE_SIZE, Suggested, ThresholdStep,
+    CalibrationAsked, Judged, MOST_WRONG, Measured, SAMPLE_SIZE, Suggested, SuggestedThreshold,
+    ThresholdStep,
 };
 pub use combine::{Combined, SourceAnswer, Weighted, combine, source_answer, weight};
 pub use keys::{is_key, key_from};
 pub use read::{OptionLikely, PieceRead, PieceStanding, QuestionRead, Said, SourceRead};
+pub use sample_sheet::{
+    SampleAgreement, SampleDisagreement, SampleEntry, SampleSheetError, compare_sample_sheet,
+    format_sample_sheet,
+};
 pub use sort::{
     Criterion, Group, GroupCounts, NO, Placed, SortAsked, SortError, Together, WhyCheck, YES,
 };

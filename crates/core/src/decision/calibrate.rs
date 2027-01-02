@@ -65,12 +65,26 @@ pub struct ThresholdStep {
     pub below: Judged,
 }
 
-/// The thresholds that leave the fewest of the sample's files to check without more wrong ones
-/// than accepted.
+/// Suggested thresholds for one criterion in the sort's order.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
-pub struct Suggested {
+pub struct SuggestedThreshold {
     pub keep_at: f64,
     pub set_aside_below: f64,
+}
+
+/// The thresholds that leave the fewest of the sample's files to check without more wrong ones
+/// than accepted: one pair for a sort by one question, or one pair per criterion in the sort's
+/// order when several questions sort together.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Suggested {
+    /// The first (or only) criterion's upper threshold; kept for one-question callers.
+    pub keep_at: f64,
+    /// The first (or only) criterion's lower threshold; kept for one-question callers.
+    pub set_aside_below: f64,
+    /// One suggested pair per criterion, in the sort's order.
+    #[serde(default)]
+    pub criteria: Vec<SuggestedThreshold>,
     pub measured: Measured,
 }

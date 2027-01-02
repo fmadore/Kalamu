@@ -15,6 +15,7 @@
 	import SortCriterion from './SortCriterion.svelte';
 	import ThresholdCheck from './ThresholdCheck.svelte';
 	import type { DecisionView } from '#lib/bindings/DecisionView.js';
+	import type { SampleAgreement } from '#lib/bindings/SampleAgreement.js';
 	import type { SetupDecisions } from '#lib/bindings/SetupDecisions.js';
 	import type { SortAsked } from '#lib/bindings/SortAsked.js';
 	import type { Together } from '#lib/bindings/Together.js';
@@ -72,6 +73,7 @@
 	/** The thresholds being checked on a sample: the files then hide what the model answered. */
 	let checking = $state(false);
 	let sample = $state(50);
+	let sampleAgreement = $state.raw<SampleAgreement | null>(null);
 	let asking = $state(false);
 	let overwrite = $state(false);
 	let clearCheck = $state(false);
@@ -214,7 +216,10 @@
 					{
 						overwrite_by_hand: overwrite,
 						clear_check: clearCheck,
-						...(checking ? { sample } : {})
+						...(checking ? { sample } : {}),
+						...(checking && sampleAgreement && sampleAgreement.both > 0
+							? { agreement: $state.snapshot(sampleAgreement) }
+							: {})
 					},
 					tag
 				),
@@ -333,9 +338,13 @@
 			view={lastView}
 			busy={deciding.busy || !currentPreview}
 			bind:size={sample}
+			bind:agreement={sampleAgreement}
 			ondecide={decide}
-			onuse={(keepAt, setAsideBelow) => {
-				held = held.map((h) => ({ ...h, lower: setAsideBelow, upper: keepAt }));
+			onuse={(thresholds) => {
+				held = held.map((h, i) => {
+					const th = thresholds[i] ?? thresholds[0];
+					return th ? { ...h, lower: th.set_aside_below, upper: th.keep_at } : h;
+				});
 			}}
 		/>
 	{:else if view}

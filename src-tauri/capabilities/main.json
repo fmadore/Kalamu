@@ -238,6 +238,8 @@
     "allow-export-job-to",
     "allow-decision-sort",
     "allow-decision-calibration",
+    "allow-export-decision-sample",
+    "allow-compare-decision-sample",
     "allow-apply-decisions",
     "allow-decide-documents",
     "allow-merge-documents",

@@ -28,6 +28,7 @@ measured: Measured,
  */
 steps: Array<ThresholdStep>, 
 /**
- * The two thresholds suggested, for a sort by one question.
+ * The thresholds suggested: one pair for a sort by one question, or one pair per criterion
+ * when several questions sort together.
  */
 suggested?: Suggested, };

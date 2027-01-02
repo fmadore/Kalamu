@@ -110,11 +110,15 @@ Ce qui n’est ni gardé ni écarté vous reste à vérifier. **Retirer** enlèv
 1. Choisissez combien de **Fichiers à décider**. Kalamu les prend à intervalles réguliers, de la réponse la plus basse à la plus haute, pour montrer où le modèle commence à se tromper.
 2. Regardez chacun, et décidez avec **Garder** ou **Écarter**. La réponse du modèle est cachée, pour qu’elle ne vous influence pas.
 3. Lisez combien les seuils en classent mal, et jusqu’où cette part peut aller parmi tous vos fichiers. Un petit échantillon dit peu de chose : aucune erreur sur 10 en laisse encore possible plus d’une sur quatre.
-4. Sous **Part d’erreurs acceptée, au plus**, réglez ce que vous pouvez accepter. Kalamu nomme les deux seuils qui vous laissent le moins de fichiers à vérifier. **Utiliser ces seuils** les règle.
+4. Sous **Part d’erreurs acceptée, au plus**, réglez ce que vous pouvez accepter. Kalamu propose les seuils qui vous laissent le moins de fichiers à vérifier — deux seuils pour une seule question, ou deux seuils par question quand plusieurs questions trient ensemble. **Utiliser ces seuils** les règle tous.
 
-Avec plusieurs questions, décidez de chaque fichier pour toutes ensemble : ne le gardez que si toutes
-devraient le garder, ou si au moins une le devrait, selon votre choix. Kalamu dit combien vos seuils en
-classent bien, mais n’en propose pas. Déplacez-les et relisez les nombres : l’échantillon reste le même.
+Avec plusieurs questions, décidez de chaque fichier pour toutes ensemble : ne le gardez que si toutes devraient le garder, ou si au moins une le devrait, selon votre choix. Déplacez n’importe quel seuil et relisez les nombres : l’échantillon reste le même. Les seuils proposés étant choisis sur l’échantillon lui-même, leur taux d’erreur est légèrement optimiste ; un échantillon plus grand resserre l’incertitude.
+
+Sous **Comparer avec un collègue**, deux personnes peuvent décider du même échantillon indépendamment, sans voir ni les réponses du modèle ni celles de l’autre :
+
+1. Cliquez sur **Exporter l’échantillon vierge…** pour enregistrer un simple CSV (`file,decision,source_id`, sans aucune probabilité) à faire remplir à un collègue, ou sur **Exporter mes décisions…** pour partager vos décisions prises à la main.
+2. Quand votre collègue renvoie son CSV ou TSV (rempli en français, en anglais ou en allemand, ou avec *oui*/*non*), cliquez sur **Comparer avec le fichier d’un collègue…**.
+3. Kalamu indique combien de fichiers ont été décidés par les deux, l’accord exact, le κ de Cohen, le détail 2×2 et chaque fichier sur lequel vous avez divergé. Cochez **Afficher seulement les désaccords** pour revoir ces cartes directement. Si vous cliquez sur **Appliquer…** avec une comparaison chargée, Kalamu inscrit l’accord inter-codeurs dans le mémo du traitement à côté des comptes de l’échantillon. Rien n’est envoyé et rien n’est dépensé.
 
 Un seuil vaut pour le jeu de questions et le modèle avec lesquels vous l’avez essayé. Une autre boîte, une autre question ou une version plus récente du modèle peuvent en demander un autre.
 

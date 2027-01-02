@@ -41,6 +41,7 @@ fn sorted(job_id: JobId, question: &str) -> SortRecord {
         overwrite_by_hand: false,
         clear_check: false,
         measured: None,
+        agreement: None,
     }
 }
 

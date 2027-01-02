@@ -231,6 +231,8 @@ pub const COMMANDS: &[&str] = &[
     "export_job_to",
     "decision_sort",
     "decision_calibration",
+    "export_decision_sample",
+    "compare_decision_sample",
     "apply_decisions",
     "decide_documents",
     "merge_documents",

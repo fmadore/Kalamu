@@ -552,15 +552,21 @@ the job to a project first. The rule is written once, in `core` and `projects`, 
 `--list` for one group's files, written with `--out` for another command to read.
 
 The thresholds are checked on a sample the researcher decides
-([decision](decisions/2026-12-23-finishing-shipped-features.md)): fifty files, or as many as they choose, taken at even steps along
+([23 December](decisions/2026-12-23-finishing-shipped-features.md),
+[2 January](decisions/2027-01-02-quick-decision-calibration.md)): fifty files, or as many as they choose, taken at even steps along
 the files' order by value, shown without the model's answer, and kept or set aside by hand as any
 file is. Kalamu then says how many each threshold gets right, how high the share of wrong ones may
 be among all the files (the upper end of Wilson's 95 % interval, never the plain share of a small
-sample), and which two thresholds leave the fewest files to check within the share of wrong ones
-accepted. The sample is the same each time, so nothing more is stored than the decisions; a memo
+sample), and which thresholds leave the fewest files to check within the share of wrong ones
+accepted — one pair for a single question, or one pair per criterion when several questions sort
+together. The sample is the same each time, so nothing more is stored than the decisions; a memo
 written on applying records what it showed. Sorted by several questions, each file is decided for
-what they look for together, as a document carries one decision; the sample is the same at any
-thresholds, and none are suggested. `kalamu-cli calibrate` says the same.
+what they look for together, as a document carries one decision, and the sample stays the same at
+any thresholds. Two people can decide the same sample blindly by exporting a blank CSV (carrying no
+probabilities) or their hand decisions and comparing against a colleague's CSV or TSV file: Kalamu
+computes exact agreement, Cohen's kappa (through `core`'s shared formula), the 2×2 counts and
+every disagreement, and records inter-rater agreement in the memo on applying. `kalamu-cli
+calibrate` and `decide --sample --compare-with` do the same.
 
 **On a server of the researcher's own**
 ([decision](decisions/2026-12-17-quick-decision-own-server.md)). A quick decision also runs on

@@ -331,6 +331,8 @@ export const error = {
 		'The files cannot be sorted this way: check the question, the option and the two thresholds.',
 	'decisions.no_project':
 		'Keeping and setting aside need the files in a project: add this job to one from the project’s page (Add an existing job).',
+	'decisions.sample_sheet':
+		'This file could not be read as sample decisions: check that it has a file column and a decision column with keep or set aside.',
 	'handoff.blocked':
 		'This selection cannot go on as it stands: what keeps it is shown below. Nothing was made and nothing was sent.',
 	'handoff.left_behind':

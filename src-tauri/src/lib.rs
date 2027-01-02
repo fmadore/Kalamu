@@ -400,6 +400,8 @@ pub fn run() {
             commands::decisions::export_job_to,
             commands::decisions::decision_sort,
             commands::decisions::decision_calibration,
+            commands::decisions::export_decision_sample,
+            commands::decisions::compare_decision_sample,
             commands::decisions::apply_decisions,
             commands::decisions::decide_documents,
             commands::project_documents::merge_documents,
