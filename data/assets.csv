@@ -1166,3 +1166,16 @@ date,tag,asset,downloads
 2026-12-31,v2.4.0,SHA256SUMS,2
 2027-01-01,v2.3.0,Kalamu_2.3.0_amd64.AppImage,3
 2027-01-01,v2.4.0,Kalamu_2.4.0_x64-setup.exe,2
+2027-01-02,ffmpeg-9.0.2-2,ffmpeg-9.0.2-aarch64-pc-windows-msvc.zip,159
+2027-01-02,ffmpeg-9.0.2-2,ffmpeg-9.0.2-x86_64-pc-windows-msvc.zip,372
+2027-01-02,ffmpeg-9.0.2-2,ffmpeg-9.0.2-x86_64-unknown-linux-gnu.zip,262
+2027-01-02,llama-b13598-1,llama-b13598-aarch64-pc-windows-msvc.zip,56
+2027-01-02,llama-b13598-1,llama-b13598-x86_64-pc-windows-msvc.zip,138
+2027-01-02,llama-b13598-1,llama-b13598-x86_64-unknown-linux-gnu.zip,140
+2027-01-02,llama-b13598-1,llama-opencl-b13598-aarch64-pc-windows-msvc.zip,54
+2027-01-02,llama-b13598-1,llama-vulkan-b13598-aarch64-pc-windows-msvc.zip,52
+2027-01-02,llama-b13598-1,llama-vulkan-b13598-x86_64-pc-windows-msvc.zip,131
+2027-01-02,llama-b13598-1,llama-vulkan-b13598-x86_64-unknown-linux-gnu.zip,130
+2027-01-02,v2.2.0,kalamu-samples.zip,15
+2027-01-02,v2.3.0,kalamu-samples.zip,10
+2027-01-02,v2.4.0,kalamu-samples.zip,2
