@@ -4,8 +4,8 @@
 use super::*;
 
 /// Each call of the priced model reads 1,000 tokens and writes 100, at Gemini 3.8 Flash's
-/// prices: $0.001125.
-pub(super) const CALL: f64 = 0.001_125;
+/// prices: $0.00225.
+pub(super) const CALL: f64 = 0.002_25;
 
 impl Fixture {
     /// The fake provider's priced model, as Gemini 3.8 Flash is priced.
